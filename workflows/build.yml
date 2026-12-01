@@ -1,274 +1,96 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PDF Studio</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo&family=Tajawal&family=Amiri&family=Noto+Naskh+Arabic&family=Roboto&family=Open+Sans&family=Lato&family=Montserrat&family=Playfair+Display&family=Dancing+Script&family=Pacifico&family=Lobster&display=swap">
-<style>
-:root{--bg:#eef0f4;--p:#fff;--t:#1b2233;--m:#69718a;--a:#c8102e;--b:#dadee8;--h:#f4f5f9}
-[data-th=dark]{--bg:#10131a;--p:#1a1e28;--t:#e7e9f0;--m:#8c93a8;--b:#2b3040;--h:#242938}
-*{box-sizing:border-box}
-body{margin:0;height:100vh;display:grid;grid-template-rows:auto 1fr auto;font:14px system-ui,Segoe UI,sans-serif;background:var(--bg);color:var(--t)}
-header{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px;background:var(--p);border-bottom:1px solid var(--b)}
-h1{font-size:16px;margin:0 10px 0 0;color:var(--a);letter-spacing:.3px}
-button,select,input{font:inherit;color:var(--t);background:var(--p);border:1px solid var(--b);border-radius:6px;padding:6px 10px}
-button{cursor:pointer;transition:background .15s,transform .1s}
-button:hover{background:var(--h)}button:active{transform:scale(.97)}
-button.on{background:var(--a);color:#fff;border-color:var(--a)}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--a)}
-main{display:grid;grid-template-columns:150px 1fr 230px;min-height:0}
-aside{background:var(--p);overflow:auto;padding:10px}
-#th{border-inline-end:1px solid var(--b)}#pr{border-inline-start:1px solid var(--b)}
-.tn{margin-bottom:10px;text-align:center;font-size:12px;color:var(--m);cursor:pointer;border:2px solid transparent;border-radius:6px;padding:4px}
-.tn.cur{border-color:var(--a)}.tn canvas{width:100%;display:block;box-shadow:0 1px 4px #0003}
-#vw{overflow:auto;padding:18px;text-align:center;position:relative}
-#pg{position:relative;display:inline-block;box-shadow:0 4px 24px #0004;background:#fff;animation:in .25s}
-@keyframes in{from{opacity:.3}}
-#ov{position:absolute;inset:0;cursor:crosshair}#ov svg{position:absolute;inset:0;width:100%;height:100%}
-#dz{position:absolute;inset:18px;border:2px dashed var(--b);border-radius:14px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:var(--m);font-size:18px}
-#dz.drag{border-color:var(--a);background:var(--h)}
-.g{margin:0 0 14px}.g b{display:block;margin-bottom:6px;color:var(--m);font-weight:600}
-.g button{margin:0 4px 4px 0}.g label{display:block;margin:4px 0}
-footer{padding:5px 12px;background:var(--p);border-top:1px solid var(--b);color:var(--m);font-size:12px}
-dialog{border:1px solid var(--b);border-radius:12px;background:var(--p);color:var(--t)}
-#sc{border:1px solid var(--b);background:#fff;touch-action:none}
-#pb{display:none}
-@media(max-width:800px){main{grid-template-columns:1fr}#th{display:none}#pb{display:inline-block;background:var(--a);color:#fff;border-color:var(--a)}
-#pr{position:fixed;inset:auto 0 0 0;max-height:60vh;z-index:5;border-top:2px solid var(--b);transform:translateY(100%);transition:transform .2s}#pr.open{transform:none}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style></head>
-<body data-th="light">
-<header>
-<h1>PDF Studio</h1>
-<button data-a="open"></button><button data-a="dl"></button><button data-a="share" id="shb"></button><button data-a="undo"></button><button data-a="redo"></button>
-<button data-a="zo">−</button><span id="zl">120%</span><button data-a="zi">+</button>
-<button data-a="prev">◀</button><span id="pn">0/0</span><button data-a="next">▶</button>
-<input id="q" type="search" style="width:130px"><button data-a="fs"></button><button data-a="panel" id="pb"></button><button data-a="theme">◐</button>
-<select id="lg"><option value="0">EN</option><option value="1">FR</option><option value="2">AR</option></select>
-</header>
-<main>
-<aside id="th"></aside>
-<div id="vw"><div id="dz"><div id="dzt"></div><button data-a="open" id="dzb"></button></div>
-<div id="pg" hidden><canvas id="cv"></canvas><div id="ov"></div></div></div>
-<aside id="pr">
-<div class="g"><b data-l="tools"></b><div id="tools"></div></div>
-<div class="g"><b data-l="props"></b>
-<label><span data-l="font"></span> <select id="ff"><option>Helvetica</option><option>Times</option><option>Courier</option><option>Cairo</option><option>Tajawal</option><option>Amiri</option><option>Noto Naskh Arabic</option><option>Roboto</option><option>Open Sans</option><option>Lato</option><option>Montserrat</option><option>Playfair Display</option><option>Dancing Script</option><option>Pacifico</option><option>Lobster</option></select></label>
-<label><span data-l="size"></span> <input id="fs" type="number" value="18" min="6" max="120" style="width:70px"></label>
-<label><span data-l="color"></span> <input id="co" type="color" value="#e5383b"></label></div>
-<div class="g"><b data-l="pages"></b><div id="pgs"></div></div>
-<div class="g"><b data-l="docs"></b><div id="docs"></div></div>
-<div class="g"><b data-l="conv"></b><div id="conv"></div></div>
-</aside></main>
-<footer id="st"></footer>
-<dialog id="sd"><canvas id="sc" width="360" height="160"></canvas><div style="margin-top:8px"><button id="sclr"></button> <button id="sok"></button></div></dialog>
-<dialog id="td"><textarea id="tx" dir="auto" style="width:min(88vw,560px);height:45vh;font:14px system-ui;background:var(--p);color:var(--t);border:1px solid var(--b);border-radius:6px"></textarea>
-<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button id="t1" data-k="cp"></button><button id="t2" data-k="ex"></button><button id="t3" data-k="oc"></button><button id="t4" data-k="pp"></button><button id="t5" data-k="cl"></button></div></dialog>
-<input type="file" id="fi" hidden>
+name: Build Android APK
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.0.3/tesseract.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
-<script>
-try{localStorage.getItem('x')}catch(e){try{Object.defineProperty(window,'localStorage',{value:{},configurable:true})}catch(_){}}
-const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const L={open:['Open','Ouvrir','فتح'],dl:['Download','Télécharger','تنزيل'],undo:['Undo','Annuler','تراجع'],redo:['Redo','Rétablir','إعادة'],fs:['Full screen','Plein écran','ملء الشاشة'],
-tools:['Tools','Outils','الأدوات'],props:['Properties','Propriétés','الخصائص'],pages:['Pages','Pages','الصفحات'],docs:['Document','Document','المستند'],conv:['Convert','Convertir','تحويل'],
-font:['Font','Police','الخط'],size:['Size','Taille','الحجم'],color:['Color','Couleur','اللون'],search:['Search','Chercher','بحث'],
-drop:['Drop a PDF (or images) here','Déposez un PDF (ou des images) ici','أفلت ملف PDF (أو صور) هنا'],
-erase:['Erase annotation','Effacer','مسح'],white:['Whiteout (erase PDF content)','Blanchir (effacer)','تغطية (مسح)'],text:['Text','Texte','نص'],hl:['Highlight','Surligner','تمييز'],ul:['Underline','Souligner','تسطير'],line:['Line','Ligne','خط'],arrow:['Arrow','Flèche','سهم'],rect:['Rectangle','Rectangle','مستطيل'],image:['Image','Image','صورة'],sign:['Signature','Signature','توقيع'],
-rot:['Rotate','Pivoter','تدوير'],del:['Delete','Supprimer','حذف'],ext:['Extract','Extraire','استخراج'],split:['Split (ZIP)','Diviser (ZIP)','تقسيم'],merge:['Merge PDFs','Fusionner','دمج'],wm:['Watermark','Filigrane','علامة مائية'],nums:['Page numbers','Numéros','ترقيم'],comp:['Compress','Compresser','ضغط'],
-png:['PDF → PNG','PDF → PNG','PDF → PNG'],jpg:['PDF → JPG','PDF → JPG','PDF → JPG'],txt:['PDF → Text','PDF → Texte','PDF → نص'],ocr:['OCR page','OCR page','OCR'],i2p:['Images → PDF','Images → PDF','صور → PDF'],d2p:['Word → PDF','Word → PDF','Word → PDF'],p2d:['PDF → Word','PDF → Word','PDF → Word']};
-L.panel=['☰ Tools','☰ Outils','☰ الأدوات'];L.share=['Share','Partager','مشاركة'];L.ted=['Text editor / Copy','Éditeur de texte / Copier','محرر النص / نسخ'];L.cp=['Copy','Copier','نسخ'];L.ex=['Extract text','Extraire le texte','استخراج النص'];L.oc=['OCR (image → text)','OCR (image → texte)','OCR (صورة ← نص)'];L.pp=['Save as PDF','Enregistrer en PDF','حفظ PDF'];L.cl=['Close','Fermer','إغلاق'];
-let lang=0;
-const S={bytes:null,doc:null,n:0,page:1,zoom:1.2,tool:'text',anns:[],sel:new Set(),img:null,sig:null},Hs=[],Rs=[];
-const st=m=>$('#st').textContent=m;
-function applyLang(){document.documentElement.dir=lang==2?'rtl':'ltr';document.documentElement.lang=['en','fr','ar'][lang];
-$$('[data-a],[data-l]').forEach(e=>{const k=e.dataset.l||e.dataset.a;if(L[k])e.textContent=L[k][lang]});
-$$('[data-k]').forEach(e=>e.textContent=L[e.dataset.k][lang]);$('#dzt').textContent=L.drop[lang];$('#q').placeholder=L.search[lang];
-$('#sclr').textContent='✕';$('#sok').textContent='OK';localStorage.lang=lang}
-const TOOLS=['erase','white','text','hl','ul','line','arrow','rect','image','sign'];
-TOOLS.forEach(t=>{const b=document.createElement('button');b.dataset.k=t;b.dataset.t=t;$('#tools').append(b)});
-const mk=(box,list)=>list.forEach(k=>{const b=document.createElement('button');b.dataset.k=k;b.dataset.x=k;$(box).append(b)});
-mk('#pgs',['rot','del','ext','split','merge']);mk('#docs',['wm','nums','comp']);mk('#conv',['ted','png','jpg','txt','ocr','i2p','d2p','p2d']);
-const dlb=(blob,name)=>{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.style.display='none';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),120000);st('Download started: '+name+' ('+Math.round(blob.size/1024)+' KB). If nothing is saved, use Share.');
-const f=new File([blob],name,{type:blob.type||'application/octet-stream'});if(/; wv\)/.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:name}).catch(()=>{})};
-const pick=(acc,multi)=>new Promise(r=>{const i=$('#fi');i.accept=acc;i.multiple=!!multi;i.value='';i.onchange=()=>r([...i.files]);i.click()});
-const buf=async f=>new Uint8Array(await f.arrayBuffer());
-const rd=f=>new Promise(r=>{const x=new FileReader();x.onload=()=>r(x.result);x.readAsDataURL(f)});
-const b64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(0,u.subarray(i,i+8192));return btoa(s)};
-const hexc=h=>PDFLib.rgb(parseInt(h.slice(1,3),16)/255,parseInt(h.slice(3,5),16)/255,parseInt(h.slice(5,7),16)/255);
-const need=()=>{if(!S.doc){alert('Open a PDF first.');return false}return true};
-const run=async fn=>{try{await fn()}catch(e){console.error(e);st('Error: '+e.message);alert('Error: '+e.message)}};
+on:
+  workflow_dispatch:
 
-/* ---------- load / render ---------- */
-async function load(bytes,keep){S.bytes=bytes;const CD='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/';
-S.doc=await pdfjsLib.getDocument({data:bytes.slice(),disableFontFace:true,standardFontDataUrl:CD+'standard_fonts/',cMapUrl:CD+'cmaps/',cMapPacked:true}).promise;S.n=S.doc.numPages;S.sel.clear();
-if(S.page>S.n||!keep)S.page=Math.min(S.page,S.n)||1;$('#dz').hidden=true;$('#pg').hidden=false;await show();thumbs();save()}
-async function show(){const p=await S.doc.getPage(S.page),d=Math.min(devicePixelRatio||1,3),v=p.getViewport({scale:S.zoom*d}),c=$('#cv');S.dpr=d;
-c.width=v.width;c.height=v.height;await p.render({canvasContext:c.getContext('2d'),viewport:v}).promise;
-S.W=v.width/d;S.H=v.height/d;c.style.width=S.W+'px';c.style.height=S.H+'px';drawAnns();$('#pn').textContent=S.page+'/'+S.n;$('#zl').textContent=Math.round(S.zoom*100)+'%';
-$$('.tn').forEach((e,i)=>e.classList.toggle('cur',i+1==S.page))}
-async function thumbs(){const box=$('#th');box.innerHTML='';const doc=S.doc;
-for(let i=1;i<=S.n;i++){const d=document.createElement('div');d.className='tn'+(i==S.page?' cur':'');d.draggable=true;d.dataset.i=i;
-const c=document.createElement('canvas'),cb=document.createElement('input');cb.type='checkbox';cb.checked=S.sel.has(i);
-cb.onclick=e=>{e.stopPropagation();cb.checked?S.sel.add(i):S.sel.delete(i)};
-d.append(c,cb,' '+i);d.onclick=()=>{S.page=i;show()};
-d.ondragstart=e=>e.dataTransfer.setData('t',i);d.ondragover=e=>e.preventDefault();
-d.ondrop=e=>{e.preventDefault();reorder(+e.dataTransfer.getData('t'),i)};box.append(d);
-const p=await doc.getPage(i),v=p.getViewport({scale:.25});c.width=v.width;c.height=v.height;await p.render({canvasContext:c.getContext('2d'),viewport:v}).promise;if(doc!==S.doc)return}}
-function save(){try{localStorage.pdfAnns=JSON.stringify(S.anns);localStorage.pdfBytes=b64(S.bytes);localStorage.pdfPage=S.page}catch(e){st('Autosave skipped (file too large for browser storage)')}}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
-/* ---------- history ---------- */
-const snap=()=>({b:S.bytes,a:JSON.stringify(S.anns)});
-async function restore(s){S.anns=JSON.parse(s.a);if(s.b!==S.bytes)await load(s.b,true);else{drawAnns();save()}}
-const undo=async()=>{if(!Hs.length)return;Rs.push(snap());await restore(Hs.pop())};
-const redo=async()=>{if(!Rs.length)return;Hs.push(snap());await restore(Rs.pop())};
-const push=()=>{Hs.push(snap());Rs.length=0;if(Hs.length>40)Hs.shift()};
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
 
-/* ---------- annotations ---------- */
-function drawAnns(){const ov=$('#ov'),W=S.W,H=S.H,ns='http://www.w3.org/2000/svg';ov.innerHTML='';
-const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
-const add=(t,at,i)=>{const e=document.createElementNS(ns,t);for(const k in at)e.setAttribute(k,at[k]);e.dataset.i=i;svg.append(e);return e};
-S.anns.forEach((a,i)=>{if(a.p!=S.page)return;const X=a.x*W,Y=a.y*H,s={stroke:a.c,'stroke-width':2,fill:'none'};
-if(a.t=='text'){const e=add('text',{x:X,y:Y,fill:a.c,'font-size':a.size*S.zoom,'dominant-baseline':'hanging','font-family':{Times:'Times New Roman,serif',Courier:'monospace',Helvetica:'Helvetica,Arial,sans-serif'}[a.font]||`'${a.font}',sans-serif`},i);e.textContent=a.s}
-else if(a.t=='white')add('rect',{x:X,y:Y,width:a.w*W,height:a.h*H,fill:a.c||'#fff'},i);
-else if(a.t=='hl')add('rect',{x:X,y:Y,width:a.w*W,height:a.h*H,fill:a.c,opacity:.4},i);
-else if(a.t=='rect')add('rect',{...s,x:X,y:Y,width:a.w*W,height:a.h*H},i);
-else if(a.t=='ul')add('line',{...s,x1:X,y1:Y+a.h*H,x2:X+a.w*W,y2:Y+a.h*H},i);
-else if(a.t=='line'||a.t=='arrow'){const x2=a.x2*W,y2=a.y2*H;add('line',{...s,x1:X,y1:Y,x2,y2},i);
-if(a.t=='arrow')head(a,X,Y,x2,y2).forEach(h=>add('line',{...s,x1:x2,y1:y2,x2:h[0],y2:h[1]},i))}
-else if(a.t=='img')add('image',{x:X,y:Y,width:a.w*W,height:a.h*H,href:a.d,preserveAspectRatio:'none'},i)});
-ov.append(svg)}
-function head(a,x1,y1,x2,y2){const t=Math.atan2(y2-y1,x2-x1),l=14;return[-.5,.5].map(d=>[x2-l*Math.cos(t+d),y2-l*Math.sin(t+d)])}
-async function editPdfText([fx,fy]){const pg=await S.doc.getPage(S.page),v=pg.getViewport({scale:1}),PW=v.width,PH=v.height,px=fx*PW,py=(1-fy)*PH,tc=await pg.getTextContent();
-const H=t=>Math.hypot(t.transform[2],t.transform[3])||t.height;
-const it=tc.items.find(t=>t.str.trim()&&px>=t.transform[4]&&px<=t.transform[4]+t.width&&py>=t.transform[5]-.25*H(t)&&py<=t.transform[5]+H(t));
-if(!it){const s=prompt('Text:');if(s){push();S.anns.push({t:'text',p:S.page,x:fx,y:fy,s,size:+$('#fs').value,font:$('#ff').value,c:$('#co').value});drawAnns();save()}return}
-const h=H(it),x=it.transform[4],y=it.transform[5],s=prompt('Edit text:',it.str);if(s===null||s===it.str)return;
-const z=S.zoom*S.dpr,cx=$('#cv').getContext('2d'),cnt={},tw=it.width;
-[[-2,.4],[tw+2,.4],[tw*.2,1.1],[tw*.5,1.1],[tw*.8,1.1],[tw*.2,-.35],[tw*.5,-.35],[tw*.8,-.35]].forEach(([dx,dy])=>{
-const qx=Math.min(cx.canvas.width-1,Math.max(0,Math.round((x+dx)*z))),qy=Math.min(cx.canvas.height-1,Math.max(0,Math.round((PH-y-h*dy)*z))),q=cx.getImageData(qx,qy,1,1).data,k=[q[0]>>3,q[1]>>3,q[2]>>3].join();
-(cnt[k]=cnt[k]||{n:0,c:[q[0],q[1],q[2]]}).n++});
-const d=Object.values(cnt).sort((a,b)=>b.n-a.n)[0].c,bg='#'+d.map(n=>n.toString(16).padStart(2,'0')).join(''),lum=.3*d[0]+.59*d[1]+.11*d[2];
-push();S.anns.push({t:'white',p:S.page,c:bg,x:(x-1)/PW,y:(PH-y-h)/PH,w:(it.width+4)/PW,h:h*1.3/PH});
-if(s)S.anns.push({t:'text',p:S.page,x:x/PW,y:(PH-y-h*.8)/PH,s,size:h,font:'Helvetica',c:lum<128?'#ffffff':'#000000'});
-drawAnns();save()}
-let drag=null;const ov=$('#ov');
-const pos=e=>{const r=ov.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
-ov.onpointerdown=e=>{if(!S.doc)return;if(S.tool=='erase'){const i=e.target.dataset.i;if(i!=null){push();S.anns.splice(+i,1);drawAnns();save()}return}const ia=e.target.dataset.i,an=ia!=null?S.anns[+ia]:null;
-if(S.tool=='text'&&an&&an.t=='text'){const s=prompt('Text (vide = supprimer):',an.s);if(s!==null){push();if(s)an.s=s;else S.anns.splice(+ia,1);drawAnns();save()}return}
-if(S.tool=='text'){editPdfText(pos(e));return}
-drag=pos(e);ov.setPointerCapture(e.pointerId)};
-ov.onpointerup=e=>{if(!drag)return;const[x0,y0]=drag,[x1,y1]=pos(e);drag=null;const t=S.tool,c=$('#co').value;
-const bx={x:Math.min(x0,x1),y:Math.min(y0,y1),w:Math.abs(x1-x0),h:Math.abs(y1-y0)};let a=null;
-if(t=='text'){const s=prompt('Text:');if(s)a={t,x:x0,y:y0,s,size:+$('#fs').value,font:$('#ff').value,c}}
-else if(t=='hl'||t=='rect'||t=='ul'||t=='white'){if(bx.w<.01)bx.w=.2;if(bx.h<.005)bx.h=.025;a={t,...bx,c:t=='white'?'#ffffff':c}}
-else if(t=='line'||t=='arrow'){if(Math.hypot(x1-x0,y1-y0)<.01)return;a={t,x:x0,y:y0,x2:x1,y2:y1,c}}
-else if(t=='image'||t=='sign'){const d=t=='image'?S.img:S.sig;if(!d){st('Choose an image / draw a signature first');return}
-if(bx.w<.02){bx.w=.25;bx.h=bx.w*d.r*S.W/S.H}a={t:'img',...bx,d:d.u}}
-if(a){push();a.p=S.page;S.anns.push(a);drawAnns();save()}};
-async function setTool(t){S.tool=t;$('#pr').classList.remove('open');$('#ov').style.touchAction=['text','erase'].includes(t)?'auto':'none';$$('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t==t));
-if(t=='image'){const[f]=await pick('image/png,image/jpeg');if(f){const u=await rd(f),im=new Image();im.src=u;await im.decode();S.img={u,r:im.height/im.width};st('Drag on the page to place the image')}}
-if(t=='sign'){const d=$('#sd');d.showModal()}}
-/* signature pad */
-{const c=$('#sc'),x=c.getContext('2d');let dn=0;x.lineWidth=2.5;x.lineCap='round';
-c.onpointerdown=e=>{dn=1;x.beginPath();x.moveTo(e.offsetX,e.offsetY)};c.onpointermove=e=>{if(dn){x.lineTo(e.offsetX,e.offsetY);x.stroke()}};c.onpointerup=()=>dn=0;
-$('#sclr').onclick=()=>x.clearRect(0,0,c.width,c.height);
-$('#sok').onclick=()=>{S.sig={u:c.toDataURL('image/png'),r:c.height/c.width};$('#sd').close();st('Drag on the page to place the signature')}}
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
 
-/* ---------- export / edits ---------- */
-async function flat(){const d=await PDFLib.PDFDocument.load(S.bytes);if(!S.anns.length)return d;
-const F={Helvetica:PDFLib.StandardFonts.Helvetica,Times:PDFLib.StandardFonts.TimesRoman,Courier:PDFLib.StandardFonts.Courier},fonts={},pgs=d.getPages();
-for(const a of S.anns){const pg=pgs[a.p-1],W=pg.getWidth(),H=pg.getHeight(),X=a.x*W,Y=H-a.y*H,c=hexc(a.c);
-if(a.t=='text'){if(F[a.font]&&!/[^\x00-\xFF]/.test(a.s)){fonts[a.font]=fonts[a.font]||await d.embedFont(F[a.font]);
-pg.drawText(a.s,{x:X,y:Y-a.size*.8,size:a.size,font:fonts[a.font],color:c})}
-else{const k=3,fs=a.size*k,fam=`${fs}px "${a.font}",sans-serif`;try{await document.fonts.load(fam,a.s)}catch(e){}
-const cv=document.createElement('canvas'),cx=cv.getContext('2d');cx.font=fam;cv.width=Math.ceil(cx.measureText(a.s).width)+8;cv.height=Math.ceil(fs*1.5);
-cx.font=fam;cx.fillStyle=a.c;cx.textBaseline='top';cx.fillText(a.s,4,fs*.1);
-const im=await d.embedPng(cv.toDataURL('image/png'));pg.drawImage(im,{x:X-4/k,y:Y+a.size*.1-cv.height/k,width:cv.width/k,height:cv.height/k})}}
-else if(a.t=='white')pg.drawRectangle({x:X,y:H-(a.y+a.h)*H,width:a.w*W,height:a.h*H,color:hexc(a.c||'#ffffff')});
-else if(a.t=='hl')pg.drawRectangle({x:X,y:H-(a.y+a.h)*H,width:a.w*W,height:a.h*H,color:c,opacity:.4});
-else if(a.t=='rect')pg.drawRectangle({x:X,y:H-(a.y+a.h)*H,width:a.w*W,height:a.h*H,borderColor:c,borderWidth:2});
-else if(a.t=='ul')pg.drawLine({start:{x:X,y:H-(a.y+a.h)*H},end:{x:X+a.w*W,y:H-(a.y+a.h)*H},thickness:2,color:c});
-else if(a.t=='line'||a.t=='arrow'){const x2=a.x2*W,y2=H-a.y2*H;pg.drawLine({start:{x:X,y:Y},end:{x:x2,y:y2},thickness:2,color:c});
-if(a.t=='arrow')head(a,X,-Y,x2,-y2).forEach(h=>pg.drawLine({start:{x:x2,y:y2},end:{x:h[0],y:-h[1]},thickness:2,color:c}))}
-else if(a.t=='img'){const im=a.d.includes('image/png')?await d.embedPng(a.d):await d.embedJpg(a.d);pg.drawImage(im,{x:X,y:H-(a.y+a.h)*H,width:a.w*W,height:a.h*H})}}
-return d}
-const commit=async d=>{push();S.anns=[];await load(await d.save(),true)};
-const mutate=fn=>run(async()=>{if(!need())return;const d=await flat();await commit((await fn(d))||d)});
-const sel=()=>S.sel.size?[...S.sel].sort((a,b)=>a-b).map(i=>i-1):[S.page-1];
-const reorder=(from,to)=>from!=to&&mutate(async d=>{const o=[...Array(S.n).keys()],[m]=o.splice(from-1,1);o.splice(to-1,0,m);
-const n=await PDFLib.PDFDocument.create();(await n.copyPages(d,o)).forEach(p=>n.addPage(p));return n});
-async function renderPage(i,scale){const p=await S.doc.getPage(i),v=p.getViewport({scale}),c=document.createElement('canvas');c.width=v.width;c.height=v.height;
-const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await p.render({canvasContext:x,viewport:v}).promise;return c}
-const blobOf=(c,t,q)=>new Promise(r=>c.toBlob(r,t,q));
-async function pageText(){let out=[];for(let i=1;i<=S.n;i++){const t=await(await S.doc.getPage(i)).getTextContent();out.push(t.items.map(x=>x.str).join(' '))}return out}
-async function textPdf(txt){const d=await PDFLib.PDFDocument.create(),f=await d.embedFont(PDFLib.StandardFonts.Helvetica),W=595,H=842,M=50,sz=11;let pg=d.addPage([W,H]),y=H-M;
-for(const para of txt.replace(/[^\x09\x0A\x20-\xFF]/g,'?').split('\n')){let line='';const words=para.split(' ').concat();
-const flush=()=>{if(y<M){pg=d.addPage([W,H]);y=H-M}pg.drawText(line,{x:M,y,size:sz,font:f});y-=sz*1.5;line=''};
-for(const w of words){const t=line?line+' '+w:w;if(f.widthOfTextAtSize(t,sz)>W-2*M&&line){flush();line=w}else line=t}flush()}return d}
+      - name: Install ImageMagick
+        run: sudo apt-get update && sudo apt-get install -y imagemagick
 
-const X={
-rot:()=>mutate(d=>{const p=d.getPages();sel().forEach(i=>p[i].setRotation(PDFLib.degrees((p[i].getRotation().angle+90)%360)))}),
-del:()=>mutate(d=>{const s=sel();if(s.length>=S.n)throw Error('Cannot delete every page');s.reverse().forEach(i=>d.removePage(i));S.page=1}),
-ext:()=>run(async()=>{if(!need())return;const d=await flat(),n=await PDFLib.PDFDocument.create();(await n.copyPages(d,sel())).forEach(p=>n.addPage(p));dlb(new Blob([await n.save()]),'extracted.pdf')}),
-split:()=>run(async()=>{if(!need())return;const d=await flat(),z=new JSZip();for(let i=0;i<S.n;i++){const n=await PDFLib.PDFDocument.create();n.addPage((await n.copyPages(d,[i]))[0]);z.file(`page-${i+1}.pdf`,await n.save())}dlb(await z.generateAsync({type:'blob'}),'split.zip')}),
-merge:()=>run(async()=>{const fs=await pick('application/pdf',1);if(!fs.length)return;
-if(!S.doc){const d=await PDFLib.PDFDocument.create();await add(d,fs);return commit(d)}mutate(d=>add(d,fs))}),
-wm:()=>{const t=prompt('Watermark text:','CONFIDENTIAL');if(t)mutate(async d=>{const f=await d.embedFont(PDFLib.StandardFonts.HelveticaBold);d.getPages().forEach(p=>{const w=p.getWidth(),h=p.getHeight(),s=Math.min(w,h)/(t.length*.45);
-p.drawText(t.replace(/[^\x00-\xFF]/g,'?'),{x:w*.15,y:h*.3,size:Math.min(s,90),font:f,color:PDFLib.rgb(.6,.6,.6),opacity:.3,rotate:PDFLib.degrees(45)})})})},
-nums:()=>mutate(async d=>{const f=await d.embedFont(PDFLib.StandardFonts.Helvetica);d.getPages().forEach((p,i)=>{const s=`${i+1} / ${d.getPageCount()}`;p.drawText(s,{x:p.getWidth()/2-f.widthOfTextAtSize(s,10)/2,y:20,size:10,font:f})})}),
-comp:()=>run(async()=>{if(!need())return;const raster=confirm('OK = rasterize pages to JPEG (much smaller, text no longer selectable).\nCancel = lossless structural optimisation only.');
-const d=await flat();let out;
-if(raster){out=await PDFLib.PDFDocument.create();for(let i=1;i<=S.n;i++){st('Compressing '+i+'/'+S.n);const c=await renderPage(i,1.4),im=await out.embedJpg(await(await blobOf(c,'image/jpeg',.6)).arrayBuffer()),sz=(await S.doc.getPage(i)).view;
-const pg=out.addPage([sz[2]-sz[0],sz[3]-sz[1]]);pg.drawImage(im,{x:0,y:0,width:pg.getWidth(),height:pg.getHeight()})}}else out=d;
-const b=await out.save({useObjectStreams:true});st(`Size: ${(S.bytes.length/1024)|0} KB → ${(b.length/1024)|0} KB`);if(b.length<S.bytes.length||confirm('Result is not smaller. Apply anyway?')){push();S.anns=[];await load(b,true)}}),
-png:()=>img('image/png','png'),jpg:()=>img('image/jpeg','jpg'),
-txt:()=>run(async()=>{if(!need())return;const t=await pageText();if(!t.join('').trim())alert('No text layer found. Use OCR instead.');else dlb(new Blob([t.join('\n\n')],{type:'text/plain'}),'document.txt')}),
-ocr:()=>run(async()=>{if(!need())return;const c=await renderPage(S.page,2.5),r=await Tesseract.recognize(c,'eng+fra+ara',{logger:m=>st('OCR: '+m.status+' '+Math.round((m.progress||0)*100)+'%')});dlb(new Blob([r.data.text],{type:'text/plain'}),`ocr-page-${S.page}.txt`);st('OCR done')}),
-i2p:()=>run(async()=>{const fs=await pick('image/png,image/jpeg',1);if(!fs.length)return;await imgs2pdf(fs)}),
-d2p:()=>run(async()=>{const[f]=await pick('.docx');if(!f)return;const r=await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()});await commit(await textPdf(r.value))}),
-p2d:()=>run(async()=>{if(!need())return;const t=await pageText(),e=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-dlb(new Blob([`<html dir="${lang==2?'rtl':'ltr'}"><meta charset="utf-8"><body>${t.map(p=>`<p>${e(p)}</p>`).join('')}</body></html>`],{type:'application/msword'}),'document.doc')})};
-async function add(d,fs){for(const f of fs){const s=await PDFLib.PDFDocument.load(await buf(f));(await d.copyPages(s,s.getPageIndices())).forEach(p=>d.addPage(p))}}
-async function img(type,ext){await run(async()=>{if(!need())return;const z=new JSZip(),ix=S.sel.size?[...S.sel].sort((a,b)=>a-b):[...Array(S.n).keys()].map(i=>i+1);
-for(const i of ix){st('Rendering '+i);z.file(`page-${i}.${ext}`,await blobOf(await renderPage(i,2),type,.92))}dlb(await z.generateAsync({type:'blob'}),`pages-${ext}.zip`);st('Done')})}
-async function imgs2pdf(fs){const d=await PDFLib.PDFDocument.create();for(const f of fs){const b=await buf(f),im=f.type=='image/png'?await d.embedPng(b):await d.embedJpg(b);d.addPage([im.width,im.height]).drawImage(im,{x:0,y:0,width:im.width,height:im.height})}await commit(d)}
+      - name: Create project config
+        run: |
+          cat > package.json <<'JSON'
+          {"name":"edugen-ai","version":"1.0.0","private":true}
+          JSON
+          cat > capacitor.config.json <<'JSON'
+          {"appId":"com.bachsam.edugen","appName":"EduGen AI","webDir":"www","server":{"androidScheme":"https"},"plugins":{"CapacitorHttp":{"enabled":true}}}
+          JSON
 
-const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-X.ted=()=>run(async()=>{if(!need())return;const tx=$('#tx');if(!tx.value)tx.value=(await pageText()).join('\n\n');$('#td').showModal();if(!tx.value.trim())st('No text layer found: press OCR')});
-$('#t1').onclick=()=>{const tx=$('#tx');tx.focus();tx.select();tx.setSelectionRange(0,1e9);let ok=false;try{ok=document.execCommand('copy')}catch(e){}
-if(!ok&&navigator.clipboard)navigator.clipboard.writeText(tx.value).then(()=>st('Copied'),()=>st('Select the text and copy it manually'));else st(ok?'Copied':'Select the text and copy it manually')};
-$('#t2').onclick=()=>run(async()=>{$('#tx').value=(await pageText()).join('\n\n')});
-$('#t3').onclick=()=>run(async()=>{const c=await renderPage(S.page,2.5),r=await Tesseract.recognize(c,lang==2?'ara+fra':'fra+eng',{logger:m=>st('OCR: '+m.status+' '+Math.round((m.progress||0)*100)+'%')});$('#tx').value=r.data.text;st('OCR done')});
-$('#t4').onclick=()=>{const f=document.createElement('iframe');f.style.cssText='position:fixed;width:0;height:0;border:0';document.body.append(f);const d=f.contentDocument;d.open();
-d.write('<!doctype html><meta charset="utf-8"><body style="font:14px/1.7 sans-serif">'+$('#tx').value.split(/\n{2,}/).map(p=>`<p dir="auto" style="white-space:pre-wrap">${esc(p)}</p>`).join('')+'</body>');d.close();f.contentWindow.focus();f.contentWindow.print();setTimeout(()=>f.remove(),120000)};
-$('#t5').onclick=()=>$('#td').close();
-/* ---------- wiring ---------- */
-const A={
-open:()=>run(async()=>{const[f]=await pick('application/pdf');if(f)await openPdf(f)}),
-dl:()=>run(async()=>{if(!need())return;dlb(new Blob([await(await flat()).save()],{type:'application/pdf'}),'edited.pdf')}),
-panel:()=>$('#pr').classList.toggle('open'),
-share:()=>run(async()=>{if(!need())return;const f=new File([await(await flat()).save()],'edited.pdf',{type:'application/pdf'});
-if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:'edited.pdf'});else alert('Sharing files is not supported in this browser. Use Download.')}),undo,redo,zi:()=>zoom(.2),zo:()=>zoom(-.2),prev:()=>go(-1),next:()=>go(1),
-fs:()=>{document.fullscreenElement?document.exitFullscreen():$('#vw').requestFullscreen()},
-theme:()=>{const b=document.body;b.dataset.th=b.dataset.th=='dark'?'light':'dark';localStorage.th=b.dataset.th}};
-const zoom=d=>{S.zoom=Math.min(4,Math.max(.4,S.zoom+d));S.doc&&show()};
-const go=d=>{if(S.doc&&S.page+d>=1&&S.page+d<=S.n){S.page+=d;show()}};
-const openPdf=async f=>{S.anns=[];Hs.length=Rs.length=0;S.page=1;await load(await buf(f))};
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.a&&A[b.dataset.a])A[b.dataset.a]();else if(b.dataset.x)X[b.dataset.x]();else if(b.dataset.t)setTool(b.dataset.t)});
-$('#lg').onchange=e=>{lang=+e.target.value;applyLang()};
-$('#q').onkeydown=e=>run(async()=>{if(e.key!='Enter'||!need())return;const q=e.target.value.toLowerCase();if(!q)return;const t=await pageText();
-const hits=t.map((s,i)=>s.toLowerCase().includes(q)?i+1:0).filter(Boolean);if(!hits.length)return st('No matches for "'+e.target.value+'"');
-S.page=hits.find(h=>h>S.page)||hits[0];await show();st(`Found on page(s): ${hits.join(', ')}`)});
-document.addEventListener('keydown',e=>{if(e.target.matches('input,select'))return;if((e.ctrlKey||e.metaKey)&&e.key=='z'){e.preventDefault();e.shiftKey?redo():undo()}else if(e.key=='ArrowRight')go(1);else if(e.key=='ArrowLeft')go(-1)});
-const dz=$('#vw');['dragover','dragenter'].forEach(n=>dz.addEventListener(n,e=>{e.preventDefault();$('#dz').classList.add('drag')}));
-['dragleave','drop'].forEach(n=>dz.addEventListener(n,()=>$('#dz').classList.remove('drag')));
-dz.addEventListener('drop',e=>{e.preventDefault();const fs=[...e.dataTransfer.files];if(!fs.length)return;run(async()=>{const p=fs.find(f=>f.type=='application/pdf');
-if(p)await openPdf(p);else{const im=fs.filter(f=>/image\/(png|jpeg)/.test(f.type));if(im.length)await imgs2pdf(im)}})});
-(async()=>{try{const w=await(await fetch('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js')).text();
-pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([w],{type:'text/javascript'}))}catch(e){pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'}
-if(!navigator.canShare)$('#shb').hidden=true;if(innerWidth<800)S.zoom=.6;if(localStorage.th)document.body.dataset.th=localStorage.th;lang=+localStorage.lang||0;$('#lg').value=lang;applyLang();setTool('text');
-if(localStorage.pdfBytes){try{S.anns=JSON.parse(localStorage.pdfAnns||'[]');S.page=+localStorage.pdfPage||1;await load(Uint8Array.from(atob(localStorage.pdfBytes),c=>c.charCodeAt(0)),true);st('Restored your last session')}catch(e){}}
-else st('Ready')})();
-</script></body></html>
+      - name: Copy web app into www
+        run: |
+          set -e
+          mapfile -t f < <(find . -maxdepth 1 -iname '*.html' -printf '%f\n')
+          if [ "${#f[@]}" -ne 1 ]; then
+            echo "::error::Il faut exactement UN fichier .html a la racine du depot. Trouve : ${#f[@]} (${f[*]})"
+            exit 1
+          fi
+          mkdir -p www
+          cp "${f[0]}" www/index.html
+          echo "OK: ${f[0]} -> www/index.html"
+
+      - name: Install dependencies
+        run: npm install @capacitor/core@^6 @capacitor/cli@^6 @capacitor/android@^6 @capacitor/filesystem@^6 @capacitor/share@^6 jspdf html2canvas
+
+      - name: Add Android platform
+        run: |
+          set -e
+          cp node_modules/jspdf/dist/jspdf.umd.min.js www/
+          cp node_modules/html2canvas/dist/html2canvas.min.js www/
+          npx cap add android
+
+      - name: Generate app icons
+        run: |
+          set -e
+          convert -size 512x512 xc:none \
+            -fill "#0B3A8A" -draw "roundrectangle 16,16 496,496 110,110" \
+            -fill "#22D3EE" -stroke none -draw "polygon 232,118 280,118 280,196 372,384 140,384 232,196" \
+            -fill "#0E7FD8" -draw "polygon 196,300 316,300 372,384 140,384" \
+            -fill "#FFFFFF" -draw "rectangle 218,104 294,122" \
+            logo.png
+          convert -size 512x512 xc:none \
+            -fill "#0B3A8A" -draw "circle 256,256 256,14" \
+            -fill "#22D3EE" -stroke none -draw "polygon 232,128 280,128 280,202 366,374 146,374 232,202" \
+            -fill "#0E7FD8" -draw "polygon 198,296 314,296 366,374 146,374" \
+            -fill "#FFFFFF" -draw "rectangle 218,114 294,132" \
+            logo-round.png
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            dir="${d%%:*}"; px="${d##*:}"
+            convert logo.png -resize "${px}x${px}" "android/app/src/main/res/mipmap-$dir/ic_launcher.png"
+            convert logo-round.png -resize "${px}x${px}" "android/app/src/main/res/mipmap-$dir/ic_launcher_round.png"
+          done
+
+      - name: Storage permission (Android 9 and below)
+        run: sed -i 's|<application|<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />\n    <application|' android/app/src/main/AndroidManifest.xml
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      - name: Build APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: EduGen-AI-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
