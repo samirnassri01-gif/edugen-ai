@@ -80,10 +80,13 @@ textarea{height:auto;min-height:260px;padding:12px 14px;font-family:ui-monospace
 .spin{width:18px;height:18px;border:2.5px solid var(--bd);border-top-color:var(--ac);border-radius:50%;animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 .toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 16px}
 .paper{background:#fff;color:#111C2E;border:1px solid var(--bd);border-radius:16px;padding:34px;box-shadow:var(--sh);margin-bottom:16px;overflow-wrap:anywhere}
-.paper h1{font-size:22px;color:#0B3A8A;border-bottom:3px solid #06B6D4;padding-bottom:8px;margin:0 0 14px}
-.paper h2{font-size:17px;color:#0B3A8A;margin:20px 0 8px;border-bottom:1px solid #DDE7F2;padding-bottom:4px}
-.paper h3,.paper h4{font-size:15px;margin:14px 0 6px}
-.paper table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px;display:block;overflow-x:auto}.paper td,.paper th{border:1px solid #B9C8DA;padding:6px 9px;vertical-align:top;text-align:start}.paper th{background:#E8F1FB;color:#0B3A8A}
+.paper{--k1:#0B3A8A;--k2:#06B6D4}
+.pk-fiche{--k1:#1D4ED8;--k2:#38BDF8}.pk-resume{--k1:#0E7490;--k2:#22D3EE}.pk-mindmap{--k1:#6D28D9;--k2:#A78BFA}.pk-schema{--k1:#047857;--k2:#34D399}.pk-tp{--k1:#B45309;--k2:#F59E0B}.pk-exos{--k1:#BE123C;--k2:#FB7185}.pk-eval{--k1:#15803D;--k2:#4ADE80}
+.paper h1{font-size:22px;color:var(--k1);border-bottom:3px solid var(--k2);padding-bottom:8px;margin:0 0 14px}
+.paper h2{font-size:16px;color:#fff;background:linear-gradient(135deg,var(--k1),var(--k2));margin:22px 0 10px;padding:7px 12px;border-radius:10px}
+.paper h3,.paper h4{font-size:15px;margin:14px 0 6px;color:var(--k1)}
+.paper table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px;display:block;overflow-x:auto}.paper td,.paper th{border:1px solid color-mix(in srgb,var(--k2) 45%,#B9C8DA);padding:6px 9px;vertical-align:top;text-align:start}.paper th{background:var(--k1);color:#fff}.paper tr:nth-child(even) td{background:color-mix(in srgb,var(--k2) 9%,#fff)}
+.mchip{display:inline-block;background:var(--k1);color:#fff;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700}
 .paper img{width:100%;height:auto}.paper svg{max-width:100%;width:100%;height:auto;display:block;margin:6px 0}
 .paper .meta{color:#5A6F89;font-size:13px;margin-bottom:10px}
 .fine{margin-top:24px;color:#5A6F89;font-size:12px;border-top:1px solid #DDE7F2;padding-top:8px}
@@ -121,7 +124,7 @@ const LEVELS={"1AC (Collège)":["Tronc commun collège"],"2AC (Collège)":["Tron
 const DOCS={
 fiche:{n:"Fiche pédagogique",na:"جذاذة بيداغوجية",ic:"file",p:`Génère une fiche pédagogique complète et une fiche de préparation du cours. Sections (## ) : Identification (niveau, filière, durée, titre), Objectifs généraux, Objectifs spécifiques, Compétences visées, Prérequis, Situation-problème, Déroulement du cours (TABLEAU Markdown avec colonnes : Étape | Durée | Activités de l'enseignant | Activités des apprenants | Supports didactiques), Évaluation formative, Remédiation pédagogique.`},
 resume:{n:"Résumé du cours",na:"ملخص الدرس",ic:"list",p:`Génère un résumé intelligent. Sections (## ) : Résumé détaillé, Résumé simplifié, Définitions essentielles, Lois et principes, Relations mathématiques (avec grandeurs et unités SI en tableau), Conditions d'application des lois, Exemples pratiques, Points à mémoriser, Erreurs fréquentes des élèves.`},
-mindmap:{n:"Carte mentale",na:"خريطة ذهنية",ic:"mind",json:1,p:`Génère une carte mentale. Réponds UNIQUEMENT par du JSON valide : {"centre":"titre","branches":[{"titre":"...","enfants":["...","..."]}]} avec 5 à 8 branches et 2 à 5 enfants courts chacune.`},
+mindmap:{n:"Carte mentale",na:"خريطة ذهنية",ic:"mind",json:1,p:`Génère une carte mentale détaillée et structurée du cours. Réponds UNIQUEMENT par du JSON valide : {"centre":"titre du cours","branches":[{"titre":"grande idée","enfants":[{"titre":"sous-idée","enfants":["détail court","détail court"]},"sous-idée simple"]}]} avec 6 à 9 branches couvrant le cours (définitions, grandeurs et unités SI, lois et formules, méthodes, applications, exemples, erreurs fréquentes, points clés), 3 à 6 enfants par branche, et 2 à 4 détails courts (2 à 5 mots) dans les enfants des sous-idées importantes. Textes très courts.`},
 schema:{n:"Schéma scientifique",na:"رسم علمي",ic:"shapes",svg:1,p:`Génère UN schéma scientifique pédagogique clair du cours, en SVG pur (viewBox 0 0 800 500, fond blanc, texte en français, flèches et légendes lisibles, polices >= 14px, sans script ni image externe). Réponds UNIQUEMENT avec le code <svg>...</svg>.`},
 tp:{n:"Travaux pratiques",na:"أشغال تطبيقية",ic:"flask",p:`Génère une fiche de TP / activité expérimentale. Sections (## ) : Objectif, Matériel et produits (avec précautions de sécurité), Protocole expérimental (étapes numérotées), Tableau de mesures (TABLEAU Markdown vide à remplir), Questions d'exploitation, Résultats attendus, Conclusion.`},
 exos:{n:"Exercices corrigés",na:"تمارين مصححة",ic:"pencil",p:`Génère 5 exercices de difficulté progressive avec corrigé détaillé. Pour CHAQUE calcul : Données, Inconnue, Formule, Application numérique, Calcul, Résultat final avec unité, Interprétation. Vérifie l'homogénéité dimensionnelle, les chiffres significatifs, l'équilibre des équations chimiques.`},
@@ -144,14 +147,31 @@ function mdHtml(md){return parseMd(normMd(md)).map(b=>b.t=="h"?`<h${Math.min(b.l
 function splitSections(md){const parts=md.split(/\n(?=## )/);return parts}
 function cleanSvg(t){const m=t.match(/<svg[\s\S]*<\/svg>/i);if(!m)return null;return m[0].replace(/<script[\s\S]*?<\/script>/gi,"").replace(/\son\w+\s*=\s*("[^"]*"|'[^']*')/gi,"").replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi,"")}
 function parseJson(t){const m=t.match(/\{[\s\S]*\}/);if(!m)return null;try{return JSON.parse(m[0])}catch(e){return null}}
-function mindSvg(d){const W=900,H=600,cx=W/2,cy=H/2,B=d.branches||[];let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-80 0 ${W+160} ${H}" font-family="sans-serif"><rect x="-80" width="${W+160}" height="${H}" fill="#fff"/>`;
-const cols=["#4f46e5","#059669","#d97706","#dc2626","#0891b2","#7c3aed","#be185d","#4d7c0f"];
-B.forEach((b,k)=>{const a=2*Math.PI*k/B.length-Math.PI/2,bx=cx+Math.cos(a)*190,by=cy+Math.sin(a)*190,c=cols[k%8];
-s+=`<line x1="${cx}" y1="${cy}" x2="${bx}" y2="${by}" stroke="${c}" stroke-width="3"/>`;
-const ch=b.enfants||[];ch.forEach((e,j)=>{const a2=a+(j-(ch.length-1)/2)*0.28,ex=cx+Math.cos(a2)*320,ey=cy+Math.sin(a2)*270;
-s+=`<line x1="${bx}" y1="${by}" x2="${ex}" y2="${ey}" stroke="${c}" stroke-width="1.5"/><text x="${ex}" y="${ey}" font-size="18" font-weight="600" fill="#333" text-anchor="${Math.cos(a2)>0?"start":"end"}" dx="${Math.cos(a2)>0?4:-4}">${esc(e).slice(0,22)}</text>`});
-s+=`<rect x="${bx-75}" y="${by-18}" width="150" height="36" rx="18" fill="${c}"/><text x="${bx}" y="${by+5}" font-size="17" fill="#fff" text-anchor="middle">${esc(b.titre||"").slice(0,22)}</text>`});
-s+=`<ellipse cx="${cx}" cy="${cy}" rx="90" ry="36" fill="#1f2937"/><text x="${cx}" y="${cy+5}" font-size="19" fill="#fff" text-anchor="middle">${esc(d.centre||"").slice(0,26)}</text></svg>`;return s}
+function mindSvg(d){const W=1240,H=860,cx=W/2,cy=H/2,B=d.branches||[];
+const cut=(s,n)=>{s=String(s);return s.length<=n?s:s.slice(0,n).replace(/\s+\S*$/,"")+"…"};
+const pal=[["#4F46E5","#EEF2FF"],["#059669","#ECFDF5"],["#D97706","#FFFBEB"],["#DC2626","#FEF2F2"],["#0891B2","#ECFEFF"],["#7C3AED","#F5F3FF"],["#BE185D","#FDF2F8"],["#4D7C0F","#F7FEE7"],["#B45309","#FFF7ED"],["#0F766E","#F0FDFA"]];
+let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-290 -70 1820 1000" font-family="sans-serif"><rect x="-290" y="-70" width="1820" height="1000" rx="24" fill="#F8FAFC"/>`;
+const N=Math.max(B.length,1);
+B.forEach((b,k)=>{const a=2*Math.PI*k/N-Math.PI/2,C=pal[k%pal.length];
+const bx=cx+Math.cos(a)*235,by=cy+Math.sin(a)*215;
+s+=`<path d="M ${cx} ${cy} Q ${(cx+bx)/2-Math.sin(a)*36} ${(cy+by)/2+Math.cos(a)*36} ${bx} ${by}" stroke="${C[0]}" stroke-width="4" fill="none" opacity="0.8"/>`;
+const ch=(b.enfants||[]).map(e=>typeof e=="string"?{titre:e}:(e||{}));
+ch.forEach((e,j)=>{const a2=a+(j-(ch.length-1)/2)*0.24;
+const stg=j%2,ex=cx+Math.cos(a2)*(470+stg*95),ey=cy+Math.sin(a2)*(330+stg*60);
+const ttl=cut(e.titre||"",22),w=Math.min(195,ttl.length*8.6+28);
+s+=`<line x1="${bx}" y1="${by}" x2="${ex}" y2="${ey}" stroke="${C[0]}" stroke-width="2" opacity="0.55"/>`;
+const gc=(e.enfants||[]).slice(0,4).map(x=>cut(x,28));
+gc.forEach((g,l)=>{const a3=a2+(l-(gc.length-1)/2)*0.15;
+const gx=cx+Math.cos(a3)*700,gy=cy+Math.sin(a3)*455;
+s+=`<line x1="${ex}" y1="${ey}" x2="${gx}" y2="${gy}" stroke="${C[0]}" stroke-width="1" opacity="0.3"/>`;
+const an=Math.cos(a3)>0?"start":"end",dx=Math.cos(a3)>0?10:-10;
+s+=`<circle cx="${gx}" cy="${gy}" r="3.5" fill="${C[0]}"/><text x="${gx+dx}" y="${gy+5}" font-size="14" fill="#334155" text-anchor="${an}">${esc(g)}</text>`});
+s+=`<rect x="${ex-w/2}" y="${ey-19}" width="${w}" height="38" rx="19" fill="${C[1]}" stroke="${C[0]}" stroke-width="2"/><text x="${ex}" y="${ey+5.5}" font-size="16" font-weight="600" fill="${C[0]}" text-anchor="middle">${esc(ttl)}</text>`});
+const bt=cut(b.titre||"",26),bw=Math.min(235,bt.length*9.2+40);
+s+=`<rect x="${bx-bw/2}" y="${by-23}" width="${bw}" height="46" rx="23" fill="${C[0]}"/><text x="${bx}" y="${by+6}" font-size="17" font-weight="700" fill="#fff" text-anchor="middle">${esc(bt)}</text>`});
+const ct=cut(d.centre||"",30);
+s+=`<ellipse cx="${cx}" cy="${cy}" rx="118" ry="48" fill="#0B3A8A" stroke="#06B6D4" stroke-width="3"/><text x="${cx}" y="${cy+6}" font-size="20" font-weight="700" fill="#fff" text-anchor="middle">${esc(ct)}</text></svg>`;
+return s}
 /* DOCX (store-only zip) */
 const CRC=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 function crc32(b){let c=-1;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return(c^-1)>>>0}
@@ -165,7 +185,8 @@ const cl=cd.reduce((a,b)=>a+b.length,0);
 const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(cl),...u32(off),...u16(0)]);
 return new Blob([...out,...cd,end],{type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"})}
 function runs(s){return mathSplit(s).map(p=>p.m!==undefined?nRuns(tparse(p.m),{}):esc(p.x).split(/(\*\*.+?\*\*)/).map(x=>x.startsWith("**")&&x.endsWith("**")&&x.length>4?`<w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">${x.slice(2,-2)}</w:t></w:r>`:x?`<w:r><w:t xml:space="preserve">${x.replace(/\*/g,"")}</w:t></w:r>`:"").join("")).join("")}
-function docxBlob(title,md,dl){const RTL=dl=="ar";const P=(x,st)=>{let r=runs(x);if(RTL)r=r.replace(/<\/w:rPr>/g,"<w:rtl/></w:rPr>").replace(/<w:r><w:t /g,"<w:r><w:rPr><w:rtl/></w:rPr><w:t ");return `<w:p>${st||RTL?`<w:pPr>${st?`<w:pStyle w:val="${st}"/>`:""}${RTL?"<w:bidi/>":""}</w:pPr>`:""}${r}</w:p>`};
+const KCOL={fiche:"1D4ED8",resume:"0E7490",mindmap:"6D28D9",schema:"047857",tp:"B45309",exos:"BE123C",eval:"15803D"};
+function docxBlob(title,md,dl,kind){const RTL=dl=="ar";const P=(x,st)=>{let r=runs(x);if(RTL)r=r.replace(/<\/w:rPr>/g,"<w:rtl/></w:rPr>").replace(/<w:r><w:t /g,"<w:r><w:rPr><w:rtl/></w:rPr><w:t ");return `<w:p>${st||RTL?`<w:pPr>${st?`<w:pStyle w:val="${st}"/>`:""}${RTL?"<w:bidi/>":""}</w:pPr>`:""}${r}</w:p>`};
 const bl=parseMd(normMd(md));let b=bl.length&&bl[0].t=="h"&&bl[0].l==1?"":P(title,"Heading1");
 for(const k of bl){
 if(k.t=="h")b+=P(k.x,"Heading"+Math.min(k.l,3));else if(k.t=="p")b+=P(k.x);
@@ -173,7 +194,7 @@ else if(k.t=="l")k.it.forEach((x,n)=>b+=P((k.o?(n+1)+". ":"• ")+x));
 else{const bd='<w:tblBorders>'+["top","left","bottom","right","insideH","insideV"].map(s=>`<w:${s} w:val="single" w:sz="4" w:color="808080"/>`).join("")+'</w:tblBorders>';
 b+=`<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/>${bd}</w:tblPr>`+k.r.map(r=>"<w:tr>"+r.map(c=>`<w:tc><w:tcPr><w:tcW w:w="0" w:type="auto"/></w:tcPr>${P(c)}</w:tc>`).join("")+"</w:tr>").join("")+"</w:tbl><w:p/>"}}
 const ns='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
-const sty=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${ns}>`+[1,2,3].map(n=>`<w:style w:type="paragraph" w:styleId="Heading${n}"><w:name w:val="heading ${n}"/><w:pPr><w:spacing w:before="200" w:after="80"/></w:pPr><w:rPr><w:b/><w:sz w:val="${[36,30,26][n-1]}"/></w:rPr></w:style>`).join("")+`</w:styles>`;
+const sty=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${ns}>`+[1,2,3].map(n=>`<w:style w:type="paragraph" w:styleId="Heading${n}"><w:name w:val="heading ${n}"/><w:pPr><w:spacing w:before="200" w:after="80"/></w:pPr><w:rPr><w:b/><w:color w:val="${KCOL[kind]||"0B3A8A"}"/><w:sz w:val="${[36,30,26][n-1]}"/></w:rPr></w:style>`).join("")+`</w:styles>`;
 return zip([["[Content_Types].xml",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>'],
 ["_rels/.rels",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
 ["word/_rels/document.xml.rels",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
@@ -451,7 +472,7 @@ ${isG?`<button class="btn sec sm" onclick="ui_svgdl('${d.id}')">${ic("download",
 <button class="btn sec sm" onclick="ui_edit('${d.id}')">${ic("pencil",16)} ${t("edit")}</button>
 <button class="btn danger sm" onclick="ui_del('${d.id}')">${ic("trash",16)} ${t("del")}</button>
 </div>
-<div class="paper" id="paper" ${d.dl=="ar"?'dir="rtl"':""}><div class="meta">${DN(d.kind,d.dl)} · ${esc(LV(d.level||""))}${d.stream?" · "+esc(d.stream):""} · ${fmtDate(d.ts)}</div>${docHtml(d)}<div class="fine">${t("fine_doc")}</div></div>
+<div class="paper pk-${d.kind}" id="paper" ${d.dl=="ar"?'dir="rtl"':""}><div class="meta"><span class="mchip">${DN(d.kind,d.dl)}</span> ${esc(LV(d.level||""))}${d.stream?" · "+esc(d.stream):""} · ${fmtDate(d.ts)}</div>${docHtml(d)}<div class="fine">${t("fine_doc")}</div></div>
 ${EDIT?`<div class="card noprint"><div class="cardh">${ic("pencil",18)} ${t("edit")}</div>
 <textarea id="e_md">${esc(d.md)}</textarea>
 <div class="toolbar"><button class="btn sm" ${BUSY?"disabled":""} onclick="ui_save_md('${d.id}')">${ic("save",16)} ${t("save")}</button>
@@ -531,7 +552,7 @@ c.getContext("2d").fillStyle="#fff";c.getContext("2d").fillRect(0,0,iw,c.height)
 c.getContext("2d").drawImage(cv,0,pos,iw,c.height,0,0,iw,c.height);
 if(pos)pdf.addPage();pdf.addImage(c.toDataURL("image/jpeg",0.92),"JPEG",0,0,pw,c.height*ratio);pos+=pageH}
 await dl(pdf.output("blob"),fname(d)+".pdf")}catch(e){toast("PDF : "+(e&&e.message||e))}}
-function ui_docx(id){const d=DB.find(x=>x.id==id);if(!d)return;dl(docxBlob(d.title,d.md,d.dl),fname(d)+".docx")}
+function ui_docx(id){const d=DB.find(x=>x.id==id);if(!d)return;dl(docxBlob(d.title,d.md,d.dl,d.kind),fname(d)+".docx")}
 function ui_svgdl(id){const d=DB.find(x=>x.id==id);if(!d)return;dl(new Blob([d.md],{type:"image/svg+xml"}),fname(d)+".svg")}
 /* --- init --- */
 applyEnv();render();
