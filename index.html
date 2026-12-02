@@ -4,9 +4,9 @@
 <meta name="theme-color" content="#0B3A8A">
 <title>EduGen AI</title>
 <style>
-:root{--bg:#F2F6FB;--sf:#FFFFFF;--sf2:#F6F9FD;--tx:#0B1F3A;--mu:#5A6F89;--bd:#DDE7F2;--pr:#0B3A8A;--pr2:#0E7FD8;--ac:#06B6D4;--acs:#E1F6FA;--ok:#059669;--er:#DC2626;--wn:#B45309;--wnb:#FEF6E7;
+:root{--bg:#F2F6FB;--sf:#FFFFFF;--sf2:#F6F9FD;--tx:#0B1F3A;--mu:#5A6F89;--bd:#DDE7F2;--pr:#0B3A8A;--pr2:#0E7FD8;--ac:#06B6D4;--acs:#E1F6FA;--ok:#059669;--er:#DC2626;--wn:#B45309;--wnb:#FEF6E7;--bga:rgba(242,246,251,.88);
 --btn:linear-gradient(135deg,#0B3A8A,#0E7FD8);--btnt:#fff;--sh:0 1px 2px rgba(11,31,58,.06),0 10px 28px rgba(11,31,58,.07);--r:16px;--hero:linear-gradient(135deg,#061B3F 0%,#0B3A8A 60%,#0E7FD8 100%)}
-[data-theme=dark]{--bg:#06111F;--sf:#0C1D33;--sf2:#102642;--tx:#E8F1FB;--mu:#8CA3BE;--bd:#1B3354;--pr:#22D3EE;--pr2:#38BDF8;--acs:#0D3446;--wn:#F5B547;--wnb:#2A2208;--btn:linear-gradient(135deg,#0E7FD8,#06B6D4);--sh:0 1px 2px rgba(0,0,0,.4),0 10px 28px rgba(0,0,0,.35);--hero:linear-gradient(135deg,#04122A 0%,#0A2A5E 60%,#0B6CA8 100%)}
+[data-theme=dark]{--bg:#06111F;--sf:#0C1D33;--sf2:#102642;--tx:#E8F1FB;--mu:#8CA3BE;--bd:#1B3354;--pr:#22D3EE;--pr2:#38BDF8;--acs:#0D3446;--wn:#F5B547;--wnb:#2A2208;--bga:rgba(6,17,31,.88);--btn:linear-gradient(135deg,#0E7FD8,#06B6D4);--sh:0 1px 2px rgba(0,0,0,.4),0 10px 28px rgba(0,0,0,.35);--hero:linear-gradient(135deg,#04122A 0%,#0A2A5E 60%,#0B6CA8 100%)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0}
 body{font:15px/1.55 Inter,"SF Pro Text","Segoe UI",Roboto,"Noto Sans Arabic","Noto Naskh Arabic",system-ui,sans-serif;background:var(--bg);color:var(--tx);-webkit-font-smoothing:antialiased}
@@ -22,7 +22,7 @@ button{font:inherit;color:inherit}
 [data-theme=dark] .nv.on{color:#22D3EE}
 .sidefoot{margin-top:auto;padding-top:14px;border-top:1px solid var(--bd);display:flex;flex-direction:column;gap:10px}
 #col{min-width:0}
-#bar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:14px 28px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid transparent}
+#bar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:14px 28px;background:var(--bga);backdrop-filter:blur(10px);border-bottom:1px solid transparent}
 #bar h2{margin:0;font-size:15px;color:var(--mu);font-weight:600;flex:1}
 .srch{display:flex;align-items:center;gap:8px;background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:0 12px;height:40px;min-width:260px;color:var(--mu)}
 .srch input{border:0;background:none;outline:0;color:var(--tx);width:100%;font:inherit;height:100%}
@@ -42,7 +42,7 @@ h1{font-size:26px;letter-spacing:-.02em;margin:6px 0 4px}h3{margin:0 0 12px;font
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--btn);color:var(--btnt);border:0;border-radius:12px;padding:0 18px;height:44px;font-weight:650;cursor:pointer;box-shadow:0 6px 16px rgba(14,127,216,.28)}
 .btn:hover{filter:brightness(1.06)}.btn:disabled{opacity:.55;cursor:not-allowed}
 .btn.sec{background:var(--sf);color:var(--tx);border:1px solid var(--bd);box-shadow:none}.btn.sec:hover{border-color:var(--ac)}
-.btn.ghost{background:none;box-shadow:none;color:var(--mu);padding:0 10px}.btn.danger{background:var(--sf);color:var(--er);border:1px solid color-mix(in srgb,var(--er) 40%,var(--bd));box-shadow:none}
+.btn.ghost{background:none;box-shadow:none;color:var(--mu);padding:0 10px}.btn.danger{background:var(--sf);color:var(--er);border:1px solid #DC9AA0;box-shadow:none}
 .btn.light{background:#fff;color:#0B3A8A;position:relative}.btn.sm{height:36px;padding:0 12px;font-size:14px}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:16px}
@@ -51,11 +51,12 @@ h1{font-size:26px;letter-spacing:-.02em;margin:6px 0 4px}h3{margin:0 0 12px;font
 .ti{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none}
 .c-fiche{background:#E3EEFF;color:#1D4ED8}.c-resume{background:#DDF6FA;color:#0E7490}.c-mindmap{background:#EDE9FE;color:#6D28D9}.c-schema{background:#DDF7EF;color:#047857}.c-tp{background:#FEF0D6;color:#B45309}.c-exos{background:#FFE4EA;color:#BE123C}.c-eval{background:#E0F7E4;color:#15803D}.c-gen{background:var(--acs);color:var(--pr)}
 [data-theme=dark] .ti{filter:saturate(1.1) brightness(.95)}
+[data-theme=dark] .btn.danger{border-color:#682E42}
 label{display:block;font-size:13px;color:var(--mu);margin:12px 0 6px;font-weight:600}
 input,select,textarea{width:100%;height:46px;padding:0 14px;border:1px solid var(--bd);border-radius:12px;font:inherit;background:var(--sf2);color:var(--tx);outline:0}
 select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238CA3BE' stroke-width='2.4' stroke-linecap='round'><path d='M6 9l6 6 6-6'/></svg>");background-repeat:no-repeat;background-position:right 12px center;padding-inline-end:38px}
 [dir=rtl] select{background-position:left 12px center}
-input:focus,select:focus,textarea:focus{border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 25%,transparent)}
+input:focus,select:focus,textarea:focus{border-color:var(--ac);box-shadow:0 0 0 3px rgba(6,182,212,.25)}
 textarea{height:auto;min-height:260px;padding:12px 14px;font-family:ui-monospace,Menlo,monospace;font-size:13px;line-height:1.5;direction:ltr;text-align:left}
 .dtypes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .dt{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:14px;border:1.5px solid var(--bd);border-radius:14px;background:var(--sf2);cursor:pointer;text-align:start;min-height:92px}
@@ -85,7 +86,14 @@ textarea{height:auto;min-height:260px;padding:12px 14px;font-family:ui-monospace
 .paper h1{font-size:22px;color:var(--k1);border-bottom:3px solid var(--k2);padding-bottom:8px;margin:0 0 14px}
 .paper h2{font-size:16px;color:#fff;background:linear-gradient(135deg,var(--k1),var(--k2));margin:22px 0 10px;padding:7px 12px;border-radius:10px}
 .paper h3,.paper h4{font-size:15px;margin:14px 0 6px;color:var(--k1)}
-.paper table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px;display:block;overflow-x:auto}.paper td,.paper th{border:1px solid color-mix(in srgb,var(--k2) 45%,#B9C8DA);padding:6px 9px;vertical-align:top;text-align:start}.paper th{background:var(--k1);color:#fff}.paper tr:nth-child(even) td{background:color-mix(in srgb,var(--k2) 9%,#fff)}
+.paper table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px;display:block;overflow-x:auto}.paper td,.paper th{border:1px solid #68C0D7;padding:6px 9px;vertical-align:top;text-align:start}.paper th{background:var(--k1);color:#fff}.paper tr:nth-child(even) td{background:#E9F8FB}
+.pk-fiche td,.pk-fiche th{border-color:#7FC3E7}.pk-fiche tr:nth-child(even) td{background:#EDF9FE}
+.pk-resume td,.pk-resume th{border-color:#75CDE3}.pk-resume tr:nth-child(even) td{background:#EBFBFD}
+.pk-mindmap td,.pk-mindmap th{border-color:#B1ACE8}.pk-mindmap tr:nth-child(even) td{background:#F5F4FE}
+.pk-schema td,.pk-schema th{border-color:#7DCDBD}.pk-schema tr:nth-child(even) td{background:#EDFBF6}
+.pk-tp td,.pk-tp th{border-color:#D4B57D}.pk-tp tr:nth-child(even) td{background:#FEF6E9}
+.pk-exos td,.pk-exos th{border-color:#D7A1B4}.pk-exos tr:nth-child(even) td{background:#FFF2F4}
+.pk-eval td,.pk-eval th{border-color:#87D1B2}.pk-eval tr:nth-child(even) td{background:#EFFCF3}
 .mchip{display:inline-block;background:var(--k1);color:#fff;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700}
 .paper img{width:100%;height:auto}.paper svg{max-width:100%;width:100%;height:auto;display:block;margin:6px 0}
 .paper .meta{color:#5A6F89;font-size:13px;margin-bottom:10px}
@@ -346,7 +354,7 @@ key_ok:"Clé API enregistrée sur cet appareil",key_no:"Clé API non configurée
 step1:"Leçon",step2:"Types de documents",step3:"Génération",level:"Niveau",stream:"Filière",lesson:"Leçon",other:"Autre (titre libre)",free_t:"Titre de la leçon",free_ph:"Saisissez le titre…",notes_lb:"Remarques pour l'IA (optionnel)",doc_lang:"Langue du document",
 gen_sel:"Générer la sélection",gen_all:"Tout générer (7 documents)",need_key:"Configurez d'abord votre clé API dans Paramètres.",need_title:"Choisissez une leçon ou saisissez un titre.",need_type:"Sélectionnez au moins un type de document.",
 wait:"En attente",running:"Génération…",ok_l:"Prêt",done:"Terminé",gen_err:"Erreur",json_err:"La réponse n'est pas un JSON valide",svg_err:"La réponse ne contient pas de SVG",
-search_ph:"Rechercher un document…",all:"Tous",no_match:"Aucun document ne correspond.",
+cancel:"Annuler",ok_btn:"Confirmer",search_ph:"Rechercher un document…",all:"Tous",no_match:"Aucun document ne correspond.",
 back:"Retour",edit:"Modifier",save:"Enregistrer",saved:"Enregistré",save_err:"Échec de l'enregistrement",del:"Supprimer",confirm_del:"Supprimer ce document ?",del_ok:"Document supprimé",
 improve:"Améliorer avec l'IA",improve_ph:"Instruction (ex. : ajoute un exemple concret)…",improving:"Amélioration en cours…",improved:"Document amélioré",need_ins:"Écrivez d'abord une instruction.",md_hint:"Vous pouvez modifier le texte Markdown directement, puis Enregistrer.",
 prov:"Fournisseur d'IA",gemini_d:"Google AI Studio, clé gratuite",openai_d:"OpenAI ou API compatible",model:"Modèle",base:"URL de base de l'API",apikey:"Clé API",key_ph:"Collez votre clé…",key_hint:"La clé reste enregistrée uniquement sur cet appareil et n'est envoyée qu'au fournisseur choisi.",test:"Tester",testing:"Test en cours…",test_ok:"Connexion réussie",test_err:"Échec : ",show:"Afficher",hide:"Masquer",
@@ -363,7 +371,7 @@ key_ok:"مفتاح API محفوظ على هذا الجهاز",key_no:"مفتاح
 step1:"الدرس",step2:"أنواع الوثائق",step3:"الإنشاء",level:"المستوى",stream:"الشعبة",lesson:"الدرس",other:"أخرى (عنوان حر)",free_t:"عنوان الدرس",free_ph:"أدخل العنوان…",notes_lb:"ملاحظات للذكاء الاصطناعي (اختياري)",doc_lang:"لغة الوثيقة",
 gen_sel:"إنشاء المحدد",gen_all:"إنشاء الكل (7 وثائق)",need_key:"هيّئ مفتاح API أولا في الإعدادات.",need_title:"اختر درسا أو أدخل عنوانا.",need_type:"اختر نوعا واحدا على الأقل.",
 wait:"في الانتظار",running:"جارٍ الإنشاء…",ok_l:"جاهز",done:"تم",gen_err:"خطأ",json_err:"الرد ليس JSON صالحا",svg_err:"الرد لا يحتوي على SVG",
-search_ph:"ابحث عن وثيقة…",all:"الكل",no_match:"لا توجد وثيقة مطابقة.",
+cancel:"إلغاء",ok_btn:"تأكيد",search_ph:"ابحث عن وثيقة…",all:"الكل",no_match:"لا توجد وثيقة مطابقة.",
 back:"رجوع",edit:"تعديل",save:"حفظ",saved:"تم الحفظ",save_err:"فشل الحفظ",del:"حذف",confirm_del:"حذف هذه الوثيقة؟",del_ok:"تم حذف الوثيقة",
 improve:"تحسين بالذكاء الاصطناعي",improve_ph:"تعليمة (مثال: أضف مثالا ملموسا)…",improving:"جارٍ التحسين…",improved:"تم تحسين الوثيقة",need_ins:"اكتب تعليمة أولا.",md_hint:"يمكنك تعديل نص Markdown مباشرة ثم الحفظ.",
 prov:"مزود الذكاء الاصطناعي",gemini_d:"Google AI Studio، مفتاح مجاني",openai_d:"OpenAI أو واجهة متوافقة",model:"النموذج",base:"رابط الواجهة",apikey:"مفتاح API",key_ph:"الصق المفتاح…",key_hint:"يبقى المفتاح محفوظا على هذا الجهاز فقط ولا يرسل إلا إلى المزود المختار.",test:"اختبار",testing:"جارٍ الاختبار…",test_ok:"تم الاتصال بنجاح",test_err:"فشل: ",show:"إظهار",hide:"إخفاء",
@@ -478,9 +486,15 @@ ${EDIT?`<div class="card noprint"><div class="cardh">${ic("pencil",18)} ${t("edi
 <div class="toolbar"><button class="btn sm" ${BUSY?"disabled":""} onclick="ui_save_md('${d.id}')">${ic("save",16)} ${t("save")}</button>
 ${isG?"":`<input id="e_ins" style="flex:1;min-width:180px" placeholder="${t("improve_ph")}"><button class="btn sec sm" ${BUSY?"disabled":""} onclick="ui_improve('${d.id}')">${ic("sparkles",16)} ${t("improve")}</button>`}</div>
 <div class="mu">${t("md_hint")}</div></div>`:""}`}
+function ui_ask(msg,yes){const w=document.createElement("div");w.style.cssText="position:fixed;inset:0;background:rgba(6,17,31,.5);z-index:100;display:grid;place-items:center;padding:20px";
+const b=document.createElement("div");b.style.cssText="background:var(--sf);color:var(--tx);border-radius:16px;padding:20px;max-width:320px;width:100%;box-shadow:var(--sh)";
+b.innerHTML=`<div style="margin-bottom:16px;font-weight:600">${esc(msg)}</div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn sec sm" data-x="0">${t("cancel")}</button><button class="btn danger sm" data-x="1">${t("ok_btn")}</button></div>`;
+w.appendChild(b);document.body.appendChild(w);
+b.querySelector('[data-x="0"]').onclick=()=>w.remove();
+b.querySelector('[data-x="1"]').onclick=()=>{w.remove();yes()}}
 function ui_open(id){CUR=id;EDIT=false;PG="doc";render()}
-function ui_edit(id){EDIT=!EDIT;render()}
-function ui_del(id){if(!confirm(t("confirm_del")))return;DB=DB.filter(d=>d.id!=id);store.set("docs",DB);toast(t("del_ok"));ui_go("lib")}
+function ui_edit(id){EDIT=!EDIT;render();if(EDIT)setTimeout(()=>{const x=el("e_md");if(x){x.scrollIntoView({behavior:"smooth",block:"start"});x.focus()}},80)}
+function ui_del(id){ui_ask(t("confirm_del"),()=>{DB=DB.filter(d=>d.id!=id);store.set("docs",DB);toast(t("del_ok"));ui_go("lib")})}
 function ui_save_md(id){const d=DB.find(x=>x.id==id);if(!d)return;const v=el("e_md").value;
 if(d.kind=="mindmap"&&!parseJson(v))return toast(t("json_err"));
 if(d.kind=="schema"&&!cleanSvg(v))return toast(t("svg_err"));
@@ -522,7 +536,7 @@ r.onload=()=>{try{const j=JSON.parse(r.result);const arr=Array.isArray(j)?j:j.do
 if(!arr||!arr.every(d=>d&&d.id&&d.kind&&typeof d.md=="string"))throw 0;
 DB=arr;store.set("docs",DB);toast(t("imported"));ui_go("lib")}catch(e){toast(t("import_err"))}};
 r.readAsText(f);inp.value=""}
-function ui_clear(){if(!confirm(t("confirm_clear")))return;DB=[];store.set("docs",DB);toast(t("cleared"));render()}
+function ui_clear(){ui_ask(t("confirm_clear"),()=>{DB=[];store.set("docs",DB);toast(t("cleared"));render()})}
 /* --- resources --- */
 function pgRes(){const rows=Object.keys(LESSONS).map(lv=>{const g=LESSONS[lv];const n=Object.values(g).reduce((a,v)=>a+(v[0]?v[0].length:0),0);return `<div class="sec"><span>${LV(lv)}</span><span class="badge">${n}</span></div>`}).join("");
 return `<h1>${t("res_t")}</h1>
@@ -543,6 +557,7 @@ const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a
 function needJs(src,g){return new Promise((res,rej)=>{if(window[g])return res();const s=document.createElement("script");s.src=src;s.onload=res;s.onerror=()=>rej(new Error(src));document.head.appendChild(s)})}
 async function ui_pdf(id){const d=DB.find(x=>x.id==id);if(!d)return;
 if(!NAT()){window.print();return}
+toast("PDF…");
 try{await needJs("jspdf.umd.min.js","jspdf");await needJs("html2canvas.min.js","html2canvas");
 const node0=el("paper");const cv=await html2canvas(node0,{scale:2,backgroundColor:"#ffffff"});
 const jsPDF=window.jspdf.jsPDF;const pdf=new jsPDF("p","mm","a4");
