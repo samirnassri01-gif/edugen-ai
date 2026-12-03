@@ -110,7 +110,7 @@ textarea{height:auto;min-height:260px;padding:12px 14px;font-family:ui-monospace
 #shell{grid-template-columns:1fr}#side{display:none}.mbrand{display:flex;flex:1}#bar h2,.srch{display:none}#bar{padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top))}
 main{padding:6px 14px 110px}h1{font-size:22px}.hero{padding:22px;border-radius:20px}.hero h1{font-size:23px}.stats{gap:8px}.stat{flex-direction:column;align-items:flex-start;padding:12px}.stat b{font-size:20px}
 .paper{padding:20px 16px}.card{padding:16px}
-#tabs{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;bottom:0;inset-inline:0;z-index:30;background:var(--sf);border-top:1px solid var(--bd);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+#tabs{display:flex;overflow-x:auto;position:fixed;bottom:0;inset-inline:0;z-index:30;background:var(--sf);border-top:1px solid var(--bd);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}#tabs button{flex:none;min-width:64px}
 #tabs button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;color:var(--mu);font-size:11px;font-weight:600;cursor:pointer;border-radius:12px}
 #tabs button.on{color:var(--pr)}[data-theme=dark] #tabs button.on{color:#22D3EE}#tabs button.on .pill{background:var(--acs)}
 .pill{padding:4px 18px;border-radius:999px;display:grid;place-items:center}
@@ -311,6 +311,23 @@ catch(e){e.message=PROVS[p].label+" : "+e.message;err=e;if(!canRetry(e))break}}
 throw err}
 function buildPrompt(kind,ctx){const dl=ctx.dl||"fr";return `Type de document demandé (uniquement celui-ci) : ${DN(kind,dl)}\nTitre H1 obligatoire : # ${DN(kind,dl)} : ${ctx.title}\nLangue de rédaction : ${dl=="ar"?"arabe (titres de sections et texte en arabe ; formules en LaTeX)":"français"}\nNiveau : ${ctx.level}\nFilière : ${ctx.stream}\nLeçon : ${ctx.title}\n${ctx.notes?"Remarques de l'enseignant : "+ctx.notes+"\n":""}\n${DOCS[kind].p}`}
 
+/* ===== EXAM LINKS (verified 2026-12-03) ===== */
+const EXAM={
+nat_off:[{l:"Ministère de l'Éducation Nationale — Sujets des examens de baccalauréat",u:"https://www.men.gov.ma/fr/notes/sujets-des-examens-de-baccalaur%C3%A9at-2026",n:"Page officielle du Ministère, actualisée chaque année"}],
+nat_com:[
+{l:"AlloSchool — Physique-Chimie 2 Bac Sciences Physiques (nationaux + corrigés)",u:"https://www.alloschool.com/course/physique-et-chimie-2eme-bac-sciences-physiques-biof",n:"Annales par année et filière, avec corrigés"},
+{l:"Kresco — Annales du Bac maroc",u:"https://kresco.ma/annales-bac",n:"Grande archive d'annales en PDF, par année et filière"},
+{l:"Wadifa-Info — Examens certificatifs",u:"https://www.wadifa-info.com/fr/examens-certificatifs-maroc",n:"Nationaux 2008–2025 avec corrigés"},
+{l:"adrarphysic.fr",u:"https://adrarphysic.fr/",n:"Site d'enseignants : annales, cours et fiches (non officiel)"},
+{l:"pc1.ma",u:"https://www.pc1.ma/",n:"Site d'enseignants : cours et annales (non officiel)"}],
+reg:[
+{l:"9raya.ma — Examens régionaux 1ère Bac",u:"https://www.9raya.ma/1bac/examen-regional",n:"Par année et académie ; page Casablanca-Settat vérifiée"},
+{l:"Moutamadriss — Régionaux 1ère Bac Casablanca-Settat",u:"https://moutamadriss.ma/examens-regional-1bac-casablanca-settat/",n:"Archives régionales de l'académie"},
+{l:"Wadifa-Info — Examen régional 1ère Bac",u:"https://www.wadifa-info.com/fr/examen-regional-1ere-bac",n:"Sujets et corrigés 2008–2025"},
+{l:"9raya.ma — Examens régionaux 3ème collège",u:"https://www.9raya.ma/college/3ac/examen-regional",n:"Par année et académie, dont Casablanca-Settat"}],
+memos:[
+{l:"Ministère — Index des mémos (المذكرات)",u:"https://www.men.gov.ma/%D9%85%D8%B0%D9%83%D8%B1%D8%A7%D8%AA",n:"Toutes les mémos ministérielles, page officielle"},
+{l:"Ministère — Mémos de l'examen national du baccalauréat",u:"https://www.men.gov.ma/index.php/%D9%85%D8%B0%D9%83%D8%B1%D8%A7%D8%AA/%D8%A7%D9%84%D8%A7%D9%85%D8%AA%D8%AD%D8%A7%D9%86-%D8%A7%D9%84%D9%88%D8%B7%D9%86%D9%8A-%D8%A7%D9%84%D9%85%D9%88%D8%AD%D8%AF-%D9%84%D9%86%D9%8A%D9%84-%D8%B4%D9%87%D8%A7%D8%AF%D8%A9-%D8%A7%D9%84%D8%A8%D9%83%D8%A7%D9%84%D9%88%D8%B1%D9%8A%D8%A7-2026",n:"Mémos de l'examen national, année en cours"}]};
 /* ===== LESSON LISTS ===== */
 const C1=["Le cycle de l'eau", "Les états physiques de la matière", "Mesure de volume des solides et des liquides", "Mesure de la masse des solides et des liquides", "La masse volumique", "La pression et la pression atmosphérique", "Le modèle particulaire", "La chaleur et les changements d'état physique de la matière", "Les mélanges", "La dissolution dans l'eau", "La séparation des constituants d'un mélange", "Le corps pur et ses caractéristiques", "Traitement des eaux", "L'électricité qui nous entoure", "Le circuit électrique simple", "Les conducteurs et les isolants", "Montage en série et montage en parallèle", "Le courant électrique continu", "La tension électrique", "La résistance électrique", "La loi des nœuds - La loi d'additivité des tensions", "Prévention des dangers du courant électrique"];
 const C2=["L'air qui nous entoure", "Quelques propriétés de l'air et ses constituants", "Les molécules et les atomes",  "Notion de réaction chimique", "Les lois de la réaction chimique - équation de la réaction chimique", "Matières naturelles et synthétiques", "La pollution de l'air", "Sources et récepteurs de la lumière - la lumière qui nous entoure", "Lumière et couleurs : la dispersion de la lumière", "La propagation de la lumière", "Applications de la propagation rectiligne de la lumière", "Les lentilles minces - L'image formée par une lentille mince convergente", "Applications : étude de quelques instruments optiques", "Le courant électrique alternatif sinusoïdal", "Installation électrique domestique"];
@@ -464,6 +481,18 @@ theme:"Thème",light:"Clair",dark:"Sombre",language:"Langue de l'interface",
 backup:"Sauvegarde",backup_d:"Exportez vos documents en JSON et réimportez-les sur n'importe quel appareil.",export:"Exporter les documents (JSON)",import:"Importer une sauvegarde",imported:"Sauvegarde importée",import_err:"Fichier invalide.",
 danger:"Zone dangereuse",clear_all:"Tout effacer",confirm_clear:"Effacer TOUS les documents ?",cleared:"Documents effacés",
 res_pc1:"Site privé d'un enseignant de Physique-Chimie (cours, exercices, devoirs, examens, fiches Word). PAS un site officiel du Ministère. EduGen AI s'en inspire seulement pour la structure des fiches (jadada) et ne copie pas ses contenus ; vérifiez toujours avec la progression officielle.",res_t:"Ressources et sources",res_warn:"Les documents générés sont des brouillons pédagogiques : ce ne sont ni des documents officiels ni des sujets d'examen, et ils ne sont jamais attribués au Ministère.",res_honest:"EduGen AI n'invente aucune source : les listes de leçons utilisées par l'application proviennent du site d'enseignants adrarphysic.fr (PAS un site officiel du Ministère de l'Éducation nationale). Vérifiez toujours avec la progression officielle de votre établissement.",res_lists:"Listes de leçons intégrées",res_cov:"niveaux couverts",
+nav_exam:"Examens",nav_cahier:"Cahier de textes",nav_memo:"Mémos",
+exam_warn:"Ces liens ouvrent des sites externes ; aucun sujet n'est hébergé dans l'application.",exam_off_b:"Officiel",exam_com_b:"Non officiel",
+exam_nat:"Examens nationaux — 2ème Bac (depuis 2010)",exam_nat_d:"Archives en ligne par année et filière, avec corrigés quand ils sont publiés. La source officielle du Ministère est indiquée en premier ; les autres sont des sites d'enseignants ou communautaires.",
+exam_reg:"Examens régionaux — Casablanca-Settat (depuis 2016)",exam_reg_d:"Le régional concerne la 1ère Bac (le national a lieu en 2ème Bac) ; liens par année et académie. Sites communautaires, non officiels. Les examens internes de votre établissement ne sont pas publiés en ligne : utilisez l'examen blanc ci-dessous.",
+exam_mock:"Générer un examen blanc au format national",exam_mock_d:"Généré par IA dans un style personnel : ce n'est PAS un examen officiel.",
+memo_d:"Liens vers les pages officielles du Ministère de l'Éducation Nationale ; les mémos ne sont pas hébergés dans l'application.",
+cah_form:"Nouvelle entrée",cah_edit:"Modifier l'entrée",cah_level:"Niveau",cah_date:"Date",cah_seance:"Séance",cah_seance_ph:"Ex. 08:00–09:00",cah_title:"Titre de la leçon",cah_note:"Remarques",cah_dev:"Devoir / contrôle",cah_add:"Ajouter",cah_upd:"Mettre à jour",
+cah_hols:"Vacances scolaires",cah_hols_d:"Périodes éditables, à vérifier avec le calendrier officiel de l'année (volontairement non pré-remplies).",cah_hol_ph:"Nom (ex. Vacances d'hiver)",cah_hol_add:"Ajouter la période",cah_hol_none:"Aucune période enregistrée.",
+cah_pick:"Choisissez un niveau pour afficher ses semaines.",cah_empty:"Aucune entrée pour ce niveau.",
+cah_week:"Semaine du",cah_days:"Lundi,Mardi,Mercredi,Jeudi,Vendredi,Samedi",
+cah_tt:"Emploi du temps hebdomadaire",cah_tt_d:"Heures de vos séances par jour pour ce niveau (éditable).",
+cah_day:"Jour",cah_hours:"Heures",cah_export:"Exporter tout le cahier de ce niveau (A4)",dev_b:"Devoir",hol_b:"Vacances",need_ct:"Date et titre requis.",
 fine_doc:"Généré par EduGen AI : brouillon pédagogique à vérifier par l'enseignant. Ni document officiel ni sujet d'examen.",foot_side:"Vos données restent sur cet appareil."},
 ar:{
 tag:"مساعد أستاذ الفيزياء والكيمياء",nav_dash:"لوحة القيادة",nav_new:"وثيقة جديدة",nav_lib:"المكتبة",nav_res:"الموارد",nav_set:"الإعدادات",
@@ -481,6 +510,18 @@ theme:"المظهر",light:"فاتح",dark:"داكن",language:"لغة الوا�
 backup:"النسخ الاحتياطي",backup_d:"صدّر وثائقك في ملف JSON وأعد استيرادها على أي جهاز.",export:"تصدير الوثائق (JSON)",import:"استيراد نسخة",imported:"تم الاستيراد",import_err:"ملف غير صالح.",
 danger:"منطقة خطرة",clear_all:"مسح الكل",confirm_clear:"مسح كل الوثائق؟",cleared:"تم المسح",
 res_pc1:"موقع خاص بأستاذ للفيزياء والكيمياء (دروس، تمارين، فروض، امتحانات، جذاذات Word). ليس موقعا رسميا للوزارة. يستلهم منه EduGen AI هيكل الجذاذة فقط دون نسخ محتوياته؛ تحقق دائما من التوزيع السنوي الرسمي.",res_t:"الموارد والمصادر",res_warn:"الوثائق المولدة مسودات بيداغوجية: ليست وثائق رسمية ولا مواضيع امتحانات، ولا تنسب أبدا إلى الوزارة.",res_honest:"EduGen AI لا يختلق أي مصدر: لوائح الدروس المستعملة في التطبيق مأخوذة من موقع الأساتذة adrarphysic.fr (ليس موقعا رسميا لوزارة التربية الوطنية). تحقق دائما من البرنامج الرسمي لدى مؤسستك.",res_lists:"لوائح الدروس المدمجة",res_cov:"مستويات مغطاة",
+nav_exam:"الامتحانات",nav_cahier:"دفتر النصوص",nav_memo:"المذكرات",
+exam_warn:"هذه الروابط تفتح مواقع خارجية؛ لا يتم استضافة أي موضوع داخل التطبيق.",exam_off_b:"رسمي",exam_com_b:"غير رسمي",
+exam_nat:"الامتحانات الوطنية — الثانية باك (منذ 2010)",exam_nat_d:"أرشيفات حسب السنة والشعبة مع التصحيح عند نشره. المصدر الرسمي للوزارة أولا؛ الباقي مواقع أساتذة أو مجتمعية.",
+exam_reg:"الامتحانات الجهوية — الدار البيضاء سطات (منذ 2016)",exam_reg_d:"الجهوي يخص الأولى باك (الوطني في الثانية باك)؛ روابط حسب السنة والأكاديمية. مواقع مجتمعية غير رسمية. فروض مؤسستك الداخلية لا تنشر على الإنترنت: استعمل الامتحان التجريبي أسفله.",
+exam_mock:"إنشاء امتحان تجريبي على النمط الوطني",exam_mock_d:"يولد بالذكاء الاصطناعي بأسلوب شخصي: ليس امتحانا رسميا.",
+memo_d:"روابط نحو الصفحات الرسمية لوزارة التربية الوطنية؛ المذكرات لا تستضاف داخل التطبيق.",
+cah_form:"تسجيل جديد",cah_edit:"تعديل التسجيل",cah_level:"المستوى",cah_date:"التاريخ",cah_seance:"الحصة",cah_seance_ph:"مثال: 08:00–09:00",cah_title:"عنوان الدرس",cah_note:"ملاحظات",cah_dev:"فرض / مراقبة",cah_add:"إضافة",cah_upd:"تحديث",
+cah_hols:"العطل المدرسية",cah_hols_d:"فترات قابلة للتعديل، تحقق منها مع التقويم الرسمي للسنة (غير معبأة عمدا).",cah_hol_ph:"الاسم (مثال: عطلة الشتاء)",cah_hol_add:"إضافة الفترة",cah_hol_none:"لا توجد فترة مسجلة.",
+cah_pick:"اختر مستوى لعرض أسابيعه.",cah_empty:"لا توجد تسجيلات لهذا المستوى.",
+cah_week:"أسبوع",cah_days:"الإثنين,الثلاثاء,الأربعاء,الخميس,الجمعة,السبت",
+cah_tt:"الجدول الزمني الأسبوعي",cah_tt_d:"ساعات حصصك حسب اليوم لهذا المستوى (قابل للتعديل).",
+cah_day:"اليوم",cah_hours:"الساعات",cah_export:"تصدير دفتر هذا المستوى كاملا (A4)",dev_b:"فرض",hol_b:"عطلة",need_ct:"التاريخ والعنوان مطلوبان.",
 fine_doc:"أنشئ بواسطة EduGen AI: مسودة بيداغوجية يجب على الأستاذ مراجعتها. ليست وثيقة رسمية ولا موضوع امتحان.",foot_side:"بياناتك تبقى على هذا الجهاز."}};
 const t=k=>(I18N[L8]&&I18N[L8][k])||I18N.fr[k]||k;
 const el=i=>document.getElementById(i);
@@ -491,7 +532,7 @@ function fname(d){return(DN(d.kind,d.dl)+" - "+d.title).replace(/[\\/:*?"<>|]/g,
 function docTitle(){const L=lessonList();if(L&&fm.lesson&&fm.lesson!="__free")return fm.lesson;return fm.free.trim()}
 function fmtDate(ts){return new Date(ts).toLocaleDateString(L8=="ar"?"ar-MA":"fr-FR",{day:"numeric",month:"short",year:"numeric"})}
 /* --- shell --- */
-const NAVS=[["dash","home"],["new","sparkles"],["lib","library"],["res","link"],["set","sliders"]];
+const NAVS=[["dash","home"],["new","sparkles"],["lib","library"],["exam","check"],["cahier","list"],["memo","file"],["res","link"],["set","sliders"]];
 function pgTitle(){return PG=="doc"&&CUR?(DN((DB.find(d=>d.id==CUR)||{kind:"fiche"}).kind,"fr")):t("nav_"+PG)}
 function render(){applyEnv();
 el("side").innerHTML=`<div class="brand"><div class="logo">${ic("flask",22)}</div><div><b>EduGen AI</b><span>${t("tag")}</span></div></div>`
@@ -499,7 +540,7 @@ el("side").innerHTML=`<div class="brand"><div class="logo">${ic("flask",22)}</di
 +`<div class="sidefoot"><div class="mu">${t("foot_side")}</div><div style="display:flex;gap:8px"><button class="iconbtn" onclick="ui_theme('${TH=="dark"?"light":"dark"}')" title="${t("theme")}">${ic(TH=="dark"?"sun":"moon")}</button><button class="iconbtn" onclick="ui_lang('${L8=="ar"?"fr":"ar"}')" title="${t("language")}">${ic("globe")}</button></div></div>`;
 el("bar").innerHTML=`<div class="mbrand"><div class="logo">${ic("flask",18)}</div>EduGen AI</div><h2>${pgTitle()}</h2><div class="srch">${ic("search",16)}<input placeholder="${t("search_ph")}" value="${esc(LQ)}" oninput="ui_srch(this.value)"></div><button class="iconbtn" onclick="ui_theme('${TH=="dark"?"light":"dark"}')">${ic(TH=="dark"?"sun":"moon")}</button><button class="iconbtn" onclick="ui_lang('${L8=="ar"?"fr":"ar"}')">${ic("globe")}</button>`;
 el("tabs").innerHTML=NAVS.map(n=>`<button class="${PG==n[0]?"on":""}" onclick="ui_go('${n[0]}')"><span class="pill">${ic(n[1])}</span>${t("nav_"+n[0])}</button>`).join("");
-el("main").innerHTML=PG=="dash"?pgDash():PG=="new"?pgNew():PG=="lib"?pgLib():PG=="doc"?pgDoc():PG=="set"?pgSet():pgRes();
+el("main").innerHTML=PG=="dash"?pgDash():PG=="new"?pgNew():PG=="lib"?pgLib():PG=="doc"?pgDoc():PG=="exam"?pgExam():PG=="cahier"?pgCahier():PG=="memo"?pgMemo():PG=="set"?pgSet():pgRes();
 window.scrollTo(0,0)}
 function ui_go(p){PG=p;if(p!="doc")EDIT=false;render()}
 function ui_lang(v){L8=v;store.set("lang",v);render()}
@@ -688,7 +729,7 @@ const u=await F.getUri({path:p,directory:dir});
 await S.share({title:name,url:u.uri});toast(t("saved"))}catch(e){toast(t("save_err")+" : "+(e&&e.message||e))}return}
 const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
 function needJs(src,g){return new Promise((res,rej)=>{if(window[g])return res();const s=document.createElement("script");s.src=src;s.onload=res;s.onerror=()=>rej(new Error(src));document.head.appendChild(s)})}
-async function ui_pdf(id){const d=DB.find(x=>x.id==id);if(!d)return;
+async function ui_pdf(id,tmp){const d=tmp||DB.find(x=>x.id==id);if(!d)return;
 if(!NAT()){window.print();return}
 toast("PDF…");let host=null;
 if(d.kind=="mindmap"||d.kind=="schema"){
@@ -705,8 +746,11 @@ await dl(pdf.output("blob"),fname(d)+".pdf")}catch(e){toast("PDF : "+(e&&e.messa
 finally{if(host)host.remove()}
 return}
 try{await needJs("jspdf.umd.min.js","jspdf");await needJs("html2canvas.min.js","html2canvas");
-const src=el("paper");host=document.createElement("div");host.style.cssText="position:absolute;left:-10000px;top:0;width:680px;background:#fff";
-const cl=src.cloneNode(true);cl.removeAttribute("id");cl.style.cssText="width:680px;padding:0;border:0;box-shadow:none;border-radius:0;margin:0;background:#fff";
+host=document.createElement("div");host.style.cssText="position:absolute;left:-10000px;top:0;width:680px;background:#fff";
+let cl;
+if(tmp){cl=document.createElement("div");cl.className="paper pk-"+d.kind;if(d.dl=="ar")cl.dir="rtl";cl.innerHTML=docHtml(d)}
+else{const src=el("paper");cl=src.cloneNode(true)}
+cl.removeAttribute("id");cl.style.cssText="width:680px;padding:0;border:0;box-shadow:none;border-radius:0;margin:0;background:#fff";
 cl.querySelectorAll("table").forEach(x=>{x.style.display="table";x.style.width="100%"});host.appendChild(cl);document.body.appendChild(host);
 const SC=2,cv=await html2canvas(cl,{scale:SC,backgroundColor:"#ffffff",width:680,windowWidth:680});
 const H=cl.getBoundingClientRect().height,top0=cl.getBoundingClientRect().top;
@@ -735,6 +779,95 @@ await dl(pdf.output("blob"),fname(d)+".pdf")}catch(e){toast("PDF : "+(e&&e.messa
 finally{if(host)host.remove()}}
 function ui_docx(id){const d=DB.find(x=>x.id==id);if(!d)return;dl(docxBlob(d.title,withHdr(d),d.dl,d.kind),fname(d)+".docx")}
 function ui_svgdl(id){const d=DB.find(x=>x.id==id);if(!d)return;let svg=d.md;if(d.kind=="mindmap"){const j=parseJson(d.md);svg=j?mindSvg(j):d.md}dl(new Blob([svg],{type:"image/svg+xml"}),fname(d)+".svg")}
+/* --- examens --- */
+function linkRow(x,b){return `<a class="sec" style="text-decoration:none;color:inherit" href="${x.u}" target="_blank" rel="noopener"><span style="flex:1"><b>${esc(x.l)}</b><br><span class="mu" style="font-size:12px">${esc(x.n)}</span></span><span class="badge" ${b?`style="background:#fde8e8;color:#b91c1c"`:""}>${b?t("exam_com_b"):t("exam_off_b")}</span></a>`}
+function pgExam(){return `<h1>${t("nav_exam")}</h1>
+<div class="note w">${ic("alert")}<span>${t("exam_warn")}</span></div>
+<div class="card" style="margin-top:16px"><div class="cardh">${ic("check",18)} ${t("exam_nat")}</div><p class="mu" style="margin-top:0">${t("exam_nat_d")}</p>
+${EXAM.nat_off.map(x=>linkRow(x,0)).join("")}${EXAM.nat_com.map(x=>linkRow(x,1)).join("")}</div>
+<div class="card"><div class="cardh">${ic("check",18)} ${t("exam_reg")}</div><p class="mu" style="margin-top:0">${t("exam_reg_d")}</p>
+${EXAM.reg.map(x=>linkRow(x,1)).join("")}</div>
+<div class="card"><div class="cardh">${ic("sparkles",18)} ${t("exam_mock")}</div><p class="mu" style="margin-top:0">${t("exam_mock_d")}</p>
+<div class="toolbar"><button class="btn sm" onclick="ui_quick('eval')">${ic("sparkles",16)} ${t("exam_mock")}</button></div></div>`}
+/* --- memos --- */
+function pgMemo(){return `<h1>${t("nav_memo")}</h1>
+<div class="note w">${ic("alert")}<span>${t("memo_d")}</span></div>
+<div class="card" style="margin-top:16px"><div class="cardh">${ic("file",18)} ${t("nav_memo")}</div>
+${EXAM.memos.map(x=>linkRow(x,0)).join("")}</div>`}
+/* --- cahier de textes --- */
+let CH=store.get("cahier",[]),HOLS=store.get("hols",[]),TT=store.get("ttable",{}),CFL="",CEDIT=null;
+const dIdx=ds=>{const d=new Date(ds+"T12:00:00");return(d.getDay()+6)%7};
+const isoD=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const weekMon=ds=>{const d=new Date(ds+"T12:00:00");d.setDate(d.getDate()-dIdx(ds));return d};
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const fmtD=ds=>ds.split("-").reverse().join("/");
+const DAYS=()=>t("cah_days").split(",");
+function holFor(ws,we){return HOLS.filter(h=>h.from<=we&&h.to>=ws)}
+function cahMd(lv){const days=DAYS();let md="# "+t("nav_cahier")+" — "+LV(lv)+"\n\n";
+md+="## "+t("cah_tt")+"\n\n| "+t("cah_day")+" | "+t("cah_hours")+" |\n|---|---|\n";
+const tt=TT[lv]||{};
+for(let i=0;i<6;i++)md+="| "+days[i]+" | "+(tt[i]||"")+" |\n";
+md+="\n";
+const list=CH.filter(x=>x.level==lv).sort((a,b)=>a.date<b.date?-1:1);
+const wk={};list.forEach(x=>{const k=isoD(weekMon(x.date));(wk[k]=wk[k]||[]).push(x)});
+Object.keys(wk).sort().forEach(k=>{const we=isoD(addD(new Date(k+"T12:00:00"),5));
+md+="## "+t("cah_week")+" "+fmtD(k)+"\n\n";
+holFor(k,we).forEach(h=>{md+="**"+t("hol_b")+" : "+h.label+"** ("+fmtD(h.from)+" → "+fmtD(h.to)+")\n\n"});
+md+="| "+t("cah_day")+" | "+t("cah_seance")+" | "+t("cah_title")+" | "+t("cah_note")+" |\n|---|---|---|---|\n";
+for(let i=0;i<6;i++){const des=wk[k].filter(e=>dIdx(e.date)==i);
+if(!des.length){md+="| "+days[i]+" |  |  |  |\n";continue}
+des.forEach(e=>{md+="| "+days[i]+" "+fmtD(e.date).slice(0,5)+" | "+(e.dev?"**"+t("dev_b")+"** ":"")+(e.seance||"")+" | "+e.title+" | "+(e.note||"")+" |\n"})}
+md+="\n"});
+return md}
+const cahTmp=lv=>({id:"cahier",kind:"fiche",dl:L8,title:t("nav_cahier")+" — "+LV(lv),md:cahMd(lv),ts:Date.now()});
+function pgCahier(){const levs=Object.keys(LEVELS),days=DAYS();
+let h=`<h1>${t("nav_cahier")}</h1>
+<div class="card"><div class="cardh">${ic(CEDIT?"pencil":"list",18)} ${CEDIT?t("cah_edit"):t("cah_form")}</div>
+<label>${t("cah_level")}</label><select id="ch_level">${levs.map(l=>`<option value="${esc(l)}" ${l==(CEDIT?CEDIT.level:(CFL||levs[0]))?"selected":""}>${esc(LV(l))}</option>`).join("")}</select>
+<label>${t("cah_date")}</label><input id="ch_date" type="date" value="${CEDIT?CEDIT.date:new Date().toISOString().slice(0,10)}">
+<label>${t("cah_seance")}</label><input id="ch_seance" value="${CEDIT?esc(CEDIT.seance||""):""}" placeholder="${t("cah_seance_ph")}">
+<label>${t("cah_title")}</label><input id="ch_title" value="${CEDIT?esc(CEDIT.title||""):""}">
+<label>${t("cah_note")}</label><input id="ch_note" value="${CEDIT?esc(CEDIT.note||""):""}">
+<label style="display:flex;align-items:center;gap:8px"><input id="ch_dev" type="checkbox" style="width:auto" ${CEDIT&&CEDIT.dev?"checked":""}> ${t("cah_dev")}</label>
+<div class="toolbar" style="margin-top:12px"><button class="btn sm" onclick="ui_cah_save()">${ic("save",16)} ${CEDIT?t("cah_upd"):t("cah_add")}</button>
+${CEDIT?`<button class="btn sec sm" onclick="ui_cah_cancel()">${t("cancel")}</button>`:""}</div></div>
+<div class="card"><div class="cardh">${ic("sun",18)} ${t("cah_hols")}</div><p class="mu" style="margin-top:0">${t("cah_hols_d")}</p>
+<label>${t("cah_hol_ph")}</label><input id="h_label">
+<div style="display:flex;gap:8px"><div style="flex:1"><label>${t("cah_date")} 1</label><input id="h_from" type="date"></div><div style="flex:1"><label>${t("cah_date")} 2</label><input id="h_to" type="date"></div></div>
+<div class="toolbar" style="margin-top:10px"><button class="btn sec sm" onclick="ui_hol_add()">${ic("save",16)} ${t("cah_hol_add")}</button></div>
+${HOLS.length?HOLS.map(x=>`<div class="sec"><span>${esc(x.label)} <span class="mu">${fmtD(x.from)} → ${fmtD(x.to)}</span></span><button class="iconbtn" onclick="ui_hol_del('${x.id}')">${ic("trash",16)}</button></div>`).join(""):`<p class="mu">${t("cah_hol_none")}</p>`}</div>
+<div class="chips" style="margin:4px 0 14px">${levs.map(l=>`<button class="chip ${CFL==l?"on":""}" onclick="ui_cfl('${l.replace(/'/g,"")}')">${esc(LV(l))}</button>`).join("")}</div>`;
+if(!CFL)return h+`<div class="note">${ic("list")}<span>${t("cah_pick")}</span></div>`;
+const tt=TT[CFL]||{};
+h+=`<div class="card"><div class="cardh">${ic("sliders",18)} ${t("cah_tt")} — ${esc(LV(CFL))}</div><p class="mu" style="margin-top:0">${t("cah_tt_d")}</p>
+${days.map((dn,i)=>`<div class="sec"><span style="min-width:90px">${dn}</span><input style="flex:1" value="${esc(tt[i]||"")}" placeholder="${t("cah_seance_ph")}" onchange="ui_tt(${i},this.value)"></div>`).join("")}</div>
+<div class="toolbar noprint" style="margin-bottom:14px"><button class="btn sm" onclick="ui_cahier_pdf()">${ic("printer",16)} PDF</button><button class="btn sec sm" onclick="ui_cahier_docx()">${ic("download",16)} Word</button><span class="mu" style="align-self:center">${t("cah_export")}</span></div>`;
+const list=CH.filter(x=>x.level==CFL);
+if(!list.length)return h+`<div class="note">${ic("list")}<span>${t("cah_empty")}</span></div>`;
+const wk={};list.forEach(x=>{const k=isoD(weekMon(x.date));(wk[k]=wk[k]||[]).push(x)});
+Object.keys(wk).sort().reverse().forEach(k=>{const we=isoD(addD(new Date(k+"T12:00:00"),5)),hols=holFor(k,we);
+h+=`<div class="card"><div class="cardh">${ic("list",18)} ${t("cah_week")} ${fmtD(k)} – ${fmtD(we)}</div>`;
+hols.forEach(x=>{h+=`<span class="badge" style="background:#fef3c7;color:#92400e">${t("hol_b")} : ${esc(x.label)}</span> `});
+for(let i=0;i<6;i++){const des=wk[k].filter(e=>dIdx(e.date)==i).sort((a,b)=>(a.seance||"")<(b.seance||"")?-1:1),hrs=tt[i]||"";
+h+=`<div class="sec" style="align-items:flex-start"><span style="min-width:86px"><b>${days[i]}</b>${hrs?`<br><span class="mu" style="font-size:12px">${esc(hrs)}</span>`:""}</span><span style="flex:1">${des.length?des.map(e=>`<div style="padding:2px 0">${e.dev?`<span class="badge" style="background:#fde8e8;color:#b91c1c">${t("dev_b")}</span> `:""}<b>${esc(e.title)}</b>${e.seance?` <span class="mu">${esc(e.seance)}</span>`:""}${e.note?`<br><span class="mu" style="font-size:12px">${esc(e.note)}</span>`:""} <button class="iconbtn" style="width:28px;height:28px" onclick="ui_cah_edit('${e.id}')">${ic("pencil",13)}</button><button class="iconbtn" style="width:28px;height:28px" onclick="ui_cah_del('${e.id}')">${ic("trash",13)}</button></div>`).join(""):"<span class='mu'>—</span>"}</span></div>`}
+h+=`</div>`});
+return h}
+function ui_cfl(l){CFL=l;render()}
+function ui_tt(i,v){TT[CFL]=TT[CFL]||{};TT[CFL][i]=v.trim();store.set("ttable",TT)}
+function ui_cah_save(){const level=el("ch_level").value,date=el("ch_date").value,seance=el("ch_seance").value.trim(),title=el("ch_title").value.trim(),note=el("ch_note").value.trim(),dev=el("ch_dev").checked?1:0;
+if(!date||!title)return toast(t("need_ct"));
+if(CEDIT){Object.assign(CH.find(x=>x.id==CEDIT.id)||{},{level,date,seance,title,note,dev});CEDIT=null}
+else CH.push({id:"c"+Date.now().toString(36),level,date,seance,title,note,dev,ts:Date.now()});
+store.set("cahier",CH);toast(t("saved"));render()}
+function ui_cah_edit(id){CEDIT=CH.find(x=>x.id==id)||null;render();setTimeout(()=>{window.scrollTo({top:0,behavior:"smooth"})},60)}
+function ui_cah_cancel(){CEDIT=null;render()}
+function ui_cah_del(id){ui_ask(t("confirm_del"),()=>{CH=CH.filter(x=>x.id!=id);store.set("cahier",CH);if(CEDIT&&CEDIT.id==id)CEDIT=null;toast(t("del_ok"));render()})}
+function ui_hol_add(){const label=el("h_label").value.trim(),from=el("h_from").value,to=el("h_to").value;
+if(!label||!from||!to)return toast(t("need_ct"));
+HOLS.push({id:"h"+Date.now().toString(36),label,from:from<to?from:to,to:from<to?to:from});store.set("hols",HOLS);toast(t("saved"));render()}
+function ui_hol_del(id){HOLS=HOLS.filter(x=>x.id!=id);store.set("hols",HOLS);render()}
+function ui_cahier_pdf(){ui_pdf(null,cahTmp(CFL))}
+function ui_cahier_docx(){const d=cahTmp(CFL);dl(docxBlob(d.title,withHdr(d),d.dl,d.kind),fname(d)+".docx")}
 /* --- init --- */
 applyEnv();render();
 </script>
