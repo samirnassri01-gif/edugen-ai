@@ -138,10 +138,13 @@ fiche:{n:"Fiche pédagogique",na:"جذاذة بيداغوجية",ic:"file",p:`G�
 ## Déroulement : TABLEAU Markdown à 4 colonnes : Étapes | Enseignant | Apprenant | Évaluation. Une ligne par étape, numérotées (I. Notion de…, 1.1 Définition, II. …), avec les questions de l'enseignant, les réponses attendues des apprenants et, dans Évaluation, l'exercice ou la question de vérification correspondant (sinon une cellule vide).
 Textes courts dans les cellules, pas de listes dans les cellules.`},
 resume:{n:"Résumé du cours",na:"ملخص الدرس",ic:"list",p:`Génère un résumé intelligent. Sections (## ) : Résumé détaillé, Résumé simplifié, Définitions essentielles, Lois et principes, Relations mathématiques (avec grandeurs et unités SI en tableau), Conditions d'application des lois, Exemples pratiques, Points à mémoriser, Erreurs fréquentes des élèves.`},
-mindmap:{n:"Carte mentale",na:"خريطة ذهنية",ic:"mind",json:1,p:`Génère une carte mentale détaillée et structurée du cours. Réponds UNIQUEMENT par du JSON valide : {"centre":"titre du cours","branches":[{"titre":"grande idée","enfants":[{"titre":"sous-idée","enfants":["détail court","détail court"]},"sous-idée simple"]}]} avec 6 à 9 branches couvrant le cours (définitions, grandeurs et unités SI, lois et formules, méthodes, applications, exemples, erreurs fréquentes, points clés), 3 à 6 enfants par branche, et 2 à 4 détails courts (2 à 5 mots) dans les enfants des sous-idées importantes. Textes très courts.`},
+mindmap:{n:"Carte mentale",na:"خريطة ذهنية",ic:"mind",json:1,p:`Génère une carte mentale très riche du cours, pensée pour une planche A4 paysage dense et lisible. Réponds UNIQUEMENT par du JSON valide de la forme :
+{"centre":"TITRE DU COURS en majuscules (2 à 4 mots)","formules":["formule clé en LaTeX"],"branches":[{"titre":"Grande idée","sections":[{"titre":"Sous-partie","items":["fait court ou définition ; formules LaTeX entre $...$ possibles"]}],"conseil":{"niveau":"Collège ou Lycée ou Supérieur ou Professionnel","texte":"astuce ou remarque adaptée à ce niveau"}}],"legende":[{"symbole":"symbole ou abréviation","texte":"signification courte"}]}
+Règles : 5 à 7 branches couvrant tout le cours (définitions, grandeurs et unités SI, lois et formules, méthodes et dispositifs, applications, erreurs fréquentes) ; une branche dédiée aux applications ; 2 à 3 sections par branche ; 2 à 4 items par section ; items courts (moins de 90 caractères) ; 3 à 5 formules clés ; 0 ou 1 conseil par branche, en variant les niveaux ; legende seulement si utile (symboles, spectre, abréviations), sinon omettre la clé ; textes dans la langue du document.`},
 schema:{n:"Schéma scientifique",na:"رسم علمي",ic:"shapes",svg:1,p:`Génère UN schéma scientifique pédagogique clair du cours, en SVG pur (viewBox 0 0 800 500, fond blanc, texte en français, flèches et légendes lisibles, polices >= 14px, sans script ni image externe). Réponds UNIQUEMENT avec le code <svg>...</svg>.`},
 tp:{n:"Travaux pratiques",na:"أشغال تطبيقية",ic:"flask",p:`Génère une fiche de TP / activité expérimentale. Sections (## ) : Objectif, Matériel et produits (avec précautions de sécurité), Protocole expérimental (étapes numérotées), Tableau de mesures (TABLEAU Markdown vide à remplir), Questions d'exploitation, Résultats attendus, Conclusion.`},
 exos:{n:"Exercices corrigés",na:"تمارين مصححة",ic:"pencil",p:`Génère 5 exercices de difficulté progressive avec corrigé détaillé. Pour CHAQUE calcul : Données, Inconnue, Formule, Application numérique, Calcul, Résultat final avec unité, Interprétation. Vérifie l'homogénéité dimensionnelle, les chiffres significatifs, l'équilibre des équations chimiques.`},
+serie:{n:"Série d'exercices",na:"سلسلة تمارين",ic:"pencil",p:`Génère une série d'exercices d'entraînement SANS corrigé, dans le style d'un devoir maison marocain. Structure Markdown obligatoire : des parties en titres ## (## Partie I : <thème>, ## Partie II : <thème>), des exercices en titres ### (### Exercice 1 : <titre>, ### Exercice 2 : <titre>, ...). Chaque exercice : un énoncé court et précis, une ligne **Données :** avec les valeurs et leurs unités SI, puis les questions en liste numérotée (chaque question sur sa ligne, numérotation continue dans l'exercice), avec des sous-parties en gras si utile (**1. Première situation :** ...). Règles : 4 à 7 exercices de difficulté progressive couvrant toute la leçon ; formules en LaTeX ; équations chimiques équilibrées ; si un schéma ou enregistrement est utile, le remplacer par un tableau Markdown (points, dates, positions) ou une description claire, jamais d'image ; ne jamais présenter la série comme un document officiel ni l'attribuer au Ministère.`},
 eval:{n:"Évaluation (devoir)",na:"فرض تدريبي",ic:"check",p:`Génère un devoir surveillé d'entraînement (2 exercices + 1 problème, 2 h) avec barème sur 20 et corrigé. Titre : « Devoir d'entraînement » : ne jamais le présenter comme un examen officiel ni attribuer au Ministère.`}};
 const DN=(k,dl)=>dl=="ar"?DOCS[k].na:DOCS[k].n;
 const SYS=`Tu es EduGen AI, assistant pédagogique expert en Physique-Chimie pour les enseignants du système éducatif marocain. Langue : celle indiquée dans la requête (français par défaut ; si arabe, termes scientifiques avec équivalent français entre parenthèses). Respecte le programme officiel marocain du niveau/filière indiqué ; tout concept hors programme doit être clairement marqué « Complément (hors programme) ». Rigueur : unités SI, homogénéité dimensionnelle, chiffres significatifs, distinction grandeurs scalaires/vectorielles, équations chimiques équilibrées avec notation correcte. Pour chaque calcul : Données, Inconnue, Formule, Application numérique, Calcul, Résultat avec unité, Interprétation. INTERDIT : inventer des sujets d'examens officiels, des références, des sources ou des URL ; ne jamais attribuer un document généré au Ministère de l'Éducation nationale. Si tu n'es pas sûr du contenu exact du programme officiel, dis-le explicitement à la fin dans une section « Points à vérifier par l'enseignant ». Sois précis et utilisable tel quel en classe. Format : Markdown (titres ##, listes, tableaux). Formules en LaTeX : $...$ en ligne, $$...$$ pour une formule isolée. RÈGLES DE SORTIE : commence DIRECTEMENT par le titre de niveau 1 du document demandé (« # Type de document : leçon »), sans salutation, sans présentation de toi (jamais « En tant qu'EduGen AI »), sans phrase d'introduction, sans conclusion ni question finale, sans lignes « --- ». Produis UNIQUEMENT le type de document demandé et aucun autre (un résumé n'est pas une fiche pédagogique).`;
@@ -161,7 +164,8 @@ function mdHtml(md){return parseMd(normMd(md)).map(b=>b.t=="h"?`<h${Math.min(b.l
 function splitSections(md){const parts=md.split(/\n(?=## )/);return parts}
 function cleanSvg(t){const m=t.match(/<svg[\s\S]*<\/svg>/i);if(!m)return null;return m[0].replace(/<script[\s\S]*?<\/script>/gi,"").replace(/\son\w+\s*=\s*("[^"]*"|'[^']*')/gi,"").replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi,"")}
 function parseJson(t){const m=t.match(/\{[\s\S]*\}/);if(!m)return null;try{return JSON.parse(m[0])}catch(e){return null}}
-function mindSvg(d){const W=1240,H=860,cx=W/2,cy=H/2,B=d.branches||[];
+const NIVCOL={"Collège":"#047857","Lycée":"#1D4ED8","Supérieur":"#B45309","Professionnel":"#6D28D9"};
+function mindSvgOld(d){const W=1240,H=860,cx=W/2,cy=H/2,B=d.branches||[];
 const cut=(s,n)=>{s=String(s);return s.length<=n?s:s.slice(0,n).replace(/\s+\S*$/,"")+"…"};
 const pal=[["#4F46E5","#EEF2FF"],["#059669","#ECFDF5"],["#D97706","#FFFBEB"],["#DC2626","#FEF2F2"],["#0891B2","#ECFEFF"],["#7C3AED","#F5F3FF"],["#BE185D","#FDF2F8"],["#4D7C0F","#F7FEE7"],["#B45309","#FFF7ED"],["#0F766E","#F0FDFA"]];
 let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-290 -70 1820 1000" font-family="sans-serif"><rect x="-290" y="-70" width="1820" height="1000" rx="24" fill="#F8FAFC"/>`;
@@ -186,6 +190,68 @@ s+=`<rect x="${bx-bw/2}" y="${by-23}" width="${bw}" height="46" rx="23" fill="${
 const ct=cut(d.centre||"",30);
 s+=`<ellipse cx="${cx}" cy="${cy}" rx="118" ry="48" fill="#0B3A8A" stroke="#06B6D4" stroke-width="3"/><text x="${cx}" y="${cy+6}" font-size="20" font-weight="700" fill="#fff" text-anchor="middle">${esc(ct)}</text></svg>`;
 return s}
+function mindSvg(d){
+if(d&&d.branches&&d.branches.length&&!d.branches[0].sections&&d.branches[0].enfants)return mindSvgOld(d);
+const W=2970,H=2100;
+const flat=s=>mathSplit(String(s==null?"":s)).map(p=>p.m!==undefined?texPlain(p.m):p.x).join("");
+const wrap=(s,max)=>{const ws=flat(s).split(/\s+/).filter(x=>x);const L=[];let cur="";for(const w of ws){if(!cur)cur=w;else if((cur+" "+w).length<=max)cur+=" "+w;else{L.push(cur);cur=w}}if(cur)L.push(cur);return L.length?L:[""]};
+const pal=[["#4F46E5","#EEF2FF"],["#059669","#ECFDF5"],["#D97706","#FFFBEB"],["#DC2626","#FEF2F2"],["#0891B2","#ECFEFF"],["#7C3AED","#F5F3FF"],["#BE185D","#FDF2F8"],["#4D7C0F","#F7FEE7"]];
+const B=(d.branches||[]).slice(0,8);
+const LN=Math.ceil(B.length/2);
+const cols=[{list:B.slice(0,LN),x:40,w:1000,side:-1},{list:B.slice(LN),x:1930,w:1000,side:1}];
+function boxSvg(b,C,x,w,fs){
+const pad=26*fs,tF=34*fs,sF=27*fs,iF=24*fs,pF=22*fs,cw=w-2*pad;
+const chs=f=>Math.max(8,Math.floor((cw-10*fs)/(0.47*f)));
+const ttl=wrap(b.titre||"",chs(tF)).slice(0,2);
+const bandPad=16*fs,bandH=ttl.length*tF*1.28+2*bandPad;
+let yy=pad+bandH+12*fs,inner="";
+(b.sections||[]).forEach(sec=>{
+wrap(sec.titre||"",chs(sF)-2).forEach(l=>{inner+=`<text x="${x+pad+8*fs}" y="${yy+sF}" font-size="${sF}" font-weight="700" fill="${C[0]}">&#9642; ${esc(l)}</text>`;yy+=sF*1.5});
+(sec.items||[]).forEach(it=>{const lines=wrap(it,chs(iF)-2);
+lines.forEach((l,li)=>{inner+=`<text x="${x+pad+8*fs+(li?24*fs:0)}" y="${yy+iF}" font-size="${iF}" fill="#1E293B">${li?"":"&#8226; "}${esc(l)}</text>`;yy+=iF*1.42})});
+yy+=8*fs});
+if(b.conseil&&b.conseil.texte){const nc=NIVCOL[b.conseil.niveau]||C[0];
+wrap((b.conseil.niveau?b.conseil.niveau+" : ":"")+b.conseil.texte,chs(pF)-2).forEach((l,li)=>{inner+=`<text x="${x+pad+8*fs+(li?24*fs:0)}" y="${yy+pF}" font-size="${pF}" font-style="italic" font-weight="600" fill="${nc}">${li?"":"&#9733; "}${esc(l)}</text>`;yy+=pF*1.45})}
+const h=yy+pad-4*fs;
+const s=`<rect x="${x}" y="0" width="${w}" height="${h}" rx="${26*fs}" fill="#ffffff" stroke="${C[0]}" stroke-width="${4.5*fs}"/>
+<path d="M ${x+26*fs} 0 h ${w-52*fs} a ${26*fs} ${26*fs} 0 0 1 ${26*fs} ${26*fs} v ${bandH-26*fs} h ${-w} v ${-(bandH-26*fs)} a ${26*fs} ${26*fs} 0 0 1 ${26*fs} ${-26*fs} z" fill="${C[0]}" transform="translate(0,${pad})"/>`+
+ttl.map((l,i)=>`<text x="${x+w/2}" y="${pad+bandPad+tF*(1+i*1.28)}" font-size="${tF}" font-weight="800" fill="#ffffff" text-anchor="middle">${esc(l)}</text>`).join("")+inner;
+return{h,s}}
+const cx=1485,cy=930,R=380;
+let conn="",body="";
+cols.forEach(col=>{const avail=1990;
+let chosen=null;
+for(const fs of [1,.95,.9,.85,.8,.75]){
+const boxes=col.list.map((b,k)=>{const r=boxSvg(b,pal[B.indexOf(b)%pal.length],col.x,col.w,fs);return r});
+const tot=boxes.reduce((a,bx)=>a+bx.h,0);
+if(tot+(boxes.length-1)*30<=avail||fs==.75){chosen={boxes,tot};break}}
+const n=chosen.boxes.length,gap=n>1?Math.min(120,Math.max(24,(avail-chosen.tot)/(n-1))):0;
+let yy=34+Math.max(0,(avail-chosen.tot-gap*(n-1))/2);
+chosen.boxes.forEach((bx,k)=>{
+const bCy=yy+bx.h/2,edgeX=col.side<0?col.x+col.w:col.x;
+const sx=cx+col.side*R;
+conn+=`<path d="M ${sx} ${cy} C ${sx+(edgeX-sx)*0.45} ${cy}, ${sx+(edgeX-sx)*0.55} ${bCy}, ${edgeX} ${bCy}" stroke="${pal[(col.side<0?k:k+LN)%pal.length][0]}" stroke-width="6" fill="none" opacity="0.55"/>`;
+body+=`<g transform="translate(0,${yy})">${bx.s}</g>`;yy+=bx.h+gap})});
+const hex=[];for(let k=0;k<6;k++){const a=Math.PI/3*k;hex.push((cx+R*Math.cos(a)).toFixed(1)+","+(cy+R*0.866*Math.sin(a)).toFixed(1))}
+const tF=62,fF=36;
+const ttl=wrap(d.centre||"",Math.floor(560/(0.52*tF))).slice(0,2);
+const forms=(d.formules||[]).slice(0,5).map(f=>f.includes("$")?flat(f):texPlain(f));
+const tH=ttl.length*tF*1.2,fH=forms.length?fF*1.5*forms.length+20:0;
+let ty=cy-(tH+fH)/2+tF*0.35;
+let center=`<polygon points="${hex.join(" ")}" fill="#ffffff" stroke="#0B3A8A" stroke-width="10" stroke-linejoin="round"/>
+<polygon points="${hex.join(" ")}" fill="none" stroke="#06B6D4" stroke-width="3" stroke-linejoin="round" transform="translate(0,0) scale(1)" opacity="0.6"/>`;
+ttl.forEach(l=>{ty+=tF*1.2;center+=`<text x="${cx}" y="${ty}" font-size="${tF}" font-weight="800" fill="#0B3A8A" text-anchor="middle">${esc(l)}</text>`});
+if(forms.length){ty+=24;forms.forEach(f=>{ty+=fF*1.5;center+=`<text x="${cx}" y="${ty}" font-size="${fF}" font-weight="600" fill="#B91C1C" text-anchor="middle">${esc(f)}</text>`})}
+let leg="";
+if(d.legende&&d.legende.length){
+const lw=760,lx=cx-lw/2,lF=25,lpad=24;
+const lines=[];d.legende.slice(0,6).forEach(g=>{wrap((g.symbole||"")+" : "+(g.texte||""),Math.floor((lw-2*lpad)/(0.47*lF))).forEach(l=>lines.push(l))});
+const lh=(lines.length+1)*lF*1.5+2*lpad,ly=cy+R*0.866+50;
+leg=`<rect x="${lx}" y="${ly}" width="${lw}" height="${lh}" rx="20" fill="#F8FAFC" stroke="#94A3B8" stroke-width="2.5"/>
+<text x="${cx}" y="${ly+lpad+lF}" font-size="${lF}" font-weight="700" fill="#334155" text-anchor="middle">L&#233;gende</text>`+
+lines.map((l,i)=>`<text x="${cx}" y="${ly+lpad+lF*1.5*(i+1.6)}" font-size="${lF}" fill="#334155" text-anchor="middle">${esc(l)}</text>`).join("")}
+const foot=`<text x="${cx}" y="2062" font-size="27" font-weight="600" fill="#64748B" text-anchor="middle">${esc((typeof PROF!="undefined"&&PROF?PROF+" \u00b7 ":"")+"Physique et Chimie")}</text>`;
+return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="Inter,'Segoe UI','Noto Sans Arabic',sans-serif"><rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff"/><rect x="14" y="14" width="${W-28}" height="${H-28}" rx="30" fill="none" stroke="#CBD5E1" stroke-width="3"/>${conn}${body}${center}${leg}${foot}</svg>`}
 /* DOCX (store-only zip) */
 const CRC=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 function crc32(b){let c=-1;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return(c^-1)>>>0}
@@ -199,8 +265,8 @@ const cl=cd.reduce((a,b)=>a+b.length,0);
 const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(cl),...u32(off),...u16(0)]);
 return new Blob([...out,...cd,end],{type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"})}
 function runs(s){return mathSplit(s).map(p=>p.m!==undefined?nRuns(tparse(p.m),{}):esc(p.x).split(/(\*\*.+?\*\*)/).map(x=>x.startsWith("**")&&x.endsWith("**")&&x.length>4?`<w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">${x.slice(2,-2)}</w:t></w:r>`:x?`<w:r><w:t xml:space="preserve">${x.replace(/\*/g,"")}</w:t></w:r>`:"").join("")).join("")}
-const KCOL={fiche:"1D4ED8",resume:"0E7490",mindmap:"6D28D9",schema:"047857",tp:"B45309",exos:"BE123C",eval:"15803D"};
-const LCOL={fiche:"EDF4FE",resume:"EBFBFD",mindmap:"F5F4FE",schema:"EDFBF6",tp:"FEF6E9",exos:"FFF2F4",eval:"EFFCF3"};
+const KCOL={fiche:"1D4ED8",resume:"0E7490",mindmap:"6D28D9",schema:"047857",tp:"B45309",exos:"BE123C",eval:"15803D",serie:"9A3412"};
+const LCOL={fiche:"EDF4FE",resume:"EBFBFD",mindmap:"F5F4FE",schema:"EDFBF6",tp:"FEF6E9",exos:"FFF2F4",eval:"EFFCF3",serie:"FFF4EB"};
 function docxBlob(title,md,dl,kind){const RTL=dl=="ar";const P=(x,st)=>{let r=runs(x);if(RTL)r=r.replace(/<\/w:rPr>/g,"<w:rtl/></w:rPr>").replace(/<w:r><w:t /g,"<w:r><w:rPr><w:rtl/></w:rPr><w:t ");return `<w:p>${st||RTL?`<w:pPr>${st?`<w:pStyle w:val="${st}"/>`:""}${RTL?"<w:bidi/>":""}</w:pPr>`:""}${r}</w:p>`};
 const bl=parseMd(normMd(md));let b=bl.length&&bl[0].t=="h"&&bl[0].l==1?"":P(title,"Heading1");
 for(const k of bl){
@@ -508,7 +574,11 @@ function withHdr(d){if(d.kind=="mindmap"||d.kind=="schema")return d.md;
 const ar=d.dl=="ar",p=String(PROF||"").replace(/[|\n]/g," ").trim();
 const T=ar?["الأكاديمية","المديرية","المؤسسة","الأستاذ","السنة الدراسية","الحصة"]:["Académie","Direction","Établissement","Professeur","Année scolaire","Séance"];
 let ins;
-if(d.kind=="fiche")ins="\n| "+T[0]+" | "+T[1]+" | "+T[2]+" |\n|---|---|---|\n| "+hdc(HD.aca)+" | "+hdc(HD.dir)+" | "+hdc(HD.etab)+" |\n\n| "+T[3]+" | "+T[4]+" | "+T[5]+" |\n|---|---|---|\n| "+(p||"\u00a0")+" | "+hdc(HD.an)+" | \u00a0 |\n";
+if(d.kind=="serie"||d.kind=="eval"){
+const T2=ar?["الأستاذ","المادة","العدد","المؤسسة","النيابة","السنة الدراسية","المستوى","الشعبة","سلسلة تمارين","فرض تدريبي"]:["Professeur","Matière","N°","Établissement","Délégation","Année scolaire","Niveau","Section","Série d'exercices","Devoir d'entraînement"];
+const ttl=d.kind=="serie"?T2[8]:T2[9],mat=ar?"الفيزياء والكيمياء":"Physique et Chimie";
+ins="\n| **"+T2[0]+" :** "+(p||" ")+" | **"+ttl+" "+T2[2]+" :**  | **"+T2[1]+" :** "+mat+" |\n|---|---|---|\n| **"+T2[3]+" :** "+hdc(HD.etab)+" | "+hdc(d.title)+" | **"+T2[4]+" :** "+hdc(HD.dir)+" |\n| **"+T2[6]+" :** "+hdc(d.level)+" | **"+T2[7]+" :** "+hdc(d.stream||"")+" | **"+T2[5]+" :** "+hdc(HD.an)+" |\n"}
+else if(d.kind=="fiche")ins="\n| "+T[0]+" | "+T[1]+" | "+T[2]+" |\n|---|---|---|\n| "+hdc(HD.aca)+" | "+hdc(HD.dir)+" | "+hdc(HD.etab)+" |\n\n| "+T[3]+" | "+T[4]+" | "+T[5]+" |\n|---|---|---|\n| "+(p||"\u00a0")+" | "+hdc(HD.an)+" | \u00a0 |\n";
 else ins=p?"\n**"+T[3]+" :** "+p+"\n":"";
 if(!ins)return d.md;
 const L=d.md.split("\n"),i=L.findIndex(l=>/^#\s/.test(l));
@@ -621,6 +691,19 @@ function needJs(src,g){return new Promise((res,rej)=>{if(window[g])return res();
 async function ui_pdf(id){const d=DB.find(x=>x.id==id);if(!d)return;
 if(!NAT()){window.print();return}
 toast("PDF…");let host=null;
+if(d.kind=="mindmap"||d.kind=="schema"){
+try{await needJs("jspdf.umd.min.js","jspdf");await needJs("html2canvas.min.js","html2canvas");
+const src=el("paper");host=document.createElement("div");host.style.cssText="position:absolute;left:-10000px;top:0;width:1200px;background:#fff";
+const cl=src.cloneNode(true);cl.removeAttribute("id");cl.style.cssText="width:1200px;padding:0;border:0;box-shadow:none;border-radius:0;margin:0;background:#fff";
+const mt=cl.querySelector(".meta");if(mt)mt.style.display="none";const fn2=cl.querySelector(".fine");if(fn2)fn2.style.display="none";
+host.appendChild(cl);document.body.appendChild(host);
+const cv=await html2canvas(cl,{scale:2,backgroundColor:"#ffffff",width:1200,windowWidth:1200});
+const pdf=new (window.jspdf.jsPDF)("l","mm","a4");
+const M=8,AW=297-2*M,AH=210-2*M;let iw=AW,ih=cv.height/cv.width*AW;if(ih>AH){ih=AH;iw=cv.width/cv.height*AH}
+pdf.addImage(cv.toDataURL("image/png"),"PNG",(297-iw)/2,(210-ih)/2,iw,ih);
+await dl(pdf.output("blob"),fname(d)+".pdf")}catch(e){toast("PDF : "+(e&&e.message||e))}
+finally{if(host)host.remove()}
+return}
 try{await needJs("jspdf.umd.min.js","jspdf");await needJs("html2canvas.min.js","html2canvas");
 const src=el("paper");host=document.createElement("div");host.style.cssText="position:absolute;left:-10000px;top:0;width:680px;background:#fff";
 const cl=src.cloneNode(true);cl.removeAttribute("id");cl.style.cssText="width:680px;padding:0;border:0;box-shadow:none;border-radius:0;margin:0;background:#fff";
@@ -651,7 +734,7 @@ pdf.setFontSize(8);pdf.setTextColor(120);pdf.text((n+1)+" / "+pages.length,105,2
 await dl(pdf.output("blob"),fname(d)+".pdf")}catch(e){toast("PDF : "+(e&&e.message||e))}
 finally{if(host)host.remove()}}
 function ui_docx(id){const d=DB.find(x=>x.id==id);if(!d)return;dl(docxBlob(d.title,withHdr(d),d.dl,d.kind),fname(d)+".docx")}
-function ui_svgdl(id){const d=DB.find(x=>x.id==id);if(!d)return;dl(new Blob([d.md],{type:"image/svg+xml"}),fname(d)+".svg")}
+function ui_svgdl(id){const d=DB.find(x=>x.id==id);if(!d)return;let svg=d.md;if(d.kind=="mindmap"){const j=parseJson(d.md);svg=j?mindSvg(j):d.md}dl(new Blob([svg],{type:"image/svg+xml"}),fname(d)+".svg")}
 /* --- init --- */
 applyEnv();render();
 </script>
