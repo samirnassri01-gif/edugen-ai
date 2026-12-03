@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fr" dir="ltr" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -219,13 +218,31 @@ return zip([["[Content_Types].xml",'<?xml version="1.0" encoding="UTF-8" standal
 ["word/styles.xml",sty],
 ["word/document.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${ns}><w:body>${b}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`]])}
 /* AI */
+let LASTP=null;
+const PROVS={gemini:{label:"Google Gemini",type:"gemini"},groq:{label:"Groq",type:"oai",base:"https://api.groq.com/openai/v1"},openrouter:{label:"OpenRouter",type:"oai",base:"https://openrouter.ai/api/v1"},openai:{label:"OpenAI / compatible",type:"oai",base:"https://api.openai.com/v1"}};
+const DEFMODEL={gemini:"gemini-3.8-flash",groq:"openai/gpt-oss-120b",openrouter:"google/gemma-4-31b-it:free",openai:"gpt-4o-mini"};
+async function httpPost(url,headers,body){
+try{const r=await fetch(url,{method:"POST",headers,body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));return{ok:r.ok,status:r.status,j}}
+catch(e){const CH=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.CapacitorHttp;if(!CH)throw e;
+const r=await CH.request({method:"POST",url,headers,data:body});
+const j=typeof r.data=="string"?JSON.parse(r.data||"{}"):(r.data||{});return{ok:r.status>=200&&r.status<300,status:r.status,j}}}
+async function callOne(p,pc,system,user){
+if(PROVS[p].type=="gemini"){
+const r=await httpPost(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(pc.model)}:generateContent`,{"Content-Type":"application/json","x-goog-api-key":pc.key},{systemInstruction:{parts:[{text:system}]},contents:[{role:"user",parts:[{text:user}]}],generationConfig:{temperature:0.4}});
+const j=r.j;if(!r.ok){const e=new Error(j.error&&j.error.message||r.status);e._status=r.status;throw e}
+const t=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts||[]).map(x=>x.text||"").join("");if(!t)throw new Error("Réponse vide");return t}
+const r=await httpPost(PROVS[p].base+"/chat/completions",{"Content-Type":"application/json",Authorization:"Bearer "+pc.key},{model:pc.model,temperature:0.4,messages:[{role:"system",content:system},{role:"user",content:user}]});
+const j=r.j;if(!r.ok){const e=new Error(j.error&&j.error.message||r.status);e._status=r.status;throw e}
+return j.choices[0].message.content}
+function canRetry(e){if(!e||e._status==null)return true;return [429,500,502,503,529].includes(e._status)||/quota|rate.?limit|overload|resource.?exhaust|too many/i.test(e.message||"")}
 async function callAI(cfg,system,user){
-if(!cfg.key)throw new Error("Clé API manquante : Paramètres.");
-if(cfg.provider=="gemini"){const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent`,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":cfg.key},body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:[{role:"user",parts:[{text:user}]}],generationConfig:{temperature:0.4}})});
-const j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);const t=(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join("");if(!t)throw new Error("Réponse vide");return t}
-const base=(cfg.base||"https://api.openai.com/v1").replace(/\/$/,"");
-const r=await fetch(base+"/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+cfg.key},body:JSON.stringify({model:cfg.model,temperature:0.4,messages:[{role:"system",content:system},{role:"user",content:user}]})});
-const j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);return j.choices[0].message.content}
+const order=(cfg.order||[]).filter(p=>cfg.provs&&cfg.provs[p]&&cfg.provs[p].on&&cfg.provs[p].key);
+if(!order.length)throw new Error("Clé API manquante : Paramètres.");
+let err=null;
+for(const p of order){
+try{const text=await callOne(p,cfg.provs[p],system,user);LASTP=p;toast(t("answered")+" "+PROVS[p].label);return text}
+catch(e){e.message=PROVS[p].label+" : "+e.message;err=e;if(!canRetry(e))break}}
+throw err}
 function buildPrompt(kind,ctx){const dl=ctx.dl||"fr";return `Type de document demandé (uniquement celui-ci) : ${DN(kind,dl)}\nTitre H1 obligatoire : # ${DN(kind,dl)} : ${ctx.title}\nLangue de rédaction : ${dl=="ar"?"arabe (titres de sections et texte en arabe ; formules en LaTeX)":"français"}\nNiveau : ${ctx.level}\nFilière : ${ctx.stream}\nLeçon : ${ctx.title}\n${ctx.notes?"Remarques de l'enseignant : "+ctx.notes+"\n":""}\n${DOCS[kind].p}`}
 
 /* ===== LESSON LISTS ===== */
@@ -321,6 +338,9 @@ return r}
 /* ===== UI (EduGen AI v6) ===== */
 const ICONS={
 home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.8V21h14V9.8"/><path d="M9 21v-6h6v6"/>',
+zap:'<path d="M13 2 3 14h7l-1 8 10-12h-7z"/>',
+up:'<path d="M18 15l-6-6-6 6"/>',
+down:'<path d="M6 9l6 6 6-6"/>',
 sparkles:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M18.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>',
 library:'<path d="M5 4h4v16H5z"/><path d="M11 4h4v16h-4z"/><path d="M16.6 5.2l3.6 1-3.7 14.6-3.6-1z"/>',
 link:'<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.5-1.5"/>',
@@ -350,7 +370,12 @@ eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12
 const ic=(n,s)=>`<svg class="ic" width="${s||20}" height="${s||20}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]||""}</svg>`;
 const store={get:(k,d)=>{try{const v=JSON.parse(localStorage.getItem("edugen_"+k));return v==null?d:v}catch(e){return d}},set:(k,v)=>localStorage.setItem("edugen_"+k,JSON.stringify(v))};
 let L8=store.get("lang","fr"),TH=store.get("theme","light");
-let cfg=store.get("cfg",{provider:"gemini",model:"gemini-3.8-flash",key:"",base:""});
+let cfg=store.get("cfg",{});
+if(!cfg.provs){const old=cfg;cfg={provs:{},order:["gemini","groq","openrouter","openai"]};
+for(const p of cfg.order)cfg.provs[p]={on:1,key:"",model:DEFMODEL[p]};
+if(old.provider&&cfg.provs[old.provider]){cfg.provs[old.provider].key=old.key||"";cfg.provs[old.provider].model=old.model||cfg.provs[old.provider].model}
+if(old.keys)for(const p in old.keys)if(cfg.provs[p]&&old.keys[p])cfg.provs[p].key=old.keys[p];
+store.set("cfg",cfg)}
 let DB=store.get("docs",[]);
 let PROF=store.get("prof","BACHKAR Samir");let HD=store.get("hd",{aca:"Casablanca",dir:"Sidi Bernoussi",etab:"Abdelah Elaychi",an:""});const hdc=v=>String(v||"").replace(/[|\n]/g," ").trim()||"\u00a0";
 let fm={level:"",stream:"",lesson:"",free:"",dl:"fr",notes:"",types:{fiche:1}};
@@ -368,7 +393,7 @@ wait:"En attente",running:"Génération…",ok_l:"Prêt",done:"Terminé",gen_err
 hd_t:"En-tête des fiches",hd_aca:"Académie",hd_dir:"Direction",hd_etab:"Établissement",hd_an:"Année scolaire",prof_t:"Nom du professeur",prof_d:"Inséré localement dans l'en-tête des fiches et dans les autres documents (pas envoyé à l'IA).",cancel:"Annuler",ok_btn:"Confirmer",search_ph:"Rechercher un document…",all:"Tous",no_match:"Aucun document ne correspond.",
 back:"Retour",edit:"Modifier",save:"Enregistrer",saved:"Enregistré",save_err:"Échec de l'enregistrement",del:"Supprimer",confirm_del:"Supprimer ce document ?",del_ok:"Document supprimé",
 improve:"Améliorer avec l'IA",improve_ph:"Instruction (ex. : ajoute un exemple concret)…",improving:"Amélioration en cours…",improved:"Document amélioré",need_ins:"Écrivez d'abord une instruction.",md_hint:"Vous pouvez modifier le texte Markdown directement, puis Enregistrer.",
-prov:"Fournisseur d'IA",gemini_d:"Google AI Studio, clé gratuite",openai_d:"OpenAI ou API compatible",model:"Modèle",base:"URL de base de l'API",apikey:"Clé API",key_ph:"Collez votre clé…",key_hint:"La clé reste enregistrée uniquement sur cet appareil et n'est envoyée qu'au fournisseur choisi.",test:"Tester",testing:"Test en cours…",test_ok:"Connexion réussie",test_err:"Échec : ",show:"Afficher",hide:"Masquer",
+prov:"Fournisseur d'IA",gemini_d:"Google AI Studio, clé gratuite",groq_d:"GroqCloud : très rapide, niveau gratuit",openrouter_d:"OpenRouter : modèles :free, une seule clé",openai_d:"OpenAI ou API compatible",pon:"Activé",poff:"Désactivé",answered:"Répondu par :",fb_hint:"Ordre = priorité : si un fournisseur atteint sa limite (quota, 429, 503) ou est injoignable, le suivant prend le relais automatiquement.",no_key_s:"pas de clé",model:"Modèle",base:"URL de base de l'API",apikey:"Clé API",key_ph:"Collez votre clé…",key_hint:"Les clés restent enregistrées uniquement sur cet appareil et ne sont envoyées qu'aux fournisseurs correspondants.",test:"Tester",testing:"Test en cours…",test_ok:"Connexion réussie",test_err:"Échec : ",show:"Afficher",hide:"Masquer",
 theme:"Thème",light:"Clair",dark:"Sombre",language:"Langue de l'interface",
 backup:"Sauvegarde",backup_d:"Exportez vos documents en JSON et réimportez-les sur n'importe quel appareil.",export:"Exporter les documents (JSON)",import:"Importer une sauvegarde",imported:"Sauvegarde importée",import_err:"Fichier invalide.",
 danger:"Zone dangereuse",clear_all:"Tout effacer",confirm_clear:"Effacer TOUS les documents ?",cleared:"Documents effacés",
@@ -385,7 +410,7 @@ wait:"في الانتظار",running:"جارٍ الإنشاء…",ok_l:"جاهز
 hd_t:"رأس الجذاذة",hd_aca:"الأكاديمية",hd_dir:"المديرية",hd_etab:"المؤسسة",hd_an:"السنة الدراسية",prof_t:"اسم الأستاذ",prof_d:"يُدرج محليا في رأس الجذاذات وباقي الوثائق (لا يرسل إلى الذكاء الاصطناعي).",cancel:"إلغاء",ok_btn:"تأكيد",search_ph:"ابحث عن وثيقة…",all:"الكل",no_match:"لا توجد وثيقة مطابقة.",
 back:"رجوع",edit:"تعديل",save:"حفظ",saved:"تم الحفظ",save_err:"فشل الحفظ",del:"حذف",confirm_del:"حذف هذه الوثيقة؟",del_ok:"تم حذف الوثيقة",
 improve:"تحسين بالذكاء الاصطناعي",improve_ph:"تعليمة (مثال: أضف مثالا ملموسا)…",improving:"جارٍ التحسين…",improved:"تم تحسين الوثيقة",need_ins:"اكتب تعليمة أولا.",md_hint:"يمكنك تعديل نص Markdown مباشرة ثم الحفظ.",
-prov:"مزود الذكاء الاصطناعي",gemini_d:"Google AI Studio، مفتاح مجاني",openai_d:"OpenAI أو واجهة متوافقة",model:"النموذج",base:"رابط الواجهة",apikey:"مفتاح API",key_ph:"الصق المفتاح…",key_hint:"يبقى المفتاح محفوظا على هذا الجهاز فقط ولا يرسل إلا إلى المزود المختار.",test:"اختبار",testing:"جارٍ الاختبار…",test_ok:"تم الاتصال بنجاح",test_err:"فشل: ",show:"إظهار",hide:"إخفاء",
+prov:"مزود الذكاء الاصطناعي",gemini_d:"Google AI Studio، مفتاح مجاني",groq_d:"GroqCloud: سريع جدا، طبقة مجانية",openrouter_d:"OpenRouter: نماذج :free بمفتاح واحد",openai_d:"OpenAI أو واجهة متوافقة",pon:"مفعل",poff:"معطل",answered:"تم الرد بواسطة:",fb_hint:"الترتيب يحدد الأولوية: إذا بلغ مزود الحد (الحصة، 429، 503) أو تعذر الوصول إليه، يتولى التالي تلقائيا.",no_key_s:"بدون مفتاح",model:"النموذج",base:"رابط الواجهة",apikey:"مفتاح API",key_ph:"الصق المفتاح…",key_hint:"تبقى المفاتيح محفوظة على هذا الجهاز فقط ولا ترسل إلا إلى المزود المعني.",test:"اختبار",testing:"جارٍ الاختبار…",test_ok:"تم الاتصال بنجاح",test_err:"فشل: ",show:"إظهار",hide:"إخفاء",
 theme:"المظهر",light:"فاتح",dark:"داكن",language:"لغة الواجهة",
 backup:"النسخ الاحتياطي",backup_d:"صدّر وثائقك في ملف JSON وأعد استيرادها على أي جهاز.",export:"تصدير الوثائق (JSON)",import:"استيراد نسخة",imported:"تم الاستيراد",import_err:"ملف غير صالح.",
 danger:"منطقة خطرة",clear_all:"مسح الكل",confirm_clear:"مسح كل الوثائق؟",cleared:"تم المسح",
@@ -411,15 +436,15 @@ el("tabs").innerHTML=NAVS.map(n=>`<button class="${PG==n[0]?"on":""}" onclick="u
 el("main").innerHTML=PG=="dash"?pgDash():PG=="new"?pgNew():PG=="lib"?pgLib():PG=="doc"?pgDoc():PG=="set"?pgSet():pgRes();
 window.scrollTo(0,0)}
 function ui_go(p){PG=p;if(p!="doc")EDIT=false;render()}
-function ui_lang(v){ui_cfg_f(true);L8=v;store.set("lang",v);render()}
-function ui_theme(v){ui_cfg_f(true);TH=v;store.set("theme",v);render()}
+function ui_lang(v){L8=v;store.set("lang",v);render()}
+function ui_theme(v){TH=v;store.set("theme",v);render()}
 function ui_srch(v){LQ=v;if(PG!="lib"){PG="lib";render()}else{const i=el("bar").querySelector("input");el("main").innerHTML=pgLib();if(i)i.focus()}}
 /* --- dashboard --- */
 function stat(icn,cls,v,l){return `<div class="stat"><div class="ti ${cls}">${ic(icn)}</div><div><b>${v}</b><span>${l}</span></div></div>`}
 function itemH(d){return `<div class="item" style="cursor:pointer" onclick="ui_open('${d.id}')"><div class="ti c-${d.kind}">${ic(DOCS[d.kind].ic)}</div><div class="tx"><b>${esc(d.title)}</b><span class="mu">${LV(d.level)||""} · ${fmtDate(d.ts)}</span></div><span class="badge">${DN(d.kind,d.dl)}</span></div>`}
 function pgDash(){const wk=DB.filter(d=>Date.now()-d.ts<6048e5).length,ty=new Set(DB.map(d=>d.kind)).size;
 return `<div class="hero"><h1>${t("hero_t")}</h1><p>${t("hero_p")}</p><button class="btn light" onclick="ui_go('new')">${ic("sparkles")} ${t("cta")}</button></div>`
-+(cfg.key?"":`<div class="note w noprint">${ic("alert")}<span>${t("setup_hint")} <a href="#" onclick="ui_go('set');return false" style="color:inherit;font-weight:700">${t("key_go")}</a></span></div>`)
++(cfg.order.some(p=>cfg.provs[p].on&&cfg.provs[p].key)?"":`<div class="note w noprint">${ic("alert")}<span>${t("setup_hint")} <a href="#" onclick="ui_go('set');return false" style="color:inherit;font-weight:700">${t("key_go")}</a></span></div>`)
 +`<div class="stats">${stat("file","c-fiche",DB.length,t("st_docs"))}${stat("refresh","c-resume",wk,t("st_week"))}${stat("shapes","c-schema",ty,t("st_types"))}</div>`
 +`<h3>${t("quick")}</h3><div class="dtypes" style="margin-bottom:20px">${Object.keys(DOCS).map(k=>`<button class="dt" onclick="ui_quick('${k}')"><div class="ti c-${k}">${ic(DOCS[k].ic)}</div><b>${DN(k,L8)}</b></button>`).join("")}</div>`
 +(DB.length?`<div class="card"><div class="cardh">${ic("list",18)} ${t("recent")}</div>${DB.slice(0,5).map(itemH).join("")}</div>`:`<div class="note">${ic("file")}<span>${t("empty_lib")}</span></div>`)}
@@ -454,9 +479,9 @@ function mkDoc(k,raw,title){let md;
 if(k=="mindmap"){const j=parseJson(raw);if(!j)throw new Error(t("json_err"));md=JSON.stringify(j)}
 else if(k=="schema"){const s=cleanSvg(raw);if(!s)throw new Error(t("svg_err"));md=s}
 else md=cleanMd(raw,k,title,fm.dl);
-return {id:Date.now()+"_"+k,kind:k,title,level:fm.level,stream:fm.stream,dl:fm.dl,md,ts:Date.now(),model:cfg.model}}
+return {id:Date.now()+"_"+k,kind:k,title,level:fm.level,stream:fm.stream,dl:fm.dl,md,ts:Date.now(),model:LASTP?PROVS[LASTP].label+" · "+cfg.provs[LASTP].model:""}}
 async function ui_gen(all){if(BUSY)return;
-if(!cfg.key){toast(t("need_key"));ui_go("set");return}
+if(!cfg.order.some(p=>cfg.provs[p].on&&cfg.provs[p].key)){toast(t("need_key"));ui_go("set");return}
 const title=docTitle();if(!title)return toast(t("need_title"));
 const kinds=all?Object.keys(DOCS):Object.keys(fm.types);
 if(!kinds.length)return toast(t("need_type"));
@@ -522,23 +547,31 @@ if(d.kind=="schema"&&!cleanSvg(v))return toast(t("svg_err"));
 d.md=v;d.ts=Date.now();store.set("docs",DB);toast(t("saved"));render()}
 async function ui_improve(id){if(BUSY)return;const d=DB.find(x=>x.id==id);if(!d)return;
 const ins=el("e_ins").value.trim();if(!ins)return toast(t("need_ins"));
-if(!cfg.key){toast(t("need_key"));return}
+if(!cfg.order.some(p=>cfg.provs[p].on&&cfg.provs[p].key)){toast(t("need_key"));return}
 BUSY=true;toast(t("improving"));
 try{const out=await callAI(cfg,SYS,"Document Markdown actuel :\n\n"+d.md+"\n\n---\nConsigne de révision de l'enseignant : "+ins+"\nRenvoie UNIQUEMENT le document complet révisé en Markdown, en commençant par le même titre H1.");
 d.md=cleanMd(out,d.kind,d.title,d.dl);d.ts=Date.now();store.set("docs",DB);toast(t("improved"))}
 catch(e){toast(t("gen_err")+" : "+(e&&e.message||e))}
 BUSY=false;render()}
 /* --- settings --- */
-function pgSet(){const gem=cfg.provider=="gemini";
+function pgSet(){
 return `<h1>${t("nav_set")}</h1>
-<div class="card"><div class="cardh">${ic("sliders",18)} ${t("prov")}</div><div class="row">
-<div class="pcard ${gem?"on":""}" onclick="ui_prov('gemini')"><div class="ti c-gen">${ic("sparkles")}</div><div><b>Google Gemini</b><div class="mu">${t("gemini_d")}</div></div></div>
-<div class="pcard ${gem?"":"on"}" onclick="ui_prov('openai')"><div class="ti c-gen">${ic("sliders")}</div><div><b>OpenAI</b><div class="mu">${t("openai_d")}</div></div></div>
+<div class="card"><div class="cardh">${ic("sliders",18)} ${t("prov")}</div>
+${cfg.order.map((p,i)=>{const P=cfg.provs[p],I=PROVS[p];const icn=p=="gemini"?"sparkles":p=="groq"?"zap":"sliders";return `<div class="pcard ${P.on?"on":""}" style="display:block;margin-bottom:12px">
+<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+<div class="ti c-gen">${ic(icn)}</div>
+<div style="flex:1;min-width:0"><b>${I.label}</b><div class="mu">${t(p+"_d")}</div></div>
 </div>
-<label>${t("model")}</label><input id="s_m" value="${esc(cfg.model||"")}" onchange="ui_cfg_f()">
-${gem?"":`<label>${t("base")}</label><input id="s_b" value="${esc(cfg.base||"")}" placeholder="https://api.openai.com/v1" onchange="ui_cfg_f()">`}
-<label>${t("apikey")}</label><div class="kf"><input id="s_k" type="password" value="${esc(cfg.key||"")}" placeholder="${t("key_ph")}" onchange="ui_cfg_f()"><button class="btn sec sm" style="height:46px" onclick="ui_kshow()" id="s_eye">${ic("eye",16)}</button></div>
+<div style="display:flex;align-items:center;gap:8px;justify-content:flex-end;margin-bottom:8px">
+<button class="iconbtn" style="width:34px;height:34px;flex:none" onclick="ui_pmove(${i},-1)" ${i==0?"disabled":""}>${ic("up",15)}</button>
+<button class="iconbtn" style="width:34px;height:34px;flex:none" onclick="ui_pmove(${i},1)" ${i==cfg.order.length-1?"disabled":""}>${ic("down",15)}</button>
+<button class="btn ${P.on?"":"sec"} sm" style="flex:none" onclick="ui_ptoggle('${p}')">${P.on?t("pon"):t("poff")}</button>
+</div>
+<label>${t("model")}</label><input value="${esc(P.model||"")}" onchange="ui_pmodel('${p}',this.value)">
+<label>${t("apikey")}</label><div class="kf"><input id="k_${p}" type="password" value="${esc(P.key||"")}" placeholder="${t("key_ph")}" onchange="ui_pkey('${p}',this.value)"><button class="btn sec sm" style="height:46px" onclick="ui_kshow('${p}')">${ic("eye",16)}</button></div>
+</div>`}).join("")}
 <div class="note">${ic("key")}<span>${t("key_hint")}</span></div>
+<div class="note">${ic("refresh")}<span>${t("fb_hint")}</span></div>
 <div class="toolbar" style="margin-top:14px"><button class="btn sm" onclick="ui_test()">${ic("check",16)} ${t("test")}</button></div></div>
 <div class="card"><div class="cardh">${ic("file",18)} ${t("hd_t")}</div><label class="mu" style="display:block;margin:8px 0 4px">${t("hd_aca")}</label><input value="${esc(HD.aca)}" oninput="ui_hd('aca',this.value)"><label class="mu" style="display:block;margin:8px 0 4px">${t("hd_dir")}</label><input value="${esc(HD.dir)}" oninput="ui_hd('dir',this.value)"><label class="mu" style="display:block;margin:8px 0 4px">${t("hd_etab")}</label><input value="${esc(HD.etab)}" oninput="ui_hd('etab',this.value)"><label class="mu" style="display:block;margin:8px 0 4px">${t("hd_an")}</label><input value="${esc(HD.an)}" oninput="ui_hd('an',this.value)"><p class="mu" style="margin-bottom:0">${t("prof_d")}</p></div>
 <div class="card"><div class="cardh">${ic("file",18)} ${t("prof_t")}</div><input id="s_prof" value="${esc(PROF)}" oninput="ui_prof(this.value)"><p class="mu" style="margin-bottom:0">${t("prof_d")}</p></div>
@@ -550,11 +583,15 @@ ${gem?"":`<label>${t("base")}</label><input id="s_b" value="${esc(cfg.base||"")}
 <div class="card"><div class="cardh">${ic("alert",18)} ${t("danger")}</div><button class="btn danger sm" onclick="ui_clear()">${ic("trash",16)} ${t("clear_all")}</button></div>`}
 function ui_hd(k,v){HD[k]=v;store.set("hd",HD)}
 function ui_prof(v){PROF=v;store.set("prof",v)}
-function ui_prov(p){cfg.provider=p;cfg.model=p=="gemini"?"gemini-3.8-flash":"gpt-4o-mini";store.set("cfg",cfg);render()}
-function ui_cfg_f(silent){const m=el("s_m"),b=el("s_b"),k=el("s_k");if(m)cfg.model=m.value.trim();if(b)cfg.base=b.value.trim();if(k)cfg.key=k.value.trim();if(m||b||k)store.set("cfg",cfg)}
-function ui_kshow(){const i=el("s_k");i.type=i.type=="password"?"text":"password"}
-async function ui_test(){ui_cfg_f();if(!cfg.key)return toast(t("need_key"));toast(t("testing"));
-try{await callAI(cfg,SYS,"Réponds uniquement par : OK");toast(t("test_ok"))}catch(e){toast(t("test_err")+(e&&e.message||e))}}
+function ui_ptoggle(p){cfg.provs[p].on=cfg.provs[p].on?0:1;store.set("cfg",cfg);render()}
+function ui_pmove(i,d){const o=cfg.order,j=i+d;if(j<0||j>=o.length)return;const x=o[i];o[i]=o[j];o[j]=x;store.set("cfg",cfg);render()}
+function ui_pkey(p,v){cfg.provs[p].key=v.trim();store.set("cfg",cfg)}
+function ui_pmodel(p,v){cfg.provs[p].model=v.trim();store.set("cfg",cfg)}
+function ui_kshow(p){const i=el("k_"+p);i.type=i.type=="password"?"text":"password"}
+async function ui_test(){const order=(cfg.order||[]).filter(p=>cfg.provs[p].on);if(!order.length)return toast(t("need_key"));toast(t("testing"));
+const res=[];for(const p of order){const pc=cfg.provs[p];if(!pc.key){res.push(PROVS[p].label+" : "+t("no_key_s"));continue}
+try{await callOne(p,pc,SYS,"Réponds uniquement par : OK");res.push(PROVS[p].label+" \u2713")}catch(e){res.push(PROVS[p].label+" \u2717 "+(e&&e.message||e))}}
+toast(res.join(" \u00b7 "))}
 function ui_export(){const blob=new Blob([JSON.stringify({app:"EduGen AI",version:6,exported:new Date().toISOString(),docs:DB},null,1)],{type:"application/json"});dl(blob,"edugen-sauvegarde.json")}
 function ui_import(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();
 r.onload=()=>{try{const j=JSON.parse(r.result);const arr=Array.isArray(j)?j:j.docs;
