@@ -144,7 +144,7 @@ Règles : 5 à 7 branches couvrant tout le cours (définitions, grandeurs et uni
 schema:{n:"Schéma scientifique",na:"رسم علمي",ic:"shapes",svg:1,p:`Génère UN schéma scientifique pédagogique clair du cours, en SVG pur (viewBox 0 0 800 500, fond blanc, texte en français, flèches et légendes lisibles, polices >= 14px, sans script ni image externe). Réponds UNIQUEMENT avec le code <svg>...</svg>.`},
 tp:{n:"Travaux pratiques",na:"أشغال تطبيقية",ic:"flask",p:`Génère une fiche de TP / activité expérimentale. Sections (## ) : Objectif, Matériel et produits (avec précautions de sécurité), Protocole expérimental (étapes numérotées), Tableau de mesures (TABLEAU Markdown vide à remplir), Questions d'exploitation, Résultats attendus, Conclusion.`},
 exos:{n:"Exercices corrigés",na:"تمارين مصححة",ic:"pencil",p:`Génère 5 exercices de difficulté progressive avec corrigé détaillé. Pour CHAQUE calcul : Données, Inconnue, Formule, Application numérique, Calcul, Résultat final avec unité, Interprétation. Vérifie l'homogénéité dimensionnelle, les chiffres significatifs, l'équilibre des équations chimiques.`},
-serie:{n:"Série d'exercices",na:"سلسلة تمارين",ic:"pencil",p:`Génère une série d'exercices d'entraînement SANS corrigé, dans le style d'un devoir maison marocain. Structure Markdown obligatoire : des parties en titres ## (## Partie I : <thème>, ## Partie II : <thème>), des exercices en titres ### (### Exercice 1 : <titre>, ### Exercice 2 : <titre>, ...). Chaque exercice : un énoncé court et précis, une ligne **Données :** avec les valeurs et leurs unités SI, puis les questions en liste numérotée (chaque question sur sa ligne, numérotation continue dans l'exercice), avec des sous-parties en gras si utile (**1. Première situation :** ...). Règles : 4 à 7 exercices de difficulté progressive couvrant toute la leçon ; formules en LaTeX ; équations chimiques équilibrées ; si un schéma ou enregistrement est utile, le remplacer par un tableau Markdown (points, dates, positions) ou une description claire, jamais d'image ; ne jamais présenter la série comme un document officiel ni l'attribuer au Ministère.`},
+serie:{n:"Série d'exercices",na:"سلسلة تمارين",ic:"pencil",p:`Génère une série d'exercices d'entraînement dans le style d'un devoir maison marocain, strictement adaptée au niveau et à la filière indiqués. Structure Markdown obligatoire : des parties en titres ## (## Partie I : <thème>, ## Partie II : <thème>), des exercices en titres ### (### Exercice 1 : <titre>, ### Exercice 2 : <titre>, ...). Chaque exercice : un énoncé court et précis, une ligne **Données :** avec les valeurs et leurs unités SI en gras, puis les questions en liste numérotée (chaque question sur sa ligne, numérotation continue dans l'exercice), avec les mots-clés et sous-parties en gras (**1. Première situation :** ...). Longueur : 4 à 6 exercices de difficulté progressive couvrant toute la leçon, pour remplir environ 2 pages A4 ; phrases courtes et lisibles. Formules en LaTeX ; équations chimiques équilibrées ; si un schéma ou enregistrement est utile, le remplacer par un tableau Markdown (points, dates, positions) ou une description claire, jamais d'image. Ensuite, sur une ligne seule, écris exactement ===CORRECTION=== puis, en commençant par un titre ## Corrigé, le corrigé complet et détaillé de chaque exercice (calculs avec application numérique et résultat avec unité). INTERDIT : mentionner ou citer un site web, une source, un manuel, un auteur ou une URL ; le contenu doit être original ; ne jamais présenter la série comme un document officiel ni l'attribuer au Ministère.`},
 eval:{n:"Évaluation (devoir)",na:"فرض تدريبي",ic:"check",p:`Génère un devoir surveillé d'entraînement (2 exercices + 1 problème, 2 h) avec barème sur 20 et corrigé. Titre : « Devoir d'entraînement » : ne jamais le présenter comme un examen officiel ni attribuer au Ministère.`}};
 const DN=(k,dl)=>dl=="ar"?DOCS[k].na:DOCS[k].n;
 const SYS=`Tu es EduGen AI, assistant pédagogique expert en Physique-Chimie pour les enseignants du système éducatif marocain. Langue : celle indiquée dans la requête (français par défaut ; si arabe, termes scientifiques avec équivalent français entre parenthèses). Respecte le programme officiel marocain du niveau/filière indiqué ; tout concept hors programme doit être clairement marqué « Complément (hors programme) ». Rigueur : unités SI, homogénéité dimensionnelle, chiffres significatifs, distinction grandeurs scalaires/vectorielles, équations chimiques équilibrées avec notation correcte. Pour chaque calcul : Données, Inconnue, Formule, Application numérique, Calcul, Résultat avec unité, Interprétation. INTERDIT : inventer des sujets d'examens officiels, des références, des sources ou des URL ; ne jamais attribuer un document généré au Ministère de l'Éducation nationale. Si tu n'es pas sûr du contenu exact du programme officiel, dis-le explicitement à la fin dans une section « Points à vérifier par l'enseignant ». Sois précis et utilisable tel quel en classe. Format : Markdown (titres ##, listes, tableaux). Formules en LaTeX : $...$ en ligne, $$...$$ pour une formule isolée. RÈGLES DE SORTIE : commence DIRECTEMENT par le titre de niveau 1 du document demandé (« # Type de document : leçon »), sans salutation, sans présentation de toi (jamais « En tant qu'EduGen AI »), sans phrase d'introduction, sans conclusion ni question finale, sans lignes « --- ». Produis UNIQUEMENT le type de document demandé et aucun autre (un résumé n'est pas une fiche pédagogique).`;
@@ -493,6 +493,7 @@ cah_pick:"Choisissez un niveau pour afficher ses semaines.",cah_empty:"Aucune en
 cah_week:"Semaine du",cah_days:"Lundi,Mardi,Mercredi,Jeudi,Vendredi,Samedi",
 cah_tt:"Emploi du temps hebdomadaire",cah_tt_d:"Heures de vos séances par jour pour ce niveau (éditable).",
 cah_day:"Jour",cah_hours:"Heures",cah_export:"Exporter tout le cahier de ce niveau (A4)",dev_b:"Devoir",hol_b:"Vacances",need_ct:"Date et titre requis.",
+ser_b:"Série",cor_b:"Corrigé",
 fine_doc:"Généré par EduGen AI : brouillon pédagogique à vérifier par l'enseignant. Ni document officiel ni sujet d'examen.",foot_side:"Vos données restent sur cet appareil."},
 ar:{
 tag:"مساعد أستاذ الفيزياء والكيمياء",nav_dash:"لوحة القيادة",nav_new:"وثيقة جديدة",nav_lib:"المكتبة",nav_res:"الموارد",nav_set:"الإعدادات",
@@ -522,6 +523,7 @@ cah_pick:"اختر مستوى لعرض أسابيعه.",cah_empty:"لا توجد
 cah_week:"أسبوع",cah_days:"الإثنين,الثلاثاء,الأربعاء,الخميس,الجمعة,السبت",
 cah_tt:"الجدول الزمني الأسبوعي",cah_tt_d:"ساعات حصصك حسب اليوم لهذا المستوى (قابل للتعديل).",
 cah_day:"اليوم",cah_hours:"الساعات",cah_export:"تصدير دفتر هذا المستوى كاملا (A4)",dev_b:"فرض",hol_b:"عطلة",need_ct:"التاريخ والعنوان مطلوبان.",
+ser_b:"السلسلة",cor_b:"التصحيح",
 fine_doc:"أنشئ بواسطة EduGen AI: مسودة بيداغوجية يجب على الأستاذ مراجعتها. ليست وثيقة رسمية ولا موضوع امتحان.",foot_side:"بياناتك تبقى على هذا الجهاز."}};
 const t=k=>(I18N[L8]&&I18N[L8][k])||I18N.fr[k]||k;
 const el=i=>document.getElementById(i);
@@ -615,9 +617,10 @@ function withHdr(d){if(d.kind=="mindmap"||d.kind=="schema")return d.md;
 const ar=d.dl=="ar",p=String(PROF||"").replace(/[|\n]/g," ").trim();
 const T=ar?["الأكاديمية","المديرية","المؤسسة","الأستاذ","السنة الدراسية","الحصة"]:["Académie","Direction","Établissement","Professeur","Année scolaire","Séance"];
 let ins;
-if(d.kind=="serie"||d.kind=="eval"){
+if(d.kind=="serie"){ins="\n**"+(ar?"الأستاذ":"PROF")+" : "+(p||" ")+"**"+(HD.an?" · **"+T[4]+" :** "+hdc(HD.an):"")+"\n"}
+else if(d.kind=="eval"){
 const T2=ar?["الأستاذ","المادة","العدد","المؤسسة","النيابة","السنة الدراسية","المستوى","الشعبة","سلسلة تمارين","فرض تدريبي"]:["Professeur","Matière","N°","Établissement","Délégation","Année scolaire","Niveau","Section","Série d'exercices","Devoir d'entraînement"];
-const ttl=d.kind=="serie"?T2[8]:T2[9],mat=ar?"الفيزياء والكيمياء":"Physique et Chimie";
+const ttl=T2[9],mat=ar?"الفيزياء والكيمياء":"Physique et Chimie";
 ins="\n| **"+T2[0]+" :** "+(p||" ")+" | **"+ttl+" "+T2[2]+" :**  | **"+T2[1]+" :** "+mat+" |\n|---|---|---|\n| **"+T2[3]+" :** "+hdc(HD.etab)+" | "+hdc(d.title)+" | **"+T2[4]+" :** "+hdc(HD.dir)+" |\n| **"+T2[6]+" :** "+hdc(d.level)+" | **"+T2[7]+" :** "+hdc(d.stream||"")+" | **"+T2[5]+" :** "+hdc(HD.an)+" |\n"}
 else if(d.kind=="fiche")ins="\n| "+T[0]+" | "+T[1]+" | "+T[2]+" |\n|---|---|---|\n| "+hdc(HD.aca)+" | "+hdc(HD.dir)+" | "+hdc(HD.etab)+" |\n\n| "+T[3]+" | "+T[4]+" | "+T[5]+" |\n|---|---|---|\n| "+(p||"\u00a0")+" | "+hdc(HD.an)+" | \u00a0 |\n";
 else ins=p?"\n**"+T[3]+" :** "+p+"\n":"";
@@ -625,15 +628,21 @@ if(!ins)return d.md;
 const L=d.md.split("\n"),i=L.findIndex(l=>/^#\s/.test(l));
 if(i<0)return ins+"\n"+d.md;
 L.splice(i+1,0,ins);return L.join("\n")}
+function serieParts(d){const m=d.md.split(/\n={3,}CORRECTION={3,}\n/);return{ex:m[0],co:m.length>1?m.slice(1).join("\n"):""}}
 function docHtml(d){if(d.kind=="mindmap"){const j=parseJson(d.md);return j?mindSvg(j):"<p>"+esc(d.md)+"</p>"}
 if(d.kind=="schema"){return cleanSvg(d.md)||("<p>"+esc(d.md)+"</p>")}
-return mdHtml(withHdr(d))}
+const md=d.kind=="serie"?d.md.replace(/\n={3,}CORRECTION={3,}\n/,"\n"):d.md;
+return mdHtml(withHdr({...d,md}))}
 function pgDoc(){const d=DB.find(x=>x.id==CUR);if(!d){PG="lib";return pgLib()}
 const isG=d.kind=="mindmap"||d.kind=="schema";
 return `<button class="btn ghost sm flip" onclick="ui_go('lib')">${ic("aleft",16)} ${t("back")}</button>
 <div class="toolbar noprint">
-<button class="btn sm" onclick="ui_pdf('${d.id}')">${ic("printer",16)} PDF</button>
-${isG?`<button class="btn sec sm" onclick="ui_svgdl('${d.id}')">${ic("download",16)} SVG</button>`:`<button class="btn sec sm" onclick="ui_docx('${d.id}')">${ic("download",16)} Word</button>`}
+${d.kind=="serie"?`<button class="btn sm" onclick="ui_serie_dl('${d.id}','ex','pdf')">${ic("printer",16)} PDF · ${t("ser_b")}</button>
+<button class="btn sec sm" onclick="ui_serie_dl('${d.id}','ex','docx')">${ic("download",16)} Word · ${t("ser_b")}</button>
+${serieParts(d).co?`<button class="btn sm" onclick="ui_serie_dl('${d.id}','co','pdf')">${ic("printer",16)} PDF · ${t("cor_b")}</button>
+<button class="btn sec sm" onclick="ui_serie_dl('${d.id}','co','docx')">${ic("download",16)} Word · ${t("cor_b")}</button>`:""}`
+:`<button class="btn sm" onclick="ui_pdf('${d.id}')">${ic("printer",16)} PDF</button>
+${isG?`<button class="btn sec sm" onclick="ui_svgdl('${d.id}')">${ic("download",16)} SVG</button>`:`<button class="btn sec sm" onclick="ui_docx('${d.id}')">${ic("download",16)} Word</button>`}`}
 <button class="btn sec sm" onclick="ui_edit('${d.id}')">${ic("pencil",16)} ${t("edit")}</button>
 <button class="btn danger sm" onclick="ui_del('${d.id}')">${ic("trash",16)} ${t("del")}</button>
 </div>
@@ -778,6 +787,10 @@ pdf.setFontSize(8);pdf.setTextColor(120);pdf.text((n+1)+" / "+pages.length,105,2
 await dl(pdf.output("blob"),fname(d)+".pdf")}catch(e){toast("PDF : "+(e&&e.message||e))}
 finally{if(host)host.remove()}}
 function ui_docx(id){const d=DB.find(x=>x.id==id);if(!d)return;dl(docxBlob(d.title,withHdr(d),d.dl,d.kind),fname(d)+".docx")}
+function ui_serie_dl(id,part,fx){const d=DB.find(x=>x.id==id);if(!d)return;const sp=serieParts(d),ar=d.dl=="ar";
+const md=part=="co"?"# "+DN("serie",d.dl)+" : "+d.title+" — "+(ar?"التصحيح":"Corrigé")+"\n"+sp.co:sp.ex;
+const dd={...d,md,title:part=="co"?d.title+" - "+(ar?"التصحيح":"Corrigé"):d.title};
+if(fx=="pdf")ui_pdf(null,dd);else dl(docxBlob(dd.title,withHdr(dd),dd.dl,dd.kind),fname(dd)+".docx")}
 function ui_svgdl(id){const d=DB.find(x=>x.id==id);if(!d)return;let svg=d.md;if(d.kind=="mindmap"){const j=parseJson(d.md);svg=j?mindSvg(j):d.md}dl(new Blob([svg],{type:"image/svg+xml"}),fname(d)+".svg")}
 /* --- examens --- */
 function linkRow(x,b){return `<a class="sec" style="text-decoration:none;color:inherit" href="${x.u}" target="_blank" rel="noopener"><span style="flex:1"><b>${esc(x.l)}</b><br><span class="mu" style="font-size:12px">${esc(x.n)}</span></span><span class="badge" ${b?`style="background:#fde8e8;color:#b91c1c"`:""}>${b?t("exam_com_b"):t("exam_off_b")}</span></a>`}
