@@ -98,7 +98,7 @@ textarea{height:auto;min-height:260px;padding:12px 14px;font-family:ui-monospace
 .paper img{width:100%;height:auto}.paper svg{max-width:100%;width:100%;height:auto;display:block;margin:6px 0}
 .paper .meta{color:#5A6F89;font-size:13px;margin-bottom:10px}
 .fine{margin-top:24px;color:#5A6F89;font-size:12px;border-top:1px solid #DDE7F2;padding-top:8px}
-.mth,.mthd{font-family:"Cambria Math","STIX Two Math","Noto Sans Math","Noto Sans Symbols","Segoe UI Symbol","Times New Roman",serif;direction:ltr;unicode-bidi:isolate;white-space:nowrap}.mthd{display:block;text-align:center;margin:8px 0;font-size:1.1em;overflow-x:auto}
+.mth,.mthd{font-weight:700;font-family:"Cambria Math","STIX Two Math","Noto Sans Math","Noto Sans Symbols","Segoe UI Symbol","Times New Roman",serif;direction:ltr;unicode-bidi:isolate;white-space:nowrap}.mthd{display:block;text-align:center;margin:8px 0;font-size:1.1em;overflow-x:auto}
 .fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 2px;font-size:.95em}.fr .nu{border-bottom:1px solid currentColor;padding:0 3px}.fr .de{padding:0 3px}.sq{border-top:1px solid currentColor;padding:0 2px}.rm{font-style:normal}
 .acc{position:relative;display:inline-block;padding-top:.12em}.acc::before{position:absolute;left:0;right:0;top:-.5em;text-align:center;font-size:.75em;line-height:1;font-style:normal;font-family:Roboto,Arial,sans-serif}.acc[data-k=vec]::before,.acc[data-k=overrightarrow]::before{content:"\2192"}.acc[data-k=hat]::before,.acc[data-k=widehat]::before{content:"^";top:-.35em}.acc[data-k=tilde]::before{content:"~";top:-.4em}.acc[data-k=dot]::before{content:".";top:-.3em}.acc[data-k=ddot]::before{content:"..";top:-.3em}.acc[data-k=bar],.acc[data-k=overline]{border-top:1px solid currentColor;padding-top:0}
 .sec{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--bd);font-size:14px}
@@ -143,8 +143,8 @@ mindmap:{n:"Carte mentale",na:"خريطة ذهنية",ic:"mind",json:1,p:`Génè
 Règles : 5 à 7 branches couvrant tout le cours (définitions, grandeurs et unités SI, lois et formules, méthodes et dispositifs, applications, erreurs fréquentes) ; une branche dédiée aux applications ; 2 à 3 sections par branche ; 2 à 4 items par section ; items courts (moins de 90 caractères) ; 3 à 5 formules clés ; 0 ou 1 conseil par branche, en variant les niveaux ; legende seulement si utile (symboles, spectre, abréviations), sinon omettre la clé ; textes dans la langue du document.`},
 schema:{n:"Schéma scientifique",na:"رسم علمي",ic:"shapes",svg:1,p:`Génère UN schéma scientifique pédagogique clair du cours, en SVG pur (viewBox 0 0 800 500, fond blanc, texte en français, flèches et légendes lisibles, polices >= 14px, sans script ni image externe). Réponds UNIQUEMENT avec le code <svg>...</svg>.`},
 tp:{n:"Travaux pratiques",na:"أشغال تطبيقية",ic:"flask",p:`Génère une fiche de TP / activité expérimentale. Sections (## ) : Objectif, Matériel et produits (avec précautions de sécurité), Protocole expérimental (étapes numérotées), Tableau de mesures (TABLEAU Markdown vide à remplir), Questions d'exploitation, Résultats attendus, Conclusion.`},
-exos:{n:"Exercices corrigés",na:"تمارين مصححة",ic:"pencil",p:`Génère 5 exercices de difficulté progressive avec corrigé détaillé. Pour CHAQUE calcul : Données, Inconnue, Formule, Application numérique, Calcul, Résultat final avec unité, Interprétation. Vérifie l'homogénéité dimensionnelle, les chiffres significatifs, l'équilibre des équations chimiques.`},
-serie:{n:"Série d'exercices",na:"سلسلة تمارين",ic:"pencil",p:`Génère une série d'exercices d'entraînement dans le style d'un devoir maison marocain, strictement adaptée au niveau et à la filière indiqués. Structure Markdown obligatoire : des parties en titres ## (## Partie I : <thème>, ## Partie II : <thème>), des exercices en titres ### (### Exercice 1 : <titre>, ### Exercice 2 : <titre>, ...). Chaque exercice : un énoncé court et précis, une ligne **Données :** avec les valeurs et leurs unités SI en gras, puis les questions en liste numérotée (chaque question sur sa ligne, numérotation continue dans l'exercice), avec les mots-clés et sous-parties en gras (**1. Première situation :** ...). Longueur : 4 à 6 exercices de difficulté progressive couvrant toute la leçon, pour remplir environ 2 pages A4 ; phrases courtes et lisibles. Formules en LaTeX ; équations chimiques équilibrées ; si un schéma ou enregistrement est utile, le remplacer par un tableau Markdown (points, dates, positions) ou une description claire, jamais d'image. Ensuite, sur une ligne seule, écris exactement ===CORRECTION=== puis, en commençant par un titre ## Corrigé, le corrigé complet et détaillé de chaque exercice (calculs avec application numérique et résultat avec unité). INTERDIT : mentionner ou citer un site web, une source, un manuel, un auteur ou une URL ; le contenu doit être original ; ne jamais présenter la série comme un document officiel ni l'attribuer au Ministère.`},
+exos:{n:"Exercices corrigés",na:"تمارين مصححة",ic:"pencil",p:`Génère 5 exercices ORIGINAUX de difficulté progressive avec corrigé détaillé, chaque titre d'exercice portant sa difficulté ((Niveau : Facile), (Niveau : Moyen) ou (Niveau : Difficile)). Pour CHAQUE calcul : Données, Inconnue, Formule, Application numérique, Calcul, Résultat final avec unité, Interprétation. Vérifie l'homogénéité dimensionnelle, les chiffres significatifs, l'équilibre des équations chimiques.`},
+serie:{n:"Série d'exercices",na:"سلسلة تمارين",ic:"pencil",p:`Génère une série d'exercices d'entraînement dans le style d'un devoir maison marocain, strictement adaptée au niveau et à la filière indiqués, avec EXACTEMENT le nombre d'exercices demandé. Structure Markdown obligatoire : des exercices en titres ### avec leur difficulté (### Exercice 1 : <titre> (Niveau : Facile), puis (Niveau : Moyen), puis (Niveau : Difficile) en progression). Chaque exercice : un énoncé court et précis, une ligne **Données :** avec les valeurs et leurs unités SI en gras, puis les questions en liste numérotée (chaque question sur sa ligne), avec les mots-clés en gras. Longueur : environ 2 pages A4 ; phrases courtes et lisibles. Formules en LaTeX ; équations chimiques équilibrées ; si un schéma ou enregistrement est utile, le remplacer par un tableau Markdown ou une description claire, jamais d'image. Ensuite, sur une ligne seule, écris exactement ===CORRECTION=== puis, en commençant par un titre ## Corrigé, le corrigé complet de chaque exercice : pour CHAQUE calcul, la structure Données, Inconnue, Formule, Application numérique, Résultat avec unité, Interprétation. INTERDIT : copier, reprendre ou remettre en page des exercices de sites web, manuels ou autres sources ; le contenu doit être entièrement original ; ne jamais mentionner ou citer un site web, une source, un manuel, un auteur ou une URL ; ne jamais présenter la série comme un document officiel ni l'attribuer au Ministère.`},
 eval:{n:"Évaluation (devoir)",na:"فرض تدريبي",ic:"check",p:`Génère un devoir surveillé d'entraînement (2 exercices + 1 problème, 2 h) avec barème sur 20 et corrigé. Titre : « Devoir d'entraînement » : ne jamais le présenter comme un examen officiel ni attribuer au Ministère.`}};
 const DN=(k,dl)=>dl=="ar"?DOCS[k].na:DOCS[k].n;
 const SYS=`Tu es EduGen AI, assistant pédagogique expert en Physique-Chimie pour les enseignants du système éducatif marocain. Langue : celle indiquée dans la requête (français par défaut ; si arabe, termes scientifiques avec équivalent français entre parenthèses). Respecte le programme officiel marocain du niveau/filière indiqué ; tout concept hors programme doit être clairement marqué « Complément (hors programme) ». Rigueur : unités SI, homogénéité dimensionnelle, chiffres significatifs, distinction grandeurs scalaires/vectorielles, équations chimiques équilibrées avec notation correcte. Pour chaque calcul : Données, Inconnue, Formule, Application numérique, Calcul, Résultat avec unité, Interprétation. INTERDIT : inventer des sujets d'examens officiels, des références, des sources ou des URL ; ne jamais attribuer un document généré au Ministère de l'Éducation nationale. Si tu n'es pas sûr du contenu exact du programme officiel, dis-le explicitement à la fin dans une section « Points à vérifier par l'enseignant ». Sois précis et utilisable tel quel en classe. Format : Markdown (titres ##, listes, tableaux). Formules en LaTeX : $...$ en ligne, $$...$$ pour une formule isolée. RÈGLES DE SORTIE : commence DIRECTEMENT par le titre de niveau 1 du document demandé (« # Type de document : leçon »), sans salutation, sans présentation de toi (jamais « En tant qu'EduGen AI »), sans phrase d'introduction, sans conclusion ni question finale, sans lignes « --- ». Produis UNIQUEMENT le type de document demandé et aucun autre (un résumé n'est pas une fiche pédagogique).`;
@@ -243,9 +243,10 @@ let center=`<polygon points="${hex.join(" ")}" fill="#ffffff" stroke="#0B3A8A" s
 ttl.forEach(l=>{ty+=tF*1.2;center+=`<text x="${cx}" y="${ty}" font-size="${tF}" font-weight="800" fill="#0B3A8A" text-anchor="middle">${esc(l)}</text>`});
 if(forms.length){ty+=24;forms.forEach(f=>{ty+=fF*1.5;center+=`<text x="${cx}" y="${ty}" font-size="${fF}" font-weight="600" fill="#B91C1C" text-anchor="middle">${esc(f)}</text>`})}
 let leg="";
-if(d.legende&&d.legende.length){
+const LG=Array.isArray(d.legende)?d.legende.filter(g=>g&&(g.symbole||g.texte)):(d.legende?[{symbole:"",texte:String(d.legende)}]:[]);
+if(LG.length){
 const lw=760,lx=cx-lw/2,lF=25,lpad=24;
-const lines=[];d.legende.slice(0,6).forEach(g=>{wrap((g.symbole||"")+" : "+(g.texte||""),Math.floor((lw-2*lpad)/(0.47*lF))).forEach(l=>lines.push(l))});
+const lines=[];LG.slice(0,6).forEach(g=>{wrap((g.symbole||"")+" : "+(g.texte||""),Math.floor((lw-2*lpad)/(0.47*lF))).forEach(l=>lines.push(l))});
 const lh=(lines.length+1)*lF*1.5+2*lpad,ly=cy+R*0.866+50;
 leg=`<rect x="${lx}" y="${ly}" width="${lw}" height="${lh}" rx="20" fill="#F8FAFC" stroke="#94A3B8" stroke-width="2.5"/>
 <text x="${cx}" y="${ly+lpad+lF}" font-size="${lF}" font-weight="700" fill="#334155" text-anchor="middle">L&#233;gende</text>`+
@@ -264,7 +265,7 @@ off+=h.length+nb.length+d.length}
 const cl=cd.reduce((a,b)=>a+b.length,0);
 const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(cl),...u32(off),...u16(0)]);
 return new Blob([...out,...cd,end],{type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"})}
-function runs(s){return mathSplit(s).map(p=>p.m!==undefined?nRuns(tparse(p.m),{}):esc(p.x).split(/(\*\*.+?\*\*)/).map(x=>x.startsWith("**")&&x.endsWith("**")&&x.length>4?`<w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">${x.slice(2,-2)}</w:t></w:r>`:x?`<w:r><w:t xml:space="preserve">${x.replace(/\*/g,"")}</w:t></w:r>`:"").join("")).join("")}
+function runs(s){return mathSplit(s).map(p=>p.m!==undefined?nRuns(tparse(p.m),{b:1,f:1}):esc(p.x).split(/(\*\*.+?\*\*)/).map(x=>x.startsWith("**")&&x.endsWith("**")&&x.length>4?`<w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">${x.slice(2,-2)}</w:t></w:r>`:x?`<w:r><w:t xml:space="preserve">${x.replace(/\*/g,"")}</w:t></w:r>`:"").join("")).join("")}
 const KCOL={fiche:"1D4ED8",resume:"0E7490",mindmap:"6D28D9",schema:"047857",tp:"B45309",exos:"BE123C",eval:"15803D",serie:"9A3412"};
 const LCOL={fiche:"EDF4FE",resume:"EBFBFD",mindmap:"F5F4FE",schema:"EDFBF6",tp:"FEF6E9",exos:"FFF2F4",eval:"EFFCF3",serie:"FFF4EB"};
 function docxBlob(title,md,dl,kind){const RTL=dl=="ar";const P=(x,st)=>{let r=runs(x);if(RTL)r=r.replace(/<\/w:rPr>/g,"<w:rtl/></w:rPr>").replace(/<w:r><w:t /g,"<w:r><w:rPr><w:rtl/></w:rPr><w:t ");return `<w:p>${st||RTL?`<w:pPr>${st?`<w:pStyle w:val="${st}"/>`:""}${RTL?"<w:bidi/>":""}</w:pPr>`:""}${r}</w:p>`};
@@ -309,7 +310,18 @@ for(const p of order){
 try{const text=await callOne(p,cfg.provs[p],system,user);LASTP=p;toast(t("answered")+" "+PROVS[p].label);return text}
 catch(e){e.message=PROVS[p].label+" : "+e.message;err=e;if(!canRetry(e))break}}
 throw err}
-function buildPrompt(kind,ctx){const dl=ctx.dl||"fr";return `Type de document demandé (uniquement celui-ci) : ${DN(kind,dl)}\nTitre H1 obligatoire : # ${DN(kind,dl)} : ${ctx.title}\nLangue de rédaction : ${dl=="ar"?"arabe (titres de sections et texte en arabe ; formules en LaTeX)":"français"}\nNiveau : ${ctx.level}\nFilière : ${ctx.stream}\nLeçon : ${ctx.title}\n${ctx.notes?"Remarques de l'enseignant : "+ctx.notes+"\n":""}\n${DOCS[kind].p}`}
+function buildPrompt(kind,ctx){const dl=ctx.dl||"fr";let s=`Type de document demandé (uniquement celui-ci) : ${DN(kind,dl)}\nTitre H1 obligatoire : # ${DN(kind,dl)} : ${ctx.title}\nLangue de rédaction : ${dl=="ar"?"arabe (titres de sections et texte en arabe ; formules en LaTeX)":"français"}\nNiveau : ${ctx.level}\nFilière : ${ctx.stream}\nLeçon : ${ctx.title}\n${ctx.notes?"Remarques de l'enseignant : "+ctx.notes+"\n":""}`;
+const pl=progOf(ctx.level,ctx.stream);
+if(pl)s+=`Programme officiel du niveau ${ctx.level} — ${ctx.stream} (liste complète des leçons) : ${pl.join(" ; ")}.\nRÈGLE PROGRAMME STRICTE : le document doit rester dans les notions de la leçon demandée telles qu'enseignées à CE niveau et cette filière. Aucune notion d'un autre niveau ou d'une autre leçon (${FORBID[ctx.level]||"respecte le programme de ce niveau"}). Si une notion utile dépasse le programme, signale-la explicitement « Complément (hors programme) ». Si la leçon demandée ne figure pas dans la liste ci-dessus, termine par une section « Points à vérifier par l'enseignant » disant qu'elle semble appartenir à un autre niveau.\n`;
+if(kind=="serie")s+=`Nombre d'exercices exigé : ${ctx.exn||3}.\n`;
+return s+DOCS[kind].p}
+function buildPastePrompt(kind,ctx,text,withCor){const dl=ctx.dl||"fr";let s=`L'enseignant fournit ci-dessous SON PROPRE texte (ses notes ou ses exercices, dont il détient les droits). Mets-le en forme SANS changer son contenu scientifique (ni valeurs, ni questions, ni ordre des idées) et sans rien copier d'ailleurs. Ne cite jamais de source, site, manuel ou URL.\nTitre H1 obligatoire : # ${DN(kind,dl)} : ${ctx.title}\nLangue de rédaction : ${dl=="ar"?"arabe":"français"}\nNiveau : ${ctx.level}\nFilière : ${ctx.stream}\n`;
+const pl=progOf(ctx.level,ctx.stream);
+if(pl)s+=`Rappel programme ${ctx.level} : ${pl.join(" ; ")}. N'ajoute AUCUNE notion d'un autre niveau (${FORBID[ctx.level]||"respecte le programme de ce niveau"}).\n`;
+if(kind=="mindmap")s+=`À partir UNIQUEMENT du texte fourni, produis la carte mentale du cours. ${DOCS.mindmap.p}\nTexte de l'enseignant :\n\n`;
+else{s+=`Mets le texte en page comme une série d'exercices : ### Exercice N : <titre court> (Niveau : Facile|Moyen|Difficile), ligne **Données :** en gras si pertinent, questions numérotées, mots-clés en gras, formules en LaTeX, équations chimiques équilibrées, environ 2 pages A4. N'ajoute aucun exercice nouveau.\n`;
+s+=withCor?`Ensuite, sur une ligne seule, écris exactement ===CORRECTION=== puis, en commençant par un titre ## Corrigé, le corrigé complet de chaque exercice (pour chaque calcul : Données, Inconnue, Formule, Application numérique, Résultat avec unité, Interprétation).\nTexte de l'enseignant :\n\n`:`Ne rédige PAS de corrigé.\nTexte de l'enseignant :\n\n`}
+return s+text}
 
 /* ===== EXAM LINKS (verified 2026-12-03) ===== */
 const EXAM={
@@ -338,6 +350,8 @@ const B1M=["Mouvement de rotation d'un corps solide autour d'un axe fixe", "Trav
 const B2P=["Les questions que se posent les physiciens", "Ondes progressives", "Ondes périodiques", "Propagation d'une onde lumineuse", "Décroissance radioactive", "Noyaux, masse et énergie", "Dipôle RC", "Dipôle RL", "Oscillation libre dans RLC en série", "Ondes électromagnétiques - SPC + SM", "Modulation d'amplitude - SPC + SM", "Les lois de Newton", "La chute verticale d'un solide - SPC + SM", "Les mouvements plans - SPC + SM", "Mouvement des satellites et des planètes", "Mouvement de rotation d'un solide autour d'un axe fixe", "Système mécanique oscillant", "Aspects énergétiques - SPC + SM", "L'atome et la mécanique de Newton", "Les questions que se posent les chimistes", "Transformations lentes et rapides", "Suivi temporel d'une transformation - Vitesse de réaction", "Transformations chimiques qui s'effectuent dans les deux sens", "État d'équilibre d'un système chimique", "Transformations liées à des réactions acide-base", "Dosage acido-basique", "Évolution spontanée d'un système chimique", "Transformations spontanées dans les piles et production d'énergie", "Transformations forcées - L'électrolyse - SPC + SM", "Réactions d'estérification et d'hydrolyse", "Contrôle de l'évolution d'un système chimique"];
 const B2M=["Les questions que se posent les physiciens", "Ondes progressives", "Ondes périodiques", "Propagation d'une onde lumineuse", "Décroissance radioactive", "Noyaux, masse et énergie", "Dipôle RC", "Dipôle RL", "Oscillation libre dans RLC en série", "Circuit RLC en série en régime forcé - SM", "Ondes électromagnétiques - SPC + SM", "Modulation d'amplitude - SPC + SM", "Les lois de Newton", "La chute verticale d'un solide - SPC + SM", "Les mouvements plans - SPC + SM", "Mouvement des satellites et des planètes", "Mouvement de rotation d'un solide autour d'un axe fixe", "Système mécanique oscillant", "Aspects énergétiques - SPC + SM", "L'atome et la mécanique de Newton", "Les questions que se posent les chimistes", "Transformations lentes et rapides", "Suivi temporel d'une transformation - Vitesse de réaction", "Transformations chimiques qui s'effectuent dans les deux sens", "État d'équilibre d'un système chimique", "Transformations liées à des réactions acide-base", "Dosage acido-basique", "Évolution spontanée d'un système chimique", "Transformations spontanées dans les piles et production d'énergie", "Transformations forcées - L'électrolyse - SPC + SM", "Réactions d'estérification et d'hydrolyse", "Contrôle de l'évolution d'un système chimique"];
 const B2V=["Les questions que se posent les physiciens", "Ondes progressives", "Ondes périodiques", "Propagation d'une onde lumineuse", "Décroissance radioactive", "Noyaux, masse et énergie", "Dipôle RC", "Dipôle RL", "Oscillation libre dans RLC en série", "Les lois de Newton", "La chute libre verticale d'un solide - SVT", "Le mouvement d'un projectile dans un plan - SVT", "Mouvement des satellites et des planètes", "Mouvement de rotation d'un solide autour d'un axe fixe", "Système mécanique oscillant", "Aspects énergétiques - SVT", "L'atome et la mécanique de Newton", "Les questions que se posent les chimistes", "Transformations lentes et rapides", "Suivi temporel d'une transformation - Vitesse de réaction", "Transformations chimiques qui s'effectuent dans les deux sens", "État d'équilibre d'un système chimique", "Transformations liées à des réactions acide-base", "Dosage acido-basique", "Évolution spontanée d'un système chimique", "Transformations spontanées dans les piles et production d'énergie", "Réactions d'estérification et d'hydrolyse", "Contrôle de l'évolution d'un système chimique"];
+const FORBID={"Tronc Commun (Lycée)":"pas de conductimétrie, pas de travail/énergie cinétique, pas de champ magnétique, pas de réactions acido-basiques ou d'oxydo-réduction (programme de 1ère Bac)","1ère Bac":"pas de chute libre ou chute verticale, pas de lois de Newton, pas de dipôles RC/RL/RLC, pas d'ondes progressives, pas de décroissance radioactive, pas de vitesse de réaction ni temps de demi-réaction, pas d'équilibre chimique ni quotient de réaction, pas de constante d'acidité Ka, pas de piles ni d'électrolyse, pas d'estérification (programme de 2ème Bac)","1AC (Collège)":"pas de notion de 2AC ou 3AC","2AC (Collège)":"pas de notion de 3AC","3AC (Collège)":"pas de notion du lycée (pas de gravitation universelle, pas de quantité de matière)"};
+function progOf(level,stream){const g=LESSONS[level]||{};const e=g[stream]||g["*"];return e?e[0]:null}
 const SRC_AP="Source : adrarphysic.fr (site d'enseignants, PAS un site officiel du Ministère). Liste des titres de leçons du site ; à confirmer avec la progression officielle.";
 const SRC_NOTE=" Les mentions SM / SPC / SVT du site servent à filtrer par filière.";
 const LESSONS={"1AC (Collège)":{"*":[C1,SRC_AP,0]},"2AC (Collège)":{"*":[C2,SRC_AP,0]},"3AC (Collège)":{"*":[C3,SRC_AP+" Le premier titre n'apparaît pas sur le site : à vérifier.",0]},
@@ -397,12 +411,12 @@ case"sqrt":return"√"+(nPlain(n.c).length>1?"("+nPlain(n.c)+")":nPlain(n.c));
 case"acc":return nPlain(n.c)+(PL[n.k]||"")}return""}).join("")}
 function texHtml(t,disp){return`<span class="${disp?"mthd":"mth"}">${nHtml(tparse(t))}</span>`}
 function texPlain(t){return nPlain(tparse(t))}
-function nRuns(ns,st){const R=(txt,s2)=>{s2=Object.assign({},st,s2||{});return txt?`<w:r><w:rPr>${s2.b?"<w:b/>":""}${s2.va?`<w:vertAlign w:val="${s2.va}"/>`:""}</w:rPr><w:t xml:space="preserve">${esc(txt)}</w:t></w:r>`:""};
+function nRuns(ns,st){const R=(txt,s2)=>{s2=Object.assign({},st,s2||{});return txt?`<w:r><w:rPr>${s2.f?'<w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math" w:cs="Cambria Math"/>':""}${s2.b?"<w:b/>":""}${s2.va?`<w:vertAlign w:val="${s2.va}"/>`:""}</w:rPr><w:t xml:space="preserve">${esc(txt)}</w:t></w:r>`:""};
 return ns.map(n=>{switch(n.t){case"s":return R(n.v);case"g":return nRuns(n.c,st);case"txt":return nRuns(n.c,st);
 case"sup":return nRuns(n.c,Object.assign({},st,{va:"superscript"}));case"sub":return nRuns(n.c,Object.assign({},st,{va:"subscript"}));
 case"frac":{const a=nPlain(n.n),b=nPlain(n.d),w=x=>x.length>1;return(w(a)?R("("):"")+nRuns(n.n,st)+(w(a)?R(")"):"")+R("/")+(w(b)?R("("):"")+nRuns(n.d,st)+(w(b)?R(")"):"")}
 case"sqrt":return R("√(")+nRuns(n.c,st)+R(")");
-case"acc":return nRuns(n.c,st)+R(PL[n.k]||"",{va:"superscript"})}return""}).join("")}
+case"acc":return nRuns(n.c,st)+R(PL[n.k]||"")}return""}).join("")}
 const MRE=/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|\$([^\s$](?:[^$\n]*?[^\s$])?)\$/g;
 function mathSplit(s){const o=[];let l=0,m;MRE.lastIndex=0;while((m=MRE.exec(s))){if(m.index>l)o.push({x:s.slice(l,m.index)});o.push({m:(m[1]??m[2]??m[3]??m[4]),d:m[1]!==undefined||m[2]!==undefined});l=MRE.lastIndex}if(l<s.length)o.push({x:s.slice(l)});return o}
 function normMd(md){return md.replace(/\$\$\s*\n([\s\S]*?)\n\s*\$\$/g,(a,b)=>"$$"+b.replace(/\n/g," ")+"$$").replace(/\\\[\s*\n([\s\S]*?)\n\s*\\\]/g,(a,b)=>"$$"+b.replace(/\n/g," ")+"$$")}
@@ -461,7 +475,7 @@ if(old.keys)for(const p in old.keys)if(cfg.provs[p]&&old.keys[p])cfg.provs[p].ke
 store.set("cfg",cfg)}
 let DB=store.get("docs",[]);
 let PROF=store.get("prof","BACHKAR Samir");let HD=store.get("hd",{aca:"Casablanca",dir:"Sidi Bernoussi",etab:"Abdelah Elaychi",an:""});const hdc=v=>String(v||"").replace(/[|\n]/g," ").trim()||"\u00a0";
-let fm={level:"",stream:"",lesson:"",free:"",dl:"fr",notes:"",types:{fiche:1}};
+let fm={level:"",stream:"",lesson:"",free:"",dl:"fr",notes:"",types:{fiche:1},serieN:3};
 let PG="dash",CUR=null,EDIT=false,LF="",LQ="",BUSY=false,GQ=[],GST={};
 const LAR={"1AC (Collège)":"الأولى إعدادي","2AC (Collège)":"الثانية إعدادي","3AC (Collège)":"الثالثة إعدادي","Tronc Commun (Lycée)":"الجذع المشترك","1ère Bac":"الأولى باك","2ème Bac":"الثانية باك"};
 const LV=l=>L8=="ar"?(LAR[l]||l):l;
@@ -494,6 +508,7 @@ cah_week:"Semaine du",cah_days:"Lundi,Mardi,Mercredi,Jeudi,Vendredi,Samedi",
 cah_tt:"Emploi du temps hebdomadaire",cah_tt_d:"Heures de vos séances par jour pour ce niveau (éditable).",
 cah_day:"Jour",cah_hours:"Heures",cah_export:"Exporter tout le cahier de ce niveau (A4)",dev_b:"Devoir",hol_b:"Vacances",need_ct:"Date et titre requis.",
 ser_b:"Série",cor_b:"Corrigé",
+ser_n:"Nombre d'exercices de la série",pst_t:"Mettre en page mon texte",pst_d:"Collez vos propres exercices ou notes de cours. L'IA les met en forme (série avec en-tête et gras, ou carte mentale) sans changer le contenu, et rédige le corrigé si vous le souhaitez.",pst_ph:"Collez ici vos exercices ou votre cours…",pst_out:"Format de sortie",pst_cor:"Générer aussi le corrigé",pst_go:"Mettre en page",pst_need:"Collez d'abord votre texte.",lv_warn:"« %s » figure au programme de : %l, pas dans le niveau choisi. Vérifiez le niveau.",
 fine_doc:"Généré par EduGen AI : brouillon pédagogique à vérifier par l'enseignant. Ni document officiel ni sujet d'examen.",foot_side:"Vos données restent sur cet appareil."},
 ar:{
 tag:"مساعد أستاذ الفيزياء والكيمياء",nav_dash:"لوحة القيادة",nav_new:"وثيقة جديدة",nav_lib:"المكتبة",nav_res:"الموارد",nav_set:"الإعدادات",
@@ -524,6 +539,7 @@ cah_week:"أسبوع",cah_days:"الإثنين,الثلاثاء,الأربعاء
 cah_tt:"الجدول الزمني الأسبوعي",cah_tt_d:"ساعات حصصك حسب اليوم لهذا المستوى (قابل للتعديل).",
 cah_day:"اليوم",cah_hours:"الساعات",cah_export:"تصدير دفتر هذا المستوى كاملا (A4)",dev_b:"فرض",hol_b:"عطلة",need_ct:"التاريخ والعنوان مطلوبان.",
 ser_b:"السلسلة",cor_b:"التصحيح",
+ser_n:"عدد تمارين السلسلة",pst_t:"تنسيق نصي الخاص",pst_d:"ألصق تمارينك أو ملاحظات درسك. الذكاء الاصطناعي ينسقها (سلسلة بالهيدر والخط العريض، أو خريطة ذهنية) دون تغيير المحتوى، ويكتب التصحيح إذا أردت.",pst_ph:"ألصق تمارينك أو درسك هنا…",pst_out:"صيغة الإخراج",pst_cor:"توليد التصحيح أيضا",pst_go:"نسّق",pst_need:"ألصق النص أولا.",lv_warn:"« %s » موجودة في برنامج: %l، وليس في المستوى المختار. تحقق من المستوى.",
 fine_doc:"أنشئ بواسطة EduGen AI: مسودة بيداغوجية يجب على الأستاذ مراجعتها. ليست وثيقة رسمية ولا موضوع امتحان.",foot_side:"بياناتك تبقى على هذا الجهاز."}};
 const t=k=>(I18N[L8]&&I18N[L8][k])||I18N.fr[k]||k;
 const el=i=>document.getElementById(i);
@@ -560,6 +576,14 @@ return `<div class="hero"><h1>${t("hero_t")}</h1><p>${t("hero_p")}</p><button cl
 function ui_quick(k){fm.types={};fm.types[k]=1;ui_go("new")}
 /* --- new --- */
 function selH(id,opts,val,fn){return `<select id="${id}" onchange="${fn}">${opts.map(o=>`<option value="${esc(o[0])}" ${o[0]==val?"selected":""}>${esc(o[1])}</option>`).join("")}</select>`}
+const normL=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s*-\s*(sm|spc|svt)(\s*\+\s*(sm|spc|svt))*\s*$/,"").replace(/[^a-z0-9]+/g," ").trim();
+function lvWarn(){const ttl=(fm.lesson&&fm.lesson!="__free")?fm.lesson:fm.free;if(!ttl||normL(ttl).length<5)return "";
+const cur=progOf(fm.level,fm.stream)||[],nt=normL(ttl);
+if(cur.some(l=>{const a=normL(l);return a==nt||(a.length>8&&nt.includes(a))||(nt.length>8&&a.includes(nt))}))return "";
+const found=[];for(const lv of Object.keys(LESSONS)){if(lv==fm.level)continue;const g=LESSONS[lv];
+for(const st of Object.keys(g)){if((g[st][0]||[]).some(l=>{const a=normL(l);return a==nt||(a.length>8&&nt.includes(a))||(nt.length>8&&a.includes(nt))})){found.push(LV(lv));break}}}
+if(!found.length)return "";
+return `<div class="note w">${ic("alert")}<span>${t("lv_warn").replace("%s",esc(ttl)).replace("%l",found.join(", "))}</span></div>`}
 function pgNew(){const levs=Object.keys(LEVELS);if(!fm.level){fm.level=levs[0];fm.stream=LEVELS[fm.level][0]}
 const L=lessonList(),list=L?L[0]:null,src=L?L[1]:"";
 return `<h1>${t("nav_new")}</h1><p class="sub">${t("hero_p")}</p>
@@ -570,12 +594,19 @@ return `<h1>${t("nav_new")}</h1><p class="sub">${t("hero_p")}</p>
 <div><label>${t("doc_lang")}</label><div class="seg"><button class="${fm.dl=="fr"?"on":""}" onclick="ui_dlang('fr')">Français</button><button class="${fm.dl=="ar"?"on":""}" onclick="ui_dlang('ar')">العربية</button></div></div>
 </div>
 ${(list&&fm.lesson=="__free")||!list?`<label>${t("free_t")}</label><input id="s_ft" placeholder="${t("free_ph")}" value="${esc(fm.free)}" oninput="fm.free=this.value">`:""}
+${lvWarn()}
 <label>${t("notes_lb")}</label><input id="s_nt" value="${esc(fm.notes)}" oninput="fm.notes=this.value" placeholder="…">
 ${src?`<div class="note w">${ic("alert")}<span>${esc(src)}</span></div>`:""}</div>
-<div class="card"><div class="cardh"><span class="num">2</span> ${t("step2")}</div><div class="dtypes">${Object.keys(DOCS).map(k=>`<button class="dt ${fm.types[k]?"on":""}" onclick="ui_pick('${k}')"><div class="ti c-${k}">${ic(DOCS[k].ic)}</div><b>${DN(k,L8)}</b><span class="ck">${fm.types[k]?ic("check",12):""}</span></button>`).join("")}</div></div>
+<div class="card"><div class="cardh"><span class="num">2</span> ${t("step2")}</div><div class="dtypes">${Object.keys(DOCS).map(k=>`<button class="dt ${fm.types[k]?"on":""}" onclick="ui_pick('${k}')"><div class="ti c-${k}">${ic(DOCS[k].ic)}</div><b>${DN(k,L8)}</b><span class="ck">${fm.types[k]?ic("check",12):""}</span></button>`).join("")}</div>
+${fm.types.serie?`<label>${t("ser_n")}</label><div class="seg"><button class="${fm.serieN==3?"on":""}" onclick="fm.serieN=3;render()">3</button><button class="${fm.serieN==4?"on":""}" onclick="fm.serieN=4;render()">4</button></div>`:""}</div>
 <div class="card"><div class="cardh"><span class="num">3</span> ${t("step3")}</div>
 <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" ${BUSY?"disabled":""} onclick="ui_gen(0)">${ic("sparkles")} ${t("gen_sel")}</button><button class="btn sec" ${BUSY?"disabled":""} onclick="ui_gen(1)">${ic("refresh")} ${t("gen_all")}</button></div>
-${progH()}</div>`}
+${progH()}</div>
+<div class="card"><div class="cardh">${ic("pencil",18)} ${t("pst_t")}</div><p class="mu" style="margin-top:0">${t("pst_d")}</p>
+<textarea id="s_paste" style="min-height:150px" placeholder="${t("pst_ph")}"></textarea>
+<label>${t("pst_out")}</label><div class="seg"><button class="${fm.pasteK!="mindmap"?"on":""}" onclick="fm.pasteK='serie';render()">${DN("serie",L8)}</button><button class="${fm.pasteK=="mindmap"?"on":""}" onclick="fm.pasteK='mindmap';render()">${DN("mindmap",L8)}</button></div>
+<label id="lb_pcor" style="display:${fm.pasteK=="mindmap"?"none":"flex"};align-items:center;gap:8px"><input id="s_pcor" type="checkbox" style="width:auto" checked> ${t("pst_cor")}</label>
+<div class="toolbar" style="margin-top:10px"><button class="btn sm" ${BUSY?"disabled":""} onclick="ui_paste_gen()">${ic("sparkles",16)} ${t("pst_go")}</button></div></div>`}
 function ui_level(v){fm.level=v;fm.stream=LEVELS[v][0];fm.lesson="";render()}
 function ui_stream(v){fm.stream=v;fm.lesson="";render()}
 function ui_lesson(v){fm.lesson=v;render()}
@@ -596,11 +627,21 @@ const kinds=all?Object.keys(DOCS):Object.keys(fm.types);
 if(!kinds.length)return toast(t("need_type"));
 BUSY=true;GQ=kinds.slice();GST={};kinds.forEach(k=>GST[k]={s:"wait"});render();
 for(const k of kinds){GST[k]={s:"run"};render();
-try{const raw=await callAI(cfg,SYS,buildPrompt(k,{title,level:fm.level||"-",stream:fm.stream||"-",dl:fm.dl,notes:fm.notes}));
+try{const raw=await callAI(cfg,SYS,buildPrompt(k,{title,level:fm.level||"-",stream:fm.stream||"-",dl:fm.dl,notes:fm.notes,exn:fm.serieN}));
 const d=mkDoc(k,raw,title);DB.unshift(d);store.set("docs",DB);GST[k]={s:"ok"}}
 catch(e){GST[k]={s:"err",m:String(e&&e.message||e)}}
 render()}
 BUSY=false;toast(t("done"))}
+async function ui_paste_gen(){if(BUSY)return;
+const txt=(el("s_paste").value||"").trim();if(txt.length<10)return toast(t("pst_need"));
+const title=docTitle();if(!title)return toast(t("need_title"));
+if(!cfg.order.some(p=>cfg.provs[p].on&&cfg.provs[p].key)){toast(t("need_key"));ui_go("set");return}
+const kind=fm.pasteK=="mindmap"?"mindmap":"serie";
+const cor=kind=="serie"&&el("s_pcor")&&el("s_pcor").checked;
+BUSY=true;render();
+try{const raw=await callAI(cfg,SYS,buildPastePrompt(kind,{title,level:fm.level||"-",stream:fm.stream||"-",dl:fm.dl},txt,cor));
+const d=mkDoc(kind,raw,title);DB.unshift(d);store.set("docs",DB);BUSY=false;toast(t("done"));ui_open(d.id)}
+catch(e){BUSY=false;toast(t("gen_err")+" : "+(e&&e.message||e));render()}}
 /* --- library --- */
 function pgLib(){const kinds=["",...new Set(DB.map(d=>d.kind))];
 const q=LQ.trim().toLowerCase();
