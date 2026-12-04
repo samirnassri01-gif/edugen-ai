@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fr" dir="ltr" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -84,6 +83,7 @@ textarea{height:auto;min-height:260px;padding:12px 14px;font-family:ui-monospace
 .paper{background:#fff;color:#111C2E;border:1px solid var(--bd);border-radius:16px;padding:34px;box-shadow:var(--sh);margin-bottom:16px;overflow-wrap:anywhere}
 .paper{--k1:#0B3A8A;--k2:#06B6D4}
 .pk-fiche{--k1:#1D4ED8;--k2:#38BDF8}.pk-resume{--k1:#0E7490;--k2:#22D3EE}.pk-mindmap{--k1:#6D28D9;--k2:#A78BFA}.pk-schema{--k1:#047857;--k2:#34D399}.pk-tp{--k1:#B45309;--k2:#F59E0B}.pk-exos{--k1:#BE123C;--k2:#FB7185}.pk-eval{--k1:#15803D;--k2:#4ADE80}
+.pk-serie{border:3px solid #0B1F3A}
 .paper h1{font-size:22px;color:var(--k1);border-bottom:3px solid var(--k2);padding-bottom:8px;margin:0 0 14px}
 .paper h2{font-size:16px;color:#fff;background:linear-gradient(135deg,var(--k1),var(--k2));margin:22px 0 10px;padding:7px 12px;border-radius:10px}
 .paper h3,.paper h4{font-size:15px;margin:14px 0 6px;color:var(--k1)}
@@ -284,7 +284,7 @@ return zip([["[Content_Types].xml",'<?xml version="1.0" encoding="UTF-8" standal
 ["_rels/.rels",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
 ["word/_rels/document.xml.rels",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
 ["word/styles.xml",sty],
-["word/document.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${ns}><w:body>${b}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`]])}
+["word/document.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${ns}><w:body>${b}<w:sectPr>${kind=="serie"?'<w:pgBorders w:offsetFrom="page"><w:top w:val="single" w:sz="24" w:space="24" w:color="0B1F3A"/><w:left w:val="single" w:sz="24" w:space="24" w:color="0B1F3A"/><w:bottom w:val="single" w:sz="24" w:space="24" w:color="0B1F3A"/><w:right w:val="single" w:sz="24" w:space="24" w:color="0B1F3A"/></w:pgBorders>':""}<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`]])}
 /* AI */
 let LASTP=null;
 const PROVS={gemini:{label:"Google Gemini",type:"gemini"},groq:{label:"Groq",type:"oai",base:"https://api.groq.com/openai/v1"},openrouter:{label:"OpenRouter",type:"oai",base:"https://openrouter.ai/api/v1"},openai:{label:"OpenAI / compatible",type:"oai",base:"https://api.openai.com/v1"}};
@@ -316,12 +316,14 @@ const pl=progOf(ctx.level,ctx.stream);
 if(pl)s+=`Programme officiel du niveau ${ctx.level} — ${ctx.stream} (liste complète des leçons) : ${pl.join(" ; ")}.\nRÈGLE PROGRAMME STRICTE : le document doit rester dans les notions de la leçon demandée telles qu'enseignées à CE niveau et cette filière. Aucune notion d'un autre niveau ou d'une autre leçon (${FORBID[ctx.level]||"respecte le programme de ce niveau"}). Si une notion utile dépasse le programme, signale-la explicitement « Complément (hors programme) ». Si la leçon demandée ne figure pas dans la liste ci-dessus, termine par une section « Points à vérifier par l'enseignant » disant qu'elle semble appartenir à un autre niveau.\n`;
 if(kind=="serie")s+=`Nombre d'exercices exigé : ${ctx.exn||3}.\n`;
 return s+DOCS[kind].p}
-function buildPastePrompt(kind,ctx,text,withCor){const dl=ctx.dl||"fr";let s=`L'enseignant fournit ci-dessous SON PROPRE texte (ses notes ou ses exercices, dont il détient les droits). Mets-le en forme SANS changer son contenu scientifique (ni valeurs, ni questions, ni ordre des idées) et sans rien copier d'ailleurs. Ne cite jamais de source, site, manuel ou URL.\nTitre H1 obligatoire : # ${DN(kind,dl)} : ${ctx.title}\nLangue de rédaction : ${dl=="ar"?"arabe":"français"}\nNiveau : ${ctx.level}\nFilière : ${ctx.stream}\n`;
+function buildPastePrompt(kind,ctx,text,withCor,part){const dl=ctx.dl||"fr";let s=`L'enseignant fournit ci-dessous SON PROPRE texte (ses notes ou ses exercices, dont il détient les droits). Mets-le en forme SANS changer son contenu scientifique et sans rien copier d'ailleurs. Ne cite jamais de source, site, manuel ou URL.\nRÈGLE DONNÉES STRICTE : garde TOUS les exercices, TOUTES les questions et TOUTES les données (valeurs numériques, chiffres significatifs, unités, symboles, coefficients, masses molaires) EXACTEMENT comme dans le texte source, sans rien omettre, arrondir, remplacer ni reformuler les valeurs ; ne résume jamais ; n'ajoute aucun exercice nouveau ; la longueur n'est pas limitée, dépasse 2 pages si nécessaire pour tout garder.\nLangue de rédaction : ${dl=="ar"?"arabe":"français"}\nNiveau : ${ctx.level}\nFilière : ${ctx.stream}\n`;
+if(!part)s+=`Titre H1 obligatoire : # ${DN(kind,dl)} : ${ctx.title}\n`;
+else s+=`Ceci est la partie ${part.i} sur ${part.n} du texte de l'enseignant. Mets en forme UNIQUEMENT cette partie (garde-en toutes les données), sans titre H1, sans introduction ni conclusion.\n`;
 const pl=progOf(ctx.level,ctx.stream);
 if(pl)s+=`Rappel programme ${ctx.level} : ${pl.join(" ; ")}. N'ajoute AUCUNE notion d'un autre niveau (${FORBID[ctx.level]||"respecte le programme de ce niveau"}).\n`;
 if(kind=="mindmap")s+=`À partir UNIQUEMENT du texte fourni, produis la carte mentale du cours. ${DOCS.mindmap.p}\nTexte de l'enseignant :\n\n`;
-else{s+=`Mets le texte en page comme une série d'exercices : ### Exercice N : <titre court> (Niveau : Facile|Moyen|Difficile), ligne **Données :** en gras si pertinent, questions numérotées, mots-clés en gras, formules en LaTeX, équations chimiques équilibrées, environ 2 pages A4. N'ajoute aucun exercice nouveau.\n`;
-s+=withCor?`Ensuite, sur une ligne seule, écris exactement ===CORRECTION=== puis, en commençant par un titre ## Corrigé, le corrigé complet de chaque exercice (pour chaque calcul : Données, Inconnue, Formule, Application numérique, Résultat avec unité, Interprétation).\nTexte de l'enseignant :\n\n`:`Ne rédige PAS de corrigé.\nTexte de l'enseignant :\n\n`}
+else{s+=`Mets le texte en page comme une série d'exercices : ### Exercice N : <titre court> (Niveau : Facile|Moyen|Difficile), ligne **Données :** en gras avec toutes les valeurs et leurs unités SI, questions numérotées, mots-clés en gras, formules en LaTeX, équations chimiques équilibrées.\n`;
+s+=withCor?`Ensuite, sur une ligne seule, écris exactement ===CORRECTION=== puis${part?"":""}, en commençant par un titre ## Corrigé, le corrigé complet de chaque exercice DE CETTE PARTIE (pour chaque calcul : Données, Inconnue, Formule, Application numérique, Résultat avec unité, Interprétation).\nTexte de l'enseignant :\n\n`:`Ne rédige PAS de corrigé.\nTexte de l'enseignant :\n\n`}
 return s+text}
 
 /* ===== EXAM LINKS (verified 2026-12-03) ===== */
@@ -509,7 +511,7 @@ cah_week:"Semaine du",cah_days:"Lundi,Mardi,Mercredi,Jeudi,Vendredi,Samedi",
 cah_tt:"Emploi du temps hebdomadaire",cah_tt_d:"Heures de vos séances par jour pour ce niveau (éditable).",
 cah_day:"Jour",cah_hours:"Heures",cah_export:"Exporter tout le cahier de ce niveau (A4)",dev_b:"Devoir",hol_b:"Vacances",need_ct:"Date et titre requis.",
 ser_b:"Série",cor_b:"Corrigé",
-ser_n:"Nombre d'exercices de la série",pst_t:"Mettre en page mon texte",pst_d:"Collez vos propres exercices ou notes de cours. L'IA les met en forme (série avec en-tête et gras, ou carte mentale) sans changer le contenu, et rédige le corrigé si vous le souhaitez.",pst_ph:"Collez ici vos exercices ou votre cours…",pst_out:"Format de sortie",pst_cor:"Générer aussi le corrigé",pst_go:"Mettre en page",pst_need:"Collez d'abord votre texte.",pst_pdf:"Importer un PDF",pst_pdf_hint:"Votre propre PDF. Avec couche texte : le texte est importé pour mise en forme. Scanné (photo) : les pages sont reprises telles quelles, habillées avec votre nom.",pst_pdf_reading:"Lecture du PDF…",pst_pdf_ok:"PDF importé (%n pages). Vérifiez le texte ci-dessus puis lancez la mise en page.",pst_pdf_scan:"PDF scanné détecté : pas de texte à reformater. J'habille les pages telles quelles avec votre nom…",pst_pdf_err:"Impossible de lire ce PDF (protégé ou illisible).",pst_pdf_trunc:"(début seulement : document très long)",lv_warn:"« %s » figure au programme de : %l, pas dans le niveau choisi. Vérifiez le niveau.",
+ser_n:"Nombre d'exercices de la série",pst_t:"Mettre en page mon texte",pst_d:"Collez vos propres exercices ou notes de cours. L'IA les met en forme (série avec en-tête et gras, ou carte mentale) sans changer le contenu, et rédige le corrigé si vous le souhaitez.",pst_ph:"Collez ici vos exercices ou votre cours…",pst_out:"Format de sortie",pst_cor:"Générer aussi le corrigé",pst_go:"Mettre en page",pst_need:"Collez d'abord votre texte.",pst_pdf:"Importer un PDF",pst_pdf_hint:"Votre propre PDF. Avec couche texte : le texte est importé pour mise en forme. Scanné (photo) : les pages sont reprises telles quelles, habillées avec votre nom.",pst_pdf_reading:"Lecture du PDF…",pst_pdf_ok:"PDF importé (%n pages). Vérifiez le texte ci-dessus puis lancez la mise en page.",pst_pdf_scan:"PDF scanné détecté : pas de texte à reformater. J'habille les pages telles quelles avec votre nom…",pst_pdf_err:"Impossible de lire ce PDF (protégé ou illisible).",pst_pdf_trunc:"(début seulement : document très long)",pst_prog:"Mise en page %i/%n…",pst_warn_data:"Document créé, mais vérifiez : %n valeur(s) du texte source semblent absentes de la sortie (contrôle automatique).",lv_warn:"« %s » figure au programme de : %l, pas dans le niveau choisi. Vérifiez le niveau.",
 fine_doc:"Généré par EduGen AI : brouillon pédagogique à vérifier par l'enseignant. Ni document officiel ni sujet d'examen.",foot_side:"Vos données restent sur cet appareil."},
 ar:{
 tag:"مساعد أستاذ الفيزياء والكيمياء",nav_dash:"لوحة القيادة",nav_new:"وثيقة جديدة",nav_lib:"المكتبة",nav_res:"الموارد",nav_set:"الإعدادات",
@@ -540,7 +542,7 @@ cah_week:"أسبوع",cah_days:"الإثنين,الثلاثاء,الأربعاء
 cah_tt:"الجدول الزمني الأسبوعي",cah_tt_d:"ساعات حصصك حسب اليوم لهذا المستوى (قابل للتعديل).",
 cah_day:"اليوم",cah_hours:"الساعات",cah_export:"تصدير دفتر هذا المستوى كاملا (A4)",dev_b:"فرض",hol_b:"عطلة",need_ct:"التاريخ والعنوان مطلوبان.",
 ser_b:"السلسلة",cor_b:"التصحيح",
-ser_n:"عدد تمارين السلسلة",pst_t:"تنسيق نصي الخاص",pst_d:"ألصق تمارينك أو ملاحظات درسك. الذكاء الاصطناعي ينسقها (سلسلة بالهيدر والخط العريض، أو خريطة ذهنية) دون تغيير المحتوى، ويكتب التصحيح إذا أردت.",pst_ph:"ألصق تمارينك أو درسك هنا…",pst_out:"صيغة الإخراج",pst_cor:"توليد التصحيح أيضا",pst_go:"نسّق",pst_need:"ألصق النص أولا.",pst_pdf:"استيراد ملف PDF",pst_pdf_hint:"ملف PDF الخاص بك. بطبقة نص: يُستورد النص للتنسيق. ممسوح ضوئيا (صورة): تُؤخذ الصفحات كما هي مع شريط باسمك.",pst_pdf_reading:"جاري قراءة PDF…",pst_pdf_ok:"تم استيراد PDF (%n صفحات). راجع النص أعلاه ثم ابدأ التنسيق.",pst_pdf_scan:"PDF ممسوح ضوئيا: لا نص لإعادة تنسيقه. سأخرج الصفحات كما هي مع شريط باسمك…",pst_pdf_err:"تعذر قراءة هذا PDF (محمي أو غير قابل للقراءة).",pst_pdf_trunc:"(البداية فقط: المستند طويل جدا)",lv_warn:"« %s » موجودة في برنامج: %l، وليس في المستوى المختار. تحقق من المستوى.",
+ser_n:"عدد تمارين السلسلة",pst_t:"تنسيق نصي الخاص",pst_d:"ألصق تمارينك أو ملاحظات درسك. الذكاء الاصطناعي ينسقها (سلسلة بالهيدر والخط العريض، أو خريطة ذهنية) دون تغيير المحتوى، ويكتب التصحيح إذا أردت.",pst_ph:"ألصق تمارينك أو درسك هنا…",pst_out:"صيغة الإخراج",pst_cor:"توليد التصحيح أيضا",pst_go:"نسّق",pst_need:"ألصق النص أولا.",pst_pdf:"استيراد ملف PDF",pst_pdf_hint:"ملف PDF الخاص بك. بطبقة نص: يُستورد النص للتنسيق. ممسوح ضوئيا (صورة): تُؤخذ الصفحات كما هي مع شريط باسمك.",pst_pdf_reading:"جاري قراءة PDF…",pst_pdf_ok:"تم استيراد PDF (%n صفحات). راجع النص أعلاه ثم ابدأ التنسيق.",pst_pdf_scan:"PDF ممسوح ضوئيا: لا نص لإعادة تنسيقه. سأخرج الصفحات كما هي مع شريط باسمك…",pst_pdf_err:"تعذر قراءة هذا PDF (محمي أو غير قابل للقراءة).",pst_pdf_trunc:"(البداية فقط: المستند طويل جدا)",pst_prog:"جاري التنسيق %i/%n…",pst_warn_data:"تم إنشاء المستند، لكن تحقق: %n قيمة من النص الأصلي يبدو أنها غير موجودة في النتيجة (فحص آلي).",lv_warn:"« %s » موجودة في برنامج: %l، وليس في المستوى المختار. تحقق من المستوى.",
 fine_doc:"أنشئ بواسطة EduGen AI: مسودة بيداغوجية يجب على الأستاذ مراجعتها. ليست وثيقة رسمية ولا موضوع امتحان.",foot_side:"بياناتك تبقى على هذا الجهاز."}};
 const t=k=>(I18N[L8]&&I18N[L8][k])||I18N.fr[k]||k;
 const el=i=>document.getElementById(i);
@@ -634,6 +636,16 @@ const d=mkDoc(k,raw,title);DB.unshift(d);store.set("docs",DB);GST[k]={s:"ok"}}
 catch(e){GST[k]={s:"err",m:String(e&&e.message||e)}}
 render()}
 BUSY=false;toast(t("done"))}
+function splitPasteChunks(txt){const lines=txt.split(/\n/),marks=[];
+lines.forEach((l,i)=>{if(/^\s*(#{1,4}\s*)?(exercice|ex\.?|activit[ée]|تمرين|نشاط)\s*(n°|n|num|num[ée]ro|:)?\s*\d+/i.test(l))marks.push(i)});
+let chunks=[];
+if(marks.length>=2){for(let k=0;k<marks.length;k++){const a=marks[k],b=k+1<marks.length?marks[k+1]:lines.length;chunks.push(lines.slice(a,b).join("\n"))}
+if(marks[0]>0)chunks[0]=lines.slice(0,marks[0]).join("\n")+"\n"+chunks[0]}
+else{let cur="";for(const p of txt.split(/\n{2,}/)){if(cur.length+p.length>3000&&cur){chunks.push(cur);cur=""}cur+=(cur?"\n\n":"")+p}if(cur)chunks.push(cur)}
+chunks=chunks.map(c=>c.trim()).filter(Boolean);
+return chunks.length>1?chunks:[txt]}
+function dataLost(src,out){const nums=s=>{const m=String(s).replace(/\{[,.]\}/g,".").replace(/,/g,".").match(/\d+(?:\.\d+)?/g);return m||[]};
+const b=new Set(nums(out));return nums(src).filter(x=>!b.has(x))}
 async function ui_paste_gen(){if(BUSY)return;
 const txt=(el("s_paste").value||"").trim();if(txt.length<10)return toast(t("pst_need"));
 const title=docTitle();if(!title)return toast(t("need_title"));
@@ -641,8 +653,17 @@ if(!cfg.order.some(p=>cfg.provs[p].on&&cfg.provs[p].key)){toast(t("need_key"));u
 const kind=fm.pasteK=="mindmap"?"mindmap":"serie";
 const cor=kind=="serie"&&el("s_pcor")&&el("s_pcor").checked;
 BUSY=true;render();
-try{const raw=await callAI(cfg,SYS,buildPastePrompt(kind,{title,level:fm.level||"-",stream:fm.stream||"-",dl:fm.dl},txt,cor));
-const d=mkDoc(kind,raw,title);DB.unshift(d);store.set("docs",DB);BUSY=false;toast(t("done"));ui_open(d.id)}
+try{const ctx={title,level:fm.level||"-",stream:fm.stream||"-",dl:fm.dl};let raw;
+if(kind=="mindmap"){raw=await callAI(cfg,SYS,buildPastePrompt(kind,ctx,txt,cor))}
+else{const chunks=splitPasteChunks(txt),n=chunks.length,ex=[],co=[];
+for(let i=0;i<n;i++){if(n>1)toast(t("pst_prog").replace("%i",i+1).replace("%n",n));
+const part=n>1?{i:i+1,n}:null;
+const r=await callAI(cfg,SYS,buildPastePrompt(kind,ctx,chunks[i],cor,part));
+const sp=r.split(/\n?===CORRECTION===\n?/);ex.push(sp[0].trim());if(cor)co.push((sp[1]||"").replace(/^\s*##\s*Corrig[ée]\s*/i,"").trim())}
+raw=ex.join("\n\n")+(cor?"\n\n===CORRECTION===\n\n## Corrigé\n\n"+co.filter(Boolean).join("\n\n"):"")}
+const miss=dataLost(txt,raw);
+const d=mkDoc(kind,raw,title);DB.unshift(d);store.set("docs",DB);BUSY=false;
+toast(miss.length?t("pst_warn_data").replace("%n",miss.length):t("done"));ui_open(d.id)}
 catch(e){BUSY=false;toast(t("gen_err")+" : "+(e&&e.message||e));render()}}
 async function pdfTextFrom(buf){await needJs("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js","pdfjsLib");
 pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
@@ -822,7 +843,7 @@ const u=await F.getUri({path:p,directory:dir});
 await S.share({title:name,url:u.uri});toast(t("saved"))}catch(e){toast(t("save_err")+" : "+(e&&e.message||e))}return}
 const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
 function needJs(src,g){return new Promise((res,rej)=>{if(window[g])return res();const s=document.createElement("script");s.src=src;s.onload=res;s.onerror=()=>rej(new Error(src));document.head.appendChild(s)})}
-async function ui_pdf(id,tmp){const d=tmp||DB.find(x=>x.id==id);if(!d)return;
+async function ui_pdf(id,tmp,frame){const d=tmp||DB.find(x=>x.id==id);if(!d)return;
 if(!NAT()){window.print();return}
 toast("PDF…");let host=null;
 if(d.kind=="mindmap"||d.kind=="schema"){
@@ -842,7 +863,7 @@ try{await needJs("jspdf.umd.min.js","jspdf");await needJs("html2canvas.min.js","
 host=document.createElement("div");host.style.cssText="position:absolute;left:-10000px;top:0;width:680px;background:#fff";
 let cl;
 if(tmp){cl=document.createElement("div");cl.className="paper pk-"+d.kind;if(d.dl=="ar")cl.dir="rtl";cl.innerHTML=docHtml(d)}
-else{const src=el("paper");cl=src.cloneNode(true)}
+else{const src=el("paper");cl=src.cloneNode(true);if(frame)cl.style.border="0"}
 cl.removeAttribute("id");cl.style.cssText="width:680px;padding:0;border:0;box-shadow:none;border-radius:0;margin:0;background:#fff";
 cl.querySelectorAll("table").forEach(x=>{x.style.display="table";x.style.width="100%"});host.appendChild(cl);document.body.appendChild(host);
 const SC=2,cv=await html2canvas(cl,{scale:SC,backgroundColor:"#ffffff",width:680,windowWidth:680});
@@ -867,6 +888,7 @@ const RY=cv.height/H;
 pages.forEach((p,n)=>{const y0=Math.round(p[0]*RY),hh=Math.max(1,Math.min(cv.height-y0,Math.round((p[1]-p[0])*RY)));
 const c=document.createElement("canvas");c.width=cv.width;c.height=hh;const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,hh);g.drawImage(cv,0,y0,cv.width,hh,0,0,cv.width,hh);
 if(n)pdf.addPage();pdf.addImage(c.toDataURL("image/jpeg",0.92),"JPEG",MX,MY,CW,hh/RY/pxPerMm);
+if(frame){pdf.setDrawColor(11,31,58);pdf.setLineWidth(1.1);pdf.rect(8,8,194,281)}
 pdf.setFontSize(8);pdf.setTextColor(120);pdf.text((n+1)+" / "+pages.length,105,290,{align:"center"})});
 await dl(pdf.output("blob"),fname(d)+".pdf")}catch(e){toast("PDF : "+(e&&e.message||e))}
 finally{if(host)host.remove()}}
@@ -874,7 +896,7 @@ function ui_docx(id){const d=DB.find(x=>x.id==id);if(!d)return;dl(docxBlob(d.tit
 function ui_serie_dl(id,part,fx){const d=DB.find(x=>x.id==id);if(!d)return;const sp=serieParts(d),ar=d.dl=="ar";
 const md=part=="co"?"# "+DN("serie",d.dl)+" : "+d.title+" — "+(ar?"التصحيح":"Corrigé")+"\n"+sp.co:sp.ex;
 const dd={...d,md,title:part=="co"?d.title+" - "+(ar?"التصحيح":"Corrigé"):d.title};
-if(fx=="pdf")ui_pdf(null,dd);else dl(docxBlob(dd.title,withHdr(dd),dd.dl,dd.kind),fname(dd)+".docx")}
+if(fx=="pdf")ui_pdf(null,dd,true);else dl(docxBlob(dd.title,withHdr(dd),dd.dl,dd.kind),fname(dd)+".docx")}
 function ui_svgdl(id){const d=DB.find(x=>x.id==id);if(!d)return;let svg=d.md;if(d.kind=="mindmap"){const j=parseJson(d.md);svg=j?mindSvg(j):d.md}dl(new Blob([svg],{type:"image/svg+xml"}),fname(d)+".svg")}
 /* --- examens --- */
 function linkRow(x,b){return `<a class="sec" style="text-decoration:none;color:inherit" href="${x.u}" target="_blank" rel="noopener"><span style="flex:1"><b>${esc(x.l)}</b><br><span class="mu" style="font-size:12px">${esc(x.n)}</span></span><span class="badge" ${b?`style="background:#fde8e8;color:#b91c1c"`:""}>${b?t("exam_com_b"):t("exam_off_b")}</span></a>`}
