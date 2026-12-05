@@ -1,499 +1,96 @@
-<!DOCTYPE html>
-<html lang="ar">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#111827">
-<title>Music Player</title>
-<style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--bg:#0b1020;--card:#161d33;--card2:#1f2845;--txt:#eef1ff;--mut:#98a2c8;--acc:#a78bfa;--acc2:#7c5cf0}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,Roboto,"Segoe UI",sans-serif;overflow:hidden}
-button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-#app{display:flex;flex-direction:column;height:100%;padding-top:env(safe-area-inset-top)}
-header{padding:14px 16px 8px;display:flex;align-items:center;gap:10px}
-header h1{font-size:20px;margin:0;flex:1}
-.ib{width:40px;height:40px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:18px}
-#search{margin:0 16px 8px;padding:11px 14px;border-radius:12px;border:0;background:var(--card);color:var(--txt);font-size:15px;width:calc(100% - 32px)}
-#main{flex:1;overflow-y:auto;padding:0 8px calc(var(--nav,64px) + 100px)}
-.row{display:flex;align-items:center;gap:12px;padding:8px;border-radius:12px}
-.row:active{background:var(--card)}
-.row.cur .t{color:var(--acc)}
-.art{width:48px;height:48px;border-radius:10px;background:linear-gradient(135deg,var(--acc2),#2d3a78);display:grid;place-items:center;font-weight:700;flex:none;overflow:hidden;background-size:cover;background-position:center}
-.meta{flex:1;min-width:0}
-.t{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.s{font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
-.dur{font-size:12px;color:var(--mut)}
-.more{width:36px;height:36px;font-size:20px;color:var(--mut)}
-.bar{display:flex;gap:8px;padding:4px 8px 10px;align-items:center;flex-wrap:wrap}
-.btn{background:var(--acc2);padding:10px 16px;border-radius:22px;font-size:14px}
-.btn.alt{background:var(--card2)}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:4px 8px}
-.gc{background:var(--card);border-radius:14px;padding:12px}
-.gc .art{width:100%;height:auto;aspect-ratio:1;font-size:34px;margin-bottom:8px}
-.empty{padding:50px 24px;text-align:center;color:var(--mut);line-height:1.8}
-nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#0e1428;border-top:1px solid #1f2845;padding-bottom:env(safe-area-inset-bottom);z-index:5}
-nav button{flex:1;padding:10px 0 12px;font-size:11px;color:var(--mut)}
-nav button b{display:block;font-size:19px;font-weight:400}
-nav button.on{color:var(--acc)}
-#mini{position:fixed;left:8px;right:8px;bottom:calc(var(--nav,64px) + 8px);background:var(--card2);border-radius:16px;display:none;align-items:center;gap:10px;padding:8px;z-index:4;box-shadow:0 4px 18px #0008}
-#mini .art{width:42px;height:42px}
-#mprog{position:absolute;left:12px;right:12px;bottom:0;height:2px;background:#0003}
-#mprog i{display:block;height:100%;width:0;background:var(--acc)}
-#full{position:fixed;inset:0;background:linear-gradient(#1b1442,#0b1020 70%);z-index:20;display:none;flex-direction:column;padding:calc(14px + env(safe-area-inset-top)) 22px calc(18px + env(safe-area-inset-bottom))}
-#full .top{display:flex;justify-content:space-between;align-items:center}
-#bigart{width:min(78vw,46vh);aspect-ratio:1;margin:18px auto;border-radius:22px;font-size:90px;background:linear-gradient(135deg,var(--acc2),#2d3a78);display:grid;place-items:center;background-size:cover;background-position:center;box-shadow:0 14px 40px #0009}
-#ft{font-size:21px;font-weight:700;text-align:center;margin-top:4px}
-#fa{color:var(--mut);text-align:center;margin-top:6px}
-input[type=range]{width:100%;accent-color:var(--acc)}
-.times{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
-.ctl{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
-.ctl button{font-size:24px;width:56px;height:56px}
-.ctl .play{background:var(--acc);color:#111;border-radius:50%;font-size:28px;width:70px;height:70px}
-.ctl .on{color:var(--acc)}
-.sheet{position:fixed;inset:0;background:#000a;z-index:40;display:none;align-items:flex-end}
-.sheet>div{background:var(--card);width:100%;border-radius:20px 20px 0 0;padding:10px 6px calc(14px + env(safe-area-inset-bottom));max-height:75vh;overflow-y:auto}
-.sheet h3{margin:8px 14px;font-size:15px;color:var(--mut);font-weight:500}
-.sheet button.it{display:block;width:100%;text-align:start;padding:14px;font-size:16px;border-radius:10px}
-.sheet button.it:active{background:var(--card2)}
-#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:130px;background:#fff;color:#111;padding:9px 16px;border-radius:20px;font-size:13px;z-index:60;display:none;max-width:85%}
-</style>
-</head>
-<body>
-<div id="app">
-  <header><h1 id="title">الأغاني</h1><button class="ib" id="refBtn" title="تحديث" style="display:none">⟳</button><button class="ib" id="addBtn" title="إضافة">＋</button><button class="ib" id="sleepBtn" title="مؤقت">⏲</button></header>
-  <input id="search" type="search" placeholder="بحث فالأغاني..." autocomplete="off">
-  <div id="main"></div>
-</div>
-<div id="mini"><div class="art" id="mart"></div><div class="meta" id="minfo"><div class="t" id="mt"></div><div class="s" id="ma"></div></div><button class="ib" id="mprev">⏮</button><button class="ib" id="mplay">▶</button><button class="ib" id="mnext">⏭</button><div id="mprog"><i></i></div></div>
-<nav id="nav"><button data-v="songs" class="on"><b>♪</b>الأغاني</button><button data-v="albums"><b>◉</b>التصنيف</button><button data-v="lists"><b>☰</b>القوائم</button><button data-v="fav"><b>♥</b>المفضلة</button><button data-v="disc"><b>⌕</b>اكتشف</button></nav>
-<div id="full">
-  <div class="top"><button class="ib" id="fclose">⌄</button><div style="color:var(--mut);font-size:13px" id="fq"></div><button class="ib" id="fmore">⋮</button></div>
-  <div id="bigart"></div>
-  <div id="ft"></div><div id="fa"></div>
-  <div style="margin-top:18px"><input type="range" id="seek" min="0" max="1000" value="0"><div class="times"><span id="tcur">0:00</span><span id="tdur">0:00</span></div></div>
-  <div class="ctl"><button id="shuf">🔀</button><button id="prev">⏮</button><button class="play" id="play">▶</button><button id="next">⏭</button><button id="rep">🔁</button></div>
-  <div class="ctl" style="margin-top:2px"><button id="fav" style="font-size:22px">♡</button><button id="spd" style="font-size:14px;width:auto">1x</button><button id="q" style="font-size:14px;width:auto">قائمة التشغيل</button></div>
-</div>
-<div class="sheet" id="sheet"><div id="sheetIn"></div></div>
-<div id="toast"></div>
-<input type="file" id="file" multiple accept="audio/*,.mp3,.m4a,.aac,.flac,.ogg,.opus,.wav,.wma" style="display:none">
-<script src="jsmediatags.min.js" onerror="window.__nojm=1"></script>
-<script>
-(function(){
-'use strict';
-var $=function(s){return document.querySelector(s)};
-var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
-var fmt=function(t){if(!isFinite(t)||t<0)t=0;t=Math.floor(t);var h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return (h?h+':'+(m<10?'0':''):'')+m+':'+(s<10?'0':'')+s};
-function toast(m){var e=$('#toast');e.textContent=m;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(function(){e.style.display='none'},2600)}
+name: Build Android APK
 
-/* ---------- storage: IndexedDB (tracks + audio blobs), localStorage (small state) ---------- */
-var db=null;
-function openDB(){return new Promise(function(res,rej){var r=indexedDB.open('musicdb',1);r.onupgradeneeded=function(){var d=r.result;d.createObjectStore('tracks',{keyPath:'id'});d.createObjectStore('blobs')};r.onsuccess=function(){db=r.result;res()};r.onerror=function(){rej(r.error)}})}
-function tx(store,mode,fn){return new Promise(function(res,rej){var t=db.transaction(store,mode);var out=fn(t.objectStore(store));t.oncomplete=function(){res(out&&out.result)};t.onerror=function(){rej(t.error)};t.onabort=function(){rej(t.error)}})}
-var LS={get:function(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+on:
+  workflow_dispatch:
 
-var tracks=[];            // merged list (app library + phone library)
-var idbTracks=[],devTracks=[],sortMode=LS.get('sort','new'),devDenied=false;
-var byId={};var remoteMap={};
-var playlists=LS.get('pl',[]);   // [{id,name,ids:[]}]
-var favs=new Set(LS.get('fav',[]));
-var view={tab:'songs',filter:null};
-var q='';
-function saveState(){LS.set('pl',playlists);LS.set('fav',Array.from(favs))}
-function loadTracks(){return tx('tracks','readonly',function(s){return s.getAll()}).then(function(a){idbTracks=a||[];mergeTracks()})}
-function sortFn(){return {new:function(a,b){return (b.added||0)-(a.added||0)},title:function(a,b){return (a.title||'').localeCompare(b.title||'')},artist:function(a,b){return ((a.artist||'~')).localeCompare(b.artist||'~')||(a.title||'').localeCompare(b.title||'')},dur:function(a,b){return (b.dur||0)-(a.dur||0)}}[sortMode]}
-function mergeTracks(){
-  var keys={};idbTracks.forEach(function(t){keys[t.id.split('|').slice(0,2).join('|')]=1});
-  var dv=devTracks.filter(function(t){return !keys[t.name+'|'+t.size]});
-  tracks=idbTracks.concat(dv);tracks.sort(sortFn());
-  byId={};tracks.forEach(function(t){byId[t.id]=t});Object.keys(remoteMap).forEach(function(k){byId[k]=remoteMap[k]});
-}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
-/* ---------- import ---------- */
-function readTags(file){return new Promise(function(res){if(!window.jsmediatags){return res({})}try{window.jsmediatags.read(file,{onSuccess:function(r){var t=r.tags||{};var pic=null;if(t.picture&&t.picture.data){try{pic=new Blob([new Uint8Array(t.picture.data)],{type:t.picture.format||'image/jpeg'})}catch(e){}}res({title:t.title,artist:t.artist,album:t.album,pic:pic})},onError:function(){res({})}})}catch(e){res({})}})}
-function readDur(file){return new Promise(function(res){var a=new Audio();a.preload='metadata';var u=URL.createObjectURL(file);var done=function(v){URL.revokeObjectURL(u);res(v)};a.onloadedmetadata=function(){done(a.duration)};a.onerror=function(){done(0)};setTimeout(function(){done(0)},6000);a.src=u})}
-function cleanName(n){return n.replace(/\.[a-z0-9]{2,5}$/i,'').replace(/[_]+/g,' ').trim()}
-async function importFiles(files){
-  files=Array.prototype.slice.call(files||[]);if(!files.length)return;
-  var added=0,skipped=0;
-  for(var i=0;i<files.length;i++){
-    var f=files[i];toast('استيراد '+(i+1)+'/'+files.length+'…');
-    var id=[f.name,f.size,f.lastModified].join('|');
-    if(byId[id]){skipped++;continue}
-    try{
-      var tg=await readTags(f);var d=await readDur(f);
-      var nm=cleanName(f.name),title=tg.title||nm,artist=tg.artist||'',m=nm.match(/^(.+?)\s+-\s+(.+)$/);
-      if(!tg.title&&m){artist=artist||m[1];title=m[2]}
-      var rec={id:id,title:title,artist:artist,album:tg.album||'',dur:d||0,added:Date.now(),cover:tg.pic||null,mime:f.type||''};
-      await tx('blobs','readwrite',function(s){return s.put(f,id)});
-      await tx('tracks','readwrite',function(s){return s.put(rec)});
-      added++;
-    }catch(e){toast('خطأ فـ '+f.name)}
-  }
-  await loadTracks();render();
-  toast('تزادو '+added+(skipped?' • مكررين '+skipped:''));
-}
-async function deleteTrack(id){
-  if(cur()&&cur().id===id){audio.pause();audio.removeAttribute('src');queue=queue.filter(function(x){return x!==id});idx=-1;updateUI()}
-  await tx('blobs','readwrite',function(s){return s.delete(id)});
-  await tx('tracks','readwrite',function(s){return s.delete(id)});
-  favs.delete(id);playlists.forEach(function(p){p.ids=p.ids.filter(function(x){return x!==id})});saveState();
-  await loadTracks();render();
-}
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
 
-/* ---------- player ---------- */
-var audio=new Audio();audio.preload='auto';
-var queue=[],order=[],idx=-1,shuffle=LS.get('shuf',false),repeat=LS.get('rep',0); // 0 off,1 all,2 one
-var curUrl=null,speed=1,sleepT=null,playTok=0;
-function cur(){return idx>=0&&queue[idx]?byId[queue[idx]]:null}
-function setQueue(ids,start){queue=ids.slice();idx=start;playIdx()}
-async function playIdx(){
-  var t=cur();if(!t)return;
-  if(curUrl){URL.revokeObjectURL(curUrl);curUrl=null}
-  var tok=++playTok;
-  if(t.remote){audio.src=t.url}else if(t.dev){
-    toast('كنحمل الأغنية…');
-    var db2=null;try{db2=await devBlob(t)}catch(e){}
-    if(tok!==playTok)return;
-    if(!db2){toast('ما قدرتش نقرا الأغنية');return}
-    curUrl=URL.createObjectURL(db2);audio.src=curUrl}else{
-    var blob=await tx('blobs','readonly',function(s){return s.get(t.id)});
-    if(!blob){toast('الملف ما بقاش كاين');return next(true)}
-    curUrl=URL.createObjectURL(blob);audio.src=curUrl}
-  audio.playbackRate=speed;
-  try{await audio.play()}catch(e){}
-  if(!t.remote)LS.set('last',{q:queue.filter(function(i){return i.indexOf('r:')!==0}),i:idx});
-  setMedia();updateUI();notif(true);
-}
-function toggle(){var t=cur();if(!t){if(tracks.length)setQueue(tracks.map(function(x){return x.id}),0);return}if(!audio.src){playIdx();return}if(audio.paused)audio.play();else audio.pause()}
-function next(auto){
-  if(!queue.length)return;
-  if(auto===true&&repeat===2){audio.currentTime=0;audio.play();return}
-  var n;
-  if(shuffle&&queue.length>1){do{n=Math.floor(Math.random()*queue.length)}while(n===idx)}
-  else{n=idx+1;if(n>=queue.length){if(repeat===1||auto!==true)n=0;else{audio.pause();audio.currentTime=0;return}}}
-  idx=n;playIdx();
-}
-function prev(){if(audio.currentTime>3){audio.currentTime=0;return}if(!queue.length)return;idx=idx-1<0?queue.length-1:idx-1;playIdx()}
-audio.addEventListener('seeked',function(){notif(false)});
-audio.addEventListener('ended',function(){next(true)});
-audio.addEventListener('play',function(){updateUI();notif(false);syncState()});
-audio.addEventListener('pause',function(){updateUI();notif(false);syncState();schedulePauseStop()});
-audio.addEventListener('error',function(){if(cur()){toast('ما قدرتش نقرا هاد الملف');setTimeout(function(){if(queue.length>1)next(true)},800)}});
-audio.addEventListener('timeupdate',function(){
-  var d=audio.duration||0,c=audio.currentTime||0;
-  $('#mprog i').style.width=(d?c/d*100:0)+'%';
-  if(!seeking){$('#seek').value=d?Math.round(c/d*1000):0}
-  $('#tcur').textContent=fmt(c);$('#tdur').textContent=fmt(d);
-  if(Math.floor(c)%5===0)syncPos();
-});
-var seeking=false;
-$('#seek').addEventListener('input',function(){seeking=true;var d=audio.duration||0;$('#tcur').textContent=fmt(this.value/1000*d)});
-$('#seek').addEventListener('change',function(){var d=audio.duration||0;if(d)audio.currentTime=this.value/1000*d;seeking=false});
-function syncState(){if('mediaSession' in navigator)navigator.mediaSession.playbackState=audio.paused?'paused':'playing'}
-function syncPos(){try{if('mediaSession' in navigator&&navigator.mediaSession.setPositionState&&isFinite(audio.duration)&&audio.duration>0)navigator.mediaSession.setPositionState({duration:audio.duration,position:Math.min(audio.currentTime,audio.duration),playbackRate:audio.playbackRate})}catch(e){}}
-function setMedia(){
-  var t=cur();if(!t||!('mediaSession' in navigator))return;
-  try{
-    var art=[];if(t.cover){art=[{src:URL.createObjectURL(t.cover),sizes:'512x512',type:t.cover.type||'image/jpeg'}]}else if(t.artUrl){art=[{src:t.artUrl,sizes:'480x480'}]}
-    navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist:t.artist||'',album:t.album||'',artwork:art});
-    var h=navigator.mediaSession.setActionHandler.bind(navigator.mediaSession);
-    h('play',function(){audio.play()});h('pause',function(){audio.pause()});h('previoustrack',prev);h('nexttrack',function(){next()});
-    h('seekto',function(e){if(e.seekTime!=null)audio.currentTime=e.seekTime});
-  }catch(e){}
-}
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
 
-/* ---------- native bridge: phone library scan + media notification ---------- */
-var MN=(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.MusicNative)||null;
-var pauseT=null,notifFor=null,artB64={};
-function b64FromBlob(bl){return new Promise(function(res){var r=new FileReader();r.onload=function(){var x=String(r.result);res(x.slice(x.indexOf(',')+1))};r.onerror=function(){res('')};r.readAsDataURL(bl)})}
-async function trackArtB64(t){
-  if(artB64[t.id]!==undefined)return artB64[t.id];
-  var v='';
-  try{
-    if(t.cover)v=await b64FromBlob(t.cover);
-    else if(t.dev&&MN){var r=await MN.getArt({id:t.mid});v=r&&r.data||''}
-  }catch(e){}
-  artB64[t.id]=v;return v;
-}
-async function notif(starting){
-  if(!MN)return;var t=cur();if(!t)return;
-  try{
-    var o={title:t.title||'',artist:t.artist||'',album:t.album||'',duration:isFinite(audio.duration)&&audio.duration>0?audio.duration:(t.dur||0),position:audio.currentTime||0,playing:!audio.paused};
-    if(notifFor!==t.id){notifFor=t.id;o.art=await trackArtB64(t);if(cur()&&cur().id!==t.id)return}
-    await MN.setNowPlaying(o);
-  }catch(e){}
-}
-function schedulePauseStop(){clearTimeout(pauseT);if(!MN)return;pauseT=setTimeout(function(){if(audio.paused){try{MN.stopNowPlaying();notifFor=null}catch(e){}}},10*60*1000)}
-if(MN&&MN.addListener){MN.addListener('control',function(e){
-  var a=e&&e.action;
-  if(a==='prev')prev();else if(a==='next')next();else if(a==='toggle')toggle();
-  else if(a==='play'){if(!audio.src)toggle();else audio.play()}else if(a==='pause')audio.pause();
-  else if(a==='seek'&&e.position!=null){audio.currentTime=e.position}
-})}
-function guessMime(n){var x=(n||'').toLowerCase().split('.').pop();return {mp3:'audio/mpeg',m4a:'audio/mp4',aac:'audio/aac',flac:'audio/flac',ogg:'audio/ogg',opus:'audio/ogg',wav:'audio/wav',wma:'audio/x-ms-wma'}[x]||'audio/mpeg'}
-async function devBlob(t){
-  var parts=[],off=0,size=1,CH=3*1024*1024;
-  while(off<size){
-    var r=await MN.readChunk({id:t.mid,offset:off,length:CH});size=r.size;if(!r.read)break;
-    var bin=atob(r.data),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
-    parts.push(u);off+=r.read;
-  }
-  return new Blob(parts,{type:guessMime(t.name)});
-}
-var scanning=false,firstScan=true;
-async function scanDevice(manual){
-  if(!MN||scanning)return;scanning=true;
-  try{
-    if(manual||!devDenied){var st=await MN.requestAccess();if(!st||!st.audio){devDenied=true;scanning=false;if(view.tab==='songs')render();return}}
-    devDenied=false;
-    var r=await MN.scan(),before=devTracks.length;
-    devTracks=(r.tracks||[]).map(function(x){return {id:'d:'+x.id,mid:x.id,dev:true,title:x.title||String(x.name||'').replace(/\.[a-z0-9]{2,5}$/i,''),artist:x.artist||'',album:x.album||'',albumId:x.albumId||0,dur:x.dur||0,added:(x.added||0)*1000,genre:x.genre||'',name:x.name||'',size:x.size||0}});
-    var oldN=tracks.length;mergeTracks();
-    if(tracks.length!==oldN||manual){if(!(view.tab==='disc')&&!(q))render()}
-    if(!firstScan&&devTracks.length>before)toast('لقيت '+(devTracks.length-before)+' أغنية جديدة فالتيليفون');
-    else if(manual)toast('فالتيليفون '+devTracks.length+' أغنية');
-    if(!queue.length)restoreLast();
-  }catch(e){if(manual)toast('ما قدرتش نقرا الموسيقى: '+(e&&e.message||e))}
-  firstScan=false;scanning=false;
-}
-document.addEventListener('visibilitychange',function(){if(!document.hidden)scanDevice(false)});
-/* lazy cover art for phone songs */
-var artAlbum={},artQ=[],artBusy=false,io=null;
-function patchArt(ids,url){if(cur()&&ids.indexOf(cur().id)>-1)setTimeout(updateUI,0);ids.forEach(function(id){var r=document.querySelector('.row[data-id="'+(window.CSS&&CSS.escape?CSS.escape(id):id)+'"] .art');if(r){r.style.backgroundImage='url('+url+')';r.textContent=''}})}
-async function artWork(){
-  if(artBusy)return;artBusy=true;
-  while(artQ.length){
-    var t=artQ.shift(),k=t.albumId>0?'a'+t.albumId:t.id;
-    if(artAlbum[k]!==undefined)continue;
-    artAlbum[k]='';
-    try{
-      var r=await MN.getArt({id:t.mid});
-      if(r&&r.data){
-        var bin=atob(r.data),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
-        var url=URL.createObjectURL(new Blob([u],{type:'image/jpeg'}));artAlbum[k]=url;
-        var ids=[];tracks.forEach(function(x){if(x.dev&&!x.artUrl&&((t.albumId>0&&x.albumId===t.albumId)||x.id===t.id)){x.artUrl=url;artB64[x.id]=r.data;ids.push(x.id)}});
-        patchArt(ids,url);
-      }
-    }catch(e){}
-  }
-  artBusy=false;
-}
-function lazyArt(){
-  if(!MN||!('IntersectionObserver' in window))return;
-  if(io)io.disconnect();
-  io=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting){var t=byId[en.target.dataset.id];io.unobserve(en.target);if(t&&t.dev&&!t.artUrl){var k=t.albumId>0?'a'+t.albumId:t.id;if(artAlbum[k]&&artAlbum[k]!==''){t.artUrl=artAlbum[k];patchArt([t.id],t.artUrl)}else if(artAlbum[k]===undefined){artQ.push(t);artWork()}}}})},{root:$('#main'),rootMargin:'200px'});
-  document.querySelectorAll('.row[data-id]').forEach(function(r){io.observe(r)});
-}
+      - name: Install ImageMagick
+        run: sudo apt-get update && sudo apt-get install -y imagemagick
 
-/* ---------- UI ---------- */
-function initial(t){return esc((t.title||'♪').trim().charAt(0).toUpperCase()||'♪')}
-function artHTML(t,cls){var u=t&&(t.cover||t.artUrl)?coverUrl(t):'';return '<div class="art'+(cls||'')+'"'+(u?' style="background-image:url('+u+')"':'')+'>'+(u?'':(t?initial(t):'♪'))+'</div>'}
-var coverCache={};
-function coverUrl(t){if(!t.cover)return t.artUrl;if(!coverCache[t.id])coverCache[t.id]=URL.createObjectURL(t.cover);return coverCache[t.id]}
-function setArt(el,t){var u=t&&(t.cover||t.artUrl)?coverUrl(t):'';el.style.backgroundImage=u?'url('+u+')':'';el.textContent=u?'':(t?(t.title||'♪').trim().charAt(0).toUpperCase():'♪')}
-function updateUI(){
-  var t=cur(),playing=!audio.paused;
-  $('#mini').style.display=t?'flex':'none';
-  if(t){$('#mt').textContent=t.title;$('#ma').textContent=t.artist||t.album||'';setArt($('#mart'),t);setArt($('#bigart'),t);$('#ft').textContent=t.title;$('#fa').textContent=t.artist||t.album||'';$('#fav').textContent=favs.has(t.id)?'♥':'♡';$('#fq').textContent=(idx+1)+' / '+queue.length}
-  $('#mplay').textContent=playing?'⏸':'▶';$('#play').textContent=playing?'⏸':'▶';
-  $('#shuf').classList.toggle('on',shuffle);$('#rep').classList.toggle('on',repeat>0);$('#rep').textContent=repeat===2?'🔂':'🔁';
-  $('#spd').textContent=speed+'x';
-  var rows=document.querySelectorAll('.row[data-id]');for(var i=0;i<rows.length;i++)rows[i].classList.toggle('cur',!!t&&rows[i].dataset.id===t.id);
-}
-function grpKey(t,by){return by==='artist'?(t.artist||'فنان مجهول'):by==='genre'?(t.genre||'غير مصنف'):(t.album||'بدون ألبوم')}
-function list(){
-  var f=view.filter,base=tracks;
-  if(view.tab==='fav')base=tracks.filter(function(t){return favs.has(t.id)});
-  else if(f){
-    if(f.type==='album'||f.type==='artist'||f.type==='genre')base=tracks.filter(function(t){return grpKey(t,f.type)===f.key});
-    else if(f.type==='playlist'){var p=playlists.filter(function(x){return x.id===f.key})[0];base=p?p.ids.map(function(i){return byId[i]}).filter(Boolean):[]}
-  }
-  if(q){var s=q.toLowerCase();base=base.filter(function(t){return ((t.title||'')+' '+(t.artist||'')+' '+(t.album||'')).toLowerCase().indexOf(s)>-1})}
-  return base;
-}
-function trackRows(arr){
-  if(!arr.length)return '<div class="empty">'+(tracks.length?'ما كاين والو هنا.':'ما كاينة حتى أغنية.<br>ضغط على ＋ باش تختار الأغاني اللي تحملتي من تيليغرام (ولا من أي بلاصة) فتيليفونك.')+'</div>';
-  return arr.map(function(t,i){return '<div class="row" data-id="'+esc(t.id)+'" data-i="'+i+'">'+artHTML(t)+'<div class="meta"><div class="t">'+esc(t.title)+'</div><div class="s">'+esc(t.artist||t.album||'—')+'</div></div><div class="dur">'+(t.dur?fmt(t.dur):'')+'</div><button class="more" data-m="'+esc(t.id)+'">⋮</button></div>'}).join('');
-}
-function render(){
-  var m=$('#main'),h='',tab=view.tab,f=view.filter;
-  $('#search').style.display=(tab==='lists'&&!f)||(tab==='albums'&&!f)?'none':'block';
-  if(tab==='disc'){$('#search').style.display='none';$('#title').textContent='اكتشف';document.querySelectorAll('#nav button').forEach(function(b){b.classList.toggle('on',b.dataset.v===tab)});m.innerHTML=discHTML();updateUI();return}
-  var title={songs:'الأغاني',albums:'الألبومات',lists:'القوائم',fav:'المفضلة'}[tab];
-  if(f){title=f.type==='playlist'?((playlists.filter(function(p){return p.id===f.key})[0]||{}).name||''):f.key}
-  if(tab==='albums'&&!f)title='التصنيف';
-  $('#title').textContent=title;
-  document.querySelectorAll('#nav button').forEach(function(b){b.classList.toggle('on',b.dataset.v===tab)});
-  if(tab==='albums'&&!f){
-    var by=view.by||'album',hasG=tracks.some(function(t){return t.genre});
-    h='<div class="bar"><button class="btn'+(by==='album'?'':' alt')+'" data-by="album">الألبومات</button><button class="btn'+(by==='artist'?'':' alt')+'" data-by="artist">الفنانين</button>'+(hasG?'<button class="btn'+(by==='genre'?'':' alt')+'" data-by="genre">الأنواع</button>':'')+'</div>';
-    var g={};tracks.forEach(function(t){var k=grpKey(t,by);(g[k]=g[k]||[]).push(t)});
-    var ks=Object.keys(g).sort(function(x,y){return g[y].length-g[x].length||x.localeCompare(y)});
-    h+=ks.length?'<div class="grid">'+ks.map(function(k){var c=g[k].filter(function(t){return t.cover||t.artUrl})[0]||g[k][0];return '<div class="gc" data-grp="'+esc(k)+'" data-by2="'+by+'">'+artHTML(c)+'<div class="t">'+esc(k)+'</div><div class="s">'+g[k].length+' أغنية</div></div>'}).join('')+'</div>':trackRows([]);
-  }else if(tab==='lists'&&!f){
-    h='<div class="bar"><button class="btn" id="newpl">＋ قائمة جديدة</button></div>';
-    h+=playlists.length?playlists.map(function(p){return '<div class="row" data-pl="'+esc(p.id)+'"><div class="art">☰</div><div class="meta"><div class="t">'+esc(p.name)+'</div><div class="s">'+p.ids.length+' أغنية</div></div><button class="more" data-plm="'+esc(p.id)+'">⋮</button></div>'}).join(''):'<div class="empty">ما عندك حتى قائمة. دير وحدة وزيد ليها الأغاني من ⋮</div>';
-  }else{
-    var arr=list();
-    if(f){h='<div class="bar"><button class="btn alt" id="back">← رجوع</button></div>'}
-    if(tab==='songs'&&!f&&MN&&devDenied)h+='<div class="bar"><button class="btn" id="perm">اعط الإذن باش نقرا الأغاني ديال التيليفون</button></div>';
-    if(tab==='songs'&&!f)h+='<div class="bar"><button class="btn alt" id="sortb">↕ '+({new:'الأحدث',title:'الاسم',artist:'الفنان',dur:'المدة'}[sortMode])+'</button><span class="dur">'+arr.length+' أغنية</span></div>';
-    if(arr.length)h+='<div class="bar"><button class="btn" id="playall">▶ شغل الكل</button><button class="btn alt" id="shufall">🔀 عشوائي</button></div>';
-    h+=trackRows(arr);
-  }
-  m.innerHTML=h;updateUI();lazyArt();
-}
-function curIds(){return list().map(function(t){return t.id})}
-$('#main').addEventListener('click',function(e){
-  var el=e.target;
-  var ds=el.closest('[data-ds]');if(ds){disc.src=ds.dataset.ds;LS.set('dsrc',disc.src);disc.res=[];disc.err='';disc.q='';render();return discSearch()}
-  if(el.closest('#jamkey')){var k=prompt('Jamendo client_id:',jamId);if(k!==null){jamId=k.trim();LS.set('jamid',jamId);disc.res=[];render();if(jamId)discSearch()}return}
-  var dl=el.closest('[data-dl]');if(dl){return discDownload(disc.res[+dl.dataset.dl])}
-  var ri=el.closest('[data-ri]');if(ri){return setQueue(disc.res.map(function(t){return t.id}),+ri.dataset.ri)}
-  var mm=el.closest('[data-m]');if(mm){return trackMenu(mm.dataset.m)}
-  var pm=el.closest('[data-plm]');if(pm){return plMenu(pm.dataset.plm)}
-  if(el.closest('#newpl')){return newPlaylist()}
-  if(el.closest('#back')){view.filter=null;q='';$('#search').value='';return render()}
-  if(el.closest('#playall')){var ids=curIds();shuffle=false;LS.set('shuf',false);return setQueue(ids,0)}
-  if(el.closest('#shufall')){var ids2=curIds();shuffle=true;LS.set('shuf',true);return setQueue(ids2,Math.floor(Math.random()*ids2.length))}
-  var by=el.closest('[data-by]');if(by){view.by=by.dataset.by;return render()}
-  var gp=el.closest('[data-grp]');if(gp){view.filter={type:gp.dataset.by2,key:gp.dataset.grp};return render()}
-  if(el.closest('#perm')){return scanDevice(true)}
-  if(el.closest('#sortb')){return sheet('ترتيب الأغاني',[['الأحدث أولا','new'],['الاسم (أ-ي)','title'],['الفنان','artist'],['الأطول أولا','dur']].map(function(x){return [x[0],function(){sortMode=x[1];LS.set('sort',sortMode);mergeTracks();render()}]}))}
-  var pl=el.closest('[data-pl]');if(pl){view.filter={type:'playlist',key:pl.dataset.pl};return render()}
-  var row=el.closest('.row[data-id]');if(row){var ids3=curIds();setQueue(ids3,ids3.indexOf(row.dataset.id))}
-});
-document.querySelectorAll('#nav button').forEach(function(b){b.onclick=function(){view={tab:b.dataset.v,filter:null};q='';$('#search').value='';render();if(b.dataset.v==='disc'&&!disc.res.length&&(disc.src==='audius'||jamId))discSearch()}});
-$('#search').addEventListener('input',function(){q=this.value.trim();render()});
-$('#addBtn').onclick=function(){$('#file').click()};
-if(MN){$('#refBtn').style.display='grid';$('#refBtn').onclick=function(){scanDevice(true)}}
-$('#file').onchange=function(){var fl=this.files;importFiles(fl);this.value=''};
-$('#mplay').onclick=function(e){e.stopPropagation();toggle()};$('#mprev').onclick=function(e){e.stopPropagation();prev()};$('#mnext').onclick=function(e){e.stopPropagation();next()};
-$('#minfo').onclick=function(){$('#full').style.display='flex'};$('#mart').onclick=function(){$('#full').style.display='flex'};
-$('#fclose').onclick=function(){$('#full').style.display='none'};
-$('#play').onclick=toggle;$('#prev').onclick=prev;$('#next').onclick=function(){next()};
-$('#shuf').onclick=function(){shuffle=!shuffle;LS.set('shuf',shuffle);updateUI()};
-$('#rep').onclick=function(){repeat=(repeat+1)%3;LS.set('rep',repeat);updateUI();toast(['تكرار: لا','تكرار الكل','تكرار أغنية'][repeat])};
-$('#fav').onclick=function(){var t=cur();if(t&&!t.remote)toggleFav(t.id);else toast('المفضلة غير للأغاني فالمكتبة')};
-$('#spd').onclick=function(){var a=[0.75,1,1.25,1.5,2];speed=a[(a.indexOf(speed)+1)%a.length];audio.playbackRate=speed;updateUI()};
-$('#q').onclick=function(){queueSheet()};
-$('#fmore').onclick=function(){var t=cur();if(t)trackMenu(t.id)};
-function toggleFav(id){if(favs.has(id))favs.delete(id);else favs.add(id);saveState();render();toast(favs.has(id)?'تزادت للمفضلة':'تحيدات من المفضلة')}
+      - name: Create project config
+        run: |
+          cat > package.json <<'JSON'
+          {"name":"edugen-ai","version":"1.0.0","private":true}
+          JSON
+          cat > capacitor.config.json <<'JSON'
+          {"appId":"com.bachsam.edugen","appName":"EduGen AI","webDir":"www","server":{"androidScheme":"https"},"plugins":{"CapacitorHttp":{"enabled":true}}}
+          JSON
 
-/* sheets */
-function sheet(title,items){
-  var s=$('#sheet'),i=$('#sheetIn');
-  i.innerHTML=(title?'<h3>'+esc(title)+'</h3>':'')+items.map(function(it,n){return '<button class="it" data-n="'+n+'">'+esc(it[0])+'</button>'}).join('');
-  s.style.display='flex';
-  i.onclick=function(e){var b=e.target.closest('[data-n]');if(!b)return;s.style.display='none';items[+b.dataset.n][1]()};
-  s.onclick=function(e){if(e.target===s)s.style.display='none'};
-}
-function trackMenu(id){
-  var t=byId[id];if(!t)return;
-  if(t.remote){return sheet(t.title,[['⏭ شغلها من بعد',function(){if(!queue.length){setQueue([id],0);return}queue.splice(idx+1,0,id);toast('غادي تتشغل من بعد')}]])}
-  var it=[
-    [favs.has(id)?'♥ حيد من المفضلة':'♡ زيد للمفضلة',function(){toggleFav(id)}],
-    ['⏭ شغلها من بعد',function(){if(!queue.length){setQueue([id],0);return}var at=idx+1;queue.splice(at,0,id);toast('غادي تتشغل من بعد')}],
-    ['☰ زيد لقائمة',function(){addToPlaylist(id)}],
-    ['🗑 مسح من التطبيق',function(){if(confirm('مسح "'+t.title+'" من التطبيق؟ (الملف الأصلي فالتيليفون ما كيتمسحش)'))deleteTrack(id)}]
-  ];
-  if(t.dev)it.pop();
-  if(view.filter&&view.filter.type==='playlist')it.splice(3,0,['− حيد من هاد القائمة',function(){var p=playlists.filter(function(x){return x.id===view.filter.key})[0];if(p){p.ids=p.ids.filter(function(x){return x!==id});saveState();render()}}]);
-  sheet(t.title,it);
-}
-function newPlaylist(cb){var n=prompt('سمية القائمة:');if(!n||!n.trim())return;var p={id:'p'+Date.now(),name:n.trim(),ids:[]};playlists.push(p);saveState();if(cb)cb(p);else render()}
-function addToPlaylist(id){
-  var it=playlists.map(function(p){return [p.name,function(){if(p.ids.indexOf(id)<0)p.ids.push(id);saveState();render();toast('تزادت لـ '+p.name)}]});
-  it.push(['＋ قائمة جديدة',function(){newPlaylist(function(p){p.ids.push(id);saveState();render();toast('تزادت لـ '+p.name)})}]);
-  sheet('زيد لقائمة',it);
-}
-function plMenu(pid){
-  var p=playlists.filter(function(x){return x.id===pid})[0];if(!p)return;
-  sheet(p.name,[
-    ['✎ بدل السمية',function(){var n=prompt('السمية الجديدة:',p.name);if(n&&n.trim()){p.name=n.trim();saveState();render()}}],
-    ['🗑 مسح القائمة',function(){if(confirm('مسح القائمة؟ (الأغاني كتبقى)')){playlists=playlists.filter(function(x){return x.id!==pid});saveState();render()}}]
-  ]);
-}
-function queueSheet(){
-  if(!queue.length)return;
-  sheet('قائمة التشغيل ('+queue.length+')',queue.map(function(id,n){var t=byId[id]||{title:'?'};return [(n===idx?'▶ ':'')+(n+1)+'. '+t.title,function(){idx=n;playIdx()}]}));
-}
-$('#sleepBtn').onclick=function(){
-  var set=function(m){clearTimeout(sleepT);if(!m){toast('المؤقت تحيد');return}sleepT=setTimeout(function(){audio.pause();toast('وقف المؤقت')},m*60000);toast('غادي توقف من بعد '+m+' دقيقة')};
-  sheet('مؤقت النوم',[['15 دقيقة',function(){set(15)}],['30 دقيقة',function(){set(30)}],['60 دقيقة',function(){set(60)}],['بدون مؤقت',function(){set(0)}]]);
-};
+      - name: Copy web app into www
+        run: |
+          set -e
+          mapfile -t f < <(find . -maxdepth 1 -iname '*.html' -printf '%f\n')
+          if [ "${#f[@]}" -ne 1 ]; then
+            echo "::error::Il faut exactement UN fichier .html a la racine du depot. Trouve : ${#f[@]} (${f[*]})"
+            exit 1
+          fi
+          mkdir -p www
+          cp "${f[0]}" www/index.html
+          echo "OK: ${f[0]} -> www/index.html"
 
+      - name: Install dependencies
+        run: npm install @capacitor/core@^6 @capacitor/cli@^6 @capacitor/android@^6 @capacitor/filesystem@^6 @capacitor/share@^6 jspdf html2canvas
 
-/* ---------- Discover: Audius (no key) + Jamendo (own client_id) ---------- */
-var APP='BachMusicPlayer';
-var disc={src:LS.get('dsrc','audius'),q:'',res:[],busy:false,err:''};
-var jamId=LS.get('jamid','');
-function discHTML(){
-  var h='<div class="bar"><button class="btn'+(disc.src==='audius'?'':' alt')+'" data-ds="audius">Audius</button><button class="btn'+(disc.src==='jamendo'?'':' alt')+'" data-ds="jamendo">Jamendo</button>'+(disc.src==='jamendo'?'<button class="btn alt" id="jamkey">🔑 Client ID</button>':'')+'</div>';
-  h+='<div style="padding:0 8px 8px"><form id="dform"><input id="dq" type="search" placeholder="'+(disc.src==='audius'?'بحث فـ Audius…':'بحث فـ Jamendo…')+'" value="'+esc(disc.q)+'" style="width:100%;padding:11px 14px;border-radius:12px;border:0;background:var(--card);color:var(--txt);font-size:15px"></form></div>';
-  if(disc.src==='jamendo'&&!jamId)h+='<div class="empty">Jamendo كيحتاج Client ID مجاني ديالك (developer.jamendo.com). ضغط على 🔑 والصقو. كيتخزن غير فهاد التطبيق.</div>';
-  else if(disc.busy)h+='<div class="empty">كنقلب…</div>';
-  else if(disc.err)h+='<div class="empty">'+esc(disc.err)+'</div>';
-  else if(!disc.res.length)h+='<div class="empty">'+(disc.src==='audius'?'اكتب شي حاجة وقلب. بلا فراغ كيبان الرائج.':'اكتب شي حاجة وقلب. بلا فراغ كيبان الأكثر استماعا.')+'<br><br>'+(disc.src==='audius'?'Audius: استماع فقط (ستريمينغ). التحميل ما كيتسمحش.':'Jamendo: استماع، والتحميل غير للأغاني اللي الفنان سمح بيها.')+'</div>';
-  else h+=disc.res.map(function(t,i){return '<div class="row" data-ri="'+i+'">'+artHTML(t)+'<div class="meta"><div class="t">'+esc(t.title)+'</div><div class="s">'+esc((t.artist||'')+(t.lic?' • '+t.lic:''))+'</div></div><div class="dur">'+(t.dur?fmt(t.dur):'')+'</div>'+(t.dl?'<button class="more" data-dl="'+i+'" title="تحميل">⇩</button>':'<span style="width:36px"></span>')+'</div>'}).join('');
-  return h;
-}
-function remoteRec(o){o.remote=true;remoteMap[o.id]=o;byId[o.id]=o;return o}
-async function discSearch(){
-  disc.busy=true;disc.err='';disc.res=[];render();
-  try{
-    if(disc.src==='audius'){
-      var u=disc.q?'https://api.audius.co/v1/tracks/search?query='+encodeURIComponent(disc.q)+'&limit=40&app_name='+APP:'https://api.audius.co/v1/tracks/trending?limit=40&app_name='+APP;
-      var j=await (await fetch(u)).json();
-      disc.res=(j.data||[]).filter(function(t){return t.is_streamable!==false&&!(t.access&&t.access.stream===false)}).map(function(t){
-        return remoteRec({id:'r:au:'+t.id,title:t.title,artist:(t.user&&t.user.name)||'',album:'Audius',dur:t.duration||0,url:'https://api.audius.co/v1/tracks/'+t.id+'/stream?app_name='+APP,artUrl:t.artwork&&(t.artwork['480x480']||t.artwork['150x150'])||'',dl:false})});
-    }else{
-      if(!jamId){disc.busy=false;return render()}
-      var u2='https://api.jamendo.com/v3.0/tracks/?client_id='+encodeURIComponent(jamId)+'&format=json&limit=40&audioformat=mp32&imagesize=200&include=licenses'+(disc.q?'&search='+encodeURIComponent(disc.q):'&order=popularity_week');
-      var j2=await (await fetch(u2)).json();
-      if(j2.headers&&j2.headers.status!=='success')throw new Error(j2.headers.error_message||'Jamendo error');
-      disc.res=(j2.results||[]).map(function(t){
-        var lic=(t.license_ccurl||'').match(/licenses\/([a-z\-]+)\//i);
-        return remoteRec({id:'r:jam:'+t.id,title:t.name,artist:t.artist_name,album:t.album_name||'Jamendo',dur:t.duration||0,url:t.audio,artUrl:t.image||'',dl:!!(t.audiodownload_allowed&&t.audiodownload),dlUrl:t.audiodownload||'',lic:lic?'CC '+lic[1].toUpperCase():'Jamendo'})});
-    }
-  }catch(e){disc.err='ما قدرتش نتصل ('+(e&&e.message||'شبكة')+'). تأكد من الإنترنت'+(disc.src==='jamendo'?' و Client ID.':'.')}
-  disc.busy=false;render();
-}
-async function discDownload(t){
-  toast('كنحمل…');
-  try{
-    var r=await fetch(t.dlUrl);if(!r.ok)throw new Error('http '+r.status);
-    var blob=await r.blob();if(blob.size<20000)throw new Error('small');
-    var id='jam:'+t.id,rec={id:id,title:t.title,artist:t.artist,album:t.album||'Jamendo',dur:t.dur,added:Date.now(),cover:null,mime:blob.type||'audio/mpeg'};
-    try{var ir=await fetch(t.artUrl);if(ir.ok)rec.cover=await ir.blob()}catch(e){}
-    await tx('blobs','readwrite',function(s){return s.put(blob,id)});
-    await tx('tracks','readwrite',function(s){return s.put(rec)});
-    await loadTracks();toast('تحمل وتزاد للمكتبة');
-  }catch(e){
-    toast('التحميل المباشر ما نجحش، غادي نفتحو فالمتصفح');
-    try{window.open(t.dlUrl,'_system')}catch(x){}
-  }
-}
-document.addEventListener('submit',function(e){if(e.target.id==='dform'){e.preventDefault();disc.q=$('#dq').value.trim();discSearch()}});
+      - name: Add Android platform
+        run: |
+          set -e
+          cp node_modules/jspdf/dist/jspdf.umd.min.js www/
+          cp node_modules/html2canvas/dist/html2canvas.min.js www/
+          npx cap add android
 
-function fitNav(){var n=$('#nav');if(n)document.documentElement.style.setProperty('--nav',n.getBoundingClientRect().height+'px')}
-fitNav();window.addEventListener('resize',fitNav);window.addEventListener('load',fitNav);try{new ResizeObserver(fitNav).observe($('#nav'))}catch(e){}setInterval(fitNav,700);
-function restoreLast(){var last=LS.get('last',null);if(last&&last.q){var q2=last.q.filter(function(i){return byId[i]});if(q2.length){queue=q2;idx=Math.min(last.i||0,queue.length-1);updateUI()}}}
-/* ---------- boot ---------- */
-(async function(){
-  try{
-    await openDB();await loadTracks();
-    try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
-    restoreLast();
-    render();
-    if(cur()){updateUI()}
-    scanDevice(false);
-  }catch(e){$('#main').innerHTML='<div class="empty">خطأ فالتخزين: '+esc(e&&e.message)+'</div>'}
-})();
-window.__mp={importFiles:importFiles,setQueue:setQueue,audio:audio,state:function(){return {tracks:tracks.length,queue:queue,idx:idx,playlists:playlists,favs:Array.from(favs)}}};
-})();
-</script>
-</body>
-</html>
+      - name: Generate app icons
+        run: |
+          set -e
+          convert -size 512x512 xc:none \
+            -fill "#0B3A8A" -draw "roundrectangle 16,16 496,496 110,110" \
+            -fill "#22D3EE" -stroke none -draw "polygon 232,118 280,118 280,196 372,384 140,384 232,196" \
+            -fill "#0E7FD8" -draw "polygon 196,300 316,300 372,384 140,384" \
+            -fill "#FFFFFF" -draw "rectangle 218,104 294,122" \
+            logo.png
+          convert -size 512x512 xc:none \
+            -fill "#0B3A8A" -draw "circle 256,256 256,14" \
+            -fill "#22D3EE" -stroke none -draw "polygon 232,128 280,128 280,202 366,374 146,374 232,202" \
+            -fill "#0E7FD8" -draw "polygon 198,296 314,296 366,374 146,374" \
+            -fill "#FFFFFF" -draw "rectangle 218,114 294,132" \
+            logo-round.png
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            dir="${d%%:*}"; px="${d##*:}"
+            convert logo.png -resize "${px}x${px}" "android/app/src/main/res/mipmap-$dir/ic_launcher.png"
+            convert logo-round.png -resize "${px}x${px}" "android/app/src/main/res/mipmap-$dir/ic_launcher_round.png"
+          done
+
+      - name: Storage permission (Android 9 and below)
+        run: sed -i 's|<application|<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />\n    <application|' android/app/src/main/AndroidManifest.xml
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      - name: Build APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: EduGen-AI-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
