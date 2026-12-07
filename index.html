@@ -573,25 +573,32 @@ catch(e){const CH=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Capacit
 const r=await CH.request({method:"POST",url,headers,data:body});
 const j=typeof r.data=="string"?JSON.parse(r.data||"{}"):(r.data||{});return{ok:r.status>=200&&r.status<300,status:r.status,j}}}
 async function callOne(p,pc,system,user,imgs){
+const mdl=(pc.model||"").trim()||DEFMODEL[p];
+const cfgErr=(e,st,msg,raw)=>{e._status=st;
+if(/provider returned error/i.test(msg||"")&&raw){e.message=String(raw).slice(0,220);return e}
+if(st==404||st==400&&/model name format|model.*(not|wasn).*(found|recognized)|invalid.*model|model.*invalid/i.test(msg||"")&&!/api.?key/i.test(msg||"")){e.message=t("model_bad").replace("%m",mdl).replace("%p",PROVS[p].label).replace("%d",DEFMODEL[p]);e._friendly=1}
+else if(st==401||st==403||(st==400&&/api.?key/i.test(msg||""))){e.message=t("key_bad").replace("%p",PROVS[p].label);e._friendly=1}
+return e};
 if(PROVS[p].type=="gemini"){
-const r=await httpPost(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(pc.model)}:generateContent`,{"Content-Type":"application/json","x-goog-api-key":pc.key},{systemInstruction:{parts:[{text:system}]},contents:[{role:"user",parts:[{text:user},...(imgs||[]).map(d=>{const m=d.match(/^data:(image\/[\w+.-]+);base64,(.+)$/);return m?{inline_data:{mime_type:m[1],data:m[2]}}:null}).filter(Boolean)]}],generationConfig:{temperature:0.4}});
-const j=r.j;if(!r.ok){const e=new Error(j.error&&j.error.message||r.status);e._status=r.status;throw e}
+const r=await httpPost(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(mdl)}:generateContent`,{"Content-Type":"application/json","x-goog-api-key":pc.key},{systemInstruction:{parts:[{text:system}]},contents:[{role:"user",parts:[{text:user},...(imgs||[]).map(d=>{const m=d.match(/^data:(image\/[\w+.-]+);base64,(.+)$/);return m?{inline_data:{mime_type:m[1],data:m[2]}}:null}).filter(Boolean)]}],generationConfig:{temperature:0.4}});
+const j=r.j;if(!r.ok)throw cfgErr(new Error(j.error&&j.error.message||r.status),r.status,j.error&&j.error.message,j.error&&j.error.metadata&&(j.error.metadata.raw||j.error.metadata.provider_name));
 const t=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts||[]).map(x=>x.text||"").join("");if(!t)throw new Error("Réponse vide");return t}
-const r=await httpPost(PROVS[p].base+"/chat/completions",{"Content-Type":"application/json",Authorization:"Bearer "+pc.key},{model:pc.model,temperature:0.4,messages:[{role:"system",content:system},{role:"user",content:user}]});
-const j=r.j;if(!r.ok){const e=new Error(j.error&&j.error.message||r.status);e._status=r.status;throw e}
+const r=await httpPost(PROVS[p].base+"/chat/completions",{"Content-Type":"application/json",Authorization:"Bearer "+pc.key},{model:mdl,temperature:0.4,messages:[{role:"system",content:system},{role:"user",content:user}]});
+const j=r.j;if(!r.ok)throw cfgErr(new Error(j.error&&j.error.message||r.status),r.status,j.error&&j.error.message,j.error&&j.error.metadata&&(j.error.metadata.raw||j.error.metadata.provider_name));
 return j.choices[0].message.content}
 function canRetry(e){if(!e||e._status==null)return true;return [429,500,502,503,529].includes(e._status)||/quota|rate.?limit|overload|resource.?exhaust|too many/i.test(e.message||"")}
 async function callAI(cfg,system,user,imgs){
 const order=(cfg.order||[]).filter(p=>cfg.provs&&cfg.provs[p]&&cfg.provs[p].on&&cfg.provs[p].key);
 if(!order.length)throw new Error("Clé API manquante : Paramètres.");
 let err=null,tried=0,limits=0;
+let errCfg=null;
 for(const p of order){
 try{const text=await callOne(p,cfg.provs[p],system,user,p=="gemini"&&imgs&&imgs.length?imgs:null);LASTP=p;toast(t("answered")+" "+PROVS[p].label);return text}
-catch(e){e.message=PROVS[p].label+" : "+e.message;err=e;tried++;
+catch(e){if(!e._friendly)e.message=PROVS[p].label+" : "+e.message;err=e;tried++;
 if(e._status==429||/quota|rate.?limit|too many|resource.?exhaust/i.test(e.message||""))limits++;
-if(!canRetry(e))break}}
+if(!errCfg&&[400,401,403,404].includes(e._status))errCfg=e}}
 if(err&&limits&&limits>=tried)err.message=err.message+" — "+t("limit_hint");
-throw err}
+throw errCfg||err}
 function buildPrompt(kind,ctx){const dl=ctx.dl||"fr";let s=`Type de document demandé (uniquement celui-ci) : ${DN(kind,dl)}\nTitre H1 obligatoire : # ${DN(kind,dl)} : ${ctx.title}\nLangue de rédaction : ${dl=="ar"?"arabe (titres de sections et texte en arabe ; formules en LaTeX)":"français"}\nNiveau : ${ctx.level}\nFilière : ${ctx.stream}\nLeçon : ${ctx.title}\n${ctx.notes?"Remarques de l'enseignant : "+ctx.notes+"\n":""}`;
 const pl=progOf(ctx.level,ctx.stream);
 if(pl)s+=`Programme officiel du niveau ${ctx.level} — ${ctx.stream} (liste complète des leçons) : ${pl.join(" ; ")}.\nRÈGLE PROGRAMME STRICTE : le document doit rester dans les notions de la leçon demandée telles qu'enseignées à CE niveau et cette filière. Aucune notion d'un autre niveau ou d'une autre leçon (${FORBID[ctx.level]||"respecte le programme de ce niveau"}). Si une notion utile dépasse le programme, signale-la explicitement « Complément (hors programme) ». Si la leçon demandée ne figure pas dans la liste ci-dessus, termine par une section « Points à vérifier par l'enseignant » disant qu'elle semble appartenir à un autre niveau.\n`;
@@ -786,7 +793,7 @@ st_docs:"Documents",st_week:"Cette semaine",st_types:"Types utilisés",quick:"G�
 key_ok:"Clé API enregistrée sur cet appareil",key_no:"Clé API non configurée",key_go:"Configurer",setup_hint:"Pour commencer, enregistrez votre clé API dans Paramètres. Elle reste stockée uniquement sur cet appareil.",
 step1:"Leçon",step2:"Types de documents",step3:"Génération",level:"Niveau",stream:"Filière",lesson:"Leçon",other:"Autre (titre libre)",free_t:"Titre de la leçon",free_ph:"Saisissez le titre…",notes_lb:"Remarques pour l'IA (optionnel)",doc_lang:"Langue du document",
 gen_sel:"Générer la sélection",gen_all:"Tout générer",need_key:"Configurez d'abord votre clé API dans Paramètres.",need_title:"Choisissez une leçon ou saisissez un titre.",need_type:"Sélectionnez au moins un type de document.",
-wait:"En attente",running:"Génération…",ok_l:"Prêt",done:"Terminé",gen_err:"Erreur",json_err:"La réponse n'est pas un JSON valide",svg_err:"La réponse ne contient pas de SVG",mind_hint:"Glissez pour explorer · +/− pour zoomer",
+wait:"En attente",running:"Génération…",ok_l:"Prêt",done:"Terminé",gen_err:"Erreur",json_err:"La réponse n'est pas un JSON valide",svg_err:"La réponse ne contient pas de SVG",model_bad:"Modèle « %m » introuvable (%p). Vérifiez le nom dans Paramètres, ou remettez : %d",key_bad:"Clé API refusée (%p). Vérifiez-la dans Paramètres (copie complète, sans espace).",model_fixed:"Le nom du modèle a été nettoyé automatiquement.",model_odd:"Ce nom de modèle contient des caractères inhabituels : vérifiez-le.",mind_hint:"Glissez pour explorer · +/− pour zoomer",
 hd_t:"En-tête des fiches",hd_aca:"Académie",hd_dir:"Direction",hd_etab:"Établissement",hd_an:"Année scolaire",prof_t:"Nom du professeur",prof_d:"Inséré localement dans l'en-tête des fiches et dans les autres documents (pas envoyé à l'IA).",cancel:"Annuler",ok_btn:"Confirmer",search_ph:"Rechercher un document…",all:"Tous",no_match:"Aucun document ne correspond.",
 back:"Retour",edit:"Modifier",save:"Enregistrer",saved:"Enregistré",save_err:"Échec de l'enregistrement",del:"Supprimer",confirm_del:"Supprimer ce document ?",del_ok:"Document supprimé",
 improve:"Améliorer avec l'IA",improve_ph:"Instruction (ex. : ajoute un exemple concret)…",improving:"Amélioration en cours…",improved:"Document amélioré",need_ins:"Écrivez d'abord une instruction.",md_hint:"Vous pouvez modifier le texte Markdown directement, puis Enregistrer.",es_hint:"Copiez ce JSON puis collez-le dans EduSmart (écran Professeur → Import EduGen). Les items seront en attente de votre approbation.",es_ch:"Chapitre (2ème Bac PC)",es_ct:"Type de contenu",es_title:"Titre",es_desc:"Description",es_cor:"Ajouter aussi le corrigé comme item séparé (correction)",es_prev:"Aperçu du JSON",es_copy:"Copier le JSON",es_copied:"JSON copié. Collez-le dans EduSmart → Import EduGen.",
@@ -817,7 +824,7 @@ st_docs:"الوثائق",st_week:"هذا الأسبوع",st_types:"الأنوا�
 key_ok:"مفتاح API محفوظ على هذا الجهاز",key_no:"مفتاح API غير مهيأ",key_go:"تهيئة",setup_hint:"للبدء، سجّل مفتاح API في الإعدادات. يبقى محفوظا على هذا الجهاز فقط.",
 step1:"الدرس",step2:"أنواع الوثائق",step3:"الإنشاء",level:"المستوى",stream:"الشعبة",lesson:"الدرس",other:"أخرى (عنوان حر)",free_t:"عنوان الدرس",free_ph:"أدخل العنوان…",notes_lb:"ملاحظات للذكاء الاصطناعي (اختياري)",doc_lang:"لغة الوثيقة",
 gen_sel:"إنشاء المحدد",gen_all:"إنشاء الكل",need_key:"هيّئ مفتاح API أولا في الإعدادات.",need_title:"اختر درسا أو أدخل عنوانا.",need_type:"اختر نوعا واحدا على الأقل.",
-wait:"في الانتظار",running:"جارٍ الإنشاء…",ok_l:"جاهز",done:"تم",gen_err:"خطأ",json_err:"الرد ليس JSON صالحا",svg_err:"الرد لا يحتوي على SVG",mind_hint:"مرّر بإصبعك للاستكشاف · +/− للتكبير",
+wait:"في الانتظار",running:"جارٍ الإنشاء…",ok_l:"جاهز",done:"تم",gen_err:"خطأ",json_err:"الرد ليس JSON صالحا",svg_err:"الرد لا يحتوي على SVG",model_bad:"النموذج « %m » غير موجود (%p). تحقق من الاسم في الإعدادات، أو أرجع: %d",key_bad:"مفتاح API مرفوض (%p). تحقق منه في الإعدادات (نسخة كاملة، بدون فراغات).",model_fixed:"تم تنظيف اسم النموذج تلقائيا.",model_odd:"اسم النموذج يحتوي على رموز غير عادية: تحقق منه.",mind_hint:"مرّر بإصبعك للاستكشاف · +/− للتكبير",
 hd_t:"رأس الجذاذة",hd_aca:"الأكاديمية",hd_dir:"المديرية",hd_etab:"المؤسسة",hd_an:"السنة الدراسية",prof_t:"اسم الأستاذ",prof_d:"يُدرج محليا في رأس الجذاذات وباقي الوثائق (لا يرسل إلى الذكاء الاصطناعي).",cancel:"إلغاء",ok_btn:"تأكيد",search_ph:"ابحث عن وثيقة…",all:"الكل",no_match:"لا توجد وثيقة مطابقة.",
 back:"رجوع",edit:"تعديل",save:"حفظ",saved:"تم الحفظ",save_err:"فشل الحفظ",del:"حذف",confirm_del:"حذف هذه الوثيقة؟",del_ok:"تم حذف الوثيقة",
 improve:"تحسين بالذكاء الاصطناعي",improve_ph:"تعليمة (مثال: أضف مثالا ملموسا)…",improving:"جارٍ التحسين…",improved:"تم تحسين الوثيقة",need_ins:"اكتب تعليمة أولا.",md_hint:"يمكنك تعديل نص Markdown مباشرة ثم الحفظ.",es_hint:"انسخ JSON ثم ألصقه في EduSmart (شاشة الأستاذ ← Import EduGen). ستكون العناصر في انتظار موافقتك.",es_ch:"الفصل (السنة الثانية باك علوم فيزيائية)",es_ct:"نوع المحتوى",es_title:"العنوان",es_desc:"الوصف",es_cor:"أضف التصحيح أيضا كعنصر منفصل (correction)",es_prev:"معاينة JSON",es_copy:"نسخ JSON",es_copied:"تم نسخ JSON. ألصقه في EduSmart ← Import EduGen.",
@@ -1182,7 +1189,12 @@ function ui_prof(v){PROF=v;store.set("prof",v)}
 function ui_ptoggle(p){cfg.provs[p].on=cfg.provs[p].on?0:1;store.set("cfg",cfg);render()}
 function ui_pmove(i,d){const o=cfg.order,j=i+d;if(j<0||j>=o.length)return;const x=o[i];o[i]=o[j];o[j]=x;store.set("cfg",cfg);render()}
 function ui_pkey(p,v){cfg.provs[p].key=v.trim();store.set("cfg",cfg)}
-function ui_pmodel(p,v){cfg.provs[p].model=v.trim();store.set("cfg",cfg)}
+function ui_pmodel(p,v){let m=String(v||"").replace(/[\u200B-\u200F\u202A-\u202E\uFEFF]/g,"").trim();
+if(m.indexOf("models/")==0)m=m.slice(7);
+m=m.replace(/\s+/g,"");
+cfg.provs[p].model=m;store.set("cfg",cfg);
+if(m&&m!==String(v).trim())toast(t("model_fixed"));
+if(m&&!/^[A-Za-z0-9._:\/-]+$/.test(m))toast(t("model_odd"))}
 function ui_kshow(p){const i=el("k_"+p);i.type=i.type=="password"?"text":"password"}
 async function ui_test(){const order=(cfg.order||[]).filter(p=>cfg.provs[p].on);if(!order.length)return toast(t("need_key"));toast(t("testing"));
 const res=[];for(const p of order){const pc=cfg.provs[p];if(!pc.key){res.push(PROVS[p].label+" : "+t("no_key_s"));continue}
