@@ -56,7 +56,8 @@ h1{font-size:26px;letter-spacing:-.02em;margin:6px 0 4px}h3{margin:0 0 12px;font
 .stat{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);padding:16px;box-shadow:var(--sh);display:flex;gap:12px;align-items:center}
 .stat .ti{width:42px;height:42px}.stat b{font-size:24px;display:block;line-height:1.1}.stat span{font-size:13px;color:var(--mu)}
 .ti{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none}
-.c-fiche{background:#E3EEFF;color:#1D4ED8}.c-resume{background:#DDF6FA;color:#0E7490}.c-mindmap{background:#EDE9FE;color:#6D28D9}.c-schema{background:#DDF7EF;color:#047857}.c-tp{background:#FEF0D6;color:#B45309}.c-exos{background:#FFE4EA;color:#BE123C}.c-eval{background:#E0F7E4;color:#15803D}.c-gen{background:var(--acs);color:var(--pr)}
+.c-fiche{background:#E3EEFF;color:#1D4ED8}.c-resume{background:#DDF6FA;color:#0E7490}
+c-resfig{background:#ECFCCB;color:#4D7C0F}.c-mindmap{background:#EDE9FE;color:#6D28D9}.c-schema{background:#DDF7EF;color:#047857}.c-tp{background:#FEF0D6;color:#B45309}.c-exos{background:#FFE4EA;color:#BE123C}.c-eval{background:#E0F7E4;color:#15803D}.c-gen{background:var(--acs);color:var(--pr)}
 [data-theme=dark] .ti{filter:saturate(1.1) brightness(.95)}
 [data-theme=dark] .btn.danger{border-color:#682E42}
 label{display:block;font-size:13px;color:var(--mu);margin:12px 0 6px;font-weight:600}
@@ -89,7 +90,7 @@ textarea{height:auto;min-height:260px;padding:12px 14px;font-family:ui-monospace
 .toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 16px}
 .paper{background:#fff;color:#111C2E;border:1px solid var(--bd);border-radius:16px;padding:34px;box-shadow:var(--sh);margin-bottom:16px;overflow-wrap:anywhere}
 .paper{--k1:#0B3A8A;--k2:#06B6D4}
-.pk-fiche{--k1:#1D4ED8;--k2:#38BDF8}.pk-resume{--k1:#0E7490;--k2:#22D3EE}.pk-mindmap{--k1:#6D28D9;--k2:#A78BFA}.pk-schema{--k1:#047857;--k2:#34D399}.pk-tp{--k1:#B45309;--k2:#F59E0B}.pk-exos{--k1:#BE123C;--k2:#FB7185}.pk-eval{--k1:#15803D;--k2:#4ADE80}
+.pk-fiche{--k1:#1D4ED8;--k2:#38BDF8}.pk-resume{--k1:#0E7490;--k2:#22D3EE}.pk-resfig{--k1:#4D7C0F;--k2:#A3E635}.pk-mindmap{--k1:#6D28D9;--k2:#A78BFA}.pk-schema{--k1:#047857;--k2:#34D399}.pk-tp{--k1:#B45309;--k2:#F59E0B}.pk-exos{--k1:#BE123C;--k2:#FB7185}.pk-eval{--k1:#15803D;--k2:#4ADE80}
 .pk-serie{border:3px solid #0B1F3A}
 .paper h1{font-size:22px;color:var(--k1);border-bottom:3px solid var(--k2);padding-bottom:8px;margin:0 0 14px}
 .paper h2{font-size:16px;color:#fff;background:linear-gradient(135deg,var(--k1),var(--k2));margin:22px 0 10px;padding:7px 12px;border-radius:10px}
@@ -97,6 +98,7 @@ textarea{height:auto;min-height:260px;padding:12px 14px;font-family:ui-monospace
 .paper table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px;display:block;overflow-x:auto}.paper td,.paper th{border:1px solid #68C0D7;padding:6px 9px;vertical-align:top;text-align:start}.paper th{background:var(--k1);color:#fff}.paper tr:nth-child(even) td{background:#E9F8FB}
 .paper table.t2 td:first-child{font-weight:700;background:#EAF2FE;width:32%}.paper td,.paper th{overflow-wrap:break-word;word-break:normal}.paper td{height:30px}.pk-fiche td,.pk-fiche th{border-color:#7FC3E7}.pk-fiche tr:nth-child(even) td{background:#EDF9FE}
 .pk-resume td,.pk-resume th{border-color:#75CDE3}.pk-resume tr:nth-child(even) td{background:#EBFBFD}
+.pk-resfig td,.pk-resfig th{border-color:#B5D97C}.pk-resfig tr:nth-child(even) td{background:#F4FBE7}
 .pk-mindmap td,.pk-mindmap th{border-color:#B1ACE8}.pk-mindmap tr:nth-child(even) td{background:#F5F4FE}
 .pk-schema td,.pk-schema th{border-color:#7DCDBD}.pk-schema tr:nth-child(even) td{background:#EDFBF6}
 .pk-tp td,.pk-tp th{border-color:#D4B57D}.pk-tp tr:nth-child(even) td{background:#FEF6E9}
@@ -110,7 +112,7 @@ textarea{height:auto;min-height:260px;padding:12px 14px;font-family:ui-monospace
 .paper .fcap{text-align:center;color:#41566F;font-size:12.5px;margin:-2px 0 10px}
 .paper .rnote{color:#B3261E;font-style:italic;font-size:13.5px}
 .paper .mthd{display:block;text-align:center;padding:2px 0}
-.pk-resume{font-family:Nunito,system-ui,sans-serif;font-size:15.5px}
+.pk-resume,.pk-resfig{font-family:Nunito,system-ui,sans-serif;font-size:15.5px}
 .pk-resume .mth,.pk-resume .mthd{font-family:"Cambria Math","STIX Two Math","Noto Sans Math","Noto Sans Symbols","Segoe UI Symbol","Times New Roman",serif}
 .pk-resume .meta,.pk-resume .fine{font-family:system-ui,sans-serif;font-size:12px}
 .pk-resume h1,.pk-resume h2,.pk-resume h3,.pk-resume h4{font-weight:800}
@@ -135,6 +137,7 @@ main{padding:6px 14px 110px}h1{font-size:22px}.hero{padding:22px;border-radius:2
 #tabs button.on{color:var(--pr)}[data-theme=dark] #tabs button.on{color:#22D3EE}#tabs button.on .pill{background:var(--acs)}
 .pill{padding:4px 18px;border-radius:999px;display:grid;place-items:center}
 .toast{bottom:96px}}
+.paper .katex svg,.katex svg{max-width:none;height:inherit;margin:0}
 @media print{@page{size:A4;margin:15mm}.paper h2,.paper h3{break-after:avoid}.paper tr,.paper li,.paper p{break-inside:avoid}.paper table{break-inside:auto}body{background:#fff}#side,#bar,#tabs,.noprint,.toast{display:none!important}#shell{display:block}main{padding:0;max-width:none}.paper{border:0;box-shadow:none;padding:0;border-radius:0}.paper table{display:table}}
 </style></head><body>
 <div id="shell">
@@ -174,6 +177,31 @@ Mise en forme OBLIGATOIRE :
 - Chaque définition importante sur une ligne commençant par « > **Définition :** ». Remarques courtes utiles commençant par « Rq : » (pièges, cas particuliers).
 - Quand la leçon oppose deux cas (série vs parallèle, tension vs courant, charge vs décharge, pile vs électrolyse...), présente-les côte à côte dans un TABLEAU Markdown à 2 colonnes dont la première ligne nomme les deux cas (ex : | Association en parallèle | Association en série |) ; dans chaque colonne : la relation en $...$, ses unités, puis une ligne courte « Intérêt : ... ».
 Règles : reste strictement dans le programme du niveau indiqué ; formules en LaTeX ; aucun contenu inventé ; JAMAIS plus d'un bloc \`\`\`svg dans tout le document.`},
+resfig:{n:"Résumé illustré",na:"ملخص بالرسوم",ic:"shapes",p:`Génère un résumé de cours ILLUSTRÉ, façon fiche de professeur : visuel, aéré, avec des schémas nets. Structure EXACTE, dans cet ordre :
+# Résumé illustré : <titre de la leçon>
+## L'essentiel : 4 à 6 puces courtes, une idée clé en **gras** par puce.
+## Le cours pas à pas : notions dans l'ordre du raisonnement, sous-titres ### courts, phrases simples ; chaque relation physique importante seule sur sa ligne en $$...$$ (elle sera encadrée en couleur automatiquement) ; après une ligne vide, une ligne entre parenthèses donnant les unités de chaque grandeur.
+## Schémas : 2 à 4 figures de la leçon (FORMAT FIGURES ci-dessous), chacune précédée d'un sous-titre ### court et, si utile, suivie de sa relation en $$...$$.
+## Relations à retenir : TABLEAU à 3 colonnes (Relation | Grandeurs | Unités SI).
+## Erreurs fréquentes : 3 à 5 erreurs typiques d'élèves, chacune suivie du réflexe correct.
+## À mémoriser : 5 à 8 points ultra-courts commençant par le terme en **gras**.
+FORMAT FIGURES (obligatoire) : pour dessiner, utilise UNIQUEMENT ces blocs, jamais de SVG ni de code brut :
+\`\`\`fig rc-circuit
+\`\`\`
+montage série : générateur, interrupteur K, ampèremètre A, résistor R, condensateur C, voltmètre V aux bornes de C. Pour changer une étiquette, une ligne sous le nom : R: R , C: C etc.
+\`\`\`fig cap-serie
+\`\`\` : deux condensateurs en série puis le condensateur équivalent (étiquettes C1, C2, Ceq).
+\`\`\`fig cap-parallele
+\`\`\` : deux condensateurs en parallèle puis Ceq (mêmes étiquettes).
+\`\`\`fig gen-tension
+\`\`\` : générateur de tension idéal (étiquette E).
+\`\`\`fig gen-courant
+\`\`\` : générateur de courant idéal (étiquette I0).
+\`\`\`fig graph-lineaire
+\`\`\` : droite passant par l'origine, points A et B, projections en pointillés ; étiquettes d'axes, ex. y: q (C) et x: uC (V).
+N'invente AUCUN autre nom de figure. Si un schéma utile n'est pas dans cette liste, mets à sa place une ligne [Figure : description courte].
+Mise en forme OBLIGATOIRE : **gras** sur chaque grandeur, nom de loi et valeur numérique clé ; ==surligne== (entre doubles signes égal) les 3 à 6 informations les plus importantes, en texte court sans formule ; formules en LaTeX ($...$ en ligne, $$...$$ centrées).
+Règles : reste strictement dans le programme du niveau indiqué ; aucun contenu inventé ; JAMAIS de source, site, manuel, nom d'enseignant ou filigrane cité ou reproduit.`},
 mindmap:{n:"Carte mentale",na:"خريطة ذهنية",ic:"mind",json:1,p:`Génère une carte mentale très riche du cours, pensée pour une planche A4 paysage dense et lisible. Réponds UNIQUEMENT par du JSON valide de la forme :
 {"centre":"TITRE DU COURS en majuscules (2 à 4 mots)","formules":["formule clé en LaTeX"],"branches":[{"titre":"Grande idée","sections":[{"titre":"Sous-partie","items":["fait court ou définition ; formules LaTeX entre $...$ possibles"]}],"conseil":{"niveau":"Collège ou Lycée ou Supérieur ou Professionnel","texte":"astuce ou remarque adaptée à ce niveau"}}],"legende":[{"symbole":"symbole ou abréviation","texte":"signification courte"}]}
 Règles : 5 à 7 branches couvrant tout le cours (définitions, grandeurs et unités SI, lois et formules, méthodes et dispositifs, applications, erreurs fréquentes) ; une branche dédiée aux applications ; 2 à 3 sections par branche ; 2 à 4 items par section ; items courts (moins de 90 caractères) ; 3 à 5 formules clés ; 0 ou 1 conseil par branche, en variant les niveaux ; legende seulement si utile (symboles, spectre, abréviations), sinon omettre la clé ; textes dans la langue du document.`},
@@ -265,7 +293,7 @@ Pour CHAQUE extrait ci-dessous (entre \u00ab### Extrait N\u00bb et le suivant), 
 ${items.map((it,i)=>"### Extrait "+(i+1)+"\n"+it).join("\n\n")}`}
 
 const ES_CT={cours:"Cours",resume:"Résumé",video:"Vidéo",exercice:"Exercice",correction:"Correction",national:"Examen national",quiz:"Quiz"};
-const ES_CTMAP={serie:"exercice",exos:"exercice",eval:"exercice",resume:"resume",fiche:"resume",mindmap:"resume",schema:"resume",tp:"cours"};
+const ES_CTMAP={serie:"exercice",exos:"exercice",eval:"exercice",resume:"resume",resfig:"resume",fiche:"resume",mindmap:"resume",schema:"resume",tp:"cours"};
 const SYS=`Tu es EduGen AI, assistant pédagogique expert en Physique-Chimie pour les enseignants du système éducatif marocain. Langue : celle indiquée dans la requête (français par défaut ; si arabe, termes scientifiques avec équivalent français entre parenthèses). Respecte le programme officiel marocain du niveau/filière indiqué ; tout concept hors programme doit être clairement marqué « Complément (hors programme) ». Rigueur : unités SI, homogénéité dimensionnelle, chiffres significatifs, distinction grandeurs scalaires/vectorielles, équations chimiques équilibrées avec notation correcte. Pour chaque calcul : Données, Inconnue, Formule, Application numérique, Calcul, Résultat avec unité, Interprétation. INTERDIT : inventer des sujets d'examens officiels, des références, des sources ou des URL ; ne jamais attribuer un document généré au Ministère de l'Éducation nationale. Si tu n'es pas sûr du contenu exact du programme officiel, dis-le explicitement à la fin dans une section « Points à vérifier par l'enseignant ». Sois précis et utilisable tel quel en classe. Format : Markdown (titres ##, listes, tableaux). Formules en LaTeX : $...$ en ligne, $$...$$ pour une formule isolée. RÈGLES DE SORTIE : commence DIRECTEMENT par le titre de niveau 1 du document demandé (« # Type de document : leçon »), sans salutation, sans présentation de toi (jamais « En tant qu'EduGen AI »), sans phrase d'introduction, sans conclusion ni question finale, sans lignes « --- ». Produis UNIQUEMENT le type de document demandé et aucun autre (un résumé n'est pas une fiche pédagogique).`;
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 function inl(s){const P=[];s=mathSplit(s).map(p=>p.m!==undefined?(P.push(texHtml(p.m,p.d)),"\u0001"+(P.length-1)+"\u0002"):p.x).join("");return inl0(s).replace(/\u0001(\d+)\u0002/g,(a,k)=>P[k])}
@@ -291,7 +319,66 @@ pf=false;
 return b.t=="h"?`<h${Math.min(b.l+0,4)}>${inl(b.x)}</h${Math.min(b.l,4)}>`:b.t=="l"?`<${b.o?"ol":"ul"}>${b.it.map(x=>"<li>"+inl(x)+"</li>").join("")}</${b.o?"ol":"ul"}>`:`<table${b.r[0]&&b.r[0].length==2?' class="t2"':""}>${b.r.map((r,k)=>"<tr>"+r.map(c=>k?`<td>${inl(c)}</td>`:`<th>${inl(c)}</th>`).join("")+"</tr>").join("")}</table>`}).join("\n").replace(/<p>\[FIG(\d+)\]<\/p>/g,(m,i)=>figHtml(F.figs[+i]))}
 function splitSections(md){const parts=md.split(/\n(?=## )/);return parts}
 function cleanSvg(t){const m=t.match(/<svg[\s\S]*<\/svg>/i);if(!m)return null;return m[0].replace(/<script[\s\S]*?<\/script>/gi,"").replace(/\son\w+\s*=\s*("[^"]*"|'[^']*')/gi,"").replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi,"")}
-function figExtract(md){const figs=[];const out=String(md).replace(/```svg[ \t]*\r?\n([\s\S]*?)```/g,(m,s)=>{figs.push(s);return "\n\n[FIG"+(figs.length-1)+"]\n\n"});return{md:out,figs}}
+/* ===== DETERMINISTIC FIGURES (schémas de cours) ===== */
+function figEsc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function figBuild(name,pr){
+pr=pr||{};const g=(k,d)=>pr[k]!==undefined&&String(pr[k]).trim()!==""?String(pr[k]).trim():d;
+const S='#0F172A';
+const L=(x1,y1,x2,y2)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${S}" stroke-width="2.2" stroke-linecap="round"/>`;
+const DSH=(x1,y1,x2,y2)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${S}" stroke-width="1.6" stroke-dasharray="5 5"/>`;
+const CIR=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="${S}" stroke-width="2.2"/>`;
+const DOT=(x,y)=>`<circle cx="${x}" cy="${y}" r="3" fill="${S}"/>`;
+const T=(x,y,s,a,z)=>`<text x="${x}" y="${y}" font-family="Georgia,'Times New Roman',serif" font-style="italic" font-size="${z||18}" fill="${S}" text-anchor="${a||"middle"}">${s}</text>`;
+const SL=b=>{const m=String(b).match(/^([A-Za-z]+)(\d+)$/);return m?figEsc(m[1])+`<tspan font-size="12" dy="4">${m[2]}</tspan>`:figEsc(b)};
+const AH=(x,y,a)=>{const c=Math.cos(a),s=Math.sin(a),u=9,v=4.5;return `<path d="M ${x} ${y} L ${x-u*c+v*s} ${y-u*s-v*c} M ${x} ${y} L ${x-u*c-v*s} ${y-u*s+v*c}" stroke="${S}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`};
+const CAPv=(x,y)=>L(x-15,y-5,x+15,y-5)+L(x-15,y+5,x+15,y+5);
+const CAPh=(x,y)=>L(x-5,y-16,x-5,y+16)+L(x+5,y-16,x+5,y+16);
+let vb="",inner="";
+if(name=="rc-circuit"){
+vb="0 0 400 220";
+inner=L(75,50,75,93)+CIR(75,110,17)+L(75,127,75,180)
++T(99,92,"+","middle",15)+T(99,136,"\u2212","middle",15)+T(50,115,figEsc(g("E","E")),"end")
++L(75,50,112,50)+DOT(114,50)+L(114,50,143,38)+T(130,26,figEsc(g("K","K")),"middle",16)
++L(146,50,159,50)+CIR(172,50,13)+T(172,55,figEsc(g("A","A")),"middle",14)
++L(185,50,216,50)+`<rect x="216" y="42" width="48" height="16" fill="#fff" stroke="${S}" stroke-width="2.2"/>`+T(240,30,figEsc(g("R","R")),"middle",16)
++L(264,50,295,50)
++L(84,34,108,34)+AH(108,34,0)+T(96,22,"i","middle",15)
++L(295,50,295,101)+CAPv(295,106)+L(295,111,295,180)+T(314,92,figEsc(g("C","C")),"start")
++L(295,180,75,180)
++L(295,50,338,50)+L(338,50,338,97)+CIR(338,110,13)+T(338,115,figEsc(g("V","V")),"middle",14)+L(338,123,338,180)+L(338,180,295,180)
+}else if(name=="cap-serie"){
+vb="0 0 420 110";
+inner=DOT(24,60)+L(24,60,55,60)+CAPh(63,60)+L(71,60,112,60)+CAPh(120,60)+L(128,60,163,60)+DOT(163,60)
++T(63,30,SL(g("C1","C1")),"middle",17)+T(120,30,SL(g("C2","C2")),"middle",17)
++T(205,67,"\u2261","middle",30)
++DOT(248,60)+L(248,60,300,60)+CAPh(308,60)+L(316,60,360,60)+DOT(360,60)+T(308,30,SL(g("Ceq","Ceq")),"middle",17)
+}else if(name=="cap-parallele"){
+vb="0 0 430 180";
+inner=DOT(28,90)+L(28,90,80,90)+L(80,40,80,140)+L(215,40,215,140)+L(215,90,245,90)+DOT(245,90)
++L(80,40,115,40)+CAPh(123,40)+L(131,40,215,40)+T(123,16,SL(g("C1","C1")),"middle",17)
++L(80,140,115,140)+CAPh(123,140)+L(131,140,215,140)+T(123,120,SL(g("C2","C2")),"middle",17)
++T(282,97,"\u2261","middle",30)
++DOT(322,90)+L(322,90,372,90)+CAPh(380,90)+L(388,90,418,90)+DOT(418,90)+T(380,74,SL(g("Ceq","Ceq")),"middle",17)
+}else if(name=="gen-tension"||name=="gen-courant"){
+vb="0 0 300 95";
+inner=DOT(22,45)+L(22,45,54,45)+CIR(70,45,16)+L(86,45,128,45)+DOT(128,45)
++T(46,38,"\u2212","middle",20)+T(94,38,"+","middle",20)
++L(100,20,130,20)+AH(130,20,0)+T(115,12,"i","middle",14);
+inner+=name=="gen-tension"?T(70,86,figEsc(g("E","E")),"middle",18):L(70,56,70,34)+AH(70,34,-Math.PI/2)+T(70,86,SL(g("I0","I0")),"middle",18)
+}else if(name=="graph-lineaire"){
+vb="0 0 380 250";
+inner=L(55,205,55,30)+AH(55,30,-Math.PI/2)+L(55,205,345,205)+AH(345,205,0)+T(40,222,"O","middle",15)
++T(62,22,figEsc(g("y","q (C)")),"start",16)+T(342,232,figEsc(g("x","uC (V)")),"end",16)
++L(55,205,315,62)
++DOT(285,78)+T(299,72,"B","middle",16)+DSH(285,78,55,78)+T(45,84,'y<tspan font-size="12" dy="4">B</tspan>',"end",16)+DSH(285,78,285,205)+T(272,222,'x<tspan font-size="12" dy="4">B</tspan>',"middle",16)
++DOT(105,177)+T(118,192,"A","middle",16)
+}else return"";
+return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" width="400">${inner}</svg>`}
+function figFromSpec(s){const ls=String(s).split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+const nm=(ls.shift()||"").toLowerCase().replace(/[\u00e8\u00e9]/g,"e");const pr={};
+for(const l of ls){const m=l.match(/^([A-Za-z0-9]+)\s*:\s*(.+)$/);if(m)pr[m[1]]=m[2].trim()}
+return figBuild(nm,pr)||""}
+function figExtract(md){const figs=[];const out=String(md).replace(/```(svg|fig)[ \t]*([^\n]*)\r?\n([\s\S]*?)```/g,(m,k,info,s)=>{figs.push(k=="fig"?figFromSpec((info||"").trim()+"\n"+s):s);return "\n\n[FIG"+(figs.length-1)+"]\n\n"});return{md:out,figs}}
 function figHtml(s){const c=cleanSvg(s);return c?`<figure class="fig">${c}</figure>`:"<p><i>[Figure : schéma non affichable]</i></p>"}
 function parseJson(t){const m=t.match(/\{[\s\S]*\}/);if(!m)return null;try{return JSON.parse(m[0])}catch(e){return null}}
 const NIVCOL={"Collège":"#047857","Lycée":"#1D4ED8","Supérieur":"#B45309","Professionnel":"#6D28D9"};
@@ -396,8 +483,8 @@ const cl=cd.reduce((a,b)=>a+b.length,0);
 const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(cl),...u32(off),...u16(0)]);
 return new Blob([...out,...cd,end],{type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"})}
 function runs(s){return mathSplit(s).map(p=>p.m!==undefined?nRuns(tparse(p.m),{b:1,f:1}):esc(p.x).split(/(\*\*.+?\*\*|==.+?==)/).map(x=>x.startsWith("**")&&x.endsWith("**")&&x.length>4?`<w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">${x.slice(2,-2)}</w:t></w:r>`:x.startsWith("==")&&x.endsWith("==")&&x.length>4?`<w:r><w:rPr><w:highlight w:val="yellow"/><w:b/></w:rPr><w:t xml:space="preserve">${x.slice(2,-2)}</w:t></w:r>`:x?`<w:r><w:t xml:space="preserve">${x.replace(/[*=]/g,"")}</w:t></w:r>`:"").join("")).join("")}
-const KCOL={fiche:"1D4ED8",resume:"0E7490",mindmap:"6D28D9",schema:"047857",tp:"B45309",exos:"BE123C",eval:"15803D",serie:"9A3412"};
-const LCOL={fiche:"EDF4FE",resume:"EBFBFD",mindmap:"F5F4FE",schema:"EDFBF6",tp:"FEF6E9",exos:"FFF2F4",eval:"EFFCF3",serie:"FFF4EB"};
+const KCOL={fiche:"1D4ED8",resume:"0E7490",resfig:"4D7C0F",mindmap:"6D28D9",schema:"047857",tp:"B45309",exos:"BE123C",eval:"15803D",serie:"9A3412"};
+const LCOL={fiche:"EDF4FE",resume:"EBFBFD",resfig:"F4FBE7",mindmap:"F5F4FE",schema:"EDFBF6",tp:"FEF6E9",exos:"FFF2F4",eval:"EFFCF3",serie:"FFF4EB"};
 function docxBlob(title,md,dl,kind){const RTL=dl=="ar";const P=(x,st)=>{let r=runs(x);if(RTL)r=r.replace(/<\/w:rPr>/g,"<w:rtl/></w:rPr>").replace(/<w:r><w:t /g,"<w:r><w:rPr><w:rtl/></w:rPr><w:t ");return `<w:p>${st||RTL?`<w:pPr>${st?`<w:pStyle w:val="${st}"/>`:""}${RTL?"<w:bidi/>":""}</w:pPr>`:""}${r}</w:p>`};
 const F=figExtract(md);const bl=parseMd(normMd(F.md.replace(/\[FIG\d+\]/g,"[Figure : schéma visible dans l'application et le PDF]")));let b=bl.length&&bl[0].t=="h"&&bl[0].l==1?"":P(title,"Heading1");
 for(const k of bl){
@@ -555,7 +642,8 @@ case"sup":return mapAll(nPlain(n.c),SUPM,"^");case"sub":return mapAll(nPlain(n.c
 case"frac":{const a=nPlain(n.n),b=nPlain(n.d);const w=x=>x.length>1&&/[+\-−·×\s]/.test(x)?"("+x+")":x;return w(a)+"/"+w(b)}
 case"sqrt":return"√"+(nPlain(n.c).length>1?"("+nPlain(n.c)+")":nPlain(n.c));
 case"acc":return nPlain(n.c)+(PL[n.k]||"")}return""}).join("")}
-function texHtml(t,disp){return`<span class="${disp?"mthd":"mth"}">${nHtml(tparse(t))}</span>`}
+function texHtml(t,disp){if(window.katex){try{return `<span class="${disp?"mthd":"mth"}">${katex.renderToString(t,{displayMode:!!disp,throwOnError:false,output:"html"})}</span>`}catch(e){}}
+return`<span class="${disp?"mthd":"mth"}">${nHtml(tparse(t))}</span>`}
 function texPlain(t){return nPlain(tparse(t))}
 function nRuns(ns,st){const R=(txt,s2)=>{s2=Object.assign({},st,s2||{});return txt?`<w:r><w:rPr>${s2.f?'<w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math" w:cs="Cambria Math"/>':""}${s2.b?"<w:b/>":""}${s2.va?`<w:vertAlign w:val="${s2.va}"/>`:""}</w:rPr><w:t xml:space="preserve">${esc(txt)}</w:t></w:r>`:""};
 return ns.map(n=>{switch(n.t){case"s":return R(n.v);case"g":return nRuns(n.c,st);case"txt":return nRuns(n.c,st);
@@ -635,7 +723,7 @@ hero_t:"Générez vos documents de cours en quelques secondes",hero_p:"Fiches p�
 st_docs:"Documents",st_week:"Cette semaine",st_types:"Types utilisés",quick:"Génération rapide",recent:"Documents récents",empty_lib:"Aucun document pour le moment.",
 key_ok:"Clé API enregistrée sur cet appareil",key_no:"Clé API non configurée",key_go:"Configurer",setup_hint:"Pour commencer, enregistrez votre clé API dans Paramètres. Elle reste stockée uniquement sur cet appareil.",
 step1:"Leçon",step2:"Types de documents",step3:"Génération",level:"Niveau",stream:"Filière",lesson:"Leçon",other:"Autre (titre libre)",free_t:"Titre de la leçon",free_ph:"Saisissez le titre…",notes_lb:"Remarques pour l'IA (optionnel)",doc_lang:"Langue du document",
-gen_sel:"Générer la sélection",gen_all:"Tout générer (7 documents)",need_key:"Configurez d'abord votre clé API dans Paramètres.",need_title:"Choisissez une leçon ou saisissez un titre.",need_type:"Sélectionnez au moins un type de document.",
+gen_sel:"Générer la sélection",gen_all:"Tout générer",need_key:"Configurez d'abord votre clé API dans Paramètres.",need_title:"Choisissez une leçon ou saisissez un titre.",need_type:"Sélectionnez au moins un type de document.",
 wait:"En attente",running:"Génération…",ok_l:"Prêt",done:"Terminé",gen_err:"Erreur",json_err:"La réponse n'est pas un JSON valide",svg_err:"La réponse ne contient pas de SVG",
 hd_t:"En-tête des fiches",hd_aca:"Académie",hd_dir:"Direction",hd_etab:"Établissement",hd_an:"Année scolaire",prof_t:"Nom du professeur",prof_d:"Inséré localement dans l'en-tête des fiches et dans les autres documents (pas envoyé à l'IA).",cancel:"Annuler",ok_btn:"Confirmer",search_ph:"Rechercher un document…",all:"Tous",no_match:"Aucun document ne correspond.",
 back:"Retour",edit:"Modifier",save:"Enregistrer",saved:"Enregistré",save_err:"Échec de l'enregistrement",del:"Supprimer",confirm_del:"Supprimer ce document ?",del_ok:"Document supprimé",
@@ -666,7 +754,7 @@ hero_t:"أنشئ وثائق دروسك في ثوانٍ",hero_p:"جذاذات ب�
 st_docs:"الوثائق",st_week:"هذا الأسبوع",st_types:"الأنواع المستخدمة",quick:"إنشاء سريع",recent:"أحدث الوثائق",empty_lib:"لا توجد وثائق بعد.",
 key_ok:"مفتاح API محفوظ على هذا الجهاز",key_no:"مفتاح API غير مهيأ",key_go:"تهيئة",setup_hint:"للبدء، سجّل مفتاح API في الإعدادات. يبقى محفوظا على هذا الجهاز فقط.",
 step1:"الدرس",step2:"أنواع الوثائق",step3:"الإنشاء",level:"المستوى",stream:"الشعبة",lesson:"الدرس",other:"أخرى (عنوان حر)",free_t:"عنوان الدرس",free_ph:"أدخل العنوان…",notes_lb:"ملاحظات للذكاء الاصطناعي (اختياري)",doc_lang:"لغة الوثيقة",
-gen_sel:"إنشاء المحدد",gen_all:"إنشاء الكل (7 وثائق)",need_key:"هيّئ مفتاح API أولا في الإعدادات.",need_title:"اختر درسا أو أدخل عنوانا.",need_type:"اختر نوعا واحدا على الأقل.",
+gen_sel:"إنشاء المحدد",gen_all:"إنشاء الكل",need_key:"هيّئ مفتاح API أولا في الإعدادات.",need_title:"اختر درسا أو أدخل عنوانا.",need_type:"اختر نوعا واحدا على الأقل.",
 wait:"في الانتظار",running:"جارٍ الإنشاء…",ok_l:"جاهز",done:"تم",gen_err:"خطأ",json_err:"الرد ليس JSON صالحا",svg_err:"الرد لا يحتوي على SVG",
 hd_t:"رأس الجذاذة",hd_aca:"الأكاديمية",hd_dir:"المديرية",hd_etab:"المؤسسة",hd_an:"السنة الدراسية",prof_t:"اسم الأستاذ",prof_d:"يُدرج محليا في رأس الجذاذات وباقي الوثائق (لا يرسل إلى الذكاء الاصطناعي).",cancel:"إلغاء",ok_btn:"تأكيد",search_ph:"ابحث عن وثيقة…",all:"الكل",no_match:"لا توجد وثيقة مطابقة.",
 back:"رجوع",edit:"تعديل",save:"حفظ",saved:"تم الحفظ",save_err:"فشل الحفظ",del:"حذف",confirm_del:"حذف هذه الوثيقة؟",del_ok:"تم حذف الوثيقة",
@@ -980,7 +1068,7 @@ b.innerHTML=`<div style="margin-bottom:16px;font-weight:600">${esc(msg)}</div><d
 w.appendChild(b);document.body.appendChild(w);
 b.querySelector('[data-x="0"]').onclick=()=>w.remove();
 b.querySelector('[data-x="1"]').onclick=()=>{w.remove();yes()}}
-function ui_open(id){CUR=id;EDIT=false;PG="doc";render()}
+function ui_open(id){CUR=id;EDIT=false;PG="doc";render();if(!window.katex)ensureKatex().then(ok=>{if(ok&&PG=="doc"&&CUR==id)render()})}
 function ui_edit(id){EDIT=!EDIT;render();if(EDIT)setTimeout(()=>{const x=el("e_md");if(x){x.scrollIntoView({behavior:"smooth",block:"start"});x.focus()}},80)}
 function ui_del(id){ui_ask(t("confirm_del"),()=>{DB=DB.filter(d=>d.id!=id);store.set("docs",DB);toast(t("del_ok"));ui_go("lib")})}
 function ui_save_md(id){const d=DB.find(x=>x.id==id);if(!d)return;const v=el("e_md").value;
@@ -1059,6 +1147,11 @@ catch(e){dir="CACHE";p=name;await F.writeFile({path:p,data:b64,directory:dir,rec
 const u=await F.getUri({path:p,directory:dir});
 await S.share({title:name,url:u.uri});toast(t("saved"))}catch(e){toast(t("save_err")+" : "+(e&&e.message||e))}return}
 const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+function needCss(href,id){if(!document.getElementById(id)){const l=document.createElement("link");l.id=id;l.rel="stylesheet";l.href=href;document.head.appendChild(l)}}
+async function ensureKatex(){if(window.katex)return true;
+try{needCss("https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css","kxcss");
+await needJs("https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js","katex");
+if(document.fonts&&document.fonts.ready)await document.fonts.ready;return !!window.katex}catch(e){return false}}
 function needJs(src,g){return new Promise((res,rej)=>{if(window[g])return res();const s=document.createElement("script");s.src=src;s.onload=res;s.onerror=()=>rej(new Error(src));document.head.appendChild(s)})}
 async function svgToImg(svg){const s=new XMLSerializer().serializeToString(svg);
 const im=await new Promise((res,rej)=>{const I=new Image();I.onload=()=>res(I);I.onerror=rej;I.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s)});
@@ -1066,15 +1159,27 @@ const vb=(svg.getAttribute("viewBox")||"0 0 400 260").split(/\s+/).map(Number),s
 const cv=document.createElement("canvas");cv.width=(vb[2]||400)*sc;cv.height=(vb[3]||260)*sc;
 const cx=cv.getContext("2d");cx.fillStyle="#ffffff";cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(im,0,0,cv.width,cv.height);
 const img=document.createElement("img");img.src=cv.toDataURL("image/png");img.style.width="100%";return img}
+async function kxToImgs(root){for(const svg of root.querySelectorAll(".katex svg")){try{
+const r=svg.getBoundingClientRect();if(r.width<1||r.height<1)continue;
+const cl2=svg.cloneNode(true);cl2.removeAttribute("style");cl2.removeAttribute("class");
+cl2.setAttribute("width",Math.ceil(r.width));cl2.setAttribute("height",Math.ceil(r.height));
+const s=new XMLSerializer().serializeToString(cl2);
+const im=await new Promise((res,rej)=>{const I=new Image();I.onload=()=>res(I);I.onerror=rej;I.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s)});
+const sc=4,cv=document.createElement("canvas");cv.width=Math.ceil(r.width*sc);cv.height=Math.ceil(r.height*sc);
+cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);
+const img=document.createElement("img");img.src=cv.toDataURL("image/png");
+if(svg.parentElement.classList.contains("overlay"))img.style.cssText="display:block;width:"+r.width+"px;height:"+r.height+"px";
+else img.style.cssText="display:block;position:absolute;top:0;left:0;width:"+r.width+"px;height:"+r.height+"px";
+svg.replaceWith(img)}catch(e){}}}
 async function figsToImgs(root){for(const f of root.querySelectorAll("figure.fig")){const svg=f.querySelector("svg");if(!svg)continue;try{const img=await svgToImg(svg);f.innerHTML="";f.appendChild(img)}catch(e){}}}
-async function docPdfBlob(d,frame,imgs){await document.fonts.ready;await needJs("jspdf.umd.min.js","jspdf");await needJs("html2canvas.min.js","html2canvas");
+async function docPdfBlob(d,frame,imgs){await ensureKatex();await document.fonts.ready;await needJs("jspdf.umd.min.js","jspdf");await needJs("html2canvas.min.js","html2canvas");
 const host=document.createElement("div");host.style.cssText="position:absolute;left:-10000px;top:0;width:680px;background:#fff";
 try{
 const cl=document.createElement("div");cl.className="paper pk-"+d.kind;if(d.dl=="ar")cl.dir="rtl";cl.innerHTML=docHtml(d)
 cl.removeAttribute("id");cl.style.cssText="width:680px;padding:0;border:0;box-shadow:none;border-radius:0;margin:0;background:#fff";
 await figsToImgs(cl);
 if(imgs)cl.querySelectorAll("p").forEach(pp=>{const m=pp.textContent.trim().match(/^\[XIMG (\d+)\]$/);if(m&&imgs[+m[1]]){const im=document.createElement("img");im.src=imgs[+m[1]];im.style.cssText="width:100%;display:block;margin:8px 0;border:1px solid #e2e8f0";pp.replaceWith(im)}});
-cl.querySelectorAll("table").forEach(x=>{x.style.display="table";x.style.width="100%"});host.appendChild(cl);document.body.appendChild(host);
+cl.querySelectorAll("table").forEach(x=>{x.style.display="table";x.style.width="100%"});host.appendChild(cl);document.body.appendChild(host);await kxToImgs(cl);
 const SC=2,cv=await html2canvas(cl,{scale:SC,backgroundColor:"#ffffff",width:680,windowWidth:680});
 const H=cl.getBoundingClientRect().height,top0=cl.getBoundingClientRect().top;
 const tops=[];cl.querySelectorAll("h1,h2,h3,h4,p,li,tr,svg,.mthd").forEach(e=>{tops.push(e.getBoundingClientRect().top-top0)});
