@@ -191,20 +191,71 @@ if(/sciences\s+de\s+la\s+vie\s+et\s+de\s+la\s+terre/i.test(h)||/\u0639\u0644\u06
 const sm=h.match(/sciences\s+math/i)||h.match(/\u0627\u0644\u0639\u0644\u0648\u0645\s+\u0627\u0644\u0631\u064a\u0627\u0636\u064a\u0629/);
 if(sm){const after=h.slice(sm.index,sm.index+60);if(/\bA\b/i.test(after))return "SM A";if(/\bB\b/i.test(after))return "SM B";return "SM"}
 return "?"}
-function exDetect(pageTexts){const starts=[];
-pageTexts.forEach((tx,i)=>{const h=tx.slice(0,900);if(!/examen\s+national/i.test(h)&&!/\u0627\u0644\u0627\u0645\u062a\u062d\u0627\u0646\s+\u0627\u0644\u0648\u0637\u0646\u064a/.test(h))return;
+/* pdf.js peut extraire l'arabe en ordre visuel (renvers\u00e9) : on remet les lignes arabes \u00e0 l'endroit */
+function fixAr(l){if(!/[\u0600-\u06FF]/.test(l)||/[A-Za-z]/.test(l))return l;
+if(!/\u0646\u0627\u062d\u062a\u0645\u0627\u0644\u0627|\u0629\u062d\u0641\u0635\u0644\u0627|\u0629\u064a\u062f\u0627\u0639\u0644\u0627|\u0629\u064a\u0643\u0627\u0631\u062f\u062a\u0633\u0644\u0627\u0627|\u0645\u0648\u0644\u0639\u0644\u0627|\u0629\u062f\u0627\u0645|\u0629\u064a\u0633\u0646\u0631\u0641/.test(l))return l;
+return [...l].reverse().join("").replace(/\d+/g,m=>[...m].reverse().join(""))}
+function exHead(tx){const h=tx.slice(0,900);
+const cm=h.match(/(?:^|[\s|])([NR]S)[\s-]*(\d{1,2})([A-Z])?\b/);
+if(!/examen\s+national/i.test(h)&&!/\u0627\u0644\u0627\u0645\u062a\u062d\u0627\u0646\s+\u0627\u0644\u0648\u0637\u0646\u064a/.test(h)&&!cm)return null;
 const ym=h.match(/(?:19|20)\d{2}/);const year=ym?ym[0]:"?";
-const sess=/rattrap/i.test(h)?"Rattrapage":/(normale|ordinaire)/i.test(h)?"Normale":"?";
-starts.push({i,year,session:sess,filiere:exFil(h)})});
-const exams=[];for(let k=0;k<starts.length;k++){const a=starts[k].i,b=k+1<starts.length?starts[k+1].i:pageTexts.length;
-exams.push({year:starts[k].year,session:starts[k].session,filiere:starts[k].filiere,pages:[a+1,b],text:pageTexts.slice(a,b).join("\n")})}
-return exams}
+let session=/rattrap|\u0627\u0633\u062a\u062f\u0631\u0627\u0643\u064a\u0629/i.test(h)?"Rattrapage":/(normale|ordinaire|\u0627\u0644\u0639\u0627\u062f\u064a\u0629)/i.test(h)?"Normale":"?";
+if(session=="?"&&cm)session=cm[1]=="NS"?"Normale":"Rattrapage";
+return {year,session,filiere:exFil(h),code:cm?("NS RS".includes(cm[1])?cm[1]+" "+cm[2]+(cm[3]||""):cm[0]):""}}
+function exDetect(pageTexts){
+const groups=[];let cur=null;
+pageTexts.forEach((tx,i)=>{const hd=exHead(tx);
+const key=hd?[hd.year,hd.session,hd.filiere,hd.code].join("|"):null;
+const ex1=/(?:^|\n)[^\n]{0,40}Exercice\s*(?:n[\u00b0\u00b0]?|num)?\s*1\s*[.:)\-\u0633]/i.test(tx.slice(0,900));
+const same=(a,b)=>{if(!a||!b)return false;
+if(a.code&&b.code&&a.code!==b.code)return false;
+const f=(x,y)=>x=="?"||y=="?"||x==y;
+return f(a.year,b.year)&&f(a.session,b.session)&&f(a.filiere,b.filiere)};
+if(hd&&cur&&cur.hd&&!same(cur.hd,hd)){groups.push(cur);cur=null}
+if(hd&&cur&&cur.hd&&same(cur.hd,hd)&&ex1){groups.push(cur);cur=null}
+if(!cur){cur={hd,pages:[i]}}
+else{cur.pages.push(i);
+if(hd){if(!cur.hd)cur.hd=hd;else["year","session","filiere","code"].forEach(k=>{if(cur.hd[k]=="?"||!cur.hd[k])cur.hd[k]=hd[k]})}}});
+if(cur)groups.push(cur);
+return groups.filter(g=>g.hd).map(g=>{
+const a=g.pages[0],b=g.pages[g.pages.length-1];
+return {year:g.hd.year,session:g.hd.session,filiere:g.hd.filiere,pages:[a+1,b+1],text:pageTexts.slice(a,b+1).map((t,q)=>"\n@@P"+(a+q+1)+"@@\n"+t).join("\n")}})}
+
 function exSplitExercises(txt){const re=/(?:^|\n)[ \t]*(?:Exercice|EXERCICE)\s*(?:n[°\u00b0]?|num)?\s*([0-9]{1,2}|[IVX]{1,4})\s*[.:)\-]?[^\n]*/g;const marks=[];let m;
 while((m=re.exec(txt))!==null){if(m[0].length>120)continue;marks.push({pos:m.index,label:m[0].replace(/^[\n \t]+/,"").trim()})}
 if(!marks.length){const re2=/(?:^|\n)[ \t]*(?:Exercice|EXERCICE)/g;while((m=re2.exec(txt))!==null)marks.push({pos:m.index,label:"Exercice"})}
 const out=[];for(let k=0;k<marks.length;k++){const a=marks[k].pos,b=k+1<marks.length?marks[k+1].pos:txt.length;
-const t=txt.slice(a,b).trim();if(t.length<40)continue;out.push({label:marks[k].label.replace(/\s+/g," ").slice(0,90),text:t})}
+let t=txt.slice(a,b);const before=txt.slice(0,a);
+const pm=[...(before+t).matchAll(/@@P(\d+)@@/g)].map(m=>+m[1]);
+const pm2=[...t.matchAll(/@@P(\d+)@@/g)].map(m=>+m[1]);
+t=t.replace(/@@P\d+@@/g,"").trim();if(t.length<40)continue;
+const pb=[...before.matchAll(/@@P(\d+)@@/g)].map(m=>+m[1]);const p0=pb.length?pb[pb.length-1]:(pm2.length?pm2[0]:1);const p1=pm2.length?pm2[pm2.length-1]:p0;
+out.push({label:marks[k].label.replace(/\s+/g," ").slice(0,90),text:t,p0,p1})}
 return out}
+
+/* Nettoyage du texte d'examen : en-t\u00eates/pieds r\u00e9p\u00e9t\u00e9s, lignes de pointill\u00e9s, num\u00e9rotation */
+function exCleanTxt(txt,freq){let lines=txt.split("\n").map(l=>{
+l=l.replace(/[\.\u2026\u00b7_\u00ad]{3,}/g," ").replace(/[ \t]+/g," ").trim();
+return l});
+const furn=freq?Object.keys(freq).filter(k=>freq[k]>=3&&k.length>=8&&k.length<90):[];
+lines=lines.map(l=>{let x=l;furn.forEach(f=>{const re=new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"gi");x=x.replace(re," ")});return x.replace(/[ \t]+/g," ").trim()});
+lines=lines.map(l=>l.replace(/\u0627\u0644\u0627\u0645\u062a\u062d\u0627\u0646\s+\u0627\u0644\u0648\u0637\u0646\u064a[^\n]*/g," ").replace(/\u0645\u0627\u062f\u0629\s*:[^\n]*/g," ").replace(/\u0627\u0644\u062f\u0648\u0631\u0629\s+(\u0627\u0644\u0639\u0627\u062f\u064a\u0629|\u0627\u0644\u0627\u0633\u062a\u062f\u0631\u0627\u0643\u064a\u0629)[^\n]*/g," ").replace(/[ \t]+/g," ").trim());
+lines=lines.filter(l=>{
+if(!l)return false;
+if(/^page\s*\d+/i.test(l))return false;
+if(/^\u0627\u0644\u0635\u0641\u062d\u0629/.test(l))return false;
+if(/^\d{1,2}\s*[\/ـ-]\s*\d{1,2}$/.test(l))return false;
+if(/^[NR]S\s*\d{1,2}[A-Z]?$/i.test(l))return false;
+return true});
+let t=lines.join("\n");
+t=t.replace(/(\w)\u20d7/g,"$1\u2192").replace(/[\u20d0-\u20f0]/g,"");
+t=t.replace(/(\d)[.,](\d{1,3})\s*[.\u00d7x*]\s*10\^\{/g,"$1,$2\u00d710^{");
+t=t.replace(/([^\d\n]\s)(\d{1,2}) [-\u2013] (\d{1,2}) [-\u2013] /g,"$1\n\n$2.$3. ");
+t=t.replace(/([^\d\n]\s)(\d{1,2})[-\u2013.](\d{1,2})[-\u2013.]\s+(?=[A-Z\u00c0-\u00dd(«a-z])/g,"$1\n\n$2.$3. ");
+t=t.replace(/([^\d\n]\s)(\d{1,2})\s*[-\u2013]\s+(?=[A-Z\u00c0-\u00dd(«])/g,"$1\n\n$2 - ");
+return t.replace(/\n{3,}/g,"\n\n").trim()}
+function exBadScore(txt){const m=txt.match(/[\ufffd\ue000-\uf8ff\u0000-\u0008\u000b\u000c\u000e-\u001f\u25a1\u2610]/g);return m?m.length:0}
+
 function exClassifyPrompt(items){const chs=CHAPTERS_2BAC_PC.map((c,i)=>(i+1)+". "+c[2]+" ("+c[1]+")").join("\n");
 return `Tu aides un professeur marocain de physique-chimie \u00e0 classer des exercices extraits d'ANCIENS EXAMENS NATIONAUX du baccalaur\u00e9at 2\u00e8me ann\u00e9e Sciences Physiques que l'enseignant poss\u00e8de d\u00e9j\u00e0 en PDF (il fournit le texte, tu n'inventes rien).
 Voici la liste officielle des le\u00e7ons du programme 2BAC PC, num\u00e9rot\u00e9es :
@@ -218,7 +269,7 @@ const ES_CTMAP={serie:"exercice",exos:"exercice",eval:"exercice",resume:"resume"
 const SYS=`Tu es EduGen AI, assistant pédagogique expert en Physique-Chimie pour les enseignants du système éducatif marocain. Langue : celle indiquée dans la requête (français par défaut ; si arabe, termes scientifiques avec équivalent français entre parenthèses). Respecte le programme officiel marocain du niveau/filière indiqué ; tout concept hors programme doit être clairement marqué « Complément (hors programme) ». Rigueur : unités SI, homogénéité dimensionnelle, chiffres significatifs, distinction grandeurs scalaires/vectorielles, équations chimiques équilibrées avec notation correcte. Pour chaque calcul : Données, Inconnue, Formule, Application numérique, Calcul, Résultat avec unité, Interprétation. INTERDIT : inventer des sujets d'examens officiels, des références, des sources ou des URL ; ne jamais attribuer un document généré au Ministère de l'Éducation nationale. Si tu n'es pas sûr du contenu exact du programme officiel, dis-le explicitement à la fin dans une section « Points à vérifier par l'enseignant ». Sois précis et utilisable tel quel en classe. Format : Markdown (titres ##, listes, tableaux). Formules en LaTeX : $...$ en ligne, $$...$$ pour une formule isolée. RÈGLES DE SORTIE : commence DIRECTEMENT par le titre de niveau 1 du document demandé (« # Type de document : leçon »), sans salutation, sans présentation de toi (jamais « En tant qu'EduGen AI »), sans phrase d'introduction, sans conclusion ni question finale, sans lignes « --- ». Produis UNIQUEMENT le type de document demandé et aucun autre (un résumé n'est pas une fiche pédagogique).`;
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 function inl(s){const P=[];s=mathSplit(s).map(p=>p.m!==undefined?(P.push(texHtml(p.m,p.d)),"\u0001"+(P.length-1)+"\u0002"):p.x).join("");return inl0(s).replace(/\u0001(\d+)\u0002/g,(a,k)=>P[k])}
-function inl0(s){return esc(s).replace(/==(.+?)==/g,'<mark class="hl">$1</mark>').replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/(^|[^*])\*(?!\s)(.+?)\*/g,"$1<i>$2</i>").replace(/`(.+?)`/g,"<code>$1</code>")}
+function inl0(s){return esc(s).replace(/\^\{([^}]*)\}/g,"<sup>$1</sup>").replace(/_\{([^}]*)\}/g,"<sub>$1</sub>").replace(/==(.+?)==/g,'<mark class="hl">$1</mark>').replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/(^|[^*])\*(?!\s)(.+?)\*/g,"$1<i>$2</i>").replace(/`(.+?)`/g,"<code>$1</code>")}
 function parseMd(md){const L=md.replace(/\r/g,"").split("\n"),B=[];let i=0;
 while(i<L.length){const l=L[i];
 if(!l.trim()){i++;continue}
@@ -574,7 +625,7 @@ let DB=store.get("docs",[]);
 let PROF=store.get("prof","BACHKAR Samir");let HD=store.get("hd",{aca:"Casablanca",dir:"Sidi Bernoussi",etab:"Abdelah Elaychi",an:""});const hdc=v=>String(v||"").replace(/[|\n]/g," ").trim()||"\u00a0";
 let fm={level:"",stream:"",lesson:"",free:"",dl:"fr",notes:"",types:{fiche:1},serieN:3};
 fm.styleTxt="";fm.styleImgs=[];
-let XEX=[],XSTATS={e:0,q:0},XSRC="",XFIL="PC";
+let XEX=[],XSTATS={e:0,q:0},XSRC="",XFIL="PC",XBUF=null,XDOC=null;
 let PG="dash",CUR=null,EDIT=false,ES=false,LF="",LQ="",BUSY=false,GQ=[],GST={};
 const LAR={"1AC (Collège)":"الأولى إعدادي","2AC (Collège)":"الثانية إعدادي","3AC (Collège)":"الثالثة إعدادي","Tronc Commun (Lycée)":"الجذع المشترك","1ère Bac":"الأولى باك","2ème Bac":"الثانية باك"};
 const LV=l=>L8=="ar"?(LAR[l]||l):l;
@@ -607,7 +658,7 @@ cah_week:"Semaine du",cah_days:"Lundi,Mardi,Mercredi,Jeudi,Vendredi,Samedi",
 cah_tt:"Emploi du temps hebdomadaire",cah_tt_d:"Heures de vos séances par jour pour ce niveau (éditable).",
 cah_day:"Jour",cah_hours:"Heures",cah_export:"Exporter tout le cahier de ce niveau (A4)",dev_b:"Devoir",hol_b:"Vacances",need_ct:"Date et titre requis.",
 ser_b:"Série",cor_b:"Corrigé",
-ser_n:"Nombre d'exercices de la série",pst_t:"Mettre en page mon texte",pst_d:"Collez vos propres exercices ou notes de cours. L'IA les met en forme (série avec en-tête et gras, ou carte mentale) sans changer le contenu, et rédige le corrigé si vous le souhaitez.",pst_ph:"Collez ici vos exercices ou votre cours…",pst_out:"Format de sortie",pst_cor:"Générer aussi le corrigé",pst_go:"Mettre en page",pst_need:"Collez d'abord votre texte.",pst_pdf:"Importer un PDF / image",pst_pdf_hint:"PDF ou image. Avec texte : importé pour mise en forme (les figures ne sont pas reprises). Scanné, image, ou « Garder tel quel » : pages reprises telles quelles avec votre nom.",pst_pdf_reading:"Lecture du PDF…",pst_pdf_ok:"PDF importé (%n pages). Vérifiez le texte ci-dessus puis lancez la mise en page.",pst_pdf_scan:"PDF scanné détecté : pas de texte à reformater. J'habille les pages telles quelles avec votre nom…",pst_pdf_err:"Impossible de lire ce PDF (protégé ou illisible).",pst_pdf_trunc:"(début seulement : document très long)",pst_keep:"Garder le document tel quel (cadre à mon nom, sans reformater)",pst_figs:"Attention : figures/schémas détectés, non repris dans la mise en forme. Pour les garder : « Garder tel quel ».",pst_prog:"Mise en page %i/%n…",pst_auto:"Auto (détecter le type)",pst_classify:"Détection du type du document…",pst_detected:"Type détecté : ",pst_warn_data:"Document créé, mais vérifiez : %n valeur(s) du texte source semblent absentes de la sortie (contrôle automatique).",lv_warn:"« %s » figure au programme de : %l, pas dans le niveau choisi. Vérifiez le niveau.",stl_t:"Style de référence (optionnel)",stl_d:"Joignez un extrait d'un résumé dont vous aimez le style (texte, PDF ou photo). L'IA imite le style uniquement, jamais le contenu. Sans rien, le résumé reste exactement comme d'habitude.",stl_ph:"Collez ici un extrait du résumé modèle…",stl_add:"Ajouter PDF / photo",stl_max:"2 photos maximum.",stl_pdf_err:"PDF sans texte lisible : collez le texte ou ajoutez une photo.",stl_img_gemini:"Les photos de style nécessitent un fournisseur Gemini activé (Paramètres). Sinon, collez le texte de l'exemple.",stl_del:"Retirer",x_fil:"Filière",x_pc_only:"Classement IA : programme 2BAC PC uniquement. Pour les autres filières, choisissez la leçon à la main.",x_t:"Trier mes examens nationaux (2BAC PC)",x_d:"Importez VOTRE PDF compilé des examens nationaux de Physique-Chimie. L'application lit les en-têtes (année, session normale ou rattrapage), découpe les exercices, propose un classement par leçon (IA, à vérifier) et génère un PDF par leçon. Aucun téléchargement depuis internet : vous fournissez le document.",x_btn:"Importer le PDF des examens",x_reading:"Lecture du PDF… %i/%n pages",x_none:"Aucun en-tête « Examen National » détecté. Le PDF doit contenir le texte des épreuves (un scan/image ne peut pas être lu).",x_found:"%e épreuves · %q exercices détectés. Vérifiez le classement ci-dessous avant de générer.",x_classify:"Classer par IA",x_export:"Générer les PDF par leçon",x_verify:"À vérifier",x_ai:"IA",x_skip:"%n exercice(s) sans leçon : non exportés.",x_done:"%n leçons : PDF regroupés dans un fichier ZIP.",x_done1:"PDF généré.",x_exporting:"Génération %i/%n…",x_src:"Questions reprises telles quelles du PDF fourni par l'enseignant. Année et session lues dans l'en-tête de chaque épreuve. Classement par leçon proposé par l'IA puis vérifié/corrigé par l'enseignant.",
+ser_n:"Nombre d'exercices de la série",pst_t:"Mettre en page mon texte",pst_d:"Collez vos propres exercices ou notes de cours. L'IA les met en forme (série avec en-tête et gras, ou carte mentale) sans changer le contenu, et rédige le corrigé si vous le souhaitez.",pst_ph:"Collez ici vos exercices ou votre cours…",pst_out:"Format de sortie",pst_cor:"Générer aussi le corrigé",pst_go:"Mettre en page",pst_need:"Collez d'abord votre texte.",pst_pdf:"Importer un PDF / image",pst_pdf_hint:"PDF ou image. Avec texte : importé pour mise en forme (les figures ne sont pas reprises). Scanné, image, ou « Garder tel quel » : pages reprises telles quelles avec votre nom.",pst_pdf_reading:"Lecture du PDF…",pst_pdf_ok:"PDF importé (%n pages). Vérifiez le texte ci-dessus puis lancez la mise en page.",pst_pdf_scan:"PDF scanné détecté : pas de texte à reformater. J'habille les pages telles quelles avec votre nom…",pst_pdf_err:"Impossible de lire ce PDF (protégé ou illisible).",pst_pdf_trunc:"(début seulement : document très long)",pst_keep:"Garder le document tel quel (cadre à mon nom, sans reformater)",pst_figs:"Attention : figures/schémas détectés, non repris dans la mise en forme. Pour les garder : « Garder tel quel ».",pst_prog:"Mise en page %i/%n…",pst_auto:"Auto (détecter le type)",pst_classify:"Détection du type du document…",pst_detected:"Type détecté : ",pst_warn_data:"Document créé, mais vérifiez : %n valeur(s) du texte source semblent absentes de la sortie (contrôle automatique).",lv_warn:"« %s » figure au programme de : %l, pas dans le niveau choisi. Vérifiez le niveau.",stl_t:"Style de référence (optionnel)",stl_d:"Joignez un extrait d'un résumé dont vous aimez le style (texte, PDF ou photo). L'IA imite le style uniquement, jamais le contenu. Sans rien, le résumé reste exactement comme d'habitude.",stl_ph:"Collez ici un extrait du résumé modèle…",stl_add:"Ajouter PDF / photo",stl_max:"2 photos maximum.",stl_pdf_err:"PDF sans texte lisible : collez le texte ou ajoutez une photo.",stl_img_gemini:"Les photos de style nécessitent un fournisseur Gemini activé (Paramètres). Sinon, collez le texte de l'exemple.",stl_del:"Retirer",x_examh:"Épreuve :",x_txt:"Texte",x_img:"Image",x_degraded:"Texte dégradé : image conseillée",x_imgnote:"(Pages sources du PDF fourni, reproduites en image : le texte n'était pas lisible fidèlement.)",x_fil:"Filière",x_pc_only:"Classement IA : programme 2BAC PC uniquement. Pour les autres filières, choisissez la leçon à la main.",x_t:"Trier mes examens nationaux (2BAC PC)",x_d:"Importez VOTRE PDF compilé des examens nationaux de Physique-Chimie. L'application lit les en-têtes (année, session normale ou rattrapage), découpe les exercices, propose un classement par leçon (IA, à vérifier) et génère un PDF par leçon. Aucun téléchargement depuis internet : vous fournissez le document.",x_btn:"Importer le PDF des examens",x_reading:"Lecture du PDF… %i/%n pages",x_none:"Aucun en-tête « Examen National » détecté. Le PDF doit contenir le texte des épreuves (un scan/image ne peut pas être lu).",x_found:"%e épreuves · %q exercices détectés. Vérifiez le classement ci-dessous avant de générer.",x_classify:"Classer par IA",x_export:"Générer les PDF par leçon",x_verify:"À vérifier",x_ai:"IA",x_skip:"%n exercice(s) sans leçon : non exportés.",x_done:"%n leçons : PDF regroupés dans un fichier ZIP.",x_done1:"PDF généré.",x_exporting:"Génération %i/%n…",x_src:"Questions reprises telles quelles du PDF fourni par l'enseignant. Année et session lues dans l'en-tête de chaque épreuve. Classement par leçon proposé par l'IA puis vérifié/corrigé par l'enseignant.",
 fine_doc:"Généré par EduGen AI : brouillon pédagogique à vérifier par l'enseignant. Ni document officiel ni sujet d'examen.",foot_side:"Vos données restent sur cet appareil."},
 ar:{
 tag:"مساعد أستاذ الفيزياء والكيمياء",nav_dash:"لوحة القيادة",nav_new:"وثيقة جديدة",nav_lib:"المكتبة",nav_res:"الموارد",nav_set:"الإعدادات",
@@ -638,7 +689,7 @@ cah_week:"أسبوع",cah_days:"الإثنين,الثلاثاء,الأربعاء
 cah_tt:"الجدول الزمني الأسبوعي",cah_tt_d:"ساعات حصصك حسب اليوم لهذا المستوى (قابل للتعديل).",
 cah_day:"اليوم",cah_hours:"الساعات",cah_export:"تصدير دفتر هذا المستوى كاملا (A4)",dev_b:"فرض",hol_b:"عطلة",need_ct:"التاريخ والعنوان مطلوبان.",
 ser_b:"السلسلة",cor_b:"التصحيح",
-ser_n:"عدد تمارين السلسلة",pst_t:"تنسيق نصي الخاص",pst_d:"ألصق تمارينك أو ملاحظات درسك. الذكاء الاصطناعي ينسقها (سلسلة بالهيدر والخط العريض، أو خريطة ذهنية) دون تغيير المحتوى، ويكتب التصحيح إذا أردت.",pst_ph:"ألصق تمارينك أو درسك هنا…",pst_out:"صيغة الإخراج",pst_cor:"توليد التصحيح أيضا",pst_go:"نسّق",pst_need:"ألصق النص أولا.",pst_pdf:"استيراد PDF أو صورة",pst_pdf_hint:"PDF أو صورة. مع نص: يُستورد للتنسيق (الأشكال لا تُنقل). ممسوح أو صورة أو «الاحتفاظ كما هو»: الصفحات كما هي مع اسمك.",pst_pdf_reading:"جاري قراءة PDF…",pst_pdf_ok:"تم استيراد PDF (%n صفحات). راجع النص أعلاه ثم ابدأ التنسيق.",pst_pdf_scan:"PDF ممسوح ضوئيا: لا نص لإعادة تنسيقه. سأخرج الصفحات كما هي مع شريط باسمك…",pst_pdf_err:"تعذر قراءة هذا PDF (محمي أو غير قابل للقراءة).",pst_pdf_trunc:"(البداية فقط: المستند طويل جدا)",pst_keep:"الاحتفاظ بالوثيقة كما هي (إطار باسمي، بدون إعادة تنسيق)",pst_figs:"تنبيه: توجد أشكال/رسوم لن تُنقل في التنسيق. للاحتفاظ بها: «الاحتفاظ كما هو».",pst_prog:"جاري التنسيق %i/%n…",pst_auto:"تلقائي (كشف النوع)",pst_classify:"جاري كشف نوع الوثيقة…",pst_detected:"النوع المكتشف: ",pst_warn_data:"تم إنشاء المستند، لكن تحقق: %n قيمة من النص الأصلي يبدو أنها غير موجودة في النتيجة (فحص آلي).",lv_warn:"« %s » موجودة في برنامج: %l، وليس في المستوى المختار. تحقق من المستوى.",stl_t:"نمط مرجعي (اختياري)",stl_d:"أرفق مقتطفا من ملخص يعجبك أسلوبه (نص، PDF أو صورة). الذكاء الاصطناعي يقلد الأسلوب فقط، أبدا المحتوى. بدون شيء، الملخص يبقى كما هو.",stl_ph:"ألصق هنا مقتطفا من الملخص النموذجي…",stl_add:"إضافة PDF / صورة",stl_max:"صورتان كحد أقصى.",stl_pdf_err:"PDF بدون نص قابل للقراءة: ألصق النص أو أضف صورة.",stl_img_gemini:"صور النمط تتطلب موزع Gemini مفعل (الإعدادات). وإلا فألصق نص المثال.",stl_del:"إزالة",x_fil:"المسلك",x_pc_only:"التصنيف بالذكاء الاصطناعي: لبرنامج 2 باك علوم فيزيائية فقط. للمسالك الأخرى اختر الدرس يدويا.",x_t:"ترتيب امتحاناتي الوطنية (2 باك علوم فيزيائية)",x_d:"استورد PDF الخاص بك الذي يجمع الامتحانات الوطنية. التطبيق يقرأ التوقيعات (السنة، الدورة عادية أو استدراكية)، يقسم التمارين، يقترح تصنيفا حسب الدرس (ذكاء اصطناعي، يحتاج تحققا) وينشئ PDF لكل درس. لا تحميل من الإنترنت: أنت من يوفر الوثيقة.",x_btn:"استيراد PDF الامتحانات",x_reading:"جاري قراءة PDF… %i/%n صفحة",x_none:"لم يتم العثور على توقيع « Examen National ». يجب أن يحتوي PDF على نص الامتحانات (لا يمكن قراءة صور ممسوحة).",x_found:"%e امتحانات · %q تمارين. تحقق من التصنيف أدناه قبل الإنشاء.",x_classify:"تصنيف بالذكاء الاصطناعي",x_export:"إنشاء PDF لكل درس",x_verify:"يحتاج تحققا",x_ai:"ذ.ا",x_skip:"%n تمارين بدون درس: لم تُصدر.",x_done:"%n دروس: PDF مجمعة في ملف ZIP.",x_done1:"تم إنشاء PDF.",x_exporting:"جاري الإنشاء %i/%n…",x_src:"الأسئلة منقولة كما هي من PDF الذي وفره الأستاذ. السنة والدورة مقروءتان من توقيع كل امتحان. التصنيف اقترحه الذكاء الاصطناعي وتحقق منه الأستاذ.",
+ser_n:"عدد تمارين السلسلة",pst_t:"تنسيق نصي الخاص",pst_d:"ألصق تمارينك أو ملاحظات درسك. الذكاء الاصطناعي ينسقها (سلسلة بالهيدر والخط العريض، أو خريطة ذهنية) دون تغيير المحتوى، ويكتب التصحيح إذا أردت.",pst_ph:"ألصق تمارينك أو درسك هنا…",pst_out:"صيغة الإخراج",pst_cor:"توليد التصحيح أيضا",pst_go:"نسّق",pst_need:"ألصق النص أولا.",pst_pdf:"استيراد PDF أو صورة",pst_pdf_hint:"PDF أو صورة. مع نص: يُستورد للتنسيق (الأشكال لا تُنقل). ممسوح أو صورة أو «الاحتفاظ كما هو»: الصفحات كما هي مع اسمك.",pst_pdf_reading:"جاري قراءة PDF…",pst_pdf_ok:"تم استيراد PDF (%n صفحات). راجع النص أعلاه ثم ابدأ التنسيق.",pst_pdf_scan:"PDF ممسوح ضوئيا: لا نص لإعادة تنسيقه. سأخرج الصفحات كما هي مع شريط باسمك…",pst_pdf_err:"تعذر قراءة هذا PDF (محمي أو غير قابل للقراءة).",pst_pdf_trunc:"(البداية فقط: المستند طويل جدا)",pst_keep:"الاحتفاظ بالوثيقة كما هي (إطار باسمي، بدون إعادة تنسيق)",pst_figs:"تنبيه: توجد أشكال/رسوم لن تُنقل في التنسيق. للاحتفاظ بها: «الاحتفاظ كما هو».",pst_prog:"جاري التنسيق %i/%n…",pst_auto:"تلقائي (كشف النوع)",pst_classify:"جاري كشف نوع الوثيقة…",pst_detected:"النوع المكتشف: ",pst_warn_data:"تم إنشاء المستند، لكن تحقق: %n قيمة من النص الأصلي يبدو أنها غير موجودة في النتيجة (فحص آلي).",lv_warn:"« %s » موجودة في برنامج: %l، وليس في المستوى المختار. تحقق من المستوى.",stl_t:"نمط مرجعي (اختياري)",stl_d:"أرفق مقتطفا من ملخص يعجبك أسلوبه (نص، PDF أو صورة). الذكاء الاصطناعي يقلد الأسلوب فقط، أبدا المحتوى. بدون شيء، الملخص يبقى كما هو.",stl_ph:"ألصق هنا مقتطفا من الملخص النموذجي…",stl_add:"إضافة PDF / صورة",stl_max:"صورتان كحد أقصى.",stl_pdf_err:"PDF بدون نص قابل للقراءة: ألصق النص أو أضف صورة.",stl_img_gemini:"صور النمط تتطلب موزع Gemini مفعل (الإعدادات). وإلا فألصق نص المثال.",stl_del:"إزالة",x_examh:"الامتحان :",x_txt:"نص",x_img:"صورة",x_degraded:"نص متضرر: الصورة أفضل",x_imgnote:"(صفحات من PDF الأصلي معروضة كصور: النص لم يكن قابلا للقراءة بأمانة.)",x_fil:"المسلك",x_pc_only:"التصنيف بالذكاء الاصطناعي: لبرنامج 2 باك علوم فيزيائية فقط. للمسالك الأخرى اختر الدرس يدويا.",x_t:"ترتيب امتحاناتي الوطنية (2 باك علوم فيزيائية)",x_d:"استورد PDF الخاص بك الذي يجمع الامتحانات الوطنية. التطبيق يقرأ التوقيعات (السنة، الدورة عادية أو استدراكية)، يقسم التمارين، يقترح تصنيفا حسب الدرس (ذكاء اصطناعي، يحتاج تحققا) وينشئ PDF لكل درس. لا تحميل من الإنترنت: أنت من يوفر الوثيقة.",x_btn:"استيراد PDF الامتحانات",x_reading:"جاري قراءة PDF… %i/%n صفحة",x_none:"لم يتم العثور على توقيع « Examen National ». يجب أن يحتوي PDF على نص الامتحانات (لا يمكن قراءة صور ممسوحة).",x_found:"%e امتحانات · %q تمارين. تحقق من التصنيف أدناه قبل الإنشاء.",x_classify:"تصنيف بالذكاء الاصطناعي",x_export:"إنشاء PDF لكل درس",x_verify:"يحتاج تحققا",x_ai:"ذ.ا",x_skip:"%n تمارين بدون درس: لم تُصدر.",x_done:"%n دروس: PDF مجمعة في ملف ZIP.",x_done1:"تم إنشاء PDF.",x_exporting:"جاري الإنشاء %i/%n…",x_src:"الأسئلة منقولة كما هي من PDF الذي وفره الأستاذ. السنة والدورة مقروءتان من توقيع كل امتحان. التصنيف اقترحه الذكاء الاصطناعي وتحقق منه الأستاذ.",
 fine_doc:"أنشئ بواسطة EduGen AI: مسودة بيداغوجية يجب على الأستاذ مراجعتها. ليست وثيقة رسمية ولا موضوع امتحان.",foot_side:"بياناتك تبقى على هذا الجهاز."}};
 const t=k=>(I18N[L8]&&I18N[L8][k])||I18N.fr[k]||k;
 const el=i=>document.getElementById(i);
@@ -1016,12 +1067,13 @@ const cv=document.createElement("canvas");cv.width=(vb[2]||400)*sc;cv.height=(vb
 const cx=cv.getContext("2d");cx.fillStyle="#ffffff";cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(im,0,0,cv.width,cv.height);
 const img=document.createElement("img");img.src=cv.toDataURL("image/png");img.style.width="100%";return img}
 async function figsToImgs(root){for(const f of root.querySelectorAll("figure.fig")){const svg=f.querySelector("svg");if(!svg)continue;try{const img=await svgToImg(svg);f.innerHTML="";f.appendChild(img)}catch(e){}}}
-async function docPdfBlob(d,frame){await document.fonts.ready;await needJs("jspdf.umd.min.js","jspdf");await needJs("html2canvas.min.js","html2canvas");
+async function docPdfBlob(d,frame,imgs){await document.fonts.ready;await needJs("jspdf.umd.min.js","jspdf");await needJs("html2canvas.min.js","html2canvas");
 const host=document.createElement("div");host.style.cssText="position:absolute;left:-10000px;top:0;width:680px;background:#fff";
 try{
 const cl=document.createElement("div");cl.className="paper pk-"+d.kind;if(d.dl=="ar")cl.dir="rtl";cl.innerHTML=docHtml(d)
 cl.removeAttribute("id");cl.style.cssText="width:680px;padding:0;border:0;box-shadow:none;border-radius:0;margin:0;background:#fff";
 await figsToImgs(cl);
+if(imgs)cl.querySelectorAll("p").forEach(pp=>{const m=pp.textContent.trim().match(/^\[XIMG (\d+)\]$/);if(m&&imgs[+m[1]]){const im=document.createElement("img");im.src=imgs[+m[1]];im.style.cssText="width:100%;display:block;margin:8px 0;border:1px solid #e2e8f0";pp.replaceWith(im)}});
 cl.querySelectorAll("table").forEach(x=>{x.style.display="table";x.style.width="100%"});host.appendChild(cl);document.body.appendChild(host);
 const SC=2,cv=await html2canvas(cl,{scale:SC,backgroundColor:"#ffffff",width:680,windowWidth:680});
 const H=cl.getBoundingClientRect().height,top0=cl.getBoundingClientRect().top;
@@ -1077,19 +1129,25 @@ async function pdfPages(buf){await needJs("https://cdnjs.cloudflare.com/ajax/lib
 pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 const doc=await pdfjsLib.getDocument({data:buf}).promise;const pages=[];
 for(let p=1;p<=doc.numPages;p++){const pg=await doc.getPage(p);const tc=await pg.getTextContent();
-let line="",py=null;const out=[];
-for(const it of tc.items){const y=it.transform?it.transform[5]:null;
-if(py!==null&&y!==null&&Math.abs(y-py)>2){out.push(line);line=""}
-line+=(line&&!/\s$/.test(line)&&!/^\s/.test(it.str)?" ":"")+it.str;py=y}
-if(line)out.push(line);pages.push(out.join("\n"));
+const out=[];let line="",baseY=null,baseH=10;
+for(const it of tc.items){if(!it.str||!it.str.trim()){if(it.str&&line&&!/\s$/.test(line))line+=" ";continue}const tr=it.transform||null;const y=tr?tr[5]:0;const h=it.height||(tr?Math.abs(tr[3]):10)||10;
+if(baseY===null){baseY=y;baseH=h;line=it.str;continue}
+if(h<0.8*baseH&&y>baseY+0.15*baseH&&y-baseY<2.2*baseH){line+="^{"+it.str.trim()+"}";continue}
+if(h<0.8*baseH&&y<baseY-0.15*baseH&&baseY-y<2.2*baseH){line+="_{"+it.str.trim()+"}";continue}
+if(Math.abs(y-baseY)<=Math.max(2,0.6*baseH)){line+=(line&&!/\s$/.test(line)&&!/^\s/.test(it.str)?" ":"")+it.str;continue}
+out.push(line);line=it.str;baseY=y;baseH=h}
+if(line)out.push(line);pages.push(out.map(fixAr).join("\n"));
 if(p%8==0){toast(t("x_reading").replace("%i",p).replace("%n",doc.numPages));await new Promise(r=>setTimeout(r,0))}}
 return pages}
 async function ui_xpdf(inp){const f=inp.files&&inp.files[0];inp.value="";if(!f)return;
 toast(t("pst_pdf_reading"));
-try{const pages=await pdfPages(await f.arrayBuffer());
+try{const buf=await f.arrayBuffer();XBUF=buf.slice(0);XDOC=null;
+const pages=await pdfPages(buf.slice(0));
+const freq={};pages.forEach(pt=>pt.split("\n").forEach(l=>{const n=l.replace(/[\.\u2026\u00b7_\u00ad]{3,}/g," ").replace(/\s+/g," ").trim().toLowerCase();if(n.length>=8&&n.length<90)freq[n]=(freq[n]||0)+1}));
 const exams=exDetect(pages);
 if(!exams.length){toast(t("x_none"));return}
-XEX=[];exams.forEach(e=>{exSplitExercises(e.text).forEach(x=>XEX.push({exam:e.year,session:e.session,filiere:e.filiere||"?",label:x.label,text:x.text,chap:"",ai:0}))});
+XEX=[];exams.forEach((e,ei)=>{exSplitExercises(e.text).forEach(x=>{const bad=exBadScore(x.text);const clean=exCleanTxt(x.text,freq);
+XEX.push({exid:ei,exam:e.year,session:e.session,filiere:e.filiere||"?",label:x.label,text:clean,chap:"",ai:0,p0:x.p0,p1:x.p1,bad:(bad>2||/figure|courbe|sch[\u00e9e]ma|graphe|graphique|tableau|montage|dispositif|\u0634\u0643\u0644|\u0645\u0646\u062d\u0646\u0649|\u062c\u062f\u0648\u0644/i.test(clean))?1:0,mode:(bad>2||/figure|courbe|sch[\u00e9e]ma|graphe|graphique|tableau|montage|dispositif|\u0634\u0643\u0644|\u0645\u0646\u062d\u0646\u0649|\u062c\u062f\u0648\u0644/i.test(clean))?"img":"txt"})})});
 if(!exams.some(e=>e.filiere=="PC"))XFIL=exams[0].filiere||"?";else XFIL="PC";
 if(!XEX.length){toast(t("x_none"));return}
 XSTATS={e:exams.length,q:XEX.length};XSRC=f.name;render();
@@ -1097,7 +1155,22 @@ toast(t("x_found").replace("%e",XSTATS.e).replace("%q",XSTATS.q))}catch(e){toast
 function xFilList(){const m={};XEX.forEach(it=>{m[it.filiere]=(m[it.filiere]||0)+1});
 const order=["PC","SVT","SM A","SM B","SM","?"];const lb=f=>f=="?"?t("x_verify"):f;
 return order.filter(f=>m[f]).map(f=>({f,lb:lb(f),n:m[f]}))}
+function ui_xexam(exid,f,v){XEX.forEach(it=>{if(it.exid==exid)it[f]=v});render()}
+function xReviewRows(){let lastEx=-1;const sess=["Normale","Rattrapage","?"];const fils=["PC","SM A","SM B","SVT","?"];
+return XEX.map((it,ix)=>({it,ix})).filter(o=>o.it.filiere==XFIL).map(o=>{const it=o.it,ix=o.ix;
+let gh="";
+if(it.exid!==lastEx){lastEx=it.exid;gh=`<div class="sec" style="background:#F8FAFE;align-items:center;flex-wrap:wrap;gap:6px;padding:8px 10px"><b style="font-size:12px">${t("x_examh")}</b><input style="width:64px;font-size:13px;padding:4px 6px" value="${esc(it.exam)}" onchange="ui_xexam(${it.exid},'exam',this.value)"><select style="width:128px;font-size:13px;padding:4px 6px" onchange="ui_xexam(${it.exid},'session',this.value)">${sess.map(s=>`<option ${it.session==s?"selected":""}>${s}</option>`).join("")}</select><select style="width:96px;font-size:13px;padding:4px 6px" onchange="ui_xexam(${it.exid},'filiere',this.value)">${fils.map(f=>`<option ${it.filiere==f?"selected":""}>${f=="?"?t("x_verify"):f}</option>`).join("")}</select></div>`}
+return gh+`<div class="sec" style="align-items:flex-start;flex-wrap:wrap;gap:8px"><span style="flex:1;min-width:170px"><span class="badge" style="background:#EDF4FE;color:#1D4ED8">${esc(it.exam)} · ${esc(it.session)}</span> <span class="badge" style="background:${it.filiere=="?"?"#FEF6E9":it.filiere=="SVT"?"#EFFCF3":it.filiere=="PC"?"#EBFBFD":"#F5F4FE"};color:${it.filiere=="?"?"#B45309":it.filiere=="SVT"?"#15803D":it.filiere=="PC"?"#0E7490":"#6D28D9"}">${it.filiere=="?"?t("x_verify"):esc(it.filiere)}</span>${it.ai?` <span class="badge" style="background:#F5F4FE;color:#6D28D9">${t("x_ai")}</span>`:""}<br><b style="font-size:13px">${esc(it.label)}</b><br><span class="mu" style="font-size:12px">${esc(it.text.slice(0,90))}…</span></span><span style="display:flex;flex-direction:column;gap:6px;align-items:flex-end"><select style="max-width:190px;font-size:13px" onchange="ui_xset(${ix},this.value)"><option value="">${t("x_verify")}</option>${CHAPTERS_2BAC_PC.map(cp=>`<option value="${esc(cp[2])}" ${it.chap==cp[2]?"selected":""}>${cp[0]} · ${esc(cp[2])}</option>`).join("")}</select><span class="seg" style="margin:0"><button class="${it.mode=="img"?"":"on"}" style="font-size:11px;padding:3px 10px" onclick="ui_xmode(${ix},'txt')">${t("x_txt")}</button><button class="${it.mode=="img"?"on":""}" style="font-size:11px;padding:3px 10px" onclick="ui_xmode(${ix},'img')">${t("x_img")}</button></span>${it.bad?`<span class="badge" style="background:#FEF6E9;color:#B45309">${t("x_degraded")}</span>`:""}</span></div>`}).join("")}
 function ui_xset(ix,v){if(XEX[ix]){XEX[ix].chap=v;XEX[ix].ai=0}}
+function ui_xmode(ix,m){if(XEX[ix]){XEX[ix].mode=m;render()}}
+async function xRenderPage(p){if(!XDOC){await needJs("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js","pdfjsLib");
+pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+XDOC=pdfjsLib.getDocument({data:XBUF.slice(0)}).promise}
+const doc=await XDOC;const pg=await doc.getPage(p);
+const v1=pg.getViewport({scale:1});const sc=1400/v1.width;const vp=pg.getViewport({scale:sc});
+const cv=document.createElement("canvas");cv.width=Math.ceil(vp.width);cv.height=Math.ceil(vp.height);
+await pg.render({canvasContext:cv.getContext("2d"),viewport:vp}).promise;
+return cv.toDataURL("image/jpeg",0.85)}
 async function ui_xclassify(){if(BUSY)return;
 if(!cfg.order.some(p=>cfg.provs[p].on&&cfg.provs[p].key)){toast(t("need_key"));ui_go("set");return}
 BUSY=true;render();
@@ -1121,9 +1194,13 @@ for(const ch of chaps){
 done++;toast(t("x_exporting").replace("%i",done).replace("%n",chaps.length));
 const its=groups[ch];
 let md="# "+ch+" — Examens nationaux (2BAC PC)\n\n> **Source :** "+t("x_src")+"\n\n";
-its.forEach(it=>{md+="## ["+it.exam+" · Session "+it.session+"] "+it.label+"\n\n"+it.text+"\n\n"});
+const imgs={};let imn=0;
+for(const it of its){md+="## ["+it.exam+" · Session "+it.session+"] "+it.label+"\n\n";
+if(it.mode=="img"){md+=t("x_imgnote")+"\n\n";
+for(let p=it.p0;p<=it.p1;p++){imn++;imgs[imn]=await xRenderPage(p);md+="[XIMG "+imn+"]\n\n"}}
+else md+=it.text+"\n\n"}
 const tmp={id:"x"+done,kind:"exos",title:ch,level:"2ème Bac",stream:"Sciences Physiques (PC)",dl:"fr",md,ts:Date.now()};
-const blob=await docPdfBlob(tmp,false);
+const blob=await docPdfBlob(tmp,false,imn?imgs:null);
 const name=(numOf(ch)+" - "+ch).replace(/[\\/:*?"<>|]/g,"-")+".pdf";
 files.push([name,new Uint8Array(await blob.arrayBuffer())])}
 if(files.length==1){await dl(new Blob([files[0][1]],{type:"application/pdf"}),files[0][0]);toast(t("x_done1"))}
@@ -1135,7 +1212,7 @@ function pgExam(){return `<h1>${t("nav_exam")}</h1>
 <div class="note w">${ic("alert")}<span>${t("exam_warn")}</span></div>
 <div class="card" style="margin-top:16px"><div class="cardh">${ic("file",18)} ${t("x_t")}</div><p class="mu" style="margin-top:0">${t("x_d")}</p>
 <div class="toolbar"><button type="button" class="btn sm sec" onclick="el('x_pdf').click()">${ic("upload",16)} ${t("x_btn")}</button><input type="file" id="x_pdf" accept="application/pdf,.pdf" style="display:none" onchange="ui_xpdf(this)"></div>
-${XEX.length?`<p class="mu" style="margin:10px 0 6px">${t("x_found").replace("%e",XSTATS.e).replace("%q",XSTATS.q)}</p><label>${t("x_fil")}</label><div class="seg" style="flex-wrap:wrap">${xFilList().map(f=>`<button class="${XFIL==f.f?"on":""}" onclick="XFIL='"+f.f+"';render()">${f.lb} (${f.n})</button>`).join("")}</div>`+XEX.map((it,ix)=>({it,ix})).filter(o=>o.it.filiere==XFIL).map(o=>{const it=o.it,ix=o.ix;return `<div class="sec" style="align-items:flex-start;flex-wrap:wrap;gap:8px"><span style="flex:1;min-width:170px"><span class="badge" style="background:#EDF4FE;color:#1D4ED8">${esc(it.exam)} · ${esc(it.session)}</span> <span class="badge" style="background:${it.filiere=="?"?"#FEF6E9":it.filiere=="SVT"?"#EFFCF3":it.filiere=="PC"?"#EBFBFD":"#F5F4FE"};color:${it.filiere=="?"?"#B45309":it.filiere=="SVT"?"#15803D":it.filiere=="PC"?"#0E7490":"#6D28D9"}">${it.filiere=="?"?t("x_verify"):esc(it.filiere)}</span>${it.ai?` <span class="badge" style="background:#F5F4FE;color:#6D28D9">${t("x_ai")}</span>`:""}<br><b style="font-size:13px">${esc(it.label)}</b><br><span class="mu" style="font-size:12px">${esc(it.text.slice(0,90))}…</span></span><select style="max-width:190px;font-size:13px" onchange="ui_xset(${ix},this.value)"><option value="">${t("x_verify")}</option>${CHAPTERS_2BAC_PC.map(cp=>`<option value="${esc(cp[2])}" ${it.chap==cp[2]?"selected":""}>${cp[0]} · ${esc(cp[2])}</option>`).join("")}</select></div>`}).join("")+`<div class="toolbar" style="margin-top:10px"><button class="btn sm sec" ${BUSY||XFIL!="PC"?"disabled":""} title="${XFIL!="PC"?t("x_pc_only"):""}" onclick="ui_xclassify()">${ic("sparkles",16)} ${t("x_classify")}</button><button class="btn sm" ${BUSY?"disabled":""} onclick="ui_xexport()">${ic("download",16)} ${t("x_export")}</button></div>${XFIL!="PC"?`<p class="mu" style="font-size:12px;margin:6px 0 0">${t("x_pc_only")}</p>`:""}`:""}</div>
+${XEX.length?`<p class="mu" style="margin:10px 0 6px">${t("x_found").replace("%e",XSTATS.e).replace("%q",XSTATS.q)}</p><label>${t("x_fil")}</label><div class="seg" style="flex-wrap:wrap">${xFilList().map(f=>`<button class="${XFIL==f.f?"on":""}" onclick="XFIL='"+f.f+"';render()">${f.lb} (${f.n})</button>`).join("")}</div>`+xReviewRows()+`<div class="toolbar" style="margin-top:10px"><button class="btn sm sec" ${BUSY||XFIL!="PC"?"disabled":""} title="${XFIL!="PC"?t("x_pc_only"):""}" onclick="ui_xclassify()">${ic("sparkles",16)} ${t("x_classify")}</button><button class="btn sm" ${BUSY?"disabled":""} onclick="ui_xexport()">${ic("download",16)} ${t("x_export")}</button></div>${XFIL!="PC"?`<p class="mu" style="font-size:12px;margin:6px 0 0">${t("x_pc_only")}</p>`:""}`:""}</div>
 <div class="card" style="margin-top:16px"><div class="cardh">${ic("check",18)} ${t("exam_nat")}</div><p class="mu" style="margin-top:0">${t("exam_nat_d")}</p>
 ${EXAM.nat_off.map(x=>linkRow(x,0)).join("")}${EXAM.nat_com.map(x=>linkRow(x,1)).join("")}</div>
 <div class="card"><div class="cardh">${ic("check",18)} ${t("exam_reg")}</div><p class="mu" style="margin-top:0">${t("exam_reg_d")}</p>
