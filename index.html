@@ -142,6 +142,31 @@ main{padding:6px 14px 110px}h1{font-size:22px}.hero{padding:22px;border-radius:2
 .mindpan{overflow:auto;max-height:74vh;border:1px solid var(--bd);border-radius:12px;background:#fff;touch-action:pan-x pan-y}
 .mindpan>div>svg{display:block;width:100%!important;height:auto;max-width:none!important;margin:0!important}
 @media print{@page{size:A4;margin:15mm}.paper h2,.paper h3{break-after:avoid}.paper tr,.paper li,.paper p{break-inside:avoid}.paper table{break-inside:auto}body{background:#fff}#side,#bar,#tabs,.noprint,.toast{display:none!important}#shell{display:block}main{padding:0;max-width:none}.paper{border:0;box-shadow:none;padding:0;border-radius:0}.paper table{display:table}}
+.vidov{position:fixed;inset:0;background:#0B1220;z-index:120;display:flex;flex-direction:column;color:#F1F5F9}
+.vidov .iconbtn{color:#F1F5F9}
+.vidstage{flex:1;display:grid;place-items:center;padding:22px;overflow:auto}
+.vscene{width:100%;max-width:760px;text-align:center}
+.vscene h2{font-size:26px;margin:0 0 14px;color:#fff;line-height:1.25}
+.vscene .vsub{opacity:.75;margin-top:8px;font-size:14px}
+.vli{background:rgba(255,255,255,.08);border-radius:12px;padding:10px 14px;margin:8px auto;font-size:17px;line-height:1.45;max-width:620px;text-align:left;opacity:0;animation:vin .5s forwards}
+.vfig svg{max-width:min(92vw,560px);height:auto;background:#fff;border-radius:16px;padding:10px}
+.vdef{background:rgba(13,148,136,.18);border:1px solid rgba(45,212,191,.4);border-radius:14px;padding:14px 18px;font-size:18px;max-width:620px;margin:0 auto;text-align:left}
+.vfbox{background:#fff;color:#0F172A;border-radius:16px;padding:16px 22px;display:inline-block;font-size:20px}
+.vhl{display:inline-block;background:#FEF08A;color:#713F12;border-radius:10px;padding:8px 12px;margin:6px;font-size:17px;opacity:0;animation:vin .5s forwards}
+.vm-fade{animation:vfade .6s}
+.vm-slide{animation:vslide .55s}
+.vm-zoom{animation:vzoom .55s}
+.vm-pulse .vli,.vm-pulse .vhl{animation:vin .5s forwards,vpulse 1.6s .7s infinite}
+.vm-draw .vfig{clip-path:inset(0 100% 0 0);animation:vdraw 1.6s .2s forwards}
+@keyframes vin{to{opacity:1}}
+@keyframes vfade{from{opacity:0}}
+@keyframes vslide{from{opacity:0;transform:translateY(26px)}}
+@keyframes vzoom{from{opacity:0;transform:scale(.82)}}
+@keyframes vdraw{to{clip-path:inset(0 0 0 0)}}
+@keyframes vpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+.vidbar{display:flex;align-items:center;gap:8px;padding:12px 14px;background:rgba(255,255,255,.05)}
+.vidprog{position:absolute;top:0;left:0;height:3px;background:#38BDF8;transition:width .4s}
+.vidtog{display:flex;align-items:center;gap:5px;font-size:12px;opacity:.9;white-space:nowrap}
 </style></head><body>
 <div id="shell">
 <aside id="side"></aside>
@@ -768,6 +793,9 @@ x:'<path d="M6 6l12 12M18 6 6 18"/>',
 key:'<circle cx="8" cy="15" r="4.5"/><path d="M11.5 11.5 20 3M16 7l3 3M13.5 9.5l2.5 2.5"/>',
 eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
 link:'<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+play:'<path d="M8 5v14l11-7z"/>',
+pause:'<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>',
+aright:'<path d="M9 6l6 6-6 6"/>',
 copy:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>'};
 const ic=(n,s)=>`<svg class="ic" width="${s||20}" height="${s||20}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]||""}</svg>`;
 const store={get:(k,d)=>{try{const v=JSON.parse(localStorage.getItem("edugen_"+k));return v==null?d:v}catch(e){return d}},set:(k,v)=>localStorage.setItem("edugen_"+k,JSON.stringify(v))};
@@ -796,7 +824,7 @@ gen_sel:"Générer la sélection",gen_all:"Tout générer",need_key:"Configurez 
 wait:"En attente",running:"Génération…",ok_l:"Prêt",done:"Terminé",gen_err:"Erreur",json_err:"La réponse n'est pas un JSON valide",svg_err:"La réponse ne contient pas de SVG",model_bad:"Modèle « %m » introuvable (%p). Vérifiez le nom dans Paramètres, ou remettez : %d",key_bad:"Clé API refusée (%p). Vérifiez-la dans Paramètres (copie complète, sans espace).",model_fixed:"Le nom du modèle a été nettoyé automatiquement.",model_odd:"Ce nom de modèle contient des caractères inhabituels : vérifiez-le.",mind_hint:"Glissez pour explorer · +/− pour zoomer",
 hd_t:"En-tête des fiches",hd_aca:"Académie",hd_dir:"Direction",hd_etab:"Établissement",hd_an:"Année scolaire",prof_t:"Nom du professeur",prof_d:"Inséré localement dans l'en-tête des fiches et dans les autres documents (pas envoyé à l'IA).",cancel:"Annuler",ok_btn:"Confirmer",search_ph:"Rechercher un document…",all:"Tous",no_match:"Aucun document ne correspond.",
 back:"Retour",edit:"Modifier",save:"Enregistrer",saved:"Enregistré",save_err:"Échec de l'enregistrement",del:"Supprimer",confirm_del:"Supprimer ce document ?",del_ok:"Document supprimé",
-improve:"Améliorer avec l'IA",improve_ph:"Instruction (ex. : ajoute un exemple concret)…",improving:"Amélioration en cours…",improved:"Document amélioré",need_ins:"Écrivez d'abord une instruction.",md_hint:"Vous pouvez modifier le texte Markdown directement, puis Enregistrer.",es_hint:"Copiez ce JSON puis collez-le dans EduSmart (écran Professeur → Import EduGen). Les items seront en attente de votre approbation.",es_ch:"Chapitre (2ème Bac PC)",es_ct:"Type de contenu",es_title:"Titre",es_desc:"Description",es_cor:"Ajouter aussi le corrigé comme item séparé (correction)",es_prev:"Aperçu du JSON",es_copy:"Copier le JSON",es_copied:"JSON copié. Collez-le dans EduSmart → Import EduGen.",
+improve:"Améliorer avec l'IA",improve_ph:"Instruction (ex. : ajoute un exemple concret)…",improving:"Amélioration en cours…",improved:"Document amélioré",need_ins:"Écrivez d'abord une instruction.",md_hint:"Vous pouvez modifier le texte Markdown directement, puis Enregistrer.",es_hint:"Copiez ce JSON puis collez-le dans EduSmart (écran Professeur → Import EduGen). Les items seront en attente de votre approbation.",es_ch:"Chapitre (2ème Bac PC)",es_ct:"Type de contenu",es_title:"Titre",es_desc:"Description",es_cor:"Ajouter aussi le corrigé comme item séparé (correction)",vid_b:"Vidéo",vid_recap:"À retenir",vid_prep:"Préparation des scènes…",vid_ai:"découpage IA",vid_voice:"Voix",vid_tts:"Voix IA",vid_tts_d:"Voix IA Gemini (quota gratuit limité, environ 10/jour)",vid_tts_err:"Voix IA indisponible : voix de l'appareil utilisée.",es_prev:"Aperçu du JSON",es_copy:"Copier le JSON",es_copied:"JSON copié. Collez-le dans EduSmart → Import EduGen.",
 prov:"Fournisseur d'IA",gemini_d:"Gratuit (compteur journalier par projet, remise à zéro chaque nuit). Clé : aistudio.google.com/apikey",groq_d:"Gratuit : 1 000 requêtes/jour, très rapide. Clé : console.groq.com/keys",openrouter_d:"Modèles :free : 50 requêtes/jour (1 000 avec 10 $ de crédits). Clé : openrouter.ai/keys",openai_d:"Payant, ou toute API compatible OpenAI",limit_hint:"Limite gratuite du jour atteinte. Les compteurs repartent à zéro chaque jour (la nuit pour Google, 00:00 UTC pour OpenRouter). Astuce : activez aussi Groq dans Paramètres (1 000 requêtes/jour gratuites) et EduGen bascule automatiquement.",pon:"Activé",poff:"Désactivé",answered:"Répondu par :",fb_hint:"Ordre = priorité : si un fournisseur atteint sa limite (quota, 429, 503) ou est injoignable, le suivant prend le relais automatiquement.",no_key_s:"pas de clé",model:"Modèle",base:"URL de base de l'API",apikey:"Clé API",key_ph:"Collez votre clé…",key_hint:"Les clés restent enregistrées uniquement sur cet appareil et ne sont envoyées qu'aux fournisseurs correspondants.",test:"Tester",testing:"Test en cours…",test_ok:"Connexion réussie",test_err:"Échec : ",show:"Afficher",hide:"Masquer",
 theme:"Thème",light:"Clair",dark:"Sombre",language:"Langue de l'interface",
 backup:"Sauvegarde",backup_d:"Exportez vos documents en JSON et réimportez-les sur n'importe quel appareil.",export:"Exporter les documents (JSON)",import:"Importer une sauvegarde",imported:"Sauvegarde importée",import_err:"Fichier invalide.",
@@ -827,7 +855,7 @@ gen_sel:"إنشاء المحدد",gen_all:"إنشاء الكل",need_key:"هيّ
 wait:"في الانتظار",running:"جارٍ الإنشاء…",ok_l:"جاهز",done:"تم",gen_err:"خطأ",json_err:"الرد ليس JSON صالحا",svg_err:"الرد لا يحتوي على SVG",model_bad:"النموذج « %m » غير موجود (%p). تحقق من الاسم في الإعدادات، أو أرجع: %d",key_bad:"مفتاح API مرفوض (%p). تحقق منه في الإعدادات (نسخة كاملة، بدون فراغات).",model_fixed:"تم تنظيف اسم النموذج تلقائيا.",model_odd:"اسم النموذج يحتوي على رموز غير عادية: تحقق منه.",mind_hint:"مرّر بإصبعك للاستكشاف · +/− للتكبير",
 hd_t:"رأس الجذاذة",hd_aca:"الأكاديمية",hd_dir:"المديرية",hd_etab:"المؤسسة",hd_an:"السنة الدراسية",prof_t:"اسم الأستاذ",prof_d:"يُدرج محليا في رأس الجذاذات وباقي الوثائق (لا يرسل إلى الذكاء الاصطناعي).",cancel:"إلغاء",ok_btn:"تأكيد",search_ph:"ابحث عن وثيقة…",all:"الكل",no_match:"لا توجد وثيقة مطابقة.",
 back:"رجوع",edit:"تعديل",save:"حفظ",saved:"تم الحفظ",save_err:"فشل الحفظ",del:"حذف",confirm_del:"حذف هذه الوثيقة؟",del_ok:"تم حذف الوثيقة",
-improve:"تحسين بالذكاء الاصطناعي",improve_ph:"تعليمة (مثال: أضف مثالا ملموسا)…",improving:"جارٍ التحسين…",improved:"تم تحسين الوثيقة",need_ins:"اكتب تعليمة أولا.",md_hint:"يمكنك تعديل نص Markdown مباشرة ثم الحفظ.",es_hint:"انسخ JSON ثم ألصقه في EduSmart (شاشة الأستاذ ← Import EduGen). ستكون العناصر في انتظار موافقتك.",es_ch:"الفصل (السنة الثانية باك علوم فيزيائية)",es_ct:"نوع المحتوى",es_title:"العنوان",es_desc:"الوصف",es_cor:"أضف التصحيح أيضا كعنصر منفصل (correction)",es_prev:"معاينة JSON",es_copy:"نسخ JSON",es_copied:"تم نسخ JSON. ألصقه في EduSmart ← Import EduGen.",
+improve:"تحسين بالذكاء الاصطناعي",improve_ph:"تعليمة (مثال: أضف مثالا ملموسا)…",improving:"جارٍ التحسين…",improved:"تم تحسين الوثيقة",need_ins:"اكتب تعليمة أولا.",md_hint:"يمكنك تعديل نص Markdown مباشرة ثم الحفظ.",es_hint:"انسخ JSON ثم ألصقه في EduSmart (شاشة الأستاذ ← Import EduGen). ستكون العناصر في انتظار موافقتك.",es_ch:"الفصل (السنة الثانية باك علوم فيزيائية)",es_ct:"نوع المحتوى",es_title:"العنوان",es_desc:"الوصف",es_cor:"أضف التصحيح أيضا كعنصر منفصل (correction)",vid_b:"فيديو",vid_recap:"خلاصة",vid_prep:"جاري تجهيز المشاهد…",vid_ai:"تقسيم بالذكاء الاصطناعي",vid_voice:"صوت",vid_tts:"صوت ذكي",vid_tts_d:"صوت Gemini (حصة مجانية محدودة، حوالي 10/يوم)",vid_tts_err:"تعذر صوت الذكاء الاصطناعي: استُخدم صوت الجهاز.",es_prev:"معاينة JSON",es_copy:"نسخ JSON",es_copied:"تم نسخ JSON. ألصقه في EduSmart ← Import EduGen.",
 prov:"مزود الذكاء الاصطناعي",gemini_d:"مجاني (عداد يومي لكل مشروع، يتصفّر كل ليلة). المفتاح: aistudio.google.com/apikey",groq_d:"مجاني: 1000 طلب في اليوم، سريع جدا. المفتاح: console.groq.com/keys",openrouter_d:"نماذج :free: 50 طلبا في اليوم (1000 مع رصيد 10 دولار). المفتاح: openrouter.ai/keys",openai_d:"مدفوع، أو أي واجهة متوافقة مع OpenAI",limit_hint:"تم بلوغ الحد المجاني لهذا اليوم. العدادات ترجع للصفر كل يوم (في الليل لـ Google، و00:00 UTC لـ OpenRouter). نصيحة: فعّل Groq أيضا في الإعدادات (1000 طلب مجاني في اليوم) وسينتقل EduGen تلقائيا.",pon:"مفعل",poff:"معطل",answered:"تم الرد بواسطة:",fb_hint:"الترتيب يحدد الأولوية: إذا بلغ مزود الحد (الحصة، 429، 503) أو تعذر الوصول إليه، يتولى التالي تلقائيا.",no_key_s:"بدون مفتاح",model:"النموذج",base:"رابط الواجهة",apikey:"مفتاح API",key_ph:"الصق المفتاح…",key_hint:"تبقى المفاتيح محفوظة على هذا الجهاز فقط ولا ترسل إلا إلى المزود المعني.",test:"اختبار",testing:"جارٍ الاختبار…",test_ok:"تم الاتصال بنجاح",test_err:"فشل: ",show:"إظهار",hide:"إخفاء",
 theme:"المظهر",light:"فاتح",dark:"داكن",language:"لغة الواجهة",
 backup:"النسخ الاحتياطي",backup_d:"صدّر وثائقك في ملف JSON وأعد استيرادها على أي جهاز.",export:"تصدير الوثائق (JSON)",import:"استيراد نسخة",imported:"تم الاستيراد",import_err:"ملف غير صالح.",
@@ -1096,6 +1124,7 @@ ${serieParts(d).co?`<button class="btn sm" onclick="ui_serie_dl('${d.id}','co','
 <button class="btn sec sm" onclick="ui_serie_dl('${d.id}','co','docx')">${ic("download",16)} Word · ${t("cor_b")}</button>`:""}`
 :`<button class="btn sm" onclick="ui_pdf('${d.id}')">${ic("printer",16)} PDF</button>
 ${isG?`<button class="btn sec sm" onclick="ui_svgdl('${d.id}')">${ic("download",16)} SVG</button>`:`<button class="btn sec sm" onclick="ui_docx('${d.id}')">${ic("download",16)} Word</button>`}`}
+${(d.kind=="resume"||d.kind=="resfig"||d.kind=="fiche")?`<button class="btn sec sm" onclick="ui_video('${d.id}')">${ic("play",16)} ${t("vid_b")}</button>`:""}
 <button class="btn sec sm" onclick="ui_es('${d.id}')">${ic("link",16)} EduSmart</button>
 <button class="btn sec sm" onclick="ui_edit('${d.id}')">${ic("pencil",16)} ${t("edit")}</button>
 <button class="btn danger sm" onclick="ui_del('${d.id}')">${ic("trash",16)} ${t("del")}</button>
@@ -1119,12 +1148,16 @@ ${EDIT?`<div class="card noprint"><div class="cardh">${ic("pencil",18)} ${t("edi
 ${isG?"":`<input id="e_ins" style="flex:1;min-width:180px" placeholder="${t("improve_ph")}"><button class="btn sec sm" ${BUSY?"disabled":""} onclick="ui_improve('${d.id}')">${ic("sparkles",16)} ${t("improve")}</button>`}</div>
 <div class="mu">${t("md_hint")}</div></div>`:""}`}
 function esGuess(d){const s=normL(d.title||"");if(!s)return"";for(const c of CHAPTERS_2BAC_PC){const n=normL(c[2]);if(n&&(s.includes(n)||n.includes(s)))return c[2]}return""}
+function esFigs(body){const s=new Set();const re=/```fig[ \t]+([A-Za-z0-9_-]+)/g;let m;while((m=re.exec(body||""))!==null)s.add(m[1]);
+const j=parseJson(body);if(j&&j.branches)j.branches.forEach(b=>{if(b&&b.fig)s.add(String(b.fig))});
+return[...s]}
 function esJson(d){const ch=el("es_ch").value,ct=el("es_ct").value,ttl=el("es_title").value.trim()||d.title,desc=el("es_desc").value.trim();
 const sub=CHAPTERS_2BAC_PC.find(c=>c[2]==ch),subject=sub?sub[1]:"Physique";
 const parts=d.kind=="serie"?serieParts(d):{ex:d.md,co:""};
 const items=[{subject,chapter:ch,contentType:ct,title:ttl,description:desc,body:parts.ex.trim(),link:""}];
 const cor=el("es_cor");if(cor&&cor.checked&&parts.co.trim())items.push({subject,chapter:ch,contentType:"correction",title:ttl+" — "+ES_CT.correction,description:desc,body:parts.co.trim(),link:""});
-return{items}}
+const figs=new Set();items.forEach(it=>esFigs(it.body).forEach(f=>figs.add(f)));
+return{format:"edugen-export",version:1,exportedAt:new Date().toISOString(),count:items.length,figures:[...figs],items}}
 function ui_es(id){ES=!ES;render();if(ES)setTimeout(()=>{ui_es_prev();const x=el("es_card");if(x)x.scrollIntoView({behavior:"smooth",block:"start"})},80)}
 function ui_es_prev(){const d=DB.find(x=>x.id==CUR);const tj=el("es_json");if(!d||!tj)return;tj.value=JSON.stringify(esJson(d),null,2)}
 function esSelect(){const ta=el("es_json");ta.removeAttribute("readonly");ta.select();ta.setSelectionRange(0,ta.value.length);const ok=document.execCommand("copy");ta.setAttribute("readonly","");return ok}
@@ -1500,6 +1533,118 @@ function ui_cahier_pdf(){ui_pdf(null,cahTmp(CFL))}
 function ui_cahier_docx(){const d=cahTmp(CFL);dl(docxBlob(d.title,withHdr(d),d.dl,d.kind),fname(d)+".docx")}
 /* --- init --- */
 applyEnv();render();
+
+/* ===== Lire en vidéo (explainer animé, français) ===== */
+let VID=null;
+const VIDMOTIONS=["fade","slide","zoom","pulse","draw"];
+const VIDTYPES=["title","section","formula","figure","definition","recap"];
+function vidPlain(s){return String(s||"").replace(/\$\$[\s\S]*?\$\$|\$[^$]*\$/g," formule ").replace(/==|\*\*|`|>/g,"").replace(/\[FIG\d+\]/g,"").replace(/[#]/g,"").replace(/\s+/g," ").trim()}
+function vidScenesDet(d){
+const F=figExtract(d.md),B=parseMd(normMd(F.md));
+const scenes=[{type:"title",h:d.title,sub:DN(d.kind,"fr")+(d.level?" · "+LV(d.level):"")+(d.stream?" · "+d.stream:""),lines:[],motion:"zoom",dur:4}];
+let cur=null;const flush=()=>{if(cur&&cur.lines.length)scenes.push(cur);cur=null};
+for(const b of B){
+if(b.t=="h"){flush();cur={type:"section",h:vidPlain(b.x),lines:[],motion:"slide",dur:6};continue}
+if(b.t=="q"){scenes.push({type:"definition",h:cur&&cur.h?cur.h:"Définition",lines:[b.x],motion:"fade",dur:5});continue}
+if(b.t=="l"){if(!cur)cur={type:"section",h:"",lines:[],motion:"slide",dur:6};for(const x of b.it){if(cur.lines.length<6)cur.lines.push(x)}continue}
+if(b.t=="tb"){if(!cur)cur={type:"section",h:"",lines:[],motion:"slide",dur:6};if(!cur.tbHtml)cur.tbHtml=mdHtml(d.md.slice(0,0)+b.r.map(r=>"|"+r.join("|")+"|").join("\n"));continue}
+if(b.t=="p"){const t0=b.x.trim();
+const fm=t0.match(/^\[FIG(\d+)\]$/);
+if(fm){const svg=F.figs[+fm[1]];if(svg)scenes.push({type:"figure",h:cur?cur.h:"",lines:[],svg,motion:"draw",dur:6});continue}
+if(/^\$\$[\s\S]+\$\$$/.test(t0)){scenes.push({type:"formula",h:cur?cur.h:"",lines:[b.x],motion:"zoom",dur:5});continue}
+if(t0.startsWith("(")&&scenes.length&&scenes[scenes.length-1].type=="formula"){scenes[scenes.length-1].cap=b.x;continue}
+if(cur&&cur.lines.length<6)cur.lines.push(b.x);continue}
+}
+flush();
+const hl=[...d.md.matchAll(/==(.+?)==/g)].map(m=>m[1]).slice(0,6);
+if(hl.length)scenes.push({type:"recap",h:t("vid_recap"),lines:hl,motion:"pulse",dur:7});
+return scenes.slice(0,14)}
+async function vidCallAI(d,names){
+const sys=`Tu découpes un résumé de cours de physique-chimie en scènes pour une vidéo explicative animée. Tout en FRANCAIS. Réponds UNIQUEMENT avec un JSON {"scenes":[...]}, sans commentaire.
+Chaque scène : {"type":"title|section|formula|figure|definition|recap","h":"titre court","lines":["phrases ou formules reprises du résumé"],"motion":"fade|slide|zoom|pulse|draw","dur":5,"narration":"ce que dit la voix off, en français, fidèle au résumé"}.
+Règles : 6 à 12 scènes ; la première de type "title" ; textes repris du résumé sans rien inventer ; formules LaTeX conservées telles quelles ; motion "draw" réservé aux scènes "figure", "pulse" au "recap" ; pour une scène "figure", mets la clé "fig" avec un nom de la liste fournie et laisse "lines" vide ; la dernière scène est un "recap" avec les points essentiels.`;
+const r=await callAI(cfg,sys,"Résumé :\n"+d.md.slice(0,9000)+(names.length?"\nFigures disponibles (noms pour la clé fig) : "+names.join(", "):""));
+return parseJson(r)}
+function vidNorm(j,F,names){
+const arr=j&&(Array.isArray(j.scenes)?j.scenes:(Array.isArray(j)?j:null));if(!arr)return null;
+const ok=[];
+for(const s of arr){if(!s||typeof s!="object")continue;
+const type=VIDTYPES.includes(s.type)?s.type:"section";
+const sc={type,h:String(s.h||"").slice(0,90),motion:VIDMOTIONS.includes(s.motion)?s.motion:"fade",dur:Math.min(12,Math.max(3,+s.dur||5)),narration:String(s.narration||"").slice(0,400)};
+if(type=="figure"){const i=names.indexOf(String(s.fig||""));if(i<0||!F.figs[i])continue;sc.svg=F.figs[i];sc.lines=[]}
+else{sc.lines=(Array.isArray(s.lines)?s.lines:[]).map(x=>String(x).slice(0,240)).filter(Boolean).slice(0,6);
+if(type=="title")sc.sub=String(s.sub||"").slice(0,120);
+if(!sc.lines.length&&type!="title")continue}
+ok.push(sc)}
+return ok.length>=3?ok.slice(0,14):null}
+function vidSceneHtml(s){
+const li=(x,i)=>`<div class="vli" style="animation-delay:${0.25+i*0.45}s">${inl(x)}</div>`;
+if(s.type=="title")return `<h2>${esc(s.h)}</h2>${s.sub?`<div class="vsub">${esc(s.sub)}</div>`:""}${(s.lines||[]).map(li).join("")}`;
+if(s.type=="figure")return `${s.h?`<h2>${esc(s.h)}</h2>`:""}<div class="vfig">${figHtml(s.svg)}</div>`;
+if(s.type=="formula")return `${s.h?`<h2>${esc(s.h)}</h2>`:""}<div class="vfbox">${inl(s.lines.join(" "))}</div>${s.cap?`<div class="vsub" style="margin-top:10px">${inl(s.cap)}</div>`:""}`;
+if(s.type=="definition")return `<div class="vdef">${inl(s.lines.join(" "))}</div>`;
+if(s.type=="recap")return `<h2>${esc(s.h)}</h2><div>${s.lines.map((x,i)=>`<span class="vhl" style="animation-delay:${0.25+i*0.4}s">${inl(x)}</span>`).join("")}</div>`;
+return `${s.h?`<h2>${esc(s.h)}</h2>`:""}${s.tbHtml||""}${s.lines.map(li).join("")}`}
+function pcmWav(b64,rate){const bin=atob(b64),n=bin.length,buf=new ArrayBuffer(44+n),v=new DataView(buf);
+const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+w(0,"RIFF");v.setUint32(4,36+n,true);w(8,"WAVE");w(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n,true);
+for(let i=0;i<n;i++)v.setUint8(44+i,bin.charCodeAt(i));return new Blob([buf],{type:"audio/wav"})}
+async function vidTtsFetch(txt){const pc=cfg.provs.gemini;if(!pc||!pc.on||!pc.key)throw new Error("gemini off");
+const r=await httpPost("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:generateContent",{"Content-Type":"application/json","x-goog-api-key":pc.key},{contents:[{parts:[{text:txt.slice(0,1500)}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:"Kore"}},languageCode:"fr-FR"}}});
+if(!r.ok)throw new Error("tts "+r.status);
+const p=r.j&&r.j.candidates&&r.j.candidates[0]&&r.j.candidates[0].content&&r.j.candidates[0].content.parts&&r.j.candidates[0].content.parts[0];
+const dd=p&&p.inlineData&&p.inlineData.data;if(!dd)throw new Error("tts vide");return dd}
+function vidRender(){const o=document.createElement("div");o.id="vidov";o.className="vidov";
+o.innerHTML=`<div class="vidprog" id="vidprog"></div><div class="vidstage" id="vidstage"></div>
+<div class="vidbar"><button class="iconbtn" onclick="vidClose()">${ic("x",18)}</button>
+<button class="iconbtn" onclick="vidPrev()">${ic("aleft",18)}</button>
+<button class="iconbtn" id="vidpp" onclick="vidToggle()">${ic("pause",18)}</button>
+<button class="iconbtn" onclick="vidNext()">${ic("aright",18)}</button>
+<span id="vidlbl" style="font-size:12px;opacity:.85"></span><span style="flex:1"></span>
+<label class="vidtog"><input type="checkbox" id="vid_voice" ${VID.voice?"checked":""} onchange="vidSetVoice(this.checked)"> ${t("vid_voice")}</label>
+<label class="vidtog" title="${t("vid_tts_d")}"><input type="checkbox" id="vid_tts" ${VID.tts?"checked":""} onchange="vidSetTts(this.checked)"> ${t("vid_tts")}</label></div>`;
+document.body.appendChild(o)}
+function vidMsg(m){const st=el("vidstage");if(st)st.innerHTML=`<div class="vscene vm-fade"><p style="opacity:.8">${esc(m)}</p></div>`}
+function vidStopVoice(){try{speechSynthesis.cancel()}catch(e){}if(VID&&VID.audio){try{VID.audio.pause()}catch(e){}VID.audio=null}}
+function vidScene(){if(!VID||!VID.scenes)return;const s=VID.scenes[VID.i],st=el("vidstage");if(!st)return;
+st.innerHTML=`<div class="vscene vm-${s.motion}">${vidSceneHtml(s)}</div>`;
+el("vidprog").style.width=((VID.i+1)/VID.scenes.length*100)+"%";
+el("vidlbl").textContent=(VID.i+1)+"/"+VID.scenes.length+(VID.src=="ai"?" · "+t("vid_ai"):"");
+clearTimeout(VID.timer);vidStopVoice();
+if(!VID.playing)return;
+if(VID.tts)vidTtsPlay(s);else if(VID.voice)vidSpeak(s);else VID.timer=setTimeout(vidNext,(s.dur||5)*1000)}
+function vidSpeak(s){if(!window.speechSynthesis){VID.timer=setTimeout(vidNext,(s.dur||5)*1000);return}
+const txt=vidPlain(s.narration||[s.h,(s.lines||[]).join(". ")].filter(Boolean).join(". "));
+if(!txt){VID.timer=setTimeout(vidNext,(s.dur||5)*1000);return}
+const u=new SpeechSynthesisUtterance(txt);u.lang="fr-FR";u.rate=1.02;
+let done=false;const go=()=>{if(done)return;done=true;clearTimeout(VID.timer);vidNext()};
+u.onend=go;u.onerror=go;speechSynthesis.speak(u);
+VID.timer=setTimeout(go,Math.max(5000,(s.dur||5)*1000+txt.length*95+2500))}
+async function vidTtsPlay(s){const txt=vidPlain(s.narration||[s.h,(s.lines||[]).join(". ")].filter(Boolean).join(". "));
+try{if(!VID.acache)VID.acache={};let url=VID.acache[VID.i];
+if(!url){const pcm=await vidTtsFetch(txt);url=URL.createObjectURL(pcmWav(pcm,24000));VID.acache[VID.i]=url}
+if(!VID)return;const a=new Audio(url);VID.audio=a;a.onended=()=>vidNext();a.onerror=()=>vidNext();a.play();
+VID.timer=setTimeout(()=>vidNext(),90000)}
+catch(e){toast(t("vid_tts_err"));VID.tts=0;const x=el("vid_tts");if(x)x.checked=false;if(VID)vidSpeak(VID.scenes[VID.i])}}
+function vidNext(){if(!VID)return;clearTimeout(VID.timer);vidStopVoice();if(VID.i<VID.scenes.length-1){VID.i++;vidScene()}else vidClose()}
+function vidPrev(){if(!VID)return;clearTimeout(VID.timer);vidStopVoice();if(VID.i>0){VID.i--;VID.playing=true;vidBtnSync();vidScene()}}
+function vidToggle(){if(!VID)return;VID.playing=!VID.playing;vidBtnSync();if(VID.playing)vidScene();else{clearTimeout(VID.timer);vidStopVoice()}}
+function vidBtnSync(){const b=el("vidpp");if(b&&VID)b.innerHTML=ic(VID.playing?"pause":"play",18)}
+function vidSetVoice(v){if(!VID)return;VID.voice=v;store.set("vid_voice",v?1:0);if(v){VID.tts=0;const x=el("vid_tts");if(x)x.checked=false}if(VID.playing)vidScene()}
+function vidSetTts(v){if(!VID)return;VID.tts=v;if(v){VID.voice=0;const x=el("vid_voice");if(x)x.checked=false}if(VID.playing)vidScene()}
+function vidClose(){if(!VID)return;clearTimeout(VID.timer);vidStopVoice();const o=el("vidov");if(o)o.remove();VID=null}
+async function ui_video(id){const d=DB.find(x=>x.id==id);if(!d)return;
+if(!(d.kind=="resume"||d.kind=="resfig"||d.kind=="fiche"))return;
+await ensureKatex();
+VID={d,i:0,playing:true,voice:store.get("vid_voice",1),tts:0,scenes:null,src:"det",audio:null,timer:0,acache:{}};
+vidRender();vidMsg(t("vid_prep"));
+const F=figExtract(d.md),names=[...d.md.matchAll(/```fig[ \t]+([A-Za-z0-9_-]+)/g)].map(m=>m[1]);
+let scenes=null;
+if((cfg.order||[]).some(p=>cfg.provs[p]&&cfg.provs[p].on&&cfg.provs[p].key)){
+try{const j=await vidCallAI(d,names);scenes=vidNorm(j,F,names);if(scenes)VID.src="ai"}catch(e){}}
+if(!scenes){scenes=vidScenesDet(d);VID.src="det"}
+if(!VID)return;
+VID.scenes=scenes;VID.i=0;vidScene()}
 </script>
 </body>
 </html>
