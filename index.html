@@ -138,6 +138,9 @@ main{padding:6px 14px 110px}h1{font-size:22px}.hero{padding:22px;border-radius:2
 .pill{padding:4px 18px;border-radius:999px;display:grid;place-items:center}
 .toast{bottom:96px}}
 .paper .katex svg,.katex svg{max-width:none;height:inherit;margin:0}
+.zbar{display:flex;gap:8px;align-items:center;margin:0 0 8px}
+.mindpan{overflow:auto;max-height:74vh;border:1px solid var(--bd);border-radius:12px;background:#fff;touch-action:pan-x pan-y}
+.mindpan>div>svg{display:block;width:100%!important;height:auto;max-width:none!important;margin:0!important}
 @media print{@page{size:A4;margin:15mm}.paper h2,.paper h3{break-after:avoid}.paper tr,.paper li,.paper p{break-inside:avoid}.paper table{break-inside:auto}body{background:#fff}#side,#bar,#tabs,.noprint,.toast{display:none!important}#shell{display:block}main{padding:0;max-width:none}.paper{border:0;box-shadow:none;padding:0;border-radius:0}.paper table{display:table}}
 </style></head><body>
 <div id="shell">
@@ -199,12 +202,14 @@ montage série : générateur, interrupteur K, ampèremètre A, résistor R, con
 \`\`\` : générateur de courant idéal (étiquette I0).
 \`\`\`fig graph-lineaire
 \`\`\` : droite passant par l'origine, points A et B, projections en pointillés ; étiquettes d'axes, ex. y: q (C) et x: uC (V).
-N'invente AUCUN autre nom de figure. Si un schéma utile n'est pas dans cette liste, mets à sa place une ligne [Figure : description courte].
-Mise en forme OBLIGATOIRE : **gras** sur chaque grandeur, nom de loi et valeur numérique clé ; ==surligne== (entre doubles signes égal) les 3 à 6 informations les plus importantes, en texte court sans formule ; formules en LaTeX ($...$ en ligne, $$...$$ centrées).
+\`\`\`fig graph-expo
+\`\`\` : courbe exponentielle de charge q(t) qui monte vers Q0 avec la marque τ (étiquettes : y: q (C) , x: t (s) , q: Q0) ; pour la décharge, ajoute la ligne type: decharge.
+N'invente AUCUN autre nom de figure. Si un schéma utile n'est pas dans cette liste, mets à sa place une ligne [Figure : description courte]. Ne cite JAMAIS le nom d'une figure (rc-circuit, graph-lineaire...) dans le texte : les balises figures ne se mentionnent pas.
+Mise en forme OBLIGATOIRE : **gras** sur chaque grandeur, nom de loi et valeur numérique clé ; ==surligne== (entre doubles signes égal) les 3 à 6 informations les plus importantes, en texte court sans formule ; TOUTES les formules et TOUS les symboles de grandeurs en LaTeX ($...$ en ligne, $$...$$ centrées), même les plus courts comme $u_C$, $I_0$ ou $\tau$ ; JAMAIS de balises HTML (<sub>, <sup>...) ni de notation texte comme U_C ou e^-t, ni dans le texte ni dans les tableaux.
 Règles : reste strictement dans le programme du niveau indiqué ; aucun contenu inventé ; JAMAIS de source, site, manuel, nom d'enseignant ou filigrane cité ou reproduit.`},
 mindmap:{n:"Carte mentale",na:"خريطة ذهنية",ic:"mind",json:1,p:`Génère une carte mentale très riche du cours, pensée pour une planche A4 paysage dense et lisible. Réponds UNIQUEMENT par du JSON valide de la forme :
 {"centre":"TITRE DU COURS en majuscules (2 à 4 mots)","formules":["formule clé en LaTeX"],"branches":[{"titre":"Grande idée","sections":[{"titre":"Sous-partie","items":["fait court ou définition ; formules LaTeX entre $...$ possibles"]}],"conseil":{"niveau":"Collège ou Lycée ou Supérieur ou Professionnel","texte":"astuce ou remarque adaptée à ce niveau"}}],"legende":[{"symbole":"symbole ou abréviation","texte":"signification courte"}]}
-Règles : 5 à 7 branches couvrant tout le cours (définitions, grandeurs et unités SI, lois et formules, méthodes et dispositifs, applications, erreurs fréquentes) ; une branche dédiée aux applications ; 2 à 3 sections par branche ; 2 à 4 items par section ; items courts (moins de 90 caractères) ; 3 à 5 formules clés ; 0 ou 1 conseil par branche, en variant les niveaux ; legende seulement si utile (symboles, spectre, abréviations), sinon omettre la clé ; textes dans la langue du document.`},
+Règles : 5 à 7 branches couvrant tout le cours (définitions, grandeurs et unités SI, lois et formules, méthodes et dispositifs, applications, erreurs fréquentes) ; une branche dédiée aux applications ; 2 à 3 sections par branche ; 2 à 4 items par section ; items courts (moins de 90 caractères) ; 3 à 5 formules clés ; 0 ou 1 conseil par branche, en variant les niveaux ; legende seulement si utile (symboles, spectre, abréviations), sinon omettre la clé ; si une branche correspond clairement à l'un de ces schémas, ajoute-lui la clé "fig" avec l'identifiant : rc-circuit, cap-serie, cap-parallele, gen-tension, gen-courant, graph-lineaire ou graph-expo (rare, seulement quand directement pertinent) ; textes dans la langue du document.`},
 schema:{n:"Schéma scientifique",na:"رسم علمي",ic:"shapes",svg:1,p:`Génère UN schéma scientifique pédagogique clair du cours, en SVG pur (viewBox 0 0 800 500, fond blanc, texte en français, flèches et légendes lisibles, polices >= 14px, sans script ni image externe). Réponds UNIQUEMENT avec le code <svg>...</svg>.`},
 tp:{n:"Travaux pratiques",na:"أشغال تطبيقية",ic:"flask",p:`Génère une fiche de TP / activité expérimentale. Sections (## ) : Objectif, Matériel et produits (avec précautions de sécurité), Protocole expérimental (étapes numérotées), Tableau de mesures (TABLEAU Markdown vide à remplir), Questions d'exploitation, Résultats attendus, Conclusion.`},
 exos:{n:"Exercices corrigés",na:"تمارين مصححة",ic:"pencil",p:`Génère 5 exercices ORIGINAUX de difficulté progressive avec corrigé détaillé, chaque titre d'exercice portant sa difficulté ((Niveau : Facile), (Niveau : Moyen) ou (Niveau : Difficile)). Pour CHAQUE calcul : Données, Inconnue, Formule, Application numérique, Calcul, Résultat final avec unité, Interprétation. Vérifie l'homogénéité dimensionnelle, les chiffres significatifs, l'équilibre des équations chimiques.`},
@@ -297,7 +302,7 @@ const ES_CTMAP={serie:"exercice",exos:"exercice",eval:"exercice",resume:"resume"
 const SYS=`Tu es EduGen AI, assistant pédagogique expert en Physique-Chimie pour les enseignants du système éducatif marocain. Langue : celle indiquée dans la requête (français par défaut ; si arabe, termes scientifiques avec équivalent français entre parenthèses). Respecte le programme officiel marocain du niveau/filière indiqué ; tout concept hors programme doit être clairement marqué « Complément (hors programme) ». Rigueur : unités SI, homogénéité dimensionnelle, chiffres significatifs, distinction grandeurs scalaires/vectorielles, équations chimiques équilibrées avec notation correcte. Pour chaque calcul : Données, Inconnue, Formule, Application numérique, Calcul, Résultat avec unité, Interprétation. INTERDIT : inventer des sujets d'examens officiels, des références, des sources ou des URL ; ne jamais attribuer un document généré au Ministère de l'Éducation nationale. Si tu n'es pas sûr du contenu exact du programme officiel, dis-le explicitement à la fin dans une section « Points à vérifier par l'enseignant ». Sois précis et utilisable tel quel en classe. Format : Markdown (titres ##, listes, tableaux). Formules en LaTeX : $...$ en ligne, $$...$$ pour une formule isolée. RÈGLES DE SORTIE : commence DIRECTEMENT par le titre de niveau 1 du document demandé (« # Type de document : leçon »), sans salutation, sans présentation de toi (jamais « En tant qu'EduGen AI »), sans phrase d'introduction, sans conclusion ni question finale, sans lignes « --- ». Produis UNIQUEMENT le type de document demandé et aucun autre (un résumé n'est pas une fiche pédagogique).`;
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 function inl(s){const P=[];s=mathSplit(s).map(p=>p.m!==undefined?(P.push(texHtml(p.m,p.d)),"\u0001"+(P.length-1)+"\u0002"):p.x).join("");return inl0(s).replace(/\u0001(\d+)\u0002/g,(a,k)=>P[k])}
-function inl0(s){return esc(s).replace(/\^\{([^}]*)\}/g,"<sup>$1</sup>").replace(/_\{([^}]*)\}/g,"<sub>$1</sub>").replace(/==(.+?)==/g,'<mark class="hl">$1</mark>').replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/(^|[^*])\*(?!\s)(.+?)\*/g,"$1<i>$2</i>").replace(/`(.+?)`/g,"<code>$1</code>")}
+function inl0(s){return esc(s).replace(/&lt;\s*(\/?)\s*(sub|sup)\s*&gt;/gi,(m,sl,t)=>"<"+sl+t.toLowerCase()+">").replace(/\^\{([^}]*)\}/g,"<sup>$1</sup>").replace(/_\{([^}]*)\}/g,"<sub>$1</sub>").replace(/==(.+?)==/g,'<mark class="hl">$1</mark>').replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/(^|[^*])\*(?!\s)(.+?)\*/g,"$1<i>$2</i>").replace(/`(.+?)`/g,"<code>$1</code>")}
 function parseMd(md){const L=md.replace(/\r/g,"").split("\n"),B=[];let i=0;
 while(i<L.length){const l=L[i];
 if(!l.trim()){i++;continue}
@@ -372,6 +377,18 @@ inner=L(55,205,55,30)+AH(55,30,-Math.PI/2)+L(55,205,345,205)+AH(345,205,0)+T(40,
 +L(55,205,315,62)
 +DOT(285,78)+T(299,72,"B","middle",16)+DSH(285,78,55,78)+T(45,84,'y<tspan font-size="12" dy="4">B</tspan>',"end",16)+DSH(285,78,285,205)+T(272,222,'x<tspan font-size="12" dy="4">B</tspan>',"middle",16)
 +DOT(105,177)+T(118,192,"A","middle",16)
+}else if(name=="graph-expo"){
+vb="0 0 380 250";
+const dech=(g("type","charge")||"").toLowerCase().indexOf("d")==0;
+const QL=g("q","Q0"),xL=g("x","t (s)"),yL=g("y",dech?"q (C)":"q (C)");
+const y0=205,yT=60,x0=55,x1=335,tauX=x0+(x1-x0)/5;
+const Yq=f=>y0-(y0-yT)*f;
+let pts=[];for(let i=0;i<=25;i++){const t=i/25*5;const f=dech?Math.exp(-t):1-Math.exp(-t);pts.push((x0+(x1-x0)*i/25).toFixed(1)+","+Yq(f).toFixed(1))}
+inner=L(x0,y0,x0,30)+AH(x0,30,-Math.PI/2)+L(x0,y0,345,y0)+AH(345,y0,0)+T(42,222,"O","middle",15)
++T(62,22,figEsc(yL),"start",16)+T(342,232,figEsc(xL),"end",16)
++(dech?DOT(x0,yT)+T(45,yT+5,SL(QL),"end",16):DSH(x0,yT,345,yT)+T(45,yT+5,SL(QL),"end",16))
++`<polyline points="${pts.join(" ")}" fill="none" stroke="${S}" stroke-width="2.6"/>`
++DSH(tauX,y0,tauX,Yq(dech?Math.exp(-1):1-Math.exp(-1)))+DOT(tauX,Yq(dech?Math.exp(-1):1-Math.exp(-1)))+T(tauX,222,"\u03C4","middle",16)
 }else return"";
 return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" width="400">${inner}</svg>`}
 function figFromSpec(s){const ls=String(s).split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
@@ -411,8 +428,24 @@ function mindSvg(d){
 if(d&&d.branches&&d.branches.length&&!d.branches[0].sections&&d.branches[0].enfants)return mindSvgOld(d);
 const W=2970,H=2100;
 const flat=s=>mathSplit(String(s==null?"":s)).map(p=>p.m!==undefined?texPlain(p.m):p.x).join("");
-const wrap=(s,max)=>{const ws=flat(s).split(/\s+/).filter(x=>x);const L=[];let cur="";for(const w of ws){if(!cur)cur=w;else if((cur+" "+w).length<=max)cur+=" "+w;else{L.push(cur);cur=w}}if(cur)L.push(cur);return L.length?L:[""]};
 const pal=[["#4F46E5","#EEF2FF"],["#059669","#ECFDF5"],["#D97706","#FFFBEB"],["#DC2626","#FEF2F2"],["#0891B2","#ECFEFF"],["#7C3AED","#F5F3FF"],["#BE185D","#FDF2F8"],["#4D7C0F","#F7FEE7"]];
+const IM=d.mathImgs||{};
+let richH=0;
+const chipK=fs=>fs*1.15/44;
+const wrap=(s,max,tone)=>{const toks=[];mathSplit(String(s==null?"":s)).forEach(p=>{if(p.m!==undefined){const im=IM[(tone||"D")+"|"+p.m];toks.push({t:"$"+p.m+"$",n:im?Math.max(3,Math.round(im.w*0.056)):p.m.length+2})}else p.x.split(/\s+/).forEach(w=>{if(w)toks.push({t:w,n:w.length})})});const L=[];let cur="",cn=0;for(const w of toks){if(!cur){cur=w.t;cn=w.n}else if(cn+1+w.n<=max){cur+=" "+w.t;cn+=1+w.n}else{L.push(cur);cur=w.t;cn=w.n}}if(cur)L.push(cur);return L.length?L:[""]};
+const richLine=(s,fs,x,y,anchor,fill,weight,style,tone)=>{
+richH=0;
+const raw=String(s==null?"":s);
+if((raw.match(/\$/g)||[]).length%2)return `<text x="${x}" y="${y}" font-size="${fs}" fill="${fill}"${weight?` font-weight="${weight}"`:""}${style?` font-style="${style}"`:""}${anchor=="middle"?' text-anchor="middle"':""}>${esc(flat(raw))}</text>`;
+const segs=mathSplit(raw),parts=[];
+for(const p of segs){if(p.m!==undefined&&IM[(tone||"D")+"|"+p.m])parts.push({t:"img",...IM[(tone||"D")+"|"+p.m]});else if(p.m!==undefined)parts.push({t:"txt",s:texPlain(p.m)});else parts.push({t:"txt",s:p.x})}
+if(parts.every(p=>p.t=="txt")){const txt=parts.map(p=>p.s).join("");if(!txt)return"";return `<text x="${x}" y="${y}" font-size="${fs}" fill="${fill}"${weight?` font-weight="${weight}"`:""}${style?` font-style="${style}"`:""}${anchor=="middle"?' text-anchor="middle"':""}>${esc(txt)}</text>`}
+const k=chipK(fs),cw=fs*0.47,widths=parts.map(p=>p.t=="img"?p.w*k:p.s.length*cw);
+let sx=anchor=="middle"?x-widths.reduce((a,b)=>a+b,0)/2:x,out="";
+parts.forEach((p,i)=>{if(p.t=="txt"){if(p.s)out+=`<text x="${sx.toFixed(1)}" y="${y}" font-size="${fs}" fill="${fill}"${weight?` font-weight="${weight}"`:""}${style?` font-style="${style}"`:""}>${esc(p.s)}</text>`}
+else{const hh=p.h*k,ww=p.w*k;richH=Math.max(richH,hh);out+=`<image href="${p.d}" x="${sx.toFixed(1)}" y="${(y-hh*0.78).toFixed(1)}" width="${ww.toFixed(1)}" height="${hh.toFixed(1)}"/>`}
+sx+=widths[i]});
+return out};
 const B=(d.branches||[]).slice(0,8);
 const LN=Math.ceil(B.length/2);
 const cols=[{list:B.slice(0,LN),x:40,w:1000,side:-1},{list:B.slice(LN),x:1930,w:1000,side:1}];
@@ -423,53 +456,82 @@ const ttl=wrap(b.titre||"",chs(tF)).slice(0,2);
 const bandPad=16*fs,bandH=ttl.length*tF*1.28+2*bandPad;
 let yy=pad+bandH+12*fs,inner="";
 (b.sections||[]).forEach(sec=>{
-wrap(sec.titre||"",chs(sF)-2).forEach(l=>{inner+=`<text x="${x+pad+8*fs}" y="${yy+sF}" font-size="${sF}" font-weight="700" fill="${C[0]}">&#9642; ${esc(l)}</text>`;yy+=sF*1.5});
+wrap(sec.titre||"",chs(sF)-2).forEach(l=>{const s2="\u25AA "+l;richLine(s2,sF,0,0,"start",C[0],"700");const rh=richH;
+const ab=Math.max(sF,rh*0.78+sF*0.15),bl=Math.max(sF*0.5,rh*0.22+sF*0.18);
+inner+=richLine(s2,sF,x+pad+8*fs,yy+ab,"start",C[0],"700");yy+=ab+bl});
 (sec.items||[]).forEach(it=>{const lines=wrap(it,chs(iF)-2);
-lines.forEach((l,li)=>{inner+=`<text x="${x+pad+8*fs+(li?24*fs:0)}" y="${yy+iF}" font-size="${iF}" fill="#1E293B">${li?"":"&#8226; "}${esc(l)}</text>`;yy+=iF*1.42})});
+lines.forEach((l,li)=>{const s2=(li?"":"\u2022 ")+l;richLine(s2,iF,0,0,"start","#1E293B");const rh=richH;
+const ab=Math.max(iF,rh*0.78+iF*0.15),bl=Math.max(iF*0.42,rh*0.22+iF*0.15);
+inner+=richLine(s2,iF,x+pad+8*fs+(li?24*fs:0),yy+ab,"start","#1E293B");yy+=ab+bl})});
 yy+=8*fs});
 if(b.conseil&&b.conseil.texte){const nc=NIVCOL[b.conseil.niveau]||C[0];
-wrap((b.conseil.niveau?b.conseil.niveau+" : ":"")+b.conseil.texte,chs(pF)-2).forEach((l,li)=>{inner+=`<text x="${x+pad+8*fs+(li?24*fs:0)}" y="${yy+pF}" font-size="${pF}" font-style="italic" font-weight="600" fill="${nc}">${li?"":"&#9733; "}${esc(l)}</text>`;yy+=pF*1.45})}
+wrap((b.conseil.niveau?b.conseil.niveau+" : ":"")+b.conseil.texte,chs(pF)-2).forEach((l,li)=>{const s2=(li?"":"\u2605 ")+l;richLine(s2,pF,0,0,"start",nc,"600","italic");const rh=richH;
+const ab=Math.max(pF,rh*0.78+pF*0.15),bl=Math.max(pF*0.45,rh*0.22+pF*0.15);
+inner+=richLine(s2,pF,x+pad+8*fs+(li?24*fs:0),yy+ab,"start",nc,"600","italic");yy+=ab+bl})}
+if(b.fig){try{const f0=figFromSpec(String(b.fig));const m=f0&&f0.match(/viewBox="([^"]+)"/);if(m){const vb2=m[1].split(/\s+/).map(Number),fh=150*fs,fw=fh*(vb2[2]/vb2[3]);
+inner+=`<svg x="${(x+w/2-fw/2).toFixed(1)}" y="${yy.toFixed(1)}" width="${fw.toFixed(1)}" height="${fh.toFixed(1)}" viewBox="${m[1]}">${f0.slice(f0.indexOf(">")+1).replace(/<\/svg>\s*$/,"")}</svg>`;yy+=fh+12*fs}}catch(e){}}
 const h=yy+pad-4*fs;
-const s=`<rect x="${x}" y="0" width="${w}" height="${h}" rx="${26*fs}" fill="#ffffff" stroke="${C[0]}" stroke-width="${4.5*fs}"/>
+const s=`<rect x="${x}" y="0" width="${w}" height="${h}" rx="${26*fs}" fill="${C[1]}" stroke="${C[0]}" stroke-width="${4.5*fs}"/>
 <path d="M ${x+26*fs} 0 h ${w-52*fs} a ${26*fs} ${26*fs} 0 0 1 ${26*fs} ${26*fs} v ${bandH-26*fs} h ${-w} v ${-(bandH-26*fs)} a ${26*fs} ${26*fs} 0 0 1 ${26*fs} ${-26*fs} z" fill="${C[0]}" transform="translate(0,${pad})"/>`+
-ttl.map((l,i)=>`<text x="${x+w/2}" y="${pad+bandPad+tF*(1+i*1.28)}" font-size="${tF}" font-weight="800" fill="#ffffff" text-anchor="middle">${esc(l)}</text>`).join("")+inner;
+ttl.map((l,i)=>richLine(l,tF,x+w/2,pad+bandPad+tF*(1+i*1.28),"middle","#ffffff","800")).join("")+inner;
 return{h,s}}
 const cx=1485,cy=930,R=380;
-let conn="",body="";
+let conn="",body="",topY=1e9,botY=0,legBottom=0;
 cols.forEach(col=>{const avail=1990;
 let chosen=null;
-for(const fs of [1,.95,.9,.85,.8,.75]){
+for(const fs of [1.15,1.1,1.05,1,.95,.9]){
 const boxes=col.list.map((b,k)=>{const r=boxSvg(b,pal[B.indexOf(b)%pal.length],col.x,col.w,fs);return r});
 const tot=boxes.reduce((a,bx)=>a+bx.h,0);
-if(tot+(boxes.length-1)*30<=avail||fs==.75){chosen={boxes,tot};break}}
+if(tot+(boxes.length-1)*30<=avail||fs==.9){chosen={boxes,tot};break}}
 const n=chosen.boxes.length,gap=n>1?Math.min(120,Math.max(24,(avail-chosen.tot)/(n-1))):0;
 let yy=34+Math.max(0,(avail-chosen.tot-gap*(n-1))/2);
+if(yy<topY)topY=yy;
 chosen.boxes.forEach((bx,k)=>{
 const bCy=yy+bx.h/2,edgeX=col.side<0?col.x+col.w:col.x;
 const sx=cx+col.side*R;
 conn+=`<path d="M ${sx} ${cy} C ${sx+(edgeX-sx)*0.45} ${cy}, ${sx+(edgeX-sx)*0.55} ${bCy}, ${edgeX} ${bCy}" stroke="${pal[(col.side<0?k:k+LN)%pal.length][0]}" stroke-width="6" fill="none" opacity="0.55"/>`;
-body+=`<g transform="translate(0,${yy})">${bx.s}</g>`;yy+=bx.h+gap})});
+body+=`<g transform="translate(0,${yy})">${bx.s}</g>`;yy+=bx.h+gap});if(yy-gap>botY)botY=yy-gap});
 const hex=[];for(let k=0;k<6;k++){const a=Math.PI/3*k;hex.push((cx+R*Math.cos(a)).toFixed(1)+","+(cy+R*0.866*Math.sin(a)).toFixed(1))}
 const tF=62,fF=36;
 const ttl=wrap(d.centre||"",Math.floor(560/(0.52*tF))).slice(0,2);
-const forms=(d.formules||[]).slice(0,5).map(f=>f.includes("$")?flat(f):texPlain(f));
-const tH=ttl.length*tF*1.2,fH=forms.length?fF*1.5*forms.length+20:0;
+const forms=(d.formules||[]).slice(0,5);
+const tH=ttl.length*tF*1.2,fH=forms.length?fF*2.1*forms.length+20:0;
 let ty=cy-(tH+fH)/2+tF*0.35;
-let center=`<polygon points="${hex.join(" ")}" fill="#ffffff" stroke="#0B3A8A" stroke-width="10" stroke-linejoin="round"/>
+let center=`<polygon points="${hex.join(" ")}" fill="url(#mct)" stroke="#0B3A8A" stroke-width="10" stroke-linejoin="round"/>
 <polygon points="${hex.join(" ")}" fill="none" stroke="#06B6D4" stroke-width="3" stroke-linejoin="round" transform="translate(0,0) scale(1)" opacity="0.6"/>`;
-ttl.forEach(l=>{ty+=tF*1.2;center+=`<text x="${cx}" y="${ty}" font-size="${tF}" font-weight="800" fill="#0B3A8A" text-anchor="middle">${esc(l)}</text>`});
-if(forms.length){ty+=24;forms.forEach(f=>{ty+=fF*1.5;center+=`<text x="${cx}" y="${ty}" font-size="${fF}" font-weight="600" fill="#B91C1C" text-anchor="middle">${esc(f)}</text>`})}
+ttl.forEach(l=>{ty+=tF*1.2;center+=richLine(l,tF,cx,ty,"middle","#0B3A8A","800")});
+if(forms.length){ty+=24;forms.forEach(f=>{const raw=String(f==null?"":f);
+const isRaw=!raw.includes("$")&&IM["R|"+raw];let hh=0;
+if(isRaw)hh=IM["R|"+raw].h*chipK(fF)*1.06;
+else{richLine(raw.includes("$")?raw:texPlain(raw),fF,0,0,"middle","#B91C1C","600",null,"R");hh=richH}
+ty+=Math.max(fF*1.1,hh*0.78+fF*0.25);
+if(isRaw){const c0=IM["R|"+raw],k2=chipK(fF)*1.06,h2=c0.h*k2,w2=c0.w*k2;center+=`<image href="${c0.d}" x="${(cx-w2/2).toFixed(1)}" y="${(ty-h2*0.78).toFixed(1)}" width="${w2.toFixed(1)}" height="${h2.toFixed(1)}"/>`}
+else center+=richLine(raw.includes("$")?raw:texPlain(raw),fF,cx,ty,"middle","#B91C1C","600",null,"R");
+ty+=Math.max(fF*0.4,hh*0.22+fF*0.2)})}
 let leg="";
 const LG=Array.isArray(d.legende)?d.legende.filter(g=>g&&(g.symbole||g.texte)):(d.legende?[{symbole:"",texte:String(d.legende)}]:[]);
 if(LG.length){
 const lw=760,lx=cx-lw/2,lF=25,lpad=24;
 const lines=[];LG.slice(0,6).forEach(g=>{wrap((g.symbole||"")+" : "+(g.texte||""),Math.floor((lw-2*lpad)/(0.47*lF))).forEach(l=>lines.push(l))});
-const lh=(lines.length+1)*lF*1.5+2*lpad,ly=cy+R*0.866+50;
+const advs=lines.map(l=>{richLine(l,lF,0,0,"middle","#334155");return{a:Math.max(lF,richH*0.78+lF*0.15),b:Math.max(lF*0.5,richH*0.22+lF*0.15)}});
+const lh=lpad+lF+advs.reduce((t2,a)=>t2+a.a+a.b,0)+lpad*0.8,ly=cy+R*0.866+50;
+let ly2=ly+lpad+lF+(advs.length?advs[0].a:0);
 leg=`<rect x="${lx}" y="${ly}" width="${lw}" height="${lh}" rx="20" fill="#F8FAFC" stroke="#94A3B8" stroke-width="2.5"/>
-<text x="${cx}" y="${ly+lpad+lF}" font-size="${lF}" font-weight="700" fill="#334155" text-anchor="middle">L&#233;gende</text>`+
-lines.map((l,i)=>`<text x="${cx}" y="${ly+lpad+lF*1.5*(i+1.6)}" font-size="${lF}" fill="#334155" text-anchor="middle">${esc(l)}</text>`).join("")}
-const foot=`<text x="${cx}" y="2062" font-size="27" font-weight="600" fill="#64748B" text-anchor="middle">${esc((typeof PROF!="undefined"&&PROF?PROF+" \u00b7 ":"")+"Physique et Chimie")}</text>`;
-return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="Inter,'Segoe UI','Noto Sans Arabic',sans-serif"><rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff"/><rect x="14" y="14" width="${W-28}" height="${H-28}" rx="30" fill="none" stroke="#CBD5E1" stroke-width="3"/>${conn}${body}${center}${leg}${foot}</svg>`}
+<text x="${cx}" y="${ly+lpad+lF}" font-size="${lF}" font-weight="700" fill="#334155" text-anchor="middle">L&#233;gende</text>`;
+lines.forEach((l,i)=>{leg+=richLine(l,lF,cx,ly2,"middle","#334155");ly2+=advs[i].b+(advs[i+1]?advs[i+1].a:0)});
+legBottom=ly+lh}
+topY=Math.min(topY,cy-R*0.866-20);botY=Math.max(botY,cy+R*0.866,legBottom);
+topY=Math.max(0,topY-46);botY+=20;
+const foot=`<text x="${cx}" y="${(botY+50).toFixed(0)}" font-size="27" font-weight="600" fill="#64748B" text-anchor="middle">${esc((typeof PROF!="undefined"&&PROF?PROF+" \u00b7 ":"")+"Physique et Chimie")}</text>`;
+const HH=botY+88-topY;
+return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 ${topY.toFixed(0)} ${W} ${HH.toFixed(0)}" font-family="Inter,'Segoe UI','Noto Sans Arabic',sans-serif"><defs><linearGradient id="mbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EFF6FF"/><stop offset="0.45" stop-color="#FFFFFF"/><stop offset="1" stop-color="#F0FDFA"/></linearGradient><linearGradient id="mct" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DBEAFE"/></linearGradient></defs><rect x="0" y="${topY.toFixed(0)}" width="${W}" height="${HH.toFixed(0)}" fill="url(#mbg)"/><rect x="14" y="${(topY+14).toFixed(0)}" width="${W-28}" height="${(HH-28).toFixed(0)}" rx="30" fill="none" stroke="#CBD5E1" stroke-width="3"/>${conn}${body}${center}${leg}${foot}</svg>`}
+function mindMath(d){const out={},add=(m,c)=>{if(m&&m.trim())out[c+"|"+m]={m,c}};
+const walk=s=>{mathSplit(String(s==null?"":s)).forEach(p=>{if(p.m!==undefined)add(p.m,"D")})};
+if(d&&d.branches&&d.branches.length&&!d.branches[0].sections&&d.branches[0].enfants)return[];
+walk(d&&d.centre);(d.branches||[]).forEach(b=>{walk(b.titre);(b.sections||[]).forEach(sec=>{walk(sec.titre);(sec.items||[]).forEach(walk)});if(b.conseil)walk(b.conseil.texte)});
+(Array.isArray(d.legende)?d.legende:[]).forEach(g=>{if(g){walk(g.symbole);walk(g.texte)}});
+(d.formules||[]).slice(0,5).forEach(f=>{f=String(f==null?"":f);if(f.includes("$"))mathSplit(f).forEach(p=>{if(p.m!==undefined)add(p.m,"R")});else if(f.trim())add(f,"R")});
+return Object.values(out)}
 /* DOCX (store-only zip) */
 const CRC=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 function crc32(b){let c=-1;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return(c^-1)>>>0}
@@ -724,7 +786,7 @@ st_docs:"Documents",st_week:"Cette semaine",st_types:"Types utilisés",quick:"G�
 key_ok:"Clé API enregistrée sur cet appareil",key_no:"Clé API non configurée",key_go:"Configurer",setup_hint:"Pour commencer, enregistrez votre clé API dans Paramètres. Elle reste stockée uniquement sur cet appareil.",
 step1:"Leçon",step2:"Types de documents",step3:"Génération",level:"Niveau",stream:"Filière",lesson:"Leçon",other:"Autre (titre libre)",free_t:"Titre de la leçon",free_ph:"Saisissez le titre…",notes_lb:"Remarques pour l'IA (optionnel)",doc_lang:"Langue du document",
 gen_sel:"Générer la sélection",gen_all:"Tout générer",need_key:"Configurez d'abord votre clé API dans Paramètres.",need_title:"Choisissez une leçon ou saisissez un titre.",need_type:"Sélectionnez au moins un type de document.",
-wait:"En attente",running:"Génération…",ok_l:"Prêt",done:"Terminé",gen_err:"Erreur",json_err:"La réponse n'est pas un JSON valide",svg_err:"La réponse ne contient pas de SVG",
+wait:"En attente",running:"Génération…",ok_l:"Prêt",done:"Terminé",gen_err:"Erreur",json_err:"La réponse n'est pas un JSON valide",svg_err:"La réponse ne contient pas de SVG",mind_hint:"Glissez pour explorer · +/− pour zoomer",
 hd_t:"En-tête des fiches",hd_aca:"Académie",hd_dir:"Direction",hd_etab:"Établissement",hd_an:"Année scolaire",prof_t:"Nom du professeur",prof_d:"Inséré localement dans l'en-tête des fiches et dans les autres documents (pas envoyé à l'IA).",cancel:"Annuler",ok_btn:"Confirmer",search_ph:"Rechercher un document…",all:"Tous",no_match:"Aucun document ne correspond.",
 back:"Retour",edit:"Modifier",save:"Enregistrer",saved:"Enregistré",save_err:"Échec de l'enregistrement",del:"Supprimer",confirm_del:"Supprimer ce document ?",del_ok:"Document supprimé",
 improve:"Améliorer avec l'IA",improve_ph:"Instruction (ex. : ajoute un exemple concret)…",improving:"Amélioration en cours…",improved:"Document amélioré",need_ins:"Écrivez d'abord une instruction.",md_hint:"Vous pouvez modifier le texte Markdown directement, puis Enregistrer.",es_hint:"Copiez ce JSON puis collez-le dans EduSmart (écran Professeur → Import EduGen). Les items seront en attente de votre approbation.",es_ch:"Chapitre (2ème Bac PC)",es_ct:"Type de contenu",es_title:"Titre",es_desc:"Description",es_cor:"Ajouter aussi le corrigé comme item séparé (correction)",es_prev:"Aperçu du JSON",es_copy:"Copier le JSON",es_copied:"JSON copié. Collez-le dans EduSmart → Import EduGen.",
@@ -755,7 +817,7 @@ st_docs:"الوثائق",st_week:"هذا الأسبوع",st_types:"الأنوا�
 key_ok:"مفتاح API محفوظ على هذا الجهاز",key_no:"مفتاح API غير مهيأ",key_go:"تهيئة",setup_hint:"للبدء، سجّل مفتاح API في الإعدادات. يبقى محفوظا على هذا الجهاز فقط.",
 step1:"الدرس",step2:"أنواع الوثائق",step3:"الإنشاء",level:"المستوى",stream:"الشعبة",lesson:"الدرس",other:"أخرى (عنوان حر)",free_t:"عنوان الدرس",free_ph:"أدخل العنوان…",notes_lb:"ملاحظات للذكاء الاصطناعي (اختياري)",doc_lang:"لغة الوثيقة",
 gen_sel:"إنشاء المحدد",gen_all:"إنشاء الكل",need_key:"هيّئ مفتاح API أولا في الإعدادات.",need_title:"اختر درسا أو أدخل عنوانا.",need_type:"اختر نوعا واحدا على الأقل.",
-wait:"في الانتظار",running:"جارٍ الإنشاء…",ok_l:"جاهز",done:"تم",gen_err:"خطأ",json_err:"الرد ليس JSON صالحا",svg_err:"الرد لا يحتوي على SVG",
+wait:"في الانتظار",running:"جارٍ الإنشاء…",ok_l:"جاهز",done:"تم",gen_err:"خطأ",json_err:"الرد ليس JSON صالحا",svg_err:"الرد لا يحتوي على SVG",mind_hint:"مرّر بإصبعك للاستكشاف · +/− للتكبير",
 hd_t:"رأس الجذاذة",hd_aca:"الأكاديمية",hd_dir:"المديرية",hd_etab:"المؤسسة",hd_an:"السنة الدراسية",prof_t:"اسم الأستاذ",prof_d:"يُدرج محليا في رأس الجذاذات وباقي الوثائق (لا يرسل إلى الذكاء الاصطناعي).",cancel:"إلغاء",ok_btn:"تأكيد",search_ph:"ابحث عن وثيقة…",all:"الكل",no_match:"لا توجد وثيقة مطابقة.",
 back:"رجوع",edit:"تعديل",save:"حفظ",saved:"تم الحفظ",save_err:"فشل الحفظ",del:"حذف",confirm_del:"حذف هذه الوثيقة؟",del_ok:"تم حذف الوثيقة",
 improve:"تحسين بالذكاء الاصطناعي",improve_ph:"تعليمة (مثال: أضف مثالا ملموسا)…",improving:"جارٍ التحسين…",improved:"تم تحسين الوثيقة",need_ins:"اكتب تعليمة أولا.",md_hint:"يمكنك تعديل نص Markdown مباشرة ثم الحفظ.",es_hint:"انسخ JSON ثم ألصقه في EduSmart (شاشة الأستاذ ← Import EduGen). ستكون العناصر في انتظار موافقتك.",es_ch:"الفصل (السنة الثانية باك علوم فيزيائية)",es_ct:"نوع المحتوى",es_title:"العنوان",es_desc:"الوصف",es_cor:"أضف التصحيح أيضا كعنصر منفصل (correction)",es_prev:"معاينة JSON",es_copy:"نسخ JSON",es_copied:"تم نسخ JSON. ألصقه في EduSmart ← Import EduGen.",
@@ -872,7 +934,7 @@ const STL=wantStyle?{txt:stlTxt,imgs:stlImgs}:null;
 BUSY=true;GQ=kinds.slice();GST={};kinds.forEach(k=>GST[k]={s:"wait"});render();
 for(const k of kinds){GST[k]={s:"run"};render();
 try{const raw=await callAI(cfg,SYS,buildPrompt(k,{title,level:fm.level||"-",stream:fm.stream||"-",dl:fm.dl,notes:fm.notes,exn:fm.serieN,style:k=="resume"?STL:null}),k=="resume"&&STL?STL.imgs:null);
-const d=mkDoc(k,raw,title);DB.unshift(d);store.set("docs",DB);GST[k]={s:"ok"}}
+const d=mkDoc(k,raw,title);if(k=="mindmap"){try{const j=parseJson(d.md);if(j)d.md=JSON.stringify(await mindPrep(j))}catch(e){}}DB.unshift(d);store.set("docs",DB);GST[k]={s:"ok"}}
 catch(e){GST[k]={s:"err",m:String(e&&e.message||e)}}
 render()}
 BUSY=false;toast(t("done"))}
@@ -906,7 +968,7 @@ const r=await callAI(cfg,SYS,buildPastePrompt(kind,ctx,chunks[i],cor,part));
 const sp=r.split(/\n?===CORRECTION===\n?/);ex.push(sp[0].trim());if(cor)co.push((sp[1]||"").replace(/^\s*##\s*Corrig[ée]\s*/i,"").trim())}
 raw=ex.join("\n\n")+(cor?"\n\n===CORRECTION===\n\n## Corrigé\n\n"+co.filter(Boolean).join("\n\n"):"")}
 const miss=dataLost(txt,raw);
-const d=mkDoc(kind,raw,title);DB.unshift(d);store.set("docs",DB);BUSY=false;
+const d=mkDoc(kind,raw,title);if(kind=="mindmap"){try{const j=parseJson(d.md);if(j)d.md=JSON.stringify(await mindPrep(j))}catch(e){}}DB.unshift(d);store.set("docs",DB);BUSY=false;
 toast(miss.length?t("pst_warn_data").replace("%n",miss.length):t("done"));ui_open(d.id)}
 catch(e){BUSY=false;toast(t("gen_err")+" : "+(e&&e.message||e));render()}}
 async function ui_style_file(inp){const f=inp.files&&inp.files[0];inp.value="";if(!f)return;
@@ -1031,7 +1093,8 @@ ${isG?`<button class="btn sec sm" onclick="ui_svgdl('${d.id}')">${ic("download",
 <button class="btn sec sm" onclick="ui_edit('${d.id}')">${ic("pencil",16)} ${t("edit")}</button>
 <button class="btn danger sm" onclick="ui_del('${d.id}')">${ic("trash",16)} ${t("del")}</button>
 </div>
-<div class="paper pk-${d.kind}" id="paper" ${d.dl=="ar"?'dir="rtl"':""}><div class="meta"><span class="mchip">${DN(d.kind,d.dl)}</span> ${esc(LV(d.level||""))}${d.stream?" · "+esc(d.stream):""} · ${fmtDate(d.ts)}</div>${docHtml(d)}<div class="fine">${PROF?esc(PROF)+" · ":""}${t("fine_doc")}</div></div>
+${isG?`<div class="zbar noprint"><button class="btn sec sm" onclick="ui_mzoom(-1)">−</button><button class="btn sec sm" onclick="ui_mzoom(1)">+</button><span class="mu" style="font-size:12px">${t("mind_hint")}</span></div>`:""}
+<div class="paper pk-${d.kind}" id="paper" ${d.dl=="ar"?'dir="rtl"':""}><div class="meta"><span class="mchip">${DN(d.kind,d.dl)}</span> ${esc(LV(d.level||""))}${d.stream?" · "+esc(d.stream):""} · ${fmtDate(d.ts)}</div>${isG?`<div class="mindpan"><div style="width:${[750,1250,1900,2600][MZ[d.id]===undefined?1:MZ[d.id]]}px">${docHtml(d)}</div></div>`:docHtml(d)}<div class="fine">${PROF?esc(PROF)+" · ":""}${t("fine_doc")}</div></div>
 ${ES?`<div class="card noprint" id="es_card"><div class="cardh">${ic("link",18)} EduSmart</div>
 <p class="mu" style="margin-top:0">${t("es_hint")}</p>
 <label>${t("es_ch")}</label><select id="es_ch" onchange="ui_es_prev()">${CHAPTERS_2BAC_PC.map(c=>`<option value="${esc(c[2])}" ${esGuess(d)==c[2]?"selected":""}>${c[0]} · ${esc(c[2])} (${c[1]})</option>`).join("")}</select>
@@ -1068,13 +1131,16 @@ b.innerHTML=`<div style="margin-bottom:16px;font-weight:600">${esc(msg)}</div><d
 w.appendChild(b);document.body.appendChild(w);
 b.querySelector('[data-x="0"]').onclick=()=>w.remove();
 b.querySelector('[data-x="1"]').onclick=()=>{w.remove();yes()}}
-function ui_open(id){CUR=id;EDIT=false;PG="doc";render();if(!window.katex)ensureKatex().then(ok=>{if(ok&&PG=="doc"&&CUR==id)render()})}
+const MZ={};
+function ui_mzoom(dir){MZ[CUR]=Math.min(3,Math.max(0,(MZ[CUR]===undefined?1:MZ[CUR])+dir));render()}
+function ui_open(id){CUR=id;EDIT=false;PG="doc";render();if(!window.katex)ensureKatex().then(ok=>{if(ok&&PG=="doc"&&CUR==id)render()});
+const dd=DB.find(x=>x.id==id);if(dd&&dd.kind=="mindmap"){const j=parseJson(dd.md);if(j&&!j.mathImgs)mindPrep(j).then(jj=>{dd.md=JSON.stringify(jj);store.set("docs",DB);if(PG=="doc"&&CUR==id)render()})}}
 function ui_edit(id){EDIT=!EDIT;render();if(EDIT)setTimeout(()=>{const x=el("e_md");if(x){x.scrollIntoView({behavior:"smooth",block:"start"});x.focus()}},80)}
 function ui_del(id){ui_ask(t("confirm_del"),()=>{DB=DB.filter(d=>d.id!=id);store.set("docs",DB);toast(t("del_ok"));ui_go("lib")})}
-function ui_save_md(id){const d=DB.find(x=>x.id==id);if(!d)return;const v=el("e_md").value;
-if(d.kind=="mindmap"&&!parseJson(v))return toast(t("json_err"));
-if(d.kind=="schema"&&!cleanSvg(v))return toast(t("svg_err"));
-d.md=v;d.ts=Date.now();store.set("docs",DB);toast(t("saved"));render()}
+async function ui_save_md(id){const d=DB.find(x=>x.id==id);if(!d)return;const v=el("e_md").value;
+if(d.kind=="mindmap"){const j=parseJson(v);if(!j)return toast(t("json_err"));d.md=JSON.stringify(await mindPrep(j))}
+else{if(d.kind=="schema"&&!cleanSvg(v))return toast(t("svg_err"));d.md=v}
+d.ts=Date.now();store.set("docs",DB);toast(t("saved"));render()}
 async function ui_improve(id){if(BUSY)return;const d=DB.find(x=>x.id==id);if(!d)return;
 const ins=el("e_ins").value.trim();if(!ins)return toast(t("need_ins"));
 if(!cfg.order.some(p=>cfg.provs[p].on&&cfg.provs[p].key)){toast(t("need_key"));return}
@@ -1153,9 +1219,24 @@ try{needCss("https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css"
 await needJs("https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js","katex");
 if(document.fonts&&document.fonts.ready)await document.fonts.ready;return !!window.katex}catch(e){return false}}
 function needJs(src,g){return new Promise((res,rej)=>{if(window[g])return res();const s=document.createElement("script");s.src=src;s.onload=res;s.onerror=()=>rej(new Error(src));document.head.appendChild(s)})}
-async function svgToImg(svg){const s=new XMLSerializer().serializeToString(svg);
+async function mindPrep(j){if(!j||j.mathImgs)return j;try{
+if(!window.katex)await ensureKatex();if(!window.katex)return j;
+const ms=mindMath(j);if(!ms.length){j.mathImgs={};return j}
+await needJs("html2canvas.min.js","html2canvas");await document.fonts.ready;
+const host=document.createElement("div");host.style.cssText="position:absolute;left:-10000px;top:0";
+const spans=ms.map(o=>{const s=document.createElement("div");s.style.cssText="font-size:44px;line-height:1.25;padding:2px 5px;color:"+(o.c=="R"?"#B91C1C":"#1E293B");s.innerHTML=texHtml(o.m,false);host.appendChild(s);return s});
+document.body.appendChild(host);await kxToImgs(host);
+const cv=await html2canvas(host,{backgroundColor:null,scale:3});
+const hr=host.getBoundingClientRect();const IM={};
+spans.forEach((s,i)=>{const r=s.getBoundingClientRect();if(r.width<1||r.height<1)return;
+const c2=document.createElement("canvas");c2.width=Math.ceil(r.width*3);c2.height=Math.ceil(r.height*3);
+c2.getContext("2d").drawImage(cv,(r.left-hr.left)*3,(r.top-hr.top)*3,c2.width,c2.height,0,0,c2.width,c2.height);
+IM[ms[i].c+"|"+ms[i].m]={d:c2.toDataURL("image/png"),w:r.width,h:r.height}});
+host.remove();j.mathImgs=IM}catch(e){}
+return j}
+async function svgToImg(svg,sc0){const s=new XMLSerializer().serializeToString(svg);
 const im=await new Promise((res,rej)=>{const I=new Image();I.onload=()=>res(I);I.onerror=rej;I.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s)});
-const vb=(svg.getAttribute("viewBox")||"0 0 400 260").split(/\s+/).map(Number),sc=2;
+const vb=(svg.getAttribute("viewBox")||"0 0 400 260").split(/\s+/).map(Number),sc=sc0||2;
 const cv=document.createElement("canvas");cv.width=(vb[2]||400)*sc;cv.height=(vb[3]||260)*sc;
 const cx=cv.getContext("2d");cx.fillStyle="#ffffff";cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(im,0,0,cv.width,cv.height);
 const img=document.createElement("img");img.src=cv.toDataURL("image/png");img.style.width="100%";return img}
@@ -1214,7 +1295,9 @@ try{await needJs("jspdf.umd.min.js","jspdf");await needJs("html2canvas.min.js","
 const src=el("paper");host=document.createElement("div");host.style.cssText="position:absolute;left:-10000px;top:0;width:1200px;background:#fff";
 const cl=src.cloneNode(true);cl.removeAttribute("id");cl.style.cssText="width:1200px;padding:0;border:0;box-shadow:none;border-radius:0;margin:0;background:#fff";
 const mt=cl.querySelector(".meta");if(mt)mt.style.display="none";const fn2=cl.querySelector(".fine");if(fn2)fn2.style.display="none";
+const mp=cl.querySelector(".mindpan");if(mp){const inn=mp.querySelector("div");if(inn){mp.replaceWith(inn);inn.style.width="100%"}}
 host.appendChild(cl);document.body.appendChild(host);
+const sv=cl.querySelector("svg");if(sv){try{const im2=await svgToImg(sv,1);sv.replaceWith(im2)}catch(e){}}
 const cv=await html2canvas(cl,{scale:2,backgroundColor:"#ffffff",width:1200,windowWidth:1200});
 const pdf=new (window.jspdf.jsPDF)("l","mm","a4");
 const M=8,AW=297-2*M,AH=210-2*M;let iw=AW,ih=cv.height/cv.width*AW;if(ih>AH){ih=AH;iw=cv.width/cv.height*AH}
