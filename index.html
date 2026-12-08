@@ -173,12 +173,14 @@ main{padding:6px 14px 110px}h1{font-size:22px}.hero{padding:22px;border-radius:2
 .vfbox{animation:vpop .6s}
 @keyframes vpop{0%{opacity:0;transform:scale(.85)}70%{transform:scale(1.03)}100%{transform:scale(1)}}
 .vm-draw .vfig svg{animation:vken 8s 1.8s forwards}
-@keyframes vken{from{transform:scale(1)}to{transform:scale(1.05) translateX(-2%)}}
+@keyframes vken{from{transform:scale(1)}to{transform:scale(1.05)}}
 .vli{box-shadow:0 1px 0 rgba(255,255,255,.06) inset}
 .vscene .vsub{opacity:.75;margin-top:8px;font-size:14px}
 .vli{background:rgba(255,255,255,.08);border-radius:12px;padding:10px 14px;margin:8px auto;font-size:17px;line-height:1.45;max-width:620px;text-align:left;opacity:0;animation:vin .5s forwards}
-.vfig figure.fig{margin:0}
-.vfig svg{max-width:min(86vw,560px);height:auto;background:#fff;border-radius:16px;padding:10px;box-sizing:border-box}
+.vfig{max-width:100%;overflow:hidden}
+.vfig figure.fig{margin:0;max-width:100%}
+.vfig svg{display:block;width:100%;max-width:min(86vw,560px);height:auto;margin:0 auto;background:#fff;border-radius:16px;padding:10px;box-sizing:border-box}
+.vfig img{display:block;max-width:100%;height:auto;margin:0 auto;border-radius:12px;background:#fff}
 .vdef{background:rgba(13,148,136,.18);border:1px solid rgba(45,212,191,.4);border-radius:14px;padding:14px 18px;font-size:18px;max-width:620px;margin:0 auto;text-align:left}
 .vfbox{background:#fff;color:#0F172A;border-radius:16px;padding:16px 22px;display:inline-block;font-size:18px;max-width:100%;overflow-x:auto;box-sizing:border-box}
 .vhl{display:inline-block;background:#FEF08A;color:#713F12;border-radius:10px;padding:8px 12px;margin:6px;font-size:17px;opacity:0;animation:vin .5s forwards}
@@ -866,7 +868,7 @@ gen_sel:"Générer la sélection",gen_all:"Tout générer",need_key:"Configurez 
 wait:"En attente",running:"Génération…",ok_l:"Prêt",done:"Terminé",gen_err:"Erreur",json_err:"La réponse n'est pas un JSON valide",svg_err:"La réponse ne contient pas de SVG",model_bad:"Modèle « %m » introuvable (%p). Vérifiez le nom dans Paramètres, ou remettez : %d",key_bad:"Clé API refusée (%p). Vérifiez-la dans Paramètres (copie complète, sans espace).",model_fixed:"Le nom du modèle a été nettoyé automatiquement.",model_odd:"Ce nom de modèle contient des caractères inhabituels : vérifiez-le.",mind_hint:"Glissez pour explorer · +/− pour zoomer",
 hd_t:"En-tête des fiches",hd_aca:"Académie",hd_dir:"Direction",hd_etab:"Établissement",hd_an:"Année scolaire",prof_t:"Nom du professeur",prof_d:"Inséré localement dans l'en-tête des fiches et dans les autres documents (pas envoyé à l'IA).",cancel:"Annuler",ok_btn:"Confirmer",search_ph:"Rechercher un document…",all:"Tous",no_match:"Aucun document ne correspond.",
 back:"Retour",edit:"Modifier",save:"Enregistrer",saved:"Enregistré",save_err:"Échec de l'enregistrement",del:"Supprimer",confirm_del:"Supprimer ce document ?",del_ok:"Document supprimé",
-improve:"Améliorer avec l'IA",improve_ph:"Instruction (ex. : ajoute un exemple concret)…",improving:"Amélioration en cours…",improved:"Document amélioré",need_ins:"Écrivez d'abord une instruction.",md_hint:"Vous pouvez modifier le texte Markdown directement, puis Enregistrer.",es_hint:"Copiez ce JSON puis collez-le dans EduSmart (écran Professeur → Import EduGen). Les items seront en attente de votre approbation.",es_ch:"Chapitre (2ème Bac PC)",es_ct:"Type de contenu",es_title:"Titre",es_desc:"Description",es_cor:"Ajouter aussi le corrigé comme item séparé (correction)",vid_b:"Vidéo",vid_recap:"À retenir",vid_prep:"Préparation des scènes…",vid_ai:"IA",vid_voice_none:"Voix de l'appareil indisponible : essayez « Voix IA » ou lecture silencieuse.",vid_voice:"Voix",vid_tts:"Voix IA",vid_tts_d:"Voix IA Gemini (quota gratuit limité, environ 10/jour)",vid_tts_err:"Voix IA indisponible : voix de l'appareil utilisée.",es_prev:"Aperçu du JSON",es_copy:"Copier le JSON",es_copied:"JSON copié. Collez-le dans EduSmart → Import EduGen.",
+improve:"Améliorer avec l'IA",improve_ph:"Instruction (ex. : ajoute un exemple concret)…",improving:"Amélioration en cours…",improved:"Document amélioré",need_ins:"Écrivez d'abord une instruction.",md_hint:"Vous pouvez modifier le texte Markdown directement, puis Enregistrer.",es_hint:"Copiez ce JSON puis collez-le dans EduSmart (écran Professeur → Import EduGen). Les items seront en attente de votre approbation.",es_ch:"Chapitre (2ème Bac PC)",es_ct:"Type de contenu",es_title:"Titre",es_desc:"Description",es_cor:"Ajouter aussi le corrigé comme item séparé (correction)",vid_b:"Vidéo",vid_recap:"À retenir",vid_prep:"Préparation des scènes…",vid_ai:"IA",vid_voice_none:"Voix de l'appareil indisponible : essayez « Voix IA » ou lecture silencieuse.",vid_voice_auto:"Voix de l'appareil muette : bascule automatique sur « Voix IA ».",vid_voice:"Voix",vid_tts:"Voix IA",vid_tts_d:"Voix IA Gemini (quota gratuit limité, environ 10/jour)",vid_tts_err:"Voix IA indisponible : voix de l'appareil utilisée.",es_prev:"Aperçu du JSON",es_copy:"Copier le JSON",es_copied:"JSON copié. Collez-le dans EduSmart → Import EduGen.",es_fig_drop:"Export trop lourd : figures retirées.",
 prov:"Fournisseur d'IA",gemini_d:"Gratuit (compteur journalier par projet, remise à zéro chaque nuit). Clé : aistudio.google.com/apikey",groq_d:"Gratuit : 1 000 requêtes/jour, très rapide. Clé : console.groq.com/keys",openrouter_d:"Modèles :free : 50 requêtes/jour (1 000 avec 10 $ de crédits). Clé : openrouter.ai/keys",openai_d:"Payant, ou toute API compatible OpenAI",limit_hint:"Limite gratuite du jour atteinte. Les compteurs repartent à zéro chaque jour (la nuit pour Google, 00:00 UTC pour OpenRouter). Astuce : activez aussi Groq dans Paramètres (1 000 requêtes/jour gratuites) et EduGen bascule automatiquement.",pon:"Activé",poff:"Désactivé",answered:"Répondu par :",fb_hint:"Ordre = priorité : si un fournisseur atteint sa limite (quota, 429, 503) ou est injoignable, le suivant prend le relais automatiquement.",no_key_s:"pas de clé",model:"Modèle",base:"URL de base de l'API",apikey:"Clé API",key_ph:"Collez votre clé…",key_hint:"Les clés restent enregistrées uniquement sur cet appareil et ne sont envoyées qu'aux fournisseurs correspondants.",test:"Tester",testing:"Test en cours…",test_ok:"Connexion réussie",test_err:"Échec : ",show:"Afficher",hide:"Masquer",
 theme:"Thème",light:"Clair",dark:"Sombre",language:"Langue de l'interface",
 backup:"Sauvegarde",backup_d:"Exportez vos documents en JSON et réimportez-les sur n'importe quel appareil.",export:"Exporter les documents (JSON)",import:"Importer une sauvegarde",imported:"Sauvegarde importée",import_err:"Fichier invalide.",
@@ -897,7 +899,7 @@ gen_sel:"إنشاء المحدد",gen_all:"إنشاء الكل",need_key:"هيّ
 wait:"في الانتظار",running:"جارٍ الإنشاء…",ok_l:"جاهز",done:"تم",gen_err:"خطأ",json_err:"الرد ليس JSON صالحا",svg_err:"الرد لا يحتوي على SVG",model_bad:"النموذج « %m » غير موجود (%p). تحقق من الاسم في الإعدادات، أو أرجع: %d",key_bad:"مفتاح API مرفوض (%p). تحقق منه في الإعدادات (نسخة كاملة، بدون فراغات).",model_fixed:"تم تنظيف اسم النموذج تلقائيا.",model_odd:"اسم النموذج يحتوي على رموز غير عادية: تحقق منه.",mind_hint:"مرّر بإصبعك للاستكشاف · +/− للتكبير",
 hd_t:"رأس الجذاذة",hd_aca:"الأكاديمية",hd_dir:"المديرية",hd_etab:"المؤسسة",hd_an:"السنة الدراسية",prof_t:"اسم الأستاذ",prof_d:"يُدرج محليا في رأس الجذاذات وباقي الوثائق (لا يرسل إلى الذكاء الاصطناعي).",cancel:"إلغاء",ok_btn:"تأكيد",search_ph:"ابحث عن وثيقة…",all:"الكل",no_match:"لا توجد وثيقة مطابقة.",
 back:"رجوع",edit:"تعديل",save:"حفظ",saved:"تم الحفظ",save_err:"فشل الحفظ",del:"حذف",confirm_del:"حذف هذه الوثيقة؟",del_ok:"تم حذف الوثيقة",
-improve:"تحسين بالذكاء الاصطناعي",improve_ph:"تعليمة (مثال: أضف مثالا ملموسا)…",improving:"جارٍ التحسين…",improved:"تم تحسين الوثيقة",need_ins:"اكتب تعليمة أولا.",md_hint:"يمكنك تعديل نص Markdown مباشرة ثم الحفظ.",es_hint:"انسخ JSON ثم ألصقه في EduSmart (شاشة الأستاذ ← Import EduGen). ستكون العناصر في انتظار موافقتك.",es_ch:"الفصل (السنة الثانية باك علوم فيزيائية)",es_ct:"نوع المحتوى",es_title:"العنوان",es_desc:"الوصف",es_cor:"أضف التصحيح أيضا كعنصر منفصل (correction)",vid_b:"فيديو",vid_recap:"خلاصة",vid_prep:"جاري تجهيز المشاهد…",vid_ai:"ذ.ا",vid_voice_none:"صوت الجهاز غير متوفر: جرّب «صوت ذكي» أو التشغيل الصامت.",vid_voice:"صوت",vid_tts:"صوت ذكي",vid_tts_d:"صوت Gemini (حصة مجانية محدودة، حوالي 10/يوم)",vid_tts_err:"تعذر صوت الذكاء الاصطناعي: استُخدم صوت الجهاز.",es_prev:"معاينة JSON",es_copy:"نسخ JSON",es_copied:"تم نسخ JSON. ألصقه في EduSmart ← Import EduGen.",
+improve:"تحسين بالذكاء الاصطناعي",improve_ph:"تعليمة (مثال: أضف مثالا ملموسا)…",improving:"جارٍ التحسين…",improved:"تم تحسين الوثيقة",need_ins:"اكتب تعليمة أولا.",md_hint:"يمكنك تعديل نص Markdown مباشرة ثم الحفظ.",es_hint:"انسخ JSON ثم ألصقه في EduSmart (شاشة الأستاذ ← Import EduGen). ستكون العناصر في انتظار موافقتك.",es_ch:"الفصل (السنة الثانية باك علوم فيزيائية)",es_ct:"نوع المحتوى",es_title:"العنوان",es_desc:"الوصف",es_cor:"أضف التصحيح أيضا كعنصر منفصل (correction)",vid_b:"فيديو",vid_recap:"خلاصة",vid_prep:"جاري تجهيز المشاهد…",vid_ai:"ذ.ا",vid_voice_none:"صوت الجهاز غير متوفر: جرّب «صوت ذكي» أو التشغيل الصامت.",vid_voice_auto:"صوت الجهاز صامت: تحويل تلقائي إلى «صوت ذكي».",vid_voice:"صوت",vid_tts:"صوت ذكي",vid_tts_d:"صوت Gemini (حصة مجانية محدودة، حوالي 10/يوم)",vid_tts_err:"تعذر صوت الذكاء الاصطناعي: استُخدم صوت الجهاز.",es_prev:"معاينة JSON",es_copy:"نسخ JSON",es_copied:"تم نسخ JSON. ألصقه في EduSmart ← Import EduGen.",es_fig_drop:"التصدير ثقيل: حُذفت الأشكال.",
 prov:"مزود الذكاء الاصطناعي",gemini_d:"مجاني (عداد يومي لكل مشروع، يتصفّر كل ليلة). المفتاح: aistudio.google.com/apikey",groq_d:"مجاني: 1000 طلب في اليوم، سريع جدا. المفتاح: console.groq.com/keys",openrouter_d:"نماذج :free: 50 طلبا في اليوم (1000 مع رصيد 10 دولار). المفتاح: openrouter.ai/keys",openai_d:"مدفوع، أو أي واجهة متوافقة مع OpenAI",limit_hint:"تم بلوغ الحد المجاني لهذا اليوم. العدادات ترجع للصفر كل يوم (في الليل لـ Google، و00:00 UTC لـ OpenRouter). نصيحة: فعّل Groq أيضا في الإعدادات (1000 طلب مجاني في اليوم) وسينتقل EduGen تلقائيا.",pon:"مفعل",poff:"معطل",answered:"تم الرد بواسطة:",fb_hint:"الترتيب يحدد الأولوية: إذا بلغ مزود الحد (الحصة، 429، 503) أو تعذر الوصول إليه، يتولى التالي تلقائيا.",no_key_s:"بدون مفتاح",model:"النموذج",base:"رابط الواجهة",apikey:"مفتاح API",key_ph:"الصق المفتاح…",key_hint:"تبقى المفاتيح محفوظة على هذا الجهاز فقط ولا ترسل إلا إلى المزود المعني.",test:"اختبار",testing:"جارٍ الاختبار…",test_ok:"تم الاتصال بنجاح",test_err:"فشل: ",show:"إظهار",hide:"إخفاء",
 theme:"المظهر",light:"فاتح",dark:"داكن",language:"لغة الواجهة",
 backup:"النسخ الاحتياطي",backup_d:"صدّر وثائقك في ملف JSON وأعد استيرادها على أي جهاز.",export:"تصدير الوثائق (JSON)",import:"استيراد نسخة",imported:"تم الاستيراد",import_err:"ملف غير صالح.",
@@ -1254,6 +1256,7 @@ let crop=null;
 if(im){crop=await hwrCrop(sendUrl,bx.box);if(crop)figsPut(id,crop)}
 const svg=await hwrRedraw(crop||sendUrl,bx.desc,im?null:bx.box);
 if(svg)figsPut(id+":svg",svg);
+if(bx.desc)figsPut(id+":alt",bx.desc);
 if(!svg&&!crop){delete HWRFIGS[id];continue}
 figN++;
 parts[s]="[FIGIMG:"+id+"]"}
@@ -1265,6 +1268,7 @@ let crop=null;
 if(im){crop=await hwrCrop(sendUrl,bx.box);if(crop)figsPut(id,crop)}
 const svg=await hwrRedraw(crop||sendUrl,bx.desc,im?null:bx.box);
 if(svg)figsPut(id+":svg",svg);
+if(bx.desc)figsPut(id+":alt",bx.desc);
 if(!svg&&!crop){delete HWRFIGS[id];continue}
 figN++;
 tx+="\n\n[FIGIMG:"+id+"]"}}
@@ -1473,7 +1477,7 @@ const j=parseJson(body);if(j&&j.branches)j.branches.forEach(b=>{if(b&&b.fig)s.ad
 return[...s]}
 function esSceneOut(s){const o={type:s.type,heading:s.h||"",lines:(s.lines||[]).slice(0,8),motion:s.motion||"slide",dur:s.dur||6};
 if(s.sub)o.sub=s.sub;if(s.cap)o.caption=s.cap;if(s.tbRows)o.table=s.tbRows.map(r=>r.slice());
-if(s.svg)o.figure=s.svg;return o}
+if(s.svg)o.figure=s.svg;else if(s.figimg){o.type="section";o.lines=["[FIGIMG:"+s.figimg+"]"]}if(s.narration)o.narration=vidPlain(s.narration);return o}
 function esVideo(d,body,isCor){let scenes=null,src="deterministic";
 if(!isCor&&d.kind!="serie"&&typeof VID!="undefined"&&VID&&VID.d&&VID.d.id==d.id&&VID.scenes&&VID.scenes.length){scenes=VID.scenes;src=VID.src=="ai"?"ai":"deterministic"}
 if(!scenes){const p={id:d.id,kind:d.kind,title:d.title,level:d.level,stream:d.stream,md:isCor?d.md:body};
@@ -1486,6 +1490,16 @@ const items=[{subject,chapter:ch,contentType:ct,title:ttl,description:desc,body:
 const cor=el("es_cor");if(cor&&cor.checked&&parts.co.trim())items.push({subject,chapter:ch,contentType:"correction",title:ttl+" — "+ES_CT.correction,description:desc,body:parts.co.trim(),link:""});
 if(d.kind=="resume"||d.kind=="resfig"||d.kind=="fiche"||d.kind=="tp"||d.kind=="serie"||d.kind=="exos"||d.kind=="eval"){items[0].video=esVideo(d,items[0].body,false);if(items[1])items[1].video=esVideo(d,items[1].body,true)}
 const figs=new Set();items.forEach(it=>esFigs(it.body).forEach(f=>figs.add(f)));
+items.forEach(it=>{const fdm={};
+const add=id=>{if(fdm[id])return;const img=HWRFIGS[id],svg=HWRFIGS[id+":svg"],alt=HWRFIGS[id+":alt"];const e={};if(svg)e.svg=svg;if(img&&img.length<=560000)e.img=img;if(alt)e.alt=String(alt).slice(0,120);if(!e.svg&&!e.img)return;fdm[id]=e};
+String(it.body||"").replace(/\[FIGIMG:([\w-]+)\]/g,(m,id)=>{add(id);return m});
+if(it.video)(it.video.scenes||[]).forEach(sc=>{(sc.lines||[]).forEach(li=>String(li).replace(/\[FIGIMG:([\w-]+)\]/g,(m,id)=>{add(id);return m}))});
+if(Object.keys(fdm).length)it.figures=fdm;
+const tot=()=>String(it.body||"").length+JSON.stringify(it.video||0).length+JSON.stringify(it.figures||0).length;
+let guard=0;
+while(it.figures&&tot()>880000&&guard++<20){let big=null,bs=0;for(const k in it.figures){const f=it.figures[k];if(f.img&&f.img.length>bs){bs=f.img.length;big=k}}
+if(big){delete it.figures[big].img;if(!it.figures[big].svg)delete it.figures[big];if(!Object.keys(it.figures).length)delete it.figures}
+else{delete it.figures;toast(t("es_fig_drop"))}}});
 return{format:"edugen-export",version:1,exportedAt:new Date().toISOString(),count:items.length,figures:[...figs],items}}
 function ui_es(id){ES=!ES;render();if(ES)setTimeout(()=>{ui_es_prev();const x=el("es_card");if(x)x.scrollIntoView({behavior:"smooth",block:"start"})},80)}
 function ui_es_prev(){const d=DB.find(x=>x.id==CUR);const tj=el("es_json");if(!d||!tj)return;tj.value=JSON.stringify(esJson(d),null,2)}
@@ -1877,7 +1891,7 @@ const flush=()=>{if(buf.trim()){out+="$"+buf.trim().replace(/(^|[\s(,])([_^])/g,
 for(const tk of x.split(/(\s+)/)){if(/^\s+$/.test(tk)){if(buf)buf+=" ";else out+=" ";continue}
 if(isM(tk))buf+=tk+" ";else{flush();out+=tk+" "}}
 flush();return out.trim()}
-function vidPlain(s){return String(s||"").replace(/\$\$[\s\S]*?\$\$|\$[^$]*\$/g," formule ").replace(/==|\*\*|`|>/g,"").replace(/\[FIG\d+\]/g,"").replace(/[#]/g,"").replace(/\s+/g," ").trim()}
+function vidPlain(s){return String(s||"").replace(/\$\$[\s\S]*?\$\$|\$[^$]*\$/g," formule ").replace(/==|\*\*|`|>/g,"").replace(/\[FIG\d+\]/g,"").replace(/\[FIGIMG:[\w-]+\]/g,"").replace(/[#]/g,"").replace(/\s+/g," ").trim()}
 function vidScenesTP(d){
 const F=figExtract(d.md),B=parseMd(normMd(F.md));
 const scenes=[{type:"title",h:d.title,sub:DN(d.kind,"fr")+(d.level?" · "+LV(d.level):""),lines:[],motion:"zoom",dur:4}];
@@ -1931,6 +1945,9 @@ if(b.t=="q"){scenes.push({type:"definition",h:cur&&cur.h?cur.h:"Définition",lin
 if(b.t=="l"){if(!cur)cur={type:"section",h:"",lines:[],motion:"slide",dur:6};for(const x of b.it){if(cur.lines.length<6)cur.lines.push(x)}continue}
 if(b.t=="tb"){if(!cur)cur={type:"section",h:"",lines:[],motion:"slide",dur:6};if(!cur.tbRows)cur.tbRows=b.r.map(r=>r.slice());if(!cur.tbHtml)cur.tbHtml=mdHtml(d.md.slice(0,0)+b.r.map(r=>"|"+r.join("|")+"|").join("\n"));continue}
 if(b.t=="p"){const t0=b.x.trim();
+const fi=t0.match(/^\[FIGIMG:([\w-]+)\]$/);
+if(fi){const fid=fi[1],fsvg=HWRFIGS[fid+":svg"],fimg=HWRFIGS[fid];
+if(fsvg||fimg)scenes.push({type:"figure",h:cur?cur.h:"",lines:[],svg:fsvg||"",figimg:fid,motion:"draw",dur:6});continue}
 const fm=t0.match(/^\[FIG(\d+)\]$/);
 if(fm){const svg=F.figs[+fm[1]];if(svg)scenes.push({type:"figure",h:cur?cur.h:"",lines:[],svg,motion:"draw",dur:6});continue}
 if(/^\$\$[\s\S]+\$\$$/.test(t0)){scenes.push({type:"formula",h:cur?cur.h:"",lines:[b.x],motion:"zoom",dur:5});continue}
@@ -1954,7 +1971,7 @@ for(const s of arr){if(!s||typeof s!="object")continue;
 const type=VIDTYPES.includes(s.type)?s.type:"section";
 const sc={type,h:String(s.h||"").slice(0,90),motion:VIDMOTIONS.includes(s.motion)?s.motion:"fade",dur:Math.min(12,Math.max(3,+s.dur||5)),narration:String(s.narration||"").slice(0,400)};
 if(type=="figure"){const i=names.indexOf(String(s.fig||""));if(i<0||!F.figs[i])continue;sc.svg=F.figs[i];sc.lines=[]}
-else{sc.lines=(Array.isArray(s.lines)?s.lines:[]).map(x=>vidTexFix(String(x).slice(0,240))).filter(Boolean).slice(0,6);
+else{sc.lines=(Array.isArray(s.lines)?s.lines:[]).map(x=>vidTexFix(String(x).replace(/\[FIGIMG:[\w-]+\]/g,"").slice(0,240))).filter(Boolean).slice(0,6);
 if(type=="title")sc.sub=String(s.sub||"").slice(0,120);
 if(!sc.lines.length&&type!="title")continue}
 ok.push(sc)}
@@ -1962,7 +1979,7 @@ return ok.length>=3?ok.slice(0,14):null}
 function vidSceneHtml(s){
 const li=(x,i)=>`<div class="vli" style="animation-delay:${0.25+i*0.45}s">${inl(x)}</div>`;
 if(s.type=="title")return `<h2>${esc(s.h)}</h2>${s.sub?`<div class="vsub">${esc(s.sub)}</div>`:""}${(s.lines||[]).map(li).join("")}`;
-if(s.type=="figure")return `${s.h?`<h2>${esc(s.h)}</h2>`:""}<div class="vfig">${figHtml(s.svg)}</div>`;
+if(s.type=="figure")return `${s.h?`<h2>${esc(s.h)}</h2>`:""}<div class="vfig">${s.svg?figHtml(s.svg):(s.figimg&&HWRFIGS[s.figimg]?`<img src="${HWRFIGS[s.figimg]}" style="max-width:100%;border-radius:12px;background:#fff">`:"")}</div>`;
 if(s.type=="formula")return `${s.h?`<h2>${esc(s.h)}</h2>`:""}<div class="vfbox">${inl(s.lines.join(" "))}</div>${s.cap?`<div class="vsub" style="margin-top:10px">${inl(s.cap)}</div>`:""}`;
 if(s.type=="definition")return `<div class="vdef">${inl(s.lines.join(" "))}</div>`;
 if(s.type=="recap")return `<h2>${esc(s.h)}</h2><div>${s.lines.map((x,i)=>`<span class="vhl" style="animation-delay:${0.25+i*0.4}s">${inl(x)}</span>`).join("")}</div>`;
@@ -2013,7 +2030,10 @@ const go=()=>{if(done)return;done=true;clearTimeout(VID.timer);clearTimeout(VID.
 u.onstart=()=>{started=true;clearTimeout(VID.vchk)};
 u.onend=go;u.onerror=()=>{vidVoiceFail();go()};
 setTimeout(()=>{if(!VID||!VID.playing)return;try{speechSynthesis.resume();speechSynthesis.speak(u)}catch(e){vidVoiceFail();go()}},130);
-VID.vchk=setTimeout(()=>{if(!started)vidVoiceFail()},2600);
+VID.vchk=setTimeout(()=>{if(started||!VID)return;
+const pc=cfg.provs&&cfg.provs.gemini;
+if(pc&&pc.on&&pc.key&&!VID.ttsauto){VID.ttsauto=1;VID.tts=1;VID.voice=0;const x=el("vid_tts");if(x)x.checked=true;const y=el("vid_voice");if(y)y.checked=false;toast(t("vid_voice_auto"));vidTtsPlay(s)}
+else vidVoiceFail()},2600);
 VID.timer=setTimeout(go,Math.max(5000,(s.dur||5)*1000+txt.length*95+2500))}
 async function vidTtsPlay(s){const txt=vidPlain(s.narration||[s.h,(s.lines||[]).join(". ")].filter(Boolean).join(". "));
 try{if(!VID.acache)VID.acache={};let url=VID.acache[VID.i];
@@ -2028,10 +2048,11 @@ function vidNext(){if(!VID)return;clearTimeout(VID.timer);vidStopVoice();if(VID.
 function vidPrev(){if(!VID)return;clearTimeout(VID.timer);vidStopVoice();if(VID.i>0){VID.i--;VID.playing=true;vidBtnSync();vidScene()}}
 function vidToggle(){if(!VID)return;VID.playing=!VID.playing;vidBtnSync();if(VID.playing)vidScene();else{clearTimeout(VID.timer);vidStopVoice()}}
 function vidBtnSync(){const b=el("vidpp");if(b&&VID)b.innerHTML=ic(VID.playing?"pause":"play",18)}
-function vidSetVoice(v){if(!VID)return;VID.voice=v;store.set("vid_voice",v?1:0);if(v){VID.tts=0;const x=el("vid_tts");if(x)x.checked=false}if(VID.playing)vidScene()}
+function vidSetVoice(v){if(!VID)return;if(v&&!window.speechSynthesis)toast(t("vid_voice_none"));VID.voice=v;store.set("vid_voice",v?1:0);if(v){VID.tts=0;const x=el("vid_tts");if(x)x.checked=false}if(VID.playing)vidScene()}
 function vidSetTts(v){if(!VID)return;VID.tts=v;if(v){VID.voice=0;const x=el("vid_voice");if(x)x.checked=false}if(VID.playing)vidScene()}
 function vidClose(){if(!VID)return;clearTimeout(VID.timer);vidStopVoice();const o=el("vidov");if(o)o.remove();VID=null}
 async function ui_video(id){const d=DB.find(x=>x.id==id);if(!d)return;
+try{if(window.speechSynthesis){speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{try{speechSynthesis.getVoices()}catch(e){}}}}catch(e){}
 if(!(d.kind=="resume"||d.kind=="resfig"||d.kind=="fiche"||d.kind=="tp"||d.kind=="serie"||d.kind=="exos"||d.kind=="eval"))return;
 await ensureKatex();
 VID={d,i:0,playing:true,voice:store.get("vid_voice",1),tts:0,scenes:null,src:"det",audio:null,timer:0,acache:{}};
