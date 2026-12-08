@@ -805,6 +805,7 @@ function figsPut(id,url){HWRFIGS[id]=url;try{store.set("hwrfigs",HWRFIGS)}catch(
 /* ===== UI (EduGen AI v6) ===== */
 const ICONS={
 home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.8V21h14V9.8"/><path d="M9 21v-6h6v6"/>',
+share:'<circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/>',
 zap:'<path d="M13 2 3 14h7l-1 8 10-12h-7z"/>',
 up:'<path d="M18 15l-6-6-6 6"/>',
 down:'<path d="M6 9l6 6 6-6"/>',
@@ -868,7 +869,7 @@ gen_sel:"Générer la sélection",gen_all:"Tout générer",need_key:"Configurez 
 wait:"En attente",running:"Génération…",ok_l:"Prêt",done:"Terminé",gen_err:"Erreur",json_err:"La réponse n'est pas un JSON valide",svg_err:"La réponse ne contient pas de SVG",model_bad:"Modèle « %m » introuvable (%p). Vérifiez le nom dans Paramètres, ou remettez : %d",key_bad:"Clé API refusée (%p). Vérifiez-la dans Paramètres (copie complète, sans espace).",model_fixed:"Le nom du modèle a été nettoyé automatiquement.",model_odd:"Ce nom de modèle contient des caractères inhabituels : vérifiez-le.",mind_hint:"Glissez pour explorer · +/− pour zoomer",
 hd_t:"En-tête des fiches",hd_aca:"Académie",hd_dir:"Direction",hd_etab:"Établissement",hd_an:"Année scolaire",prof_t:"Nom du professeur",prof_d:"Inséré localement dans l'en-tête des fiches et dans les autres documents (pas envoyé à l'IA).",cancel:"Annuler",ok_btn:"Confirmer",search_ph:"Rechercher un document…",all:"Tous",no_match:"Aucun document ne correspond.",
 back:"Retour",edit:"Modifier",save:"Enregistrer",saved:"Enregistré",save_err:"Échec de l'enregistrement",del:"Supprimer",confirm_del:"Supprimer ce document ?",del_ok:"Document supprimé",
-improve:"Améliorer avec l'IA",improve_ph:"Instruction (ex. : ajoute un exemple concret)…",improving:"Amélioration en cours…",improved:"Document amélioré",need_ins:"Écrivez d'abord une instruction.",md_hint:"Vous pouvez modifier le texte Markdown directement, puis Enregistrer.",es_hint:"Copiez ce JSON puis collez-le dans EduSmart (écran Professeur → Import EduGen). Les items seront en attente de votre approbation.",es_ch:"Chapitre (2ème Bac PC)",es_ct:"Type de contenu",es_title:"Titre",es_desc:"Description",es_cor:"Ajouter aussi le corrigé comme item séparé (correction)",vid_b:"Vidéo",vid_recap:"À retenir",vid_prep:"Préparation des scènes…",vid_ai:"IA",vid_voice_none:"Voix de l'appareil indisponible : essayez « Voix IA » ou lecture silencieuse.",vid_voice_auto:"Voix de l'appareil muette : bascule automatique sur « Voix IA ».",vid_voice:"Voix",vid_tts:"Voix IA",vid_tts_d:"Voix IA Gemini (quota gratuit limité, environ 10/jour)",vid_tts_err:"Voix IA indisponible : voix de l'appareil utilisée.",es_prev:"Aperçu du JSON",es_copy:"Copier le JSON",es_copied:"JSON copié. Collez-le dans EduSmart → Import EduGen.",es_fig_drop:"Export trop lourd : figures retirées.",
+improve:"Améliorer avec l'IA",improve_ph:"Instruction (ex. : ajoute un exemple concret)…",improving:"Amélioration en cours…",improved:"Document amélioré",need_ins:"Écrivez d'abord une instruction.",md_hint:"Vous pouvez modifier le texte Markdown directement, puis Enregistrer.",es_hint:"Copiez ce JSON puis collez-le dans EduSmart (écran Professeur → Import EduGen). Les items seront en attente de votre approbation.",es_ch:"Chapitre (2ème Bac PC)",es_ct:"Type de contenu",es_title:"Titre",es_desc:"Description",es_cor:"Ajouter aussi le corrigé comme item séparé (correction)",vid_b:"Vidéo",vid_recap:"À retenir",vid_prep:"Préparation des scènes…",vid_ai:"IA",vid_voice_none:"Voix de l'appareil indisponible : essayez « Voix IA » ou lecture silencieuse.",vid_voice_auto:"Voix de l'appareil muette : bascule automatique sur « Voix IA ».",shr_t:"Partager",shr_d_pdf:"Texte proposé pour la publication (modifiable). Le PDF sera joint au partage.",shr_d_vid:"Texte proposé pour la publication (modifiable). La vidéo sera créée (cela prend sa durée réelle) puis jointe au partage.",shr_go:"Partager",shr_cp:"Copier le texte",shr_copied:"Description copiée. Collez-la dans l'application au moment de publier.",shr_note:"Instagram, Facebook et YouTube ignorent souvent le texte pré-rempli des partages : le texte est copié automatiquement, collez-le dans l'application. Rien n'est publié sans votre action.",shr_prep:"Préparation du texte…",shr_err:"Partage impossible",shr_ai:"Texte proposé par l'IA : relisez et modifiez avant de partager.",vid_exp_nosup:"Enregistrement vidéo non pris en charge sur cet appareil.",vid_exp_aud:"Préparation de la voix %i/%n…",vid_exp_rec:"Enregistrement de la vidéo %i/%n…",vid_exp_silent:"Sans « Voix IA » : la vidéo sera SANS son (la voix de l'appareil ne peut pas être enregistrée).",vid_voice:"Voix",vid_tts:"Voix IA",vid_tts_d:"Voix IA Gemini (quota gratuit limité, environ 10/jour)",vid_tts_err:"Voix IA indisponible : voix de l'appareil utilisée.",es_prev:"Aperçu du JSON",es_copy:"Copier le JSON",es_copied:"JSON copié. Collez-le dans EduSmart → Import EduGen.",es_fig_drop:"Export trop lourd : figures retirées.",
 prov:"Fournisseur d'IA",gemini_d:"Gratuit (compteur journalier par projet, remise à zéro chaque nuit). Clé : aistudio.google.com/apikey",groq_d:"Gratuit : 1 000 requêtes/jour, très rapide. Clé : console.groq.com/keys",openrouter_d:"Modèles :free : 50 requêtes/jour (1 000 avec 10 $ de crédits). Clé : openrouter.ai/keys",openai_d:"Payant, ou toute API compatible OpenAI",limit_hint:"Limite gratuite du jour atteinte. Les compteurs repartent à zéro chaque jour (la nuit pour Google, 00:00 UTC pour OpenRouter). Astuce : activez aussi Groq dans Paramètres (1 000 requêtes/jour gratuites) et EduGen bascule automatiquement.",pon:"Activé",poff:"Désactivé",answered:"Répondu par :",fb_hint:"Ordre = priorité : si un fournisseur atteint sa limite (quota, 429, 503) ou est injoignable, le suivant prend le relais automatiquement.",no_key_s:"pas de clé",model:"Modèle",base:"URL de base de l'API",apikey:"Clé API",key_ph:"Collez votre clé…",key_hint:"Les clés restent enregistrées uniquement sur cet appareil et ne sont envoyées qu'aux fournisseurs correspondants.",test:"Tester",testing:"Test en cours…",test_ok:"Connexion réussie",test_err:"Échec : ",show:"Afficher",hide:"Masquer",
 theme:"Thème",light:"Clair",dark:"Sombre",language:"Langue de l'interface",
 backup:"Sauvegarde",backup_d:"Exportez vos documents en JSON et réimportez-les sur n'importe quel appareil.",export:"Exporter les documents (JSON)",import:"Importer une sauvegarde",imported:"Sauvegarde importée",import_err:"Fichier invalide.",
@@ -887,7 +888,7 @@ cah_week:"Semaine du",cah_days:"Lundi,Mardi,Mercredi,Jeudi,Vendredi,Samedi",
 cah_tt:"Emploi du temps hebdomadaire",cah_tt_d:"Heures de vos séances par jour pour ce niveau (éditable).",
 cah_day:"Jour",cah_hours:"Heures",cah_export:"Exporter tout le cahier de ce niveau (A4)",dev_b:"Devoir",hol_b:"Vacances",need_ct:"Date et titre requis.",
 ser_b:"Série",cor_b:"Corrigé",
-ser_n:"Nombre d'exercices de la série",pst_t:"Mettre en page mon texte",pst_d:"Collez vos propres exercices ou notes de cours. L'IA les met en forme (série avec en-tête et gras, ou carte mentale) sans changer le contenu, et rédige le corrigé si vous le souhaitez.",pst_ph:"Collez ici vos exercices ou votre cours…",pst_out:"Format de sortie",pst_cor:"Générer aussi le corrigé",pst_go:"Mettre en page",pst_need:"Collez d'abord votre texte.",pst_pdf:"Importer un PDF / image",pst_pdf_hint:"PDF ou image. Avec texte : importé pour mise en forme (les figures ne sont pas reprises). Scanné, image, ou « Garder tel quel » : pages reprises telles quelles avec votre nom.",pst_pdf_reading:"Lecture du PDF…",pst_pdf_ok:"PDF importé (%n pages). Vérifiez le texte ci-dessus puis lancez la mise en page.",pst_pdf_scan:"PDF scanné détecté : pas de texte à reformater. J'habille les pages telles quelles avec votre nom…",pst_pdf_err:"Impossible de lire ce PDF (protégé ou illisible).",scan_b:"Scanner la photo (recadrage + nettoyage auto)",scan_c:"Couleur",scan_bw:"N&B",scan_doing:"Numérisation en cours…",scan_adj:"Ajustez les coins de la page puis validez",scan_full:"Toute la photo",scan_auto:"Détection auto",scan_ok:"Valider",scan_st_read:"Lecture de la photo\u2026",scan_st_det:"D\u00e9tection de la page\u2026",scan_st_warp:"Correction de l\u2019image\u2026",scan_st_pdf:"Cr\u00e9ation du PDF\u2026",scan_err_det:"Page non d\u00e9tect\u00e9e : ajustez les coins \u00e0 la main puis Valider.",scan_err_warp:"\u00c9chec pendant la correction de l\u2019image (photo trop lourde ?).",scan_err_pdf:"\u00c9chec pendant la cr\u00e9ation du PDF.",scan_err_read:"Impossible de lire cette photo (format non pris en charge, souvent HEIC). Astuce : capture d\u2019\u00e9cran, ou appareil photo r\u00e9gl\u00e9 sur JPEG.",hwr_raw:"Photo non d\u00e9codable (souvent HEIC) : envoi de l\u2019original \u00e0 l\u2019IA.",hwr_fig_fb:"Dessins non rep\u00e9r\u00e9s : page ins\u00e9r\u00e9e en image.",fig_st_det:"Rep\u00e9rage des dessins\u2026",fig_st_draw:"Redessin de la figure %i/%n\u2026",fig_skip:"Dessins non ins\u00e9r\u00e9s (photo non d\u00e9codable ou rep\u00e9rage impossible).",fig_orig:"Voir l\u2019original",fig_redraw:"Voir le redessin\u00e9",fig_ai_note:"Figure redessin\u00e9e par IA : peut contenir des erreurs \u2014 comparez avec l\u2019original.",hwr_retry:"Nouvelle tentative\u2026",hwr_model_fb:"Mod\u00e8le %m introuvable : j\u2019essaie %d.",hwr_b:"Transcrire des photos (IA)",hwr_doing:"Transcription %i/%n…",hwr_ok:"Transcription ajoutée au texte. Relisez : l'IA peut se tromper, surtout sur les schémas.",hwr_none:"Aucune photo transcrite (illisible ou erreur).",pst_img_err:"Impossible de lire cette image (format non pris en charge, souvent HEIC). Astuce : faites une capture d'écran de la photo, ou réglez l'appareil photo sur JPEG.",pst_pdf_trunc:"(début seulement : document très long)",pst_keep:"Garder le document tel quel (cadre à mon nom, sans reformater)",pst_figs:"Attention : figures/schémas détectés, non repris dans la mise en forme. Pour les garder : « Garder tel quel ».",pst_prog:"Mise en page %i/%n…",pst_auto:"Auto (détecter le type)",pst_classify:"Détection du type du document…",pst_detected:"Type détecté : ",pst_warn_data:"Document créé, mais vérifiez : %n valeur(s) du texte source semblent absentes de la sortie (contrôle automatique).",lv_warn:"« %s » figure au programme de : %l, pas dans le niveau choisi. Vérifiez le niveau.",stl_t:"Style de référence (optionnel)",stl_d:"Joignez un extrait d'un résumé dont vous aimez le style (texte, PDF ou photo). L'IA imite le style uniquement, jamais le contenu. Sans rien, le résumé reste exactement comme d'habitude.",stl_ph:"Collez ici un extrait du résumé modèle…",stl_add:"Ajouter PDF / photo",stl_max:"2 photos maximum.",stl_pdf_err:"PDF sans texte lisible : collez le texte ou ajoutez une photo.",stl_img_gemini:"Les photos de style nécessitent un fournisseur Gemini activé (Paramètres). Sinon, collez le texte de l'exemple.",stl_del:"Retirer",x_examh:"Épreuve :",x_txt:"Texte",x_img:"Image",x_degraded:"Texte dégradé : image conseillée",x_imgnote:"(Pages sources du PDF fourni, reproduites en image : le texte n'était pas lisible fidèlement.)",x_fil:"Filière",x_pc_only:"Classement IA : programme 2BAC PC uniquement. Pour les autres filières, choisissez la leçon à la main.",x_t:"Trier mes examens nationaux (2BAC PC)",x_d:"Importez VOTRE PDF compilé des examens nationaux de Physique-Chimie. L'application lit les en-têtes (année, session normale ou rattrapage), découpe les exercices, propose un classement par leçon (IA, à vérifier) et génère un PDF par leçon. Aucun téléchargement depuis internet : vous fournissez le document.",x_btn:"Importer le PDF des examens",x_reading:"Lecture du PDF… %i/%n pages",x_none:"Aucun en-tête « Examen National » détecté. Le PDF doit contenir le texte des épreuves (un scan/image ne peut pas être lu).",x_found:"%e épreuves · %q exercices détectés. Vérifiez le classement ci-dessous avant de générer.",x_classify:"Classer par IA",x_export:"Générer les PDF par leçon",x_verify:"À vérifier",x_ai:"IA",x_skip:"%n exercice(s) sans leçon : non exportés.",x_done:"%n leçons : PDF regroupés dans un fichier ZIP.",x_done1:"PDF généré.",x_exporting:"Génération %i/%n…",x_src:"Questions reprises telles quelles du PDF fourni par l'enseignant. Année et session lues dans l'en-tête de chaque épreuve. Classement par leçon proposé par l'IA puis vérifié/corrigé par l'enseignant.",
+ser_n:"Nombre d'exercices de la série",pst_t:"Mettre en page mon texte",pst_d:"Collez vos propres exercices ou notes de cours. L'IA les met en forme (série avec en-tête et gras, ou carte mentale) sans changer le contenu, et rédige le corrigé si vous le souhaitez.",pst_ph:"Collez ici vos exercices ou votre cours…",pst_out:"Format de sortie",pst_cor:"Générer aussi le corrigé",pst_go:"Mettre en page",pst_need:"Collez d'abord votre texte.",pst_pdf:"Importer un PDF / image",pst_pdf_hint:"PDF ou image. Avec texte : importé pour mise en forme (les figures ne sont pas reprises). Scanné, image, ou « Garder tel quel » : pages reprises telles quelles avec votre nom.",pst_pdf_reading:"Lecture du PDF…",pst_pdf_ok:"PDF importé (%n pages). Vérifiez le texte ci-dessus puis lancez la mise en page.",pst_pdf_scan:"PDF scanné détecté : pas de texte à reformater. J'habille les pages telles quelles avec votre nom…",pst_pdf_ai:"PDF scanné (sans texte) : transcription IA page par page…",pst_pdf_pg:"Page %i/%n…",pst_tiff_cv:"Image TIFF : conversion…",pst_any_fb:"Format non décodable ici : envoi de l'original à l'IA…",pst_pdf_err:"Impossible de lire ce PDF (protégé ou illisible).",scan_b:"Scanner la photo (recadrage + nettoyage auto)",scan_c:"Couleur",scan_bw:"N&B",scan_doing:"Numérisation en cours…",scan_adj:"Ajustez les coins de la page puis validez",scan_full:"Toute la photo",scan_auto:"Détection auto",scan_ok:"Valider",scan_st_read:"Lecture de la photo\u2026",scan_st_det:"D\u00e9tection de la page\u2026",scan_st_warp:"Correction de l\u2019image\u2026",scan_st_pdf:"Cr\u00e9ation du PDF\u2026",scan_err_det:"Page non d\u00e9tect\u00e9e : ajustez les coins \u00e0 la main puis Valider.",scan_err_warp:"\u00c9chec pendant la correction de l\u2019image (photo trop lourde ?).",scan_err_pdf:"\u00c9chec pendant la cr\u00e9ation du PDF.",scan_err_read:"Impossible de lire cette photo (format non pris en charge, souvent HEIC). Astuce : capture d\u2019\u00e9cran, ou appareil photo r\u00e9gl\u00e9 sur JPEG.",hwr_raw:"Photo non d\u00e9codable (souvent HEIC) : envoi de l\u2019original \u00e0 l\u2019IA.",hwr_heic_cv:"Photo HEIC : conversion en JPEG\u2026",pst_img_ai:"Scan impossible ici : transcription IA de la photo originale\u2026",hwr_fig_fb:"Dessins non rep\u00e9r\u00e9s : page ins\u00e9r\u00e9e en image.",fig_st_det:"Rep\u00e9rage des dessins\u2026",fig_st_draw:"Redessin de la figure %i/%n\u2026",fig_skip:"Dessins non ins\u00e9r\u00e9s (photo non d\u00e9codable ou rep\u00e9rage impossible).",fig_orig:"Voir l\u2019original",fig_redraw:"Voir le redessin\u00e9",fig_ai_note:"Figure redessin\u00e9e par IA : peut contenir des erreurs \u2014 comparez avec l\u2019original.",hwr_retry:"Nouvelle tentative\u2026",hwr_model_fb:"Mod\u00e8le %m introuvable : j\u2019essaie %d.",hwr_b:"Transcrire des photos (IA)",hwr_doing:"Transcription %i/%n…",hwr_ok:"Transcription ajoutée au texte. Relisez : l'IA peut se tromper, surtout sur les schémas.",hwr_none:"Aucune photo transcrite (illisible ou erreur).",pst_img_err:"Impossible de lire cette image (format non pris en charge, souvent HEIC). Astuce : faites une capture d'écran de la photo, ou réglez l'appareil photo sur JPEG.",pst_pdf_trunc:"(début seulement : document très long)",pst_keep:"Garder le document tel quel (cadre à mon nom, sans reformater)",pst_figs:"Attention : figures/schémas détectés, non repris dans la mise en forme. Pour les garder : « Garder tel quel ».",pst_prog:"Mise en page %i/%n…",pst_auto:"Auto (détecter le type)",pst_classify:"Détection du type du document…",pst_detected:"Type détecté : ",pst_warn_data:"Document créé, mais vérifiez : %n valeur(s) du texte source semblent absentes de la sortie (contrôle automatique).",lv_warn:"« %s » figure au programme de : %l, pas dans le niveau choisi. Vérifiez le niveau.",stl_t:"Style de référence (optionnel)",stl_d:"Joignez un extrait d'un résumé dont vous aimez le style (texte, PDF ou photo). L'IA imite le style uniquement, jamais le contenu. Sans rien, le résumé reste exactement comme d'habitude.",stl_ph:"Collez ici un extrait du résumé modèle…",stl_add:"Ajouter PDF / photo",stl_max:"2 photos maximum.",stl_pdf_err:"PDF sans texte lisible : collez le texte ou ajoutez une photo.",stl_img_gemini:"Les photos de style nécessitent un fournisseur Gemini activé (Paramètres). Sinon, collez le texte de l'exemple.",stl_del:"Retirer",x_examh:"Épreuve :",x_txt:"Texte",x_img:"Image",x_degraded:"Texte dégradé : image conseillée",x_imgnote:"(Pages sources du PDF fourni, reproduites en image : le texte n'était pas lisible fidèlement.)",x_fil:"Filière",x_pc_only:"Classement IA : programme 2BAC PC uniquement. Pour les autres filières, choisissez la leçon à la main.",x_t:"Trier mes examens nationaux (2BAC PC)",x_d:"Importez VOTRE PDF compilé des examens nationaux de Physique-Chimie. L'application lit les en-têtes (année, session normale ou rattrapage), découpe les exercices, propose un classement par leçon (IA, à vérifier) et génère un PDF par leçon. Aucun téléchargement depuis internet : vous fournissez le document.",x_btn:"Importer le PDF des examens",x_reading:"Lecture du PDF… %i/%n pages",x_none:"Aucun en-tête « Examen National » détecté. Le PDF doit contenir le texte des épreuves (un scan/image ne peut pas être lu).",x_found:"%e épreuves · %q exercices détectés. Vérifiez le classement ci-dessous avant de générer.",x_classify:"Classer par IA",x_export:"Générer les PDF par leçon",x_verify:"À vérifier",x_ai:"IA",x_skip:"%n exercice(s) sans leçon : non exportés.",x_done:"%n leçons : PDF regroupés dans un fichier ZIP.",x_done1:"PDF généré.",x_exporting:"Génération %i/%n…",x_src:"Questions reprises telles quelles du PDF fourni par l'enseignant. Année et session lues dans l'en-tête de chaque épreuve. Classement par leçon proposé par l'IA puis vérifié/corrigé par l'enseignant.",
 fine_doc:"Généré par EduGen AI : brouillon pédagogique à vérifier par l'enseignant. Ni document officiel ni sujet d'examen.",foot_side:"Vos données restent sur cet appareil."},
 ar:{
 tag:"مساعد أستاذ الفيزياء والكيمياء",nav_dash:"لوحة القيادة",nav_new:"وثيقة جديدة",nav_lib:"المكتبة",nav_res:"الموارد",nav_set:"الإعدادات",
@@ -899,7 +900,7 @@ gen_sel:"إنشاء المحدد",gen_all:"إنشاء الكل",need_key:"هيّ
 wait:"في الانتظار",running:"جارٍ الإنشاء…",ok_l:"جاهز",done:"تم",gen_err:"خطأ",json_err:"الرد ليس JSON صالحا",svg_err:"الرد لا يحتوي على SVG",model_bad:"النموذج « %m » غير موجود (%p). تحقق من الاسم في الإعدادات، أو أرجع: %d",key_bad:"مفتاح API مرفوض (%p). تحقق منه في الإعدادات (نسخة كاملة، بدون فراغات).",model_fixed:"تم تنظيف اسم النموذج تلقائيا.",model_odd:"اسم النموذج يحتوي على رموز غير عادية: تحقق منه.",mind_hint:"مرّر بإصبعك للاستكشاف · +/− للتكبير",
 hd_t:"رأس الجذاذة",hd_aca:"الأكاديمية",hd_dir:"المديرية",hd_etab:"المؤسسة",hd_an:"السنة الدراسية",prof_t:"اسم الأستاذ",prof_d:"يُدرج محليا في رأس الجذاذات وباقي الوثائق (لا يرسل إلى الذكاء الاصطناعي).",cancel:"إلغاء",ok_btn:"تأكيد",search_ph:"ابحث عن وثيقة…",all:"الكل",no_match:"لا توجد وثيقة مطابقة.",
 back:"رجوع",edit:"تعديل",save:"حفظ",saved:"تم الحفظ",save_err:"فشل الحفظ",del:"حذف",confirm_del:"حذف هذه الوثيقة؟",del_ok:"تم حذف الوثيقة",
-improve:"تحسين بالذكاء الاصطناعي",improve_ph:"تعليمة (مثال: أضف مثالا ملموسا)…",improving:"جارٍ التحسين…",improved:"تم تحسين الوثيقة",need_ins:"اكتب تعليمة أولا.",md_hint:"يمكنك تعديل نص Markdown مباشرة ثم الحفظ.",es_hint:"انسخ JSON ثم ألصقه في EduSmart (شاشة الأستاذ ← Import EduGen). ستكون العناصر في انتظار موافقتك.",es_ch:"الفصل (السنة الثانية باك علوم فيزيائية)",es_ct:"نوع المحتوى",es_title:"العنوان",es_desc:"الوصف",es_cor:"أضف التصحيح أيضا كعنصر منفصل (correction)",vid_b:"فيديو",vid_recap:"خلاصة",vid_prep:"جاري تجهيز المشاهد…",vid_ai:"ذ.ا",vid_voice_none:"صوت الجهاز غير متوفر: جرّب «صوت ذكي» أو التشغيل الصامت.",vid_voice_auto:"صوت الجهاز صامت: تحويل تلقائي إلى «صوت ذكي».",vid_voice:"صوت",vid_tts:"صوت ذكي",vid_tts_d:"صوت Gemini (حصة مجانية محدودة، حوالي 10/يوم)",vid_tts_err:"تعذر صوت الذكاء الاصطناعي: استُخدم صوت الجهاز.",es_prev:"معاينة JSON",es_copy:"نسخ JSON",es_copied:"تم نسخ JSON. ألصقه في EduSmart ← Import EduGen.",es_fig_drop:"التصدير ثقيل: حُذفت الأشكال.",
+improve:"تحسين بالذكاء الاصطناعي",improve_ph:"تعليمة (مثال: أضف مثالا ملموسا)…",improving:"جارٍ التحسين…",improved:"تم تحسين الوثيقة",need_ins:"اكتب تعليمة أولا.",md_hint:"يمكنك تعديل نص Markdown مباشرة ثم الحفظ.",es_hint:"انسخ JSON ثم ألصقه في EduSmart (شاشة الأستاذ ← Import EduGen). ستكون العناصر في انتظار موافقتك.",es_ch:"الفصل (السنة الثانية باك علوم فيزيائية)",es_ct:"نوع المحتوى",es_title:"العنوان",es_desc:"الوصف",es_cor:"أضف التصحيح أيضا كعنصر منفصل (correction)",vid_b:"فيديو",vid_recap:"خلاصة",vid_prep:"جاري تجهيز المشاهد…",vid_ai:"ذ.ا",vid_voice_none:"صوت الجهاز غير متوفر: جرّب «صوت ذكي» أو التشغيل الصامت.",vid_voice_auto:"صوت الجهاز صامت: تحويل تلقائي إلى «صوت ذكي».",shr_t:"مشاركة",shr_d_pdf:"نص مقترح للنشر (قابل للتعديل). سيُرفق ملف PDF مع المشاركة.",shr_d_vid:"نص مقترح للنشر (قابل للتعديل). ستُنشأ الفيديو أولا (تستغرق مدتها الحقيقية) ثم تُرفق.",shr_go:"شارك",shr_cp:"انسخ النص",shr_copied:"تم نسخ الوصف. ألصقه في التطبيق عند النشر.",shr_note:"إنستغرام وفيسبوك ويوتيوب تتجاهل غالبا النص المعبأ مسبقا: النص يُنسخ تلقائيا، ألصقه في التطبيق. لا شيء يُنشر دون ضغطتك.",shr_prep:"جارٍ تحضير النص…",shr_err:"تعذرت المشاركة",shr_ai:"نص مقترح من الذكاء الاصطناعي: راجعه وعدّله قبل المشاركة.",vid_exp_nosup:"تسجيل الفيديو غير مدعوم على هذا الجهاز.",vid_exp_aud:"جارٍ تحضير الصوت %i/%n…",vid_exp_rec:"جارٍ تسجيل الفيديو %i/%n…",vid_exp_silent:"بدون «صوت ذكي»: الفيديو سيكون بلا صوت (لا يمكن تسجيل صوت الجهاز).",vid_voice:"صوت",vid_tts:"صوت ذكي",vid_tts_d:"صوت Gemini (حصة مجانية محدودة، حوالي 10/يوم)",vid_tts_err:"تعذر صوت الذكاء الاصطناعي: استُخدم صوت الجهاز.",es_prev:"معاينة JSON",es_copy:"نسخ JSON",es_copied:"تم نسخ JSON. ألصقه في EduSmart ← Import EduGen.",es_fig_drop:"التصدير ثقيل: حُذفت الأشكال.",
 prov:"مزود الذكاء الاصطناعي",gemini_d:"مجاني (عداد يومي لكل مشروع، يتصفّر كل ليلة). المفتاح: aistudio.google.com/apikey",groq_d:"مجاني: 1000 طلب في اليوم، سريع جدا. المفتاح: console.groq.com/keys",openrouter_d:"نماذج :free: 50 طلبا في اليوم (1000 مع رصيد 10 دولار). المفتاح: openrouter.ai/keys",openai_d:"مدفوع، أو أي واجهة متوافقة مع OpenAI",limit_hint:"تم بلوغ الحد المجاني لهذا اليوم. العدادات ترجع للصفر كل يوم (في الليل لـ Google، و00:00 UTC لـ OpenRouter). نصيحة: فعّل Groq أيضا في الإعدادات (1000 طلب مجاني في اليوم) وسينتقل EduGen تلقائيا.",pon:"مفعل",poff:"معطل",answered:"تم الرد بواسطة:",fb_hint:"الترتيب يحدد الأولوية: إذا بلغ مزود الحد (الحصة، 429، 503) أو تعذر الوصول إليه، يتولى التالي تلقائيا.",no_key_s:"بدون مفتاح",model:"النموذج",base:"رابط الواجهة",apikey:"مفتاح API",key_ph:"الصق المفتاح…",key_hint:"تبقى المفاتيح محفوظة على هذا الجهاز فقط ولا ترسل إلا إلى المزود المعني.",test:"اختبار",testing:"جارٍ الاختبار…",test_ok:"تم الاتصال بنجاح",test_err:"فشل: ",show:"إظهار",hide:"إخفاء",
 theme:"المظهر",light:"فاتح",dark:"داكن",language:"لغة الواجهة",
 backup:"النسخ الاحتياطي",backup_d:"صدّر وثائقك في ملف JSON وأعد استيرادها على أي جهاز.",export:"تصدير الوثائق (JSON)",import:"استيراد نسخة",imported:"تم الاستيراد",import_err:"ملف غير صالح.",
@@ -918,7 +919,7 @@ cah_week:"أسبوع",cah_days:"الإثنين,الثلاثاء,الأربعاء
 cah_tt:"الجدول الزمني الأسبوعي",cah_tt_d:"ساعات حصصك حسب اليوم لهذا المستوى (قابل للتعديل).",
 cah_day:"اليوم",cah_hours:"الساعات",cah_export:"تصدير دفتر هذا المستوى كاملا (A4)",dev_b:"فرض",hol_b:"عطلة",need_ct:"التاريخ والعنوان مطلوبان.",
 ser_b:"السلسلة",cor_b:"التصحيح",
-ser_n:"عدد تمارين السلسلة",pst_t:"تنسيق نصي الخاص",pst_d:"ألصق تمارينك أو ملاحظات درسك. الذكاء الاصطناعي ينسقها (سلسلة بالهيدر والخط العريض، أو خريطة ذهنية) دون تغيير المحتوى، ويكتب التصحيح إذا أردت.",pst_ph:"ألصق تمارينك أو درسك هنا…",pst_out:"صيغة الإخراج",pst_cor:"توليد التصحيح أيضا",pst_go:"نسّق",pst_need:"ألصق النص أولا.",pst_pdf:"استيراد PDF أو صورة",pst_pdf_hint:"PDF أو صورة. مع نص: يُستورد للتنسيق (الأشكال لا تُنقل). ممسوح أو صورة أو «الاحتفاظ كما هو»: الصفحات كما هي مع اسمك.",pst_pdf_reading:"جاري قراءة PDF…",pst_pdf_ok:"تم استيراد PDF (%n صفحات). راجع النص أعلاه ثم ابدأ التنسيق.",pst_pdf_scan:"PDF ممسوح ضوئيا: لا نص لإعادة تنسيقه. سأخرج الصفحات كما هي مع شريط باسمك…",pst_pdf_err:"تعذر قراءة هذا PDF (محمي أو غير قابل للقراءة).",scan_b:"مسح الصورة (اقتصاص + تنظيف تلقائي)",scan_c:"ملوّن",scan_bw:"أبيض وأسود",scan_doing:"جارٍ المسح…",scan_adj:"اضبط زوايا الصفحة ثم أكّد",scan_full:"الصورة كاملة",scan_auto:"كشف تلقائي",scan_ok:"تأكيد",scan_st_read:"جاري قراءة الصورة…",scan_st_det:"جاري تحديد الصفحة…",scan_st_warp:"جاري تصحيح الصورة…",scan_st_pdf:"جاري إنشاء PDF…",scan_err_det:"لم تُحدَّد الصفحة: عدّل الزوايا يدويا ثم أكّد.",scan_err_warp:"تعذّر تصحيح الصورة (صورة ثقيلة؟).",scan_err_pdf:"تعذّر إنشاء PDF.",scan_err_read:"تعذّرت قراءة هذه الصورة (صيغة غير مدعومة مثل HEIC). جرّب لقطة شاشة أو اضبط الكاميرا على JPEG.",hwr_raw:"تعذّر فكّ الصورة (غالبا HEIC): أُرسل الأصل للذكاء الاصطناعي.",hwr_fig_fb:"لم تُحدَّد الرسوم: أُدرجت الصفحة كصورة.",fig_st_det:"جاري تحديد الرسوم…",fig_st_draw:"إعادة رسم الشكل %i/%n…",fig_skip:"لم تُدرج الرسوم (تعذّر فكّ الصورة أو التحديد).",fig_orig:"عرض الأصل",fig_redraw:"عرض المُعاد رسمه",fig_ai_note:"شكل أعاد الذكاء الاصطناعي رسمه: قد يحتوي أخطاء، قارنه بالأصل.",hwr_retry:"إعادة المحاولة…",hwr_model_fb:"النموذج %m غير موجود: أحاول %d.",hwr_b:"تفريغ صور (بالذكاء الاصطناعي)",hwr_doing:"جارٍ التفريغ %i/%n…",hwr_ok:"أُضيف التفريغ إلى النص. راجعه: الذكاء الاصطناعي قد يخطئ، خاصة في الرسوم.",hwr_none:"لم تُفرَّغ أي صورة (غير مقروءة أو خطأ).",pst_img_err:"تعذّرت قراءة هذه الصورة (صيغة غير مدعومة مثل HEIC). جرّب لقطة شاشة للصورة أو اضبط الكاميرا على JPEG.",pst_pdf_trunc:"(البداية فقط: المستند طويل جدا)",pst_keep:"الاحتفاظ بالوثيقة كما هي (إطار باسمي، بدون إعادة تنسيق)",pst_figs:"تنبيه: توجد أشكال/رسوم لن تُنقل في التنسيق. للاحتفاظ بها: «الاحتفاظ كما هو».",pst_prog:"جاري التنسيق %i/%n…",pst_auto:"تلقائي (كشف النوع)",pst_classify:"جاري كشف نوع الوثيقة…",pst_detected:"النوع المكتشف: ",pst_warn_data:"تم إنشاء المستند، لكن تحقق: %n قيمة من النص الأصلي يبدو أنها غير موجودة في النتيجة (فحص آلي).",lv_warn:"« %s » موجودة في برنامج: %l، وليس في المستوى المختار. تحقق من المستوى.",stl_t:"نمط مرجعي (اختياري)",stl_d:"أرفق مقتطفا من ملخص يعجبك أسلوبه (نص، PDF أو صورة). الذكاء الاصطناعي يقلد الأسلوب فقط، أبدا المحتوى. بدون شيء، الملخص يبقى كما هو.",stl_ph:"ألصق هنا مقتطفا من الملخص النموذجي…",stl_add:"إضافة PDF / صورة",stl_max:"صورتان كحد أقصى.",stl_pdf_err:"PDF بدون نص قابل للقراءة: ألصق النص أو أضف صورة.",stl_img_gemini:"صور النمط تتطلب موزع Gemini مفعل (الإعدادات). وإلا فألصق نص المثال.",stl_del:"إزالة",x_examh:"الامتحان :",x_txt:"نص",x_img:"صورة",x_degraded:"نص متضرر: الصورة أفضل",x_imgnote:"(صفحات من PDF الأصلي معروضة كصور: النص لم يكن قابلا للقراءة بأمانة.)",x_fil:"المسلك",x_pc_only:"التصنيف بالذكاء الاصطناعي: لبرنامج 2 باك علوم فيزيائية فقط. للمسالك الأخرى اختر الدرس يدويا.",x_t:"ترتيب امتحاناتي الوطنية (2 باك علوم فيزيائية)",x_d:"استورد PDF الخاص بك الذي يجمع الامتحانات الوطنية. التطبيق يقرأ التوقيعات (السنة، الدورة عادية أو استدراكية)، يقسم التمارين، يقترح تصنيفا حسب الدرس (ذكاء اصطناعي، يحتاج تحققا) وينشئ PDF لكل درس. لا تحميل من الإنترنت: أنت من يوفر الوثيقة.",x_btn:"استيراد PDF الامتحانات",x_reading:"جاري قراءة PDF… %i/%n صفحة",x_none:"لم يتم العثور على توقيع « Examen National ». يجب أن يحتوي PDF على نص الامتحانات (لا يمكن قراءة صور ممسوحة).",x_found:"%e امتحانات · %q تمارين. تحقق من التصنيف أدناه قبل الإنشاء.",x_classify:"تصنيف بالذكاء الاصطناعي",x_export:"إنشاء PDF لكل درس",x_verify:"يحتاج تحققا",x_ai:"ذ.ا",x_skip:"%n تمارين بدون درس: لم تُصدر.",x_done:"%n دروس: PDF مجمعة في ملف ZIP.",x_done1:"تم إنشاء PDF.",x_exporting:"جاري الإنشاء %i/%n…",x_src:"الأسئلة منقولة كما هي من PDF الذي وفره الأستاذ. السنة والدورة مقروءتان من توقيع كل امتحان. التصنيف اقترحه الذكاء الاصطناعي وتحقق منه الأستاذ.",
+ser_n:"عدد تمارين السلسلة",pst_t:"تنسيق نصي الخاص",pst_d:"ألصق تمارينك أو ملاحظات درسك. الذكاء الاصطناعي ينسقها (سلسلة بالهيدر والخط العريض، أو خريطة ذهنية) دون تغيير المحتوى، ويكتب التصحيح إذا أردت.",pst_ph:"ألصق تمارينك أو درسك هنا…",pst_out:"صيغة الإخراج",pst_cor:"توليد التصحيح أيضا",pst_go:"نسّق",pst_need:"ألصق النص أولا.",pst_pdf:"استيراد PDF أو صورة",pst_pdf_hint:"PDF أو صورة. مع نص: يُستورد للتنسيق (الأشكال لا تُنقل). ممسوح أو صورة أو «الاحتفاظ كما هو»: الصفحات كما هي مع اسمك.",pst_pdf_reading:"جاري قراءة PDF…",pst_pdf_ok:"تم استيراد PDF (%n صفحات). راجع النص أعلاه ثم ابدأ التنسيق.",pst_pdf_scan:"PDF ممسوح ضوئيا: لا نص لإعادة تنسيقه. سأخرج الصفحات كما هي مع شريط باسمك…",pst_pdf_ai:"PDF ممسوح (بدون نص): تفريغ بالذكاء الاصطناعي صفحة بصفحة…",pst_pdf_pg:"صفحة %i/%n…",pst_tiff_cv:"صورة TIFF: جارٍ التحويل…",pst_any_fb:"صيغة غير قابلة للفك هنا: أرسل الأصل للذكاء الاصطناعي…",pst_pdf_err:"تعذر قراءة هذا PDF (محمي أو غير قابل للقراءة).",scan_b:"مسح الصورة (اقتصاص + تنظيف تلقائي)",scan_c:"ملوّن",scan_bw:"أبيض وأسود",scan_doing:"جارٍ المسح…",scan_adj:"اضبط زوايا الصفحة ثم أكّد",scan_full:"الصورة كاملة",scan_auto:"كشف تلقائي",scan_ok:"تأكيد",scan_st_read:"جاري قراءة الصورة…",scan_st_det:"جاري تحديد الصفحة…",scan_st_warp:"جاري تصحيح الصورة…",scan_st_pdf:"جاري إنشاء PDF…",scan_err_det:"لم تُحدَّد الصفحة: عدّل الزوايا يدويا ثم أكّد.",scan_err_warp:"تعذّر تصحيح الصورة (صورة ثقيلة؟).",scan_err_pdf:"تعذّر إنشاء PDF.",scan_err_read:"تعذّرت قراءة هذه الصورة (صيغة غير مدعومة مثل HEIC). جرّب لقطة شاشة أو اضبط الكاميرا على JPEG.",hwr_raw:"تعذّر فكّ الصورة (غالبا HEIC): أُرسل الأصل للذكاء الاصطناعي.",hwr_heic_cv:"صورة HEIC: جارٍ التحويل إلى JPEG…",pst_img_ai:"تعذّر المسح هنا: تفريغ الصورة الأصلية بالذكاء الاصطناعي…",hwr_fig_fb:"لم تُحدَّد الرسوم: أُدرجت الصفحة كصورة.",fig_st_det:"جاري تحديد الرسوم…",fig_st_draw:"إعادة رسم الشكل %i/%n…",fig_skip:"لم تُدرج الرسوم (تعذّر فكّ الصورة أو التحديد).",fig_orig:"عرض الأصل",fig_redraw:"عرض المُعاد رسمه",fig_ai_note:"شكل أعاد الذكاء الاصطناعي رسمه: قد يحتوي أخطاء، قارنه بالأصل.",hwr_retry:"إعادة المحاولة…",hwr_model_fb:"النموذج %m غير موجود: أحاول %d.",hwr_b:"تفريغ صور (بالذكاء الاصطناعي)",hwr_doing:"جارٍ التفريغ %i/%n…",hwr_ok:"أُضيف التفريغ إلى النص. راجعه: الذكاء الاصطناعي قد يخطئ، خاصة في الرسوم.",hwr_none:"لم تُفرَّغ أي صورة (غير مقروءة أو خطأ).",pst_img_err:"تعذّرت قراءة هذه الصورة (صيغة غير مدعومة مثل HEIC). جرّب لقطة شاشة للصورة أو اضبط الكاميرا على JPEG.",pst_pdf_trunc:"(البداية فقط: المستند طويل جدا)",pst_keep:"الاحتفاظ بالوثيقة كما هي (إطار باسمي، بدون إعادة تنسيق)",pst_figs:"تنبيه: توجد أشكال/رسوم لن تُنقل في التنسيق. للاحتفاظ بها: «الاحتفاظ كما هو».",pst_prog:"جاري التنسيق %i/%n…",pst_auto:"تلقائي (كشف النوع)",pst_classify:"جاري كشف نوع الوثيقة…",pst_detected:"النوع المكتشف: ",pst_warn_data:"تم إنشاء المستند، لكن تحقق: %n قيمة من النص الأصلي يبدو أنها غير موجودة في النتيجة (فحص آلي).",lv_warn:"« %s » موجودة في برنامج: %l، وليس في المستوى المختار. تحقق من المستوى.",stl_t:"نمط مرجعي (اختياري)",stl_d:"أرفق مقتطفا من ملخص يعجبك أسلوبه (نص، PDF أو صورة). الذكاء الاصطناعي يقلد الأسلوب فقط، أبدا المحتوى. بدون شيء، الملخص يبقى كما هو.",stl_ph:"ألصق هنا مقتطفا من الملخص النموذجي…",stl_add:"إضافة PDF / صورة",stl_max:"صورتان كحد أقصى.",stl_pdf_err:"PDF بدون نص قابل للقراءة: ألصق النص أو أضف صورة.",stl_img_gemini:"صور النمط تتطلب موزع Gemini مفعل (الإعدادات). وإلا فألصق نص المثال.",stl_del:"إزالة",x_examh:"الامتحان :",x_txt:"نص",x_img:"صورة",x_degraded:"نص متضرر: الصورة أفضل",x_imgnote:"(صفحات من PDF الأصلي معروضة كصور: النص لم يكن قابلا للقراءة بأمانة.)",x_fil:"المسلك",x_pc_only:"التصنيف بالذكاء الاصطناعي: لبرنامج 2 باك علوم فيزيائية فقط. للمسالك الأخرى اختر الدرس يدويا.",x_t:"ترتيب امتحاناتي الوطنية (2 باك علوم فيزيائية)",x_d:"استورد PDF الخاص بك الذي يجمع الامتحانات الوطنية. التطبيق يقرأ التوقيعات (السنة، الدورة عادية أو استدراكية)، يقسم التمارين، يقترح تصنيفا حسب الدرس (ذكاء اصطناعي، يحتاج تحققا) وينشئ PDF لكل درس. لا تحميل من الإنترنت: أنت من يوفر الوثيقة.",x_btn:"استيراد PDF الامتحانات",x_reading:"جاري قراءة PDF… %i/%n صفحة",x_none:"لم يتم العثور على توقيع « Examen National ». يجب أن يحتوي PDF على نص الامتحانات (لا يمكن قراءة صور ممسوحة).",x_found:"%e امتحانات · %q تمارين. تحقق من التصنيف أدناه قبل الإنشاء.",x_classify:"تصنيف بالذكاء الاصطناعي",x_export:"إنشاء PDF لكل درس",x_verify:"يحتاج تحققا",x_ai:"ذ.ا",x_skip:"%n تمارين بدون درس: لم تُصدر.",x_done:"%n دروس: PDF مجمعة في ملف ZIP.",x_done1:"تم إنشاء PDF.",x_exporting:"جاري الإنشاء %i/%n…",x_src:"الأسئلة منقولة كما هي من PDF الذي وفره الأستاذ. السنة والدورة مقروءتان من توقيع كل امتحان. التصنيف اقترحه الذكاء الاصطناعي وتحقق منه الأستاذ.",
 fine_doc:"أنشئ بواسطة EduGen AI: مسودة بيداغوجية يجب على الأستاذ مراجعتها. ليست وثيقة رسمية ولا موضوع امتحان.",foot_side:"بياناتك تبقى على هذا الجهاز."}};
 const t=k=>(I18N[L8]&&I18N[L8][k])||I18N.fr[k]||k;
 const el=i=>document.getElementById(i);
@@ -1081,14 +1082,19 @@ const label=(fm.lesson||f.name.replace(/\.[^.]+$/,"")).replace(/[\u0600-\u06FF]+
 const outName=(label||f.name.replace(/\.[^.]+$/,"")).replace(/[\\/:*?"<>|]/g,"-")+" - EduGen.pdf";
 toast(t("pst_pdf_reading"));
 try{
-const isImg=/^image\//.test(f.type)||/\.(png|jpe?g|webp|gif|bmp|heic|heif|avif)$/i.test(f.name||"");
+const isImg=/^image\//.test(f.type)||/\.(png|jpe?g|webp|gif|bmp|heic|heif|avif|tiff?)$/i.test(f.name||"");
 if(isImg){try{
 const sm=el("s_scan")&&el("s_scan").checked?(fm.scanMode||"color"):(!el("s_scan")&&fm.scan?fm.scanMode||"color":null);
-const blob=await pdfFrameImages([f],label,sm);await dl(blob,outName)}catch(ie){if(!ie._toasted)toast(t("pst_img_err"))}return}
+const blob=await pdfFrameImages([f],label,sm);await dl(blob,outName)}catch(ie){if(!ie._toasted)toast(t("pst_img_err"));
+if((cfg.order||[]).some(p=>p=="gemini"&&cfg.provs[p]&&cfg.provs[p].on&&cfg.provs[p].key)){toast(t("pst_img_ai"));try{await ui_hwr({files:[f],value:""})}catch(e2){}}}return}
 const buf=await f.arrayBuffer();
 if(keep){toast(t("pst_pdf_scan"));const blob=await pdfFrame(buf.slice(0),label);await dl(blob,outName);return}
 const r=await pdfTextFrom(buf.slice(0));
-if(r.text.length<20){toast(t("pst_pdf_scan"));
+if(r.text.length<20){
+if(!keep&&(cfg.order||[]).some(p=>cfg.provs[p]&&cfg.provs[p].on&&cfg.provs[p].key)){
+try{const files=await pdfPagesToImages(buf.slice(0),10);
+if(files.length){toast(t("pst_pdf_ai"));await ui_hwr({files:files,value:""},{noScan:1});return}}catch(e2){}}
+toast(t("pst_pdf_scan"));
 const blob=await pdfFrame(buf.slice(0),label);await dl(blob,outName);return}
 let txt=r.text,trunc=false;if(txt.length>40000){txt=txt.slice(0,40000);trunc=true}
 el("s_paste").value=txt;fm.pasteTxt=txt;
@@ -1103,12 +1109,43 @@ pdf.setFillColor(11,58,138);pdf.rect(0,H-BB,W,BB,"F");pdf.setFillColor(34,211,23
 pdf.setTextColor(255,255,255);pdf.setFontSize(8);
 pdf.text("EduGen AI"+(label?" · "+label:""),8,H-4.5);
 pdf.text(p+" / "+n,W-8,H-4.5,{align:"right"})}
-async function imgToJpeg(f,maxPx,q){const dataUrl=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)});
-const im=await new Promise((res,rej)=>{const I=new Image();const to=setTimeout(()=>rej(new Error(t("pst_img_err"))),20000);I.onload=()=>{clearTimeout(to);res(I)};I.onerror=()=>{clearTimeout(to);rej(new Error(t("pst_img_err")))};I.src=dataUrl});
-const nw=im.naturalWidth||im.width,nh=im.naturalHeight||im.height;if(!nw||!nh)throw new Error(t("pst_img_err"));
-const sc=Math.min(1,(maxPx||2200)/Math.max(nw,nh));const cv=document.createElement("canvas");
-cv.width=Math.max(1,Math.round(nw*sc));cv.height=Math.max(1,Math.round(nh*sc));
-cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);
+async function imgDecode(f){const wT=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error("img-timeout")),ms))]);
+if(window.createImageBitmap){try{const b=await wT(createImageBitmap(f),15000);if(b&&b.width)return{img:b,w:b.width,h:b.height}}catch(e){}}
+try{const u0=URL.createObjectURL(f);
+const im=await wT(new Promise((res,rej)=>{const I=new Image();I.onload=()=>res(I);I.onerror=rej;I.src=u0}),20000);
+if(im&&(im.naturalWidth||im.width))return{img:im,w:im.naturalWidth||im.width,h:im.naturalHeight||im.height}}catch(e){}
+const dataUrl=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)});
+const im2=await wT(new Promise((res,rej)=>{const I=new Image();I.onload=()=>res(I);I.onerror=rej;I.src=dataUrl}),20000);
+if(im2&&(im2.naturalWidth||im2.width))return{img:im2,w:im2.naturalWidth||im2.width,h:im2.naturalHeight||im2.height};
+throw new Error(t("pst_img_err"))}
+let HEICP=null;
+async function heicDecode(f){try{
+if(!HEICP)HEICP=needJs("https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js","heic2any");
+await HEICP;toast(t("hwr_heic_cv"));
+const out=await window.heic2any({blob:f,toType:"image/jpeg",quality:0.9});
+return Array.isArray(out)?out[0]:out}catch(e){return null}}
+// TIFF via UTIF (lazy)
+async function tiffDecode(f){try{
+await needJs("https://cdn.jsdelivr.net/npm/utif@3.1.0/UTIF.min.js","UTIF");toast(t("pst_tiff_cv"));
+const buf=await f.arrayBuffer();const ifds=UTIF.decode(buf);if(!ifds.length)throw new Error("no pages");
+UTIF.decodeImage(buf,ifds[0]);const rgba=UTIF.toRGBA8(ifds[0]);
+const cv=document.createElement("canvas");cv.width=ifds[0].width;cv.height=ifds[0].height;
+const ctx=cv.getContext("2d");const id=ctx.createImageData(cv.width,cv.height);id.data.set(rgba);ctx.putImageData(id,0,0);
+return await new Promise((res,rej)=>cv.toBlob(b=>b?res(b):rej(new Error("enc")),"image/png"))
+}catch(e){return null}}
+async function imgToJpeg(f,maxPx,q){
+let d=null,err=null;
+try{d=await imgDecode(f)}catch(e){err=e}
+if(!d&&(/\.hei[cf]$/i.test(f.name||"")||/hei[cf]/i.test(f.type||""))){
+const jb=await heicDecode(f);
+if(jb){try{d=await imgDecode(jb)}catch(e2){}}}
+if(!d&&(/\.tiff?$/i.test(f.name||"")||/tiff?/i.test(f.type||""))){
+const tb=await tiffDecode(f);
+if(tb){try{d=await imgDecode(tb)}catch(e2){}}}
+if(!d)throw err||new Error(t("pst_img_err"));
+const sc=Math.min(1,(maxPx||2200)/Math.max(d.w,d.h));const cv=document.createElement("canvas");
+cv.width=Math.max(1,Math.round(d.w*sc));cv.height=Math.max(1,Math.round(d.h*sc));
+cv.getContext("2d").drawImage(d.img,0,0,cv.width,cv.height);
 return{url:cv.toDataURL("image/jpeg",q||0.85),w:cv.width,h:cv.height}}
 /* ===== Numérisation (scan) on-device : détection de page, correction perspective, nettoyage ===== */
 function scanGray(im,maxW){const sc=Math.min(1,maxW/(im.naturalWidth||im.width));const w=Math.max(8,Math.round((im.naturalWidth||im.width)*sc)),h=Math.max(8,Math.round((im.naturalHeight||im.height)*sc));
@@ -1223,10 +1260,10 @@ const j=JSON.parse(m[0]);const c=j.coins||j.corners;
 if(!Array.isArray(c)||c.length!=4)return null;
 const pts=c.map(p=>[Number(p[0])/1000*iw,Number(p[1])/1000*ih]);
 return scanQuadOK(pts,iw,ih)?pts:null}catch(e){return null}}
-async function ui_hwr(inp){const files=Array.from(inp.files||[]);inp.value="";if(!files.length)return;
+async function ui_hwr(inp,opts){const files=Array.from(inp.files||[]);inp.value="";if(!files.length)return;
 if(!(cfg.order||[]).some(p=>p=="gemini"&&cfg.provs[p]&&cfg.provs[p].on&&cfg.provs[p].key)){toast(t("stl_img_gemini"));return}
 const sys="Tu transcribes des photos de notes manuscrites de physique-chimie en texte num\u00e9rique, en fran\u00e7ais, en Markdown. R\u00e8gles strictes :\n1) Transcris UNIQUEMENT ce qui est lisible sur la photo. N'invente rien.\n2) Titres : ## et ###. Listes : -. Tableaux en Markdown.\n3) Formules et valeurs en LaTeX KaTeX inline : $...$.\n4) Passage illisible : [illisible].\n5) D\u00e8s que la page contient un sch\u00e9ma, diagramme, courbe ou montage exp\u00e9rimental, mets OBLIGATOIREMENT \u00e0 sa place dans le texte une ligne [figure: description courte] avec titre, axes et labels. Une ligne par dessin.\n6) Garde l'ordre de la page. Pas de commentaire ni d'introduction.";
-const scanOn=el("s_scan")&&el("s_scan").checked;
+const scanOn=el("s_scan")&&el("s_scan").checked&&!(opts&&opts.noScan);
 let done=0,lastErr="";
 for(let i=0;i<files.length;i++){toast(t("hwr_doing").replace("%i",i+1).replace("%n",files.length));
 let im=null,sendUrl=null;
@@ -1393,6 +1430,17 @@ for(let p=1;p<=Math.min(doc.numPages,30);p++){const pg=await doc.getPage(p);cons
 for(const fn of ops.fnArray){if(fn===pdfjsLib.OPS.paintImageXObject||fn===pdfjsLib.OPS.paintInlineImageXObject)img++;else if(fn===pdfjsLib.OPS.constructPath)path++}
 n+=img+(path>4?1:0)}
 return n}catch(e){return 0}}
+async function pdfPagesToImages(buf,maxPages){await needJs("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js","pdfjsLib");
+pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+const doc=await pdfjsLib.getDocument({data:buf}).promise;const n=Math.min(doc.numPages,maxPages||10);const out=[];
+for(let p=1;p<=n;p++){toast(t("pst_pdf_pg").replace("%i",p).replace("%n",n));
+const pg=await doc.getPage(p);const vp0=pg.getViewport({scale:1});
+const sc=Math.min(2,1400/Math.max(vp0.width,vp0.height));const vp=pg.getViewport({scale:sc});
+const cv=document.createElement("canvas");cv.width=Math.max(1,Math.round(vp.width));cv.height=Math.max(1,Math.round(vp.height));
+await pg.render({canvasContext:cv.getContext("2d"),viewport:vp}).promise;
+const bl=await new Promise(res=>cv.toBlob(res,"image/jpeg",0.85));
+if(bl)out.push(new File([bl],"page-"+p+".jpg",{type:"image/jpeg"}))}
+return out}
 async function pdfFrame(buf,label){await needJs("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js","pdfjsLib");
 pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 await needJs("jspdf.umd.min.js","jspdf");
@@ -1448,7 +1496,9 @@ ${serieParts(d).co?`<button class="btn sm" onclick="ui_serie_dl('${d.id}','co','
 <button class="btn sec sm" onclick="ui_serie_dl('${d.id}','co','docx')">${ic("download",16)} Word · ${t("cor_b")}</button>`:""}`
 :`<button class="btn sm" onclick="ui_pdf('${d.id}')">${ic("printer",16)} PDF</button>
 ${isG?`<button class="btn sec sm" onclick="ui_svgdl('${d.id}')">${ic("download",16)} SVG</button>`:`<button class="btn sec sm" onclick="ui_docx('${d.id}')">${ic("download",16)} Word</button>`}`}
-${(d.kind=="resume"||d.kind=="resfig"||d.kind=="fiche"||d.kind=="tp"||d.kind=="serie"||d.kind=="exos"||d.kind=="eval")?`<button class="btn sec sm" onclick="ui_video('${d.id}')">${ic("play",16)} ${t("vid_b")}</button>`:""}
+${(d.kind=="resume"||d.kind=="resfig"||d.kind=="fiche"||d.kind=="tp"||d.kind=="serie"||d.kind=="exos"||d.kind=="eval")?`<button class="btn sec sm" onclick="ui_video('${d.id}')">${ic("play",16)} ${t("vid_b")}</button>
+<button class="btn sec sm" onclick="ui_shr('${d.id}','video')">${ic("share",16)} ${t("shr_t")}</button>`:""}
+<button class="btn sec sm" onclick="ui_shr('${d.id}','pdf')">${ic("share",16)} PDF</button>
 <button class="btn sec sm" onclick="ui_es('${d.id}')">${ic("link",16)} EduSmart</button>
 <button class="btn sec sm" onclick="ui_edit('${d.id}')">${ic("pencil",16)} ${t("edit")}</button>
 <button class="btn danger sm" onclick="ui_del('${d.id}')">${ic("trash",16)} ${t("del")}</button>
@@ -1675,8 +1725,9 @@ if(frame){pdf.setDrawColor(11,31,58);pdf.setLineWidth(1.1);pdf.rect(8,8,194,281)
 pdf.setFontSize(8);pdf.setTextColor(120);pdf.text((n+1)+" / "+pages.length,105,290,{align:"center"})});
 
 return pdf.output("blob")}finally{host.remove()}}
-async function ui_pdf(id,tmp,frame){const d=tmp||DB.find(x=>x.id==id);if(!d)return;
-if(!NAT()){window.print();return}
+async function pdfOut(blob,d,out){if(out&&out.share)return shareBlob(blob,fname(d)+".pdf",d.title,out.text);return dl(blob,fname(d)+".pdf")}
+async function ui_pdf(id,tmp,frame,out){const d=tmp||DB.find(x=>x.id==id);if(!d)return;
+if(!NAT()&&!(out&&out.share)){window.print();return}
 toast("PDF…");let host=null;
 if(d.kind=="mindmap"||d.kind=="schema"){
 try{await needJs("jspdf.umd.min.js","jspdf");await needJs("html2canvas.min.js","html2canvas");
@@ -1690,10 +1741,10 @@ const cv=await html2canvas(cl,{scale:2,backgroundColor:"#ffffff",width:1200,wind
 const pdf=new (window.jspdf.jsPDF)("l","mm","a4");
 const M=8,AW=297-2*M,AH=210-2*M;let iw=AW,ih=cv.height/cv.width*AW;if(ih>AH){ih=AH;iw=cv.width/cv.height*AH}
 pdf.addImage(cv.toDataURL("image/png"),"PNG",(297-iw)/2,(210-ih)/2,iw,ih);
-await dl(pdf.output("blob"),fname(d)+".pdf")}catch(e){toast("PDF : "+(e&&e.message||e))}
+await pdfOut(pdf.output("blob"),d,out)}catch(e){toast("PDF : "+(e&&e.message||e))}
 finally{if(host)host.remove()}
 return}
-try{await dl(await docPdfBlob(d,frame),fname(d)+".pdf")}catch(e){toast("PDF : "+(e&&e.message||e))}}
+try{await pdfOut(await docPdfBlob(d,frame),d,out)}catch(e){toast("PDF : "+(e&&e.message||e))}}
 function ui_docx(id){const d=DB.find(x=>x.id==id);if(!d)return;dl(docxBlob(d.title,withHdr(d),d.dl,d.kind),fname(d)+".docx")}
 function ui_serie_dl(id,part,fx){const d=DB.find(x=>x.id==id);if(!d)return;const sp=serieParts(d),ar=d.dl=="ar";
 const md=part=="co"?"# "+DN("serie",d.dl)+" : "+d.title+" — "+(ar?"التصحيح":"Corrigé")+"\n"+sp.co:sp.ex;
@@ -2004,6 +2055,7 @@ o.innerHTML=`<div class="vidprog" id="vidprog"></div><div class="vidstage" id="v
 <button class="iconbtn" onclick="vidNext()">${ic("aright",18)}</button>
 <span id="vidlbl" style="font-size:12px;opacity:.85"></span><span style="flex:1"></span>
 <label class="vidtog"><input type="checkbox" id="vid_voice" ${VID.voice?"checked":""} onchange="vidSetVoice(this.checked)"> ${t("vid_voice")}</label>
+<button class="iconbtn" title="${t("shr_t")}" onclick="ui_shr(VID.d.id,'video')">${ic("share",18)}</button>
 <label class="vidtog" title="${t("vid_tts_d")}"><input type="checkbox" id="vid_tts" ${VID.tts?"checked":""} onchange="vidSetTts(this.checked)"> ${t("vid_tts")}</label></div>`;
 document.body.appendChild(o)}
 function vidMsg(m){const st=el("vidstage");if(st)st.innerHTML=`<div class="vscene vm-fade"><p style="opacity:.8">${esc(m)}</p></div>`}
@@ -2051,6 +2103,143 @@ function vidBtnSync(){const b=el("vidpp");if(b&&VID)b.innerHTML=ic(VID.playing?"
 function vidSetVoice(v){if(!VID)return;if(v&&!window.speechSynthesis)toast(t("vid_voice_none"));VID.voice=v;store.set("vid_voice",v?1:0);if(v){VID.tts=0;const x=el("vid_tts");if(x)x.checked=false}if(VID.playing)vidScene()}
 function vidSetTts(v){if(!VID)return;VID.tts=v;if(v){VID.voice=0;const x=el("vid_voice");if(x)x.checked=false}if(VID.playing)vidScene()}
 function vidClose(){if(!VID)return;clearTimeout(VID.timer);vidStopVoice();const o=el("vidov");if(o)o.remove();VID=null}
+/* ===== Partage (PDF + vidéo) et export vidéo ===== */
+async function shareBlob(blob,name,title,text){
+if(NAT()){try{const F=Capacitor.Plugins.Filesystem,S=Capacitor.Plugins.Share;
+const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(",")[1]);r.onerror=rej;r.readAsDataURL(blob)});
+try{await F.requestPermissions()}catch(e){}
+await F.writeFile({path:name,data:b64,directory:"CACHE"});
+const u=await F.getUri({path:name,directory:"CACHE"});
+await S.share({title:title||name,text:text||"",url:u.uri,dialogTitle:t("shr_t")});return}catch(e){toast(t("shr_err")+" : "+(e&&e.message||e));return}}
+try{const f=new File([blob],name,{type:blob.type||"application/octet-stream"});
+if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:title||name,text:text||""});return}}catch(e){if(e&&e.name=="AbortError")return}
+dl(blob,name)}
+async function shrCopy(txt,quiet){try{await navigator.clipboard.writeText(txt)}catch(e){try{const ta=document.createElement("textarea");ta.value=txt;ta.style.cssText="position:fixed;left:-9999px";document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove()}catch(e2){}}
+if(!quiet)toast(t("shr_copied"))}
+function shrTextDet(d){const lv=LV(d.level||"");const kind=DN(d.kind,"fr");
+const tags=["PhysiqueChimie","Maroc","Cours","Sciences"];
+const lt=String(d.level||"").replace(/[^A-Za-z0-9]/g,"");if(lt)tags.unshift(lt);
+return d.title+" — "+kind+" ("+lv+")\n\n"+kind+" de physique-chimie pour le niveau "+lv+". Support de cours prêt à l'emploi, aligné sur le programme marocain.\n\n#"+tags.join(" #")}
+async function shrText(d){const has=(cfg.order||[]).some(p=>cfg.provs[p]&&cfg.provs[p].on&&cfg.provs[p].key);
+if(!has)return shrTextDet(d);
+try{const s=await callAI(cfg,"Tu écris le texte de publication d'un enseignant marocain de physique-chimie qui partage son propre support sur les réseaux sociaux. En français, ton simple et professionnel. Donne : un titre accrocheur (1 ligne), une description (2-3 phrases, sans citer de source ni de site), puis une ligne de 5 à 8 hashtags pertinents. Rien d'autre. Réponds en texte brut, sans markdown.","Document : "+DN(d.kind,"fr")+" « "+d.title+" », niveau "+LV(d.level||"")+(d.stream?", filière "+d.stream:"")+". Résumé du contenu : "+vidPlain(String(d.md||"").slice(0,700)).slice(0,600));
+const txt=String(s||"").trim().slice(0,1500);if(txt)return txt}catch(e){}
+return shrTextDet(d)}
+function ui_shr(id,kind){const d=DB.find(x=>x.id==id);if(!d)return;
+const old=el("shrov");if(old)old.remove();
+const o=document.createElement("div");o.id="shrov";o.className="vidov";o.style.alignItems="center";
+o.innerHTML=`<div class="card" style="max-width:520px;width:92%;max-height:86%;overflow:auto">
+<div class="cardh">${ic("share",18)} ${t("shr_t")}</div>
+<p class="mu" style="margin-top:0">${t(kind=="video"?"shr_d_vid":"shr_d_pdf")}</p>
+<textarea id="shr_txt" rows="8" style="width:100%"></textarea>
+<p class="mu" id="shr_ai" style="font-size:12px;display:none;margin:8px 0 0">${t("shr_ai")}</p>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+<button class="btn sm" id="shr_go">${ic("share",16)} ${t("shr_go")}</button>
+<button class="btn sec sm" id="shr_cp">${ic("save",16)} ${t("shr_cp")}</button>
+<button class="btn ghost sm" id="shr_no">${t("cancel")}</button></div>
+<p class="mu" style="font-size:12px;margin:10px 0 0">${t("shr_note")}</p></div>`;
+document.body.appendChild(o);
+const ta=el("shr_txt");ta.value=t("shr_prep");
+el("shr_no").onclick=()=>o.remove();
+el("shr_cp").onclick=()=>shrCopy(ta.value);
+el("shr_go").onclick=()=>shrGo(d,kind,o);
+const has=(cfg.order||[]).some(p=>cfg.provs[p]&&cfg.provs[p].on&&cfg.provs[p].key);
+shrText(d).then(x=>{const ta2=el("shr_txt");if(ta2)ta2.value=x;const n=el("shr_ai");if(n&&has)n.style.display=""}).catch(()=>{const ta2=el("shr_txt");if(ta2)ta2.value=shrTextDet(d)})}
+async function shrGo(d,kind,o){const ta=el("shr_txt");const txt=ta?ta.value.trim():"";
+const b=el("shr_go");if(b)b.disabled=true;
+try{
+if(kind=="pdf"){await shrCopy(txt,true);toast(t("shr_copied"));await ui_pdf(d.id,null,false,{share:1,text:txt})}
+else{const r=await vidExport(d);await shrCopy(txt,true);toast(t("shr_copied"));await shareBlob(r.blob,fname(d)+"."+r.ext,d.title,txt)}
+const o2=el("shrov");if(o2)o2.remove()}catch(e){toast(t("shr_err")+" : "+(e&&e.message||e))}
+if(b)b.disabled=false}
+/* --- Export vidéo : rendu canvas des scènes + MediaRecorder --- */
+const VBG={title:["#1E1B4B","#0B1220"],formula:["#172554","#0B1220"],figure:["#022C22","#0B1220"],definition:["#042F2E","#0B1220"],recap:["#3A2E05","#0B1220"],enonce:["#1E293B","#0B1220"],etape:["#083344","#0B1220"],resultat:["#052E16","#0B1220"],materiel:["#064E3B","#0B1220"],protocole:["#0C4A6E","#0B1220"],mesures:["#2E1065","#0B1220"],conclusion:["#422006","#0B1220"]};
+function vidMime(){const ms=['video/mp4;codecs="avc1.42E01E,mp4a.40.2"','video/mp4','video/webm;codecs="h264,opus"','video/webm;codecs="vp9,opus"','video/webm'];
+for(const m of ms){try{if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m))return m}catch(e){}}return ""}
+function vWrap(ctx,txt,maxW){const out=[];for(const para of String(txt).split(/\n+/)){const ws=para.split(/\s+/);let cur="";
+for(const w of ws){const t2=cur?cur+" "+w:w;if(ctx.measureText(t2).width>maxW&&cur){out.push(cur);cur=w}else cur=t2}
+if(cur)out.push(cur)}return out}
+function vidTxt(s){return String(s||"").replace(/\$\$([\s\S]*?)\$\$|\$([^$]*)\$/g,(m,a,b)=>" "+String(a||b||"").replace(/\\[a-zA-Z]+/g," ").replace(/[{}^_]/g,"")+" ").replace(/==|\*\*|`/g,"").replace(/\[FIG\d+\]/g,"").replace(/\[FIGIMG:[\w-]+\]/g,"").replace(/<[^>]+>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/[\u2190-\u21FF]/g,"->").replace(/\s+/g," ").trim()}
+function vidLoadImg(src){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=src;setTimeout(()=>rej(new Error("img timeout")),8000)})}
+function vidSvgUrl(svg){return URL.createObjectURL(new Blob([svg],{type:"image/svg+xml"}))}
+function vidDrawFrame(ctx,s,prog,img,idx,total,d){
+const W=720,H=1280;const bg=VBG[s.type]||["#1E293B","#0B1220"];
+const g=ctx.createRadialGradient(W/2,0,60,W/2,0,H*0.8);g.addColorStop(0,bg[0]);g.addColorStop(1,bg[1]);
+ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+const a=Math.min(1,prog*2.5);
+ctx.save();ctx.globalAlpha=a*0.55;ctx.fillStyle="#E2E8F0";ctx.textAlign="center";
+ctx.font="600 24px Nunito, sans-serif";ctx.fillText("EduGen AI"+(d&&d.title?" · "+vidTxt(d.title).slice(0,40):""),W/2,52);
+ctx.globalAlpha=a*0.4;ctx.font="500 20px Nunito, sans-serif";ctx.fillText((idx+1)+" / "+total,W/2,H-36);ctx.restore();
+ctx.save();ctx.globalAlpha=a;ctx.textAlign="center";
+if(s.type=="figure"&&img){const mw=W-120,mh=H*0.52;let iw=mw,ih=img.height/img.width*iw;if(ih>mh){ih=mh;iw=img.width/img.height*ih}
+if(s.h){ctx.fillStyle="#F1F5F9";ctx.font="800 40px Nunito, sans-serif";const hl=vWrap(ctx,vidTxt(s.h),W-140);let y=H*0.16;for(const L of hl){ctx.fillText(L,W/2,y);y+=52}}
+ctx.fillStyle="#ffffff";const bx=(W-iw)/2-16,by=H*0.62-ih/2-16;ctx.beginPath();ctx.roundRect(bx,by,iw+32,ih+32,18);ctx.fill();
+ctx.drawImage(img,(W-iw)/2,H*0.62-ih/2,iw,ih);ctx.restore();return}
+let y=H*0.30;
+if(s.h){ctx.fillStyle="#F1F5F9";ctx.font="800 48px Nunito, sans-serif";
+const hl=vWrap(ctx,vidTxt(s.h),W-130);for(const L of hl){ctx.fillText(L,W/2,y);y+=60}y+=26}
+if(s.sub){ctx.fillStyle="#A5B4FC";ctx.font="600 30px Nunito, sans-serif";
+for(const L of vWrap(ctx,vidTxt(s.sub),W-160)){ctx.fillText(L,W/2,y);y+=42}y+=14}
+const lines=(s.lines||[]).map(vidTxt).filter(Boolean);
+if(s.type=="recap"){ctx.font="700 30px Nunito, sans-serif";
+for(let i=0;i<lines.length;i++){if(prog<0.12*(i+1))continue;
+const wl=vWrap(ctx,lines[i],W-220);const hh=wl.length*40+24;
+ctx.fillStyle="rgba(250,204,21,0.14)";ctx.beginPath();ctx.roundRect(90,y,W-180,hh,16);ctx.fill();
+ctx.strokeStyle="rgba(250,204,21,0.5)";ctx.lineWidth=2;ctx.stroke();
+ctx.fillStyle="#FDE68A";let yy=y+42;for(const L of wl){ctx.fillText(L,W/2,yy);yy+=40}y+=hh+18}}
+else{ctx.font="500 30px Nunito, sans-serif";
+for(let i=0;i<lines.length;i++){if(prog<0.10*(i+1))continue;
+ctx.fillStyle="#E2E8F0";
+for(const L of vWrap(ctx,(lines.length>1?"•  ":"")+lines[i],W-170)){ctx.fillText(L,W/2,y);y+=44}y+=10}}
+if(s.cap){ctx.fillStyle="#94A3B8";ctx.font="italic 500 26px Nunito, sans-serif";
+for(const L of vWrap(ctx,vidTxt(s.cap),W-160)){ctx.fillText(L,W/2,Math.max(y+8,H*0.82));y+=38}}
+if(s.tbHtml){const rows=[...String(s.tbHtml).matchAll(/<tr[\s\S]*?<\/tr>/g)].map(m=>[...m[0].matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/g)].map(c=>vidTxt(c[1])).join("  |  "));
+ctx.font="500 24px Nunito, sans-serif";let ty=y+10;
+for(const r of rows.slice(0,8)){ctx.fillStyle="#CBD5E1";for(const L of vWrap(ctx,r,W-160)){ctx.fillText(L,W/2,ty);ty+=34}}}
+ctx.restore()}
+async function vidExport(d){
+if(!window.MediaRecorder||!document.createElement("canvas").captureStream)throw new Error(t("vid_exp_nosup"));
+const scenes=(VID&&VID.d==d&&VID.scenes)?VID.scenes:vidScenesDet(d);
+const W=720,H=1280;const cv=document.createElement("canvas");cv.width=W;cv.height=H;const ctx=cv.getContext("2d");
+const imgs=[];
+for(let i=0;i<scenes.length;i++){const s=scenes[i];imgs[i]=null;
+try{if(s.type=="figure"){if(s.svg){const m=cleanSvg(s.svg);if(m)imgs[i]=await vidLoadImg(vidSvgUrl(m))}
+if(!imgs[i]&&s.figimg&&HWRFIGS[s.figimg])imgs[i]=await vidLoadImg(HWRFIGS[s.figimg])}}catch(e){}}
+let actx=null,dest=null;const buffers=[];
+const pc=cfg.provs&&cfg.provs.gemini;const wantAudio=!!(pc&&pc.on&&pc.key);
+if(wantAudio){try{actx=new (window.AudioContext||window.webkitAudioContext)();dest=actx.createMediaStreamDestination();
+for(let i=0;i<scenes.length;i++){buffers[i]=null;
+const txt=vidPlain(scenes[i].narration||[scenes[i].h,(scenes[i].lines||[]).join(". ")].filter(Boolean).join(". "));
+if(!txt)continue;
+toast(t("vid_exp_aud").replace("%i",i+1).replace("%n",scenes.length));
+try{let blob=null;const cached=VID&&VID.d==d&&VID.acache&&VID.acache[i];
+if(cached)blob=await (await fetch(cached)).blob();
+else{const r0=await Promise.race([vidTtsFetch(txt),new Promise((_,rej)=>setTimeout(()=>rej(new Error("tts délai")),20000))]);
+blob=r0.wav?new Blob([Uint8Array.from(atob(r0.data),c=>c.charCodeAt(0))],{type:"audio/wav"}):pcmWav(r0.data,24000)}
+buffers[i]=await actx.decodeAudioData(await blob.arrayBuffer())}catch(e){}}
+}catch(e){actx=null;dest=null}}
+if(!wantAudio)toast(t("vid_exp_silent"));
+const stream=cv.captureStream(30);
+if(dest){const tr=dest.stream.getAudioTracks()[0];if(tr)stream.addTrack(tr)}
+const mime=vidMime();
+const rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:4000000}:undefined);
+const chunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+const stopped=new Promise(res=>{rec.onstop=res});
+const durs=scenes.map((s,i)=>window.VXPDUR||Math.max(2.5,buffers[i]?buffers[i].duration+0.6:(s.dur||5)));
+vidDrawFrame(ctx,scenes[0],0,imgs[0],0,scenes.length,d);
+rec.start(500);
+for(let i=0;i<scenes.length;i++){const s=scenes[i],dur=durs[i];
+toast(t("vid_exp_rec").replace("%i",i+1).replace("%n",scenes.length));
+if(buffers[i]&&actx){try{const src=actx.createBufferSource();src.buffer=buffers[i];src.connect(dest);src.start()}catch(e){}}
+const st=performance.now();
+await new Promise(res=>{const fr=()=>{const p=(performance.now()-st)/(dur*1000);
+if(p>=1)return res();
+vidDrawFrame(ctx,s,p,imgs[i],i,scenes.length,d);requestAnimationFrame(fr)};fr()})}
+rec.stop();await stopped;
+if(actx){try{actx.close()}catch(e){}}
+const type=mime||"video/webm";const ext=/mp4/i.test(type)?"mp4":"webm";
+window.VXP={mime:type,ext,bufs:buffers.filter(Boolean).length,scenes:scenes.length};
+return{blob:new Blob(chunks,{type}),ext,mime:type}}
 async function ui_video(id){const d=DB.find(x=>x.id==id);if(!d)return;
 try{if(window.speechSynthesis){speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{try{speechSynthesis.getVoices()}catch(e){}}}}catch(e){}
 if(!(d.kind=="resume"||d.kind=="resfig"||d.kind=="fiche"||d.kind=="tp"||d.kind=="serie"||d.kind=="exos"||d.kind=="eval"))return;
