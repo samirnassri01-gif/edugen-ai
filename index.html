@@ -140,6 +140,9 @@ textarea{height:auto;min-height:260px;padding:12px 14px;font-family:ui-monospace
 .paper .fbox.f0{background:#E2F3E4;border-color:#2E7D32}.paper .fbox.f1{background:#FDE7EF;border-color:#AD1457}.paper .fbox.f2{background:#E3F0FD;border-color:#1565C0}
 .paper .fcap{text-align:center;color:#41566F;font-size:12.5px;margin:-2px 0 10px}
 .paper .rnote{color:#B3261E;font-style:italic;font-size:13.5px}
+.srcline{font-size:13px;color:#334155;margin:1px 0 10px;padding:3px 9px;border-left:3px solid #0B3A8A;background:#F1F5FB}
+.srcline b,.srcline strong{font-weight:700;color:#0B3A8A}
+.figmiss{font-size:12.5px;color:#7A5B00;background:#FFF8E1;border:1px dashed #E0C36A;padding:6px 9px;border-radius:4px}
 .paper .mthd{display:block;text-align:center;padding:2px 0}
 .pk-resume,.pk-resfig,.pk-tp,.pk-exos,.pk-serie,.pk-eval{font-family:Nunito,system-ui,sans-serif;font-size:15.5px}
 .pk-resume .mth,.pk-resfig .mth,.pk-tp .mth,.pk-exos .mth,.pk-serie .mth,.pk-eval .mth,.pk-resume .mthd,.pk-resfig .mthd,.pk-tp .mthd,.pk-exos .mthd,.pk-serie .mthd,.pk-eval .mthd{font-family:"Cambria Math","STIX Two Math","Noto Sans Math","Noto Sans Symbols","Segoe UI Symbol","Times New Roman",serif}
@@ -307,6 +310,7 @@ STRUCTURE OBLIGATOIRE
 Titre H1, puis, seules sur leur ligne : **Durée :** 2 h et **Barème :** Ex1 X · Ex2 Y · Ex3 Z = 20/20. Les trois points doivent totaliser exactement 20. Ne crée pas de tableau d'en-tête (Académie, Nom, Note) : l'application l'ajoute.
 Puis TROIS exercices, chacun introduit par : ### Exercice N (X pt) : <titre court>. Respecte le découpage habituel de la filière (un exercice de chimie, deux de physique, ou l'inverse si la leçon est de chimie) et fais varier les domaines.
 Dans chaque exercice : un énoncé contextualisé avec des données chiffrées réalistes, une ligne **Données :** avec les valeurs et unités SI, puis les questions numérotées 1- 2- 3-, CHACUNE SUR SA PROPRE LIGNE et SÉPARÉE PAR UNE LIGNE VIDE (sinon elles se collent à l'impression), avec le barème de chaque question entre parenthèses à la fin, par exemple (0,5 pt). La somme des points des questions d'un exercice doit égaler le barème annoncé pour cet exercice.
+Ligne d'origine OBLIGATOIRE : juste après le titre de CHAQUE exercice, seule sur sa ligne : **Inspiré de :** <étiquette>. Recopie l'étiquette EXACTEMENT telle qu'elle figure dans la liste « MODÈLES FOURNIS » plus bas, une étiquette différente par exercice quand c'est possible. Si aucune liste « MODÈLES FOURNIS » n'est fournie, écris **Inspiré de :** modèle original (aucun examen national précis). N'invente jamais une année, une session (normale ou rattrapage) ni un numéro d'exercice absents de cette liste. C'est une référence de style seulement : aucun lien, aucun nom de site, et le document reste non officiel.
 Formules en LaTeX, équations chimiques équilibrées, tableaux Markdown pour les mesures, si un schéma est vraiment utile, tu peux en mettre UN au plus par exercice, TOUJOURS dans un bloc de code clôturé dont la première ligne est \`\`\`svg (jamais de balise <svg> directement dans le texte, sinon elle s'affiche en clair), viewBox="0 0 400 260", fond blanc, formes simples (lignes, rectangles, cercles, textes en français, aucun script ni image externe), suivi juste après d'une ligne **Figure N :** qui décrit le schéma en une phrase. Aucune image externe, aucun corrigé, aucune réponse.
 INTERDIT : copier, reprendre ou remettre en page un exercice d'un site, d'un manuel ou d'un sujet publié ; le contenu doit être entièrement original (mêmes types de questions, autres espèces chimiques, autres valeurs).`},
 bacexam:{n:"Examen national blanc",na:"امتحان وطني تجريبي",ic:"check",p:`Génère un EXAMEN NATIONAL BLANC de physique-chimie (sujet d'entraînement, non officiel) pour la filière et la leçon indiquées, au format du vrai sujet. Ne l'attribue jamais au Ministère, à une académie ou à un établissement nommé, et ne cite aucune source.
@@ -441,7 +445,11 @@ let m=l.match(/^(#{1,4})\s+(.*)/);if(m){B.push({t:"h",l:m[1].length,x:m[2]});i++
 if(l.trim().startsWith("|")){const rows=[];while(i<L.length&&L[i].trim().startsWith("|")){rows.push(L[i].trim().replace(/^\||\|$/g,"").split("|").map(c=>c.trim()));i++}
 const r=rows.filter(r=>!r.every(c=>/^:?-{2,}:?$/.test(c)));B.push({t:"tb",r});continue}
 if(l.trim().startsWith(">")){const q=[];while(i<L.length&&L[i].trim().startsWith(">")){q.push(L[i].trim().replace(/^>\s?/,""));i++}B.push({t:"q",x:q.join(" ")});continue}
-if(/^\s*([-*•]|\d+[.)])\s+/.test(l)){const it=[];const ord=/^\s*\d/.test(l);while(i<L.length&&/^\s*([-*•]|\d+[.)])\s+/.test(L[i])){it.push(L[i].replace(/^\s*([-*•]|\d+[.)])\s+/,""));i++}B.push({t:"l",o:ord,it});continue}
+if(/^\s*([-*•]|\d+[.)])\s+/.test(l)){const it=[];const ord=/^\s*\d/.test(l);const isIt=x=>ord?/^\s*\d+[.)]\s+/.test(x):/^\s*[-*•]\s+/.test(x);
+while(i<L.length){if(isIt(L[i])){it.push(L[i].replace(/^\s*([-*•]|\d+[.)])\s+/,""));i++;continue}
+if(!L[i].trim()&&i+1<L.length&&isIt(L[i+1])){i++;continue}
+break}
+B.push({t:"l",o:ord,it});continue}
 const p=[];while(i<L.length&&L[i].trim()&&!/^(#{1,4}\s|\s*\||\s*([-*•]|\d+[.)])\s+)/.test(L[i])){p.push(L[i]);i++}B.push({t:"p",x:p.join(" ")})}
 return B}
 function mdHtml(md){const F=figExtract(md);let fbn=0,pf=false;return parseMd(normMd(F.md)).map(b=>{
@@ -449,7 +457,8 @@ if(b.t=="q"){pf=false;return `<div class="defbox">${inl(b.x)}</div>`}
 if(b.t=="p"){const t0=b.x.trim();
 if(/^\$\$[\s\S]+\$\$$/.test(t0)){pf=true;return `<div class="fbox f${fbn++%3}">${inl(b.x)}</div>`}
 if(pf&&t0.startsWith("(")){pf=false;return `<div class="fcap">${inl(b.x)}</div>`}
-pf=false;if(/^Rq\s*:/.test(t0))return `<p class="rnote">${inl(b.x)}</p>`;
+pf=false;if(/^(\*\*)?Inspir[eé] de\s*:/.test(t0))return `<p class="srcline">${inl(b.x)}</p>`;
+if(/^Rq\s*:/.test(t0))return `<p class="rnote">${inl(b.x)}</p>`;
 return `<p>${inl(b.x)}</p>`}
 pf=false;
 return b.t=="h"?`<h${Math.min(b.l+0,4)}>${inl(b.x)}</h${Math.min(b.l,4)}>`:b.t=="l"?`<${b.o?"ol":"ul"}>${b.it.map(x=>"<li>"+inl(x)+"</li>").join("")}</${b.o?"ol":"ul"}>`:`<table${(b.r[0]&&/^(bar[\u00e8e]me)/i.test(String(b.r[0][0]||"").replace(/[*\s]/g,"")))?(b.r[0].length==4&&/vrai/i.test(String(b.r[0][2]||""))?' class="bar vf"':' class="bar"'):(b.r[0]&&b.r[0].length==2?' class="t2"':"")}>${b.r.map((r,k)=>"<tr>"+r.map(c=>k?`<td>${inl(c)}</td>`:`<th>${inl(c)}</th>`).join("")+"</tr>").join("")}</table>`}).join("\n").replace(/<p>\[FIG(\d+)\]<\/p>/g,(m,i)=>figHtml(F.figs[+i])).replace(/<p>\[FIGIMG:([\w-]+)\]<\/p>/g,(m,id)=>{const img=HWRFIGS[id],svg=HWRFIGS[id+":svg"];
@@ -458,7 +467,20 @@ if(svg&&img)return '<div class="figwrap"><figure class="fig">'+svg+'</figure><di
 if(svg)return '<figure class="fig">'+svg+'</figure><div class="fignote">'+t("fig_ai_note")+'</div>';
 return '<img class="figimg" src="'+img+'" alt="figure">'})}
 function splitSections(md){const parts=md.split(/\n(?=## )/);return parts}
-function cleanSvg(t){const m=t.match(/<svg[\s\S]*<\/svg>/i);if(!m)return null;return m[0].replace(/<script[\s\S]*?<\/script>/gi,"").replace(/\son\w+\s*=\s*("[^"]*"|'[^']*')/gi,"").replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi,"")}
+function cleanSvg(t){const SAN=x=>x.replace(/<script[\s\S]*?<\/script>/gi,"").replace(/\son\w+\s*=\s*("[^"]*"|'[^']*')/gi,"").replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi,"");
+const m=String(t||"").match(/<svg[\s\S]*<\/svg>/i);if(m)return SAN(m[0]);
+const raw=String(t||"").trim();if(!raw)return null;
+if(!/<(line|rect|circle|ellipse|path|polyline|polygon|text|g|tspan)\b/i.test(raw))return null;
+const vb=(raw.match(/viewBox\s*=\s*"([^"]+)"/i)||[])[1]||svgFitBox(raw);
+return SAN('<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+vb+'" width="400" preserveAspectRatio="xMidYMid meet">'+raw.replace(/viewBox\s*=\s*"[^"]*"/gi,"")+'</svg>')}
+function svgFitBox(raw){const xs=[],ys=[];let mw=0,mh=0;
+String(raw).replace(/([A-Za-z][A-Za-z0-9]*)\s*=\s*"(-?[\d.]+)"/g,(m,k,v)=>{k=k.toLowerCase();const n=parseFloat(v);
+if(k=="x"||k=="cx"||k=="x1"||k=="x2")xs.push(n);else if(k=="y"||k=="cy"||k=="y1"||k=="y2")ys.push(n);
+else if(k=="width")mw=Math.max(mw,n);else if(k=="height")mh=Math.max(mh,n);return m});
+if(!xs.length||!ys.length)return "0 0 400 260";
+const x1=Math.min.apply(null,xs)-12,x2=Math.max.apply(null,xs)+mw*0.5+12;
+const y1=Math.min.apply(null,ys)-18,y2=Math.max.apply(null,ys)+mh*0.5+12;
+return [Math.round(x1),Math.round(y1),Math.round(Math.max(x2-x1,80)),Math.round(Math.max(y2-y1,60))].join(" ")}
 /* ===== DETERMINISTIC FIGURES (schémas de cours) ===== */
 function figEsc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
 function figBuild(name,pr){
@@ -530,8 +552,10 @@ function figFromSpec(s){const ls=String(s).split(/\r?\n/).map(x=>x.trim()).filte
 const nm=(ls.shift()||"").toLowerCase().replace(/[\u00e8\u00e9]/g,"e");const pr={};
 for(const l of ls){const m=l.match(/^([A-Za-z0-9]+)\s*:\s*(.+)$/);if(m)pr[m[1]]=m[2].trim()}
 return figBuild(nm,pr)||""}
-function figExtract(md){const figs=[];const out=String(md).replace(/```(svg|fig)[ \t]*([^\n]*)\r?\n([\s\S]*?)```/g,(m,k,info,s)=>{figs.push(k=="fig"?figFromSpec((info||"").trim()+"\n"+s):s);return "\n\n[FIG"+(figs.length-1)+"]\n\n"});return{md:out,figs}}
-function figHtml(s){const c=cleanSvg(s);return c?`<figure class="fig">${c}</figure>`:"<p><i>[Figure : schéma non affichable]</i></p>"}
+function figExtract(md){const figs=[];const out=String(md).replace(/```(svg|fig)[ \t]*([^\n]*)\r?\n([\s\S]*?)```/g,(m,k,info,s)=>{figs.push(k=="fig"?figFromSpec((info||"").trim()+"\n"+s):s);return "\n\n[FIG"+(figs.length-1)+"]\n\n"});
+const out2=out.replace(/<svg[\s\S]*?<\/svg>/gi,s=>{figs.push(s);return "\n\n[FIG"+(figs.length-1)+"]\n\n"});
+return{md:out2,figs}}
+function figHtml(s){const c=cleanSvg(s);return c?`<figure class="fig">${c}</figure>`:'<p class="figmiss"><i>[Figure : le schéma n’a pas pu être généré]</i></p>'}
 function parseJson(t){const m=t.match(/\{[\s\S]*\}/);if(!m)return null;try{return JSON.parse(m[0])}catch(e){return null}}
 const NIVCOL={"Collège":"#047857","Lycée":"#1D4ED8","Supérieur":"#B45309","Professionnel":"#6D28D9"};
 function mindSvgOld(d){const W=1240,H=860,cx=W/2,cy=H/2,B=d.branches||[];
@@ -1786,11 +1810,17 @@ const isBac=lv.indexOf("2ème Bac")==0;
 if(isBac){const st=String(ctx.stream||"");let pool=B.filter(e=>e.type=="bac");
 if(st)pool=pool.filter(e=>e.st===st||(st.indexOf("Sciences Math")==0&&String(e.st).indexOf("Sciences Math")==0));
 if(!pool.length&&st.indexOf("Sciences Math")==0)pool=B.filter(e=>e.type=="bac"&&e.st==="Sciences Physiques (PC)");
-if(kind=="exloc"||kind=="bacserie")return pool.slice(0,3);
+if(kind=="bacserie"){const rk=pool.map(e=>({e:e,s:sc(e)})).sort((a,b)=>b.s-a.s).map(x=>x.e);const out=[],seen={};
+for(const e of rk){const k=String(e.exam);if(seen[k])continue;seen[k]=1;out.push(e);if(out.length>=3)break}
+return out.length?out:pool.slice(0,3)}
+if(kind=="exloc")return pool.slice(0,3);
 if(kind=="bacexam")return pool.slice(0,4);
 return pool.map(e=>({e:e,s:sc(e)})).sort((a,b)=>b.s-a.s).map(x=>x.e).slice(0,2)}
 if(kind=="exloc"){const nm=B.filter(e=>e.type=="local"),ad=B.filter(e=>e.type=="adapté");return nm.filter(e=>e.exam=="Janvier 2025").concat(ad.slice(0,1))}
 return B.filter(e=>e.type=="local").map(e=>({e:e,s:sc(e)})).sort((a,b)=>b.s-a.s).map(x=>x.e).slice(0,2)}
+function bacLabel(e){const m=String(e&&e.exam||"").match(/^(Normale|Rattrapage)\s+(\d{4})/i);const ex=String(e&&e.ex||"").trim();const num=/^\d+$/.test(ex)?" (exercice "+ex+")":"";
+if(!m)return "mod\u00e8le sans ann\u00e9e pr\u00e9cis\u00e9e"+num;
+return "Examen national "+m[2]+" \u2014 "+(m[1].toLowerCase()=="normale"?"session normale":"session de rattrapage")+num}
 function bankBlock(kind,ctx){
 if(BANKOFF)return "";const pick=bankPick(kind,ctx);if(!pick.length)return "";const isBacB=((pick[0]||{}).type=="bac");
 let txt;
@@ -1798,8 +1828,10 @@ if(kind=="exloc"){const nm=pick.filter(e=>e.type=="local"),ad=pick.filter(e=>e.t
 txt=nm.map(e=>e.md).join("\n\n");if(ad.length)txt+="\n\n(Extrait de la version adaptée du même examen, pour le style des QCM :)\n"+ad[0].md;
 txt=txt.slice(0,6200)}else txt=pick.map(e=>e.md).join("\n\n").slice(0,isBacB?(kind=="bacexam"?5600:kind=="bacserie"?4200:2600):1800);
 BANKLOG[kind]=pick.map(e=>e.exam+" \u00b7 "+e.src);
+let lbl="";
+if(kind=="bacserie"&&isBacB){lbl="\nLISTE \u00ab MOD\u00c8LES FOURNIS \u00bb (une étiquette par exercice, recopiée telle quelle) :\n"+pick.map((e,i)=>"M"+(i+1)+" : "+bacLabel(e)).join("\n")+"\n"}
 const head=kind=="exloc"?"BANQUE D'EXAMENS FOURNIE PAR L'ENSEIGNANT (ses propres sujets d'examen local 3AC : exemples de structure, de style et de difficult\u00e9, rien d'officiel)":isBacB?"EXTRAITS D'EXAMENS NATIONAUX DU BACCALAUR\u00c9AT (banque constitu\u00e9e par l'enseignant \u00e0 partir de copies publiques de sujets diffus\u00e9es par des sites tiers ; mod\u00e8les de structure, de style et de difficult\u00e9 uniquement, rien d'officiel)":"EXTRAITS D'EXAMENS FOURNIS PAR L'ENSEIGNANT (mod\u00e8les de style et de difficult\u00e9 seulement)";
-return "\n"+head+" :\n\"\"\"\n"+txt+"\n\"\"\"\nR\u00c8GLES : imite la structure, le niveau, la formulation des consignes et le d\u00e9coupage du bar\u00e8me. INTERDIT de copier ou paraphraser un \u00e9nonc\u00e9, de reprendre les m\u00eames esp\u00e8ces chimiques, les m\u00eames solutions, les m\u00eames valeurs num\u00e9riques ni les m\u00eames pH : change toutes les donn\u00e9es. Ne cite jamais le nom du fichier source dans le document."}
+return "\n"+head+" :\n\"\"\"\n"+txt+"\n\"\"\"\nR\u00c8GLES : imite la structure, le niveau, la formulation des consignes et le d\u00e9coupage du bar\u00e8me. INTERDIT de copier ou paraphraser un \u00e9nonc\u00e9, de reprendre les m\u00eames esp\u00e8ces chimiques, les m\u00eames solutions, les m\u00eames valeurs num\u00e9riques ni les m\u00eames pH : change toutes les donn\u00e9es. Ne cite jamais le nom du fichier source dans le document."+lbl}
 
 function ui_ref_tog(id){if(REFOFF.has(id))REFOFF.delete(id);else REFOFF.add(id);try{localStorage.setItem("edugen_refoff",JSON.stringify([...REFOFF]))}catch(e){}render()}
 const rNorm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
