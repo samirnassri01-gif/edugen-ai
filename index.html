@@ -456,7 +456,7 @@ break}
 B.push({t:"l",o:ord,it});continue}
 const p=[];while(i<L.length&&L[i].trim()&&!/^(#{1,4}\s|\s*\||\s*([-*•]|\d+[.)])\s+)/.test(L[i])){p.push(L[i]);i++}B.push({t:"p",x:p.join(" ")})}
 return B}
-function mdHtml(md){const F=figExtract(fixMdOut(md));let fbn=0,pf=false;return parseMd(normMd(F.md)).map(b=>{
+function mdHtml(md){const F=figExtract(reorderDonnees(fixMdOut(md)));let fbn=0,pf=false;return parseMd(normMd(F.md)).map(b=>{
 if(b.t=="q"){pf=false;return `<div class="defbox">${inl(b.x)}</div>`}
 if(b.t=="p"){const t0=b.x.trim();
 if(/^\$\$[\s\S]+\$\$$/.test(t0)){pf=true;return `<div class="fbox f${fbn++%3}">${inl(b.x)}</div>`}
@@ -1179,8 +1179,8 @@ for(const p of P){if(p.m!==undefined){o.push(p);continue}let s=p.x;if(hit)s=s.re
 let k=0,mm;CH_R2.lastIndex=0;while((mm=CH_R2.exec(s))){if(mm.index>k)o.push({x:s.slice(k,mm.index)});const lead=CH_UNITS.test(mm[1])?"\\mathrm{"+mm[1]+"}":mm[1];o.push({m:lead+mm[2].replace(/([_^])([+\-\u2212]?\w+)/g,"$1{$2}").replace(/\{\{/g,"{").replace(/\}\}/g,"}"),d:false});k=CH_R2.lastIndex}
 if(k<s.length)o.push({x:s.slice(k)})}}
 function mathSplit(s){const o=[];for(const p of mathSplit0(s)){if(p.m!==undefined){const t=chemTex(p.m);if(!p.d&&t.length>34&&/\\mathrm/.test(t)&&/ (?:\+|\\rightarrow|\\rightleftharpoons|\\Rightarrow) /.test(t)){t.split(/( (?:\+|\\rightarrow|\\rightleftharpoons|\\Rightarrow) )/).forEach((q,i)=>{if(i%2){const op=q.trim();o.push({x:op=="+"?" + ":op=="\\rightarrow"?" → ":op=="\\rightleftharpoons"?" ⇌ ":" ⇒ "})}else if(q.trim())o.push({m:q.trim(),d:false})})}else o.push({m:t,d:p.d})}else chPlain(p.x,o)}return o}
-function fitEqs(){try{document.querySelectorAll(".fbox").forEach(function(b){const k=b.querySelector(".katex")||b.querySelector(".katex-display")||b.firstElementChild;if(!k)return;k.style.zoom="";const avail=b.clientWidth-6;const w=k.getBoundingClientRect().width;if(w>avail+2&&avail>60){const r=Math.max(0.4,avail/w);k.style.zoom=String(Math.round(r*1000)/1000)}})}catch(e){}}
-function fixMdOut(md){return String(md||"").split(/\r?\n/).map(function(l){
+function fitEqs(){try{document.querySelectorAll(".fbox").forEach(function(b){b.style.zoom="";const host=b.closest(".paper")||b.parentElement||document.body;const avail=host.clientWidth-26;if(avail<80)return;const ow=b.style.width,om=b.style.maxWidth;b.style.width="max-content";b.style.maxWidth="none";const nat=b.getBoundingClientRect().width;b.style.width=ow;b.style.maxWidth=om;if(!(nat>avail+2))return;let r=avail/nat;if(r<0.62)r=0.62;b.style.zoom=String(Math.round(r*1000)/1000)})}catch(e){}}
+function reorderDonnees(md){try{var parts=String(md||"").split(/\n[ \t]*\n/);if(parts.length<3)return md;var isEx=function(x){return /^\s*(#{1,6}\s*)?(\*\*)?\s*(Exercice|Activit[\u00e9e]|Partie|Probl[\u00e8e]me)\b/i.test(x)};var isHead=function(x){return /^\s*(#{1,6}\s|\*\*)/.test(x)&&x.length<200};var isDon=function(x){return /^\s*(#{1,6}\s*)?(\*\*)?\s*Donn[\u00e9e]es\b/i.test(x)&&x.replace(/\s+/g,"").length<40};var isList=function(x){return /^\s*([-*+]\s|\d+[.)]\s|\|)/.test(x)};var isProse=function(x){return !isDon(x)&&!isList(x)&&!/^\s*(\$\$|```|#{1,6}\s)/.test(x)&&x.replace(/\s+/g,"").length>40};var out=parts.slice(),i=0,guard=0;while(i<out.length&&guard++<400){if(!isDon(out[i])||!(i===0||isEx(out[i-1])||isHead(out[i-1]))){i++;continue}var n=i+1;while(n<out.length&&isList(out[n]))n++;if(n>=out.length||!isProse(out[n])){i++;continue}var blk=out.splice(i,n-i);blk[0]=String(blk[0]).replace(/^\s+/,"");var j=i;while(j<out.length&&!isEx(out[j]))j++;var pos=(j>i)?j:out.length;out.splice.apply(out,[pos,0].concat(blk));i=pos+blk.length+1}return out.join("\n\n")}catch(e){return md}}function fixMdOut(md){return String(md||"").split(/\r?\n/).map(function(l){
 const isH=/^\s*#{1,6}\s/.test(l);
 let t=l.replace(/\(\s*Niveau\s*:[^)]*\)/gi,"");
 if(isH)return t.replace(/[ \t]{2,}/g," ").replace(/[ \t]+$/,"");
