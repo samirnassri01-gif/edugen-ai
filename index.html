@@ -530,8 +530,10 @@ out+=`<div onclick="ui_figcopy('${f.id}')" title="${esc(f.n)}" style="cursor:poi
 out+='</div></div>';
 return out}
 function ui_figcopy(id){const f=FIGCAT.find(x=>x.id==id);if(!f)return;const txt="\`\`\`fig\n"+f.s+"\n\`\`\`";
-const done=()=>{toast("Bloc copi\u00e9 : collez-le dans \u00ab Remarques pour l'IA \u00bb")};
-try{navigator.clipboard.writeText(txt).then(done,done)}catch(e){done()}}
+const ok=()=>{toast("Bloc copi\u00e9 : collez-le dans \u00ab Remarques pour l'IA \u00bb")};
+const bad=()=>{try{const a=document.createElement("textarea");a.value=txt;a.style.position="fixed";a.style.top="0";a.style.opacity="0";document.body.appendChild(a);a.focus();a.select();const r=document.execCommand("copy");a.remove();if(r){ok();return}}catch(e){}
+toast("Copie impossible sur cet appareil")};
+try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(ok,bad)}else bad()}catch(e){bad()}}
 function figBuild(name,pr){
 pr=pr||{};const g=(k,d)=>pr[k]!==undefined&&String(pr[k]).trim()!==""?String(pr[k]).trim():d;
 const S='#0F172A';
