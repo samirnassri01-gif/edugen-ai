@@ -483,6 +483,55 @@ const y1=Math.min.apply(null,ys)-18,y2=Math.max.apply(null,ys)+mh*0.5+12;
 return [Math.round(x1),Math.round(y1),Math.round(Math.max(x2-x1,80)),Math.round(Math.max(y2-y1,60))].join(" ")}
 /* ===== DETERMINISTIC FIGURES (schémas de cours) ===== */
 function figEsc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function exprFn(src){
+const s=String(src||"").toLowerCase().replace(/\s+/g,"").replace(/,/g,".");
+let i=0,X=0;
+const FN={exp:Math.exp,ln:Math.log,log:Math.log10,sqrt:Math.sqrt,sin:Math.sin,cos:Math.cos,tan:Math.tan,tanh:Math.tanh,abs:Math.abs,atan:Math.atan};
+function ex(){let v=mu();for(;;){const ch=s[i];if(ch=="+"){i++;v+=mu()}else if(ch=="-"){i++;v-=mu()}else return v}}
+function mu(){let v=pw();for(;;){const ch=s[i];if(ch=="*"){i++;v*=pw()}else if(ch=="/"){i++;v/=pw()}else return v}}
+function pw(){const b=un();if(s[i]=="^"){i++;return Math.pow(b,pw())}return b}
+function un(){const ch=s[i];
+if(ch=="-"){i++;return -un()}
+if(ch=="+"){i++;return un()}
+if(ch=="("){i++;const v=ex();if(s[i]==")")i++;return v}
+if(ch&&/[a-z]/.test(ch)){let st=i;while(i<s.length&&/[a-z]/.test(s[i]))i++;const id=s.slice(st,i);
+if(s[i]=="("){i++;const a=ex();if(s[i]==")")i++;const f=FN[id];if(!f)throw new Error("fn");return f(a)}
+if(id=="x")return X;if(id=="pi")return Math.PI;if(id=="e")return Math.E;
+const f2=FN[id];if(!f2)throw new Error("fn");return f2(un())}
+let st=i;while(i<s.length&&/[0-9.]/.test(s[i]))i++;
+if(st==i)throw new Error("expr");
+return parseFloat(s.slice(st,i))}
+const f=x=>{i=0;X=x;const v=ex();if(i<s.length)throw new Error("tail");return v};
+f(0.5);return f}
+const FIGCAT=[
+{id:"circuit_rc",c:"\u00c9lectricit\u00e9",n:"Circuit RC s\u00e9rie",s:"circuit\nloop: E, K, R, C"},
+{id:"circuit_rl",c:"\u00c9lectricit\u00e9",n:"Circuit RL s\u00e9rie",s:"circuit\nloop: E, K, R, L"},
+{id:"circuit_mesure",c:"\u00c9lectricit\u00e9",n:"Circuit avec amp\u00e8rem\u00e8tre et lampe",s:"circuit\nloop: E, K, A, R, LAMP"},
+{id:"courbe_rc",c:"\u00c9lectricit\u00e9",n:"Charge d'un condensateur",s:"graph\nx: 0..5\ny: 0..10\ncurves: 10*(1-exp(-x/1.5)) | Uc\nxlabel: t (ms)\nylabel: Uc (V)"},
+{id:"plan_incline",c:"M\u00e9canique",n:"Plan inclin\u00e9 avec forces",s:"inclined\nangle: 30\nbody: S\nfric: 1"},
+{id:"pendule",c:"M\u00e9canique",n:"Pendule simple",s:"pendulum\nangle: 30\nbody: m"},
+{id:"ressort",c:"M\u00e9canique",n:"Ressort horizontal",s:"spring\nbody: m\naxis: 1"},
+{id:"projectile",c:"M\u00e9canique",n:"Tir avec vitesse initiale",s:"projectile\nv0: 20\nangle: 45"},
+{id:"sinusoide",c:"Ondes",n:"Onde sinuso\u00efdale",s:"graph\nx: 0..10\ny: -2..2\ncurves: 1.5*sin(2*pi*x/4) | y\nxlabel: x (m)\nylabel: y (m)"},
+{id:"dosage",c:"Chimie",n:"Dosage : burette et b\u00e9cher",s:"titration"},
+{id:"pile",c:"Chimie",n:"Pile Daniell",s:"daniel"},
+{id:"courbe_ph",c:"Chimie",n:"Courbe de dosage pH",s:"graph\nx: 0..25\ny: 0..14\ncurves: 7+7*tanh((x-12)/0.6) | pH\nxlabel: V (mL)\nylabel: pH"},
+{id:"cinetique",c:"Chimie",n:"Cin\u00e9tique : [A] = f(t)",s:"graph\nx: 0..10\ny: 0..1\ncurves: exp(-x/3) | [A]\nxlabel: t (min)\nylabel: [A] (mol/L)"},
+{id:"decroissance",c:"Nucl\u00e9aire",n:"D\u00e9croissance radioactive",s:"graph\nx: 0..20\ny: 0..1\ncurves: exp(-x/5) | N\nxlabel: t (jours)\nylabel: N"},
+{id:"niveaux",c:"Nucl\u00e9aire",n:"Niveaux d'\u00e9nergie",s:"levels\nstates: E1=0, E2=3.2, E3=5.1\ntransition: E1>E3\nlbl: h\u03bd"}
+];
+function figLib(){
+const ar=L8=="ar";
+const ttl=ar?"\u0623\u0634\u0643\u0627\u0644 \u062c\u0627\u0647\u0632\u0629 (\u0645\u0643\u062a\u0628\u0629)":"Figures pr\u00eates (\u00e0 choisir, pas \u00e0 dessiner)";
+const sub=ar?"\u0627\u0644\u062a\u0637\u0628\u064a\u0642 \u0647\u0648 \u0627\u0644\u0644\u064a \u0643\u064a\u0631\u0633\u0645 \u0627\u0644\u0634\u0643\u0644. \u0627\u0644\u0630\u0643\u0627\u0621 \u0627\u0644\u0627\u0635\u0637\u0646\u0627\u0639\u064a \u063a\u064a\u0631 \u0643\u064a\u062e\u062a\u0627\u0631\u0647\u0627 \u0648\u0643\u064a\u0639\u0645\u0631 \u063a\u064a\u0631 \u0627\u0644\u0642\u064a\u0645. \u0636\u063a\u0637 \u0639\u0644\u0649 \u0634\u0643\u0644 \u0628\u0627\u0634 \u062a\u0646\u0633\u062e \u0627\u0644\u0628\u0644\u0648\u0643 \u00ab fig \u00bb.":"Sch\u00e9mas corrects dessin\u00e9s par l'application. L'IA les choisit et remplit seulement les valeurs. Touchez une figure pour copier son bloc \u00ab fig \u00bb.";
+let out=`<div class="card"><div class="cardh">${ic("shapes",18)}<div><div>${ttl}</div><div class="mu">${sub}</div></div></div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px">`;
+FIGCAT.forEach(f=>{let pv="";try{pv=figFromSpec(f.s).replace("<svg ","<svg style=\"max-width:100%;max-height:100%;height:auto\" ")}catch(e){pv=""}
+out+=`<div onclick="ui_figcopy('${f.id}')" title="${esc(f.n)}" style="cursor:pointer;border:1px solid #E2E8F0;border-radius:12px;padding:8px;background:#fff"><div style="height:96px;display:flex;align-items:center;justify-content:center;overflow:hidden">${pv}</div><div style="font-size:12px;font-weight:600;text-align:center;margin-top:4px">${esc(f.n)}</div><div class="mu" style="font-size:11px;text-align:center">${esc(f.c)}</div></div>`});
+out+='</div></div>';
+return out}
+function ui_figcopy(id){const f=FIGCAT.find(x=>x.id==id);if(!f)return;const txt="\`\`\`fig\n"+f.s+"\n\`\`\`";
+const done=()=>{toast("Bloc copi\u00e9 : collez-le dans \u00ab Remarques pour l'IA \u00bb")};
+try{navigator.clipboard.writeText(txt).then(done,done)}catch(e){done()}}
 function figBuild(name,pr){
 pr=pr||{};const g=(k,d)=>pr[k]!==undefined&&String(pr[k]).trim()!==""?String(pr[k]).trim():d;
 const S='#0F172A';
@@ -581,7 +630,140 @@ inner=L(x0,y0,x0,30)+AH(x0,30,-Math.PI/2)+L(x0,y0,345,y0)+AH(345,y0,0)+T(42,222,
 +(dech?DOT(x0,yT)+T(45,yT+5,SL(QL),"end",16):DSH(x0,yT,345,yT)+T(45,yT+5,SL(QL),"end",16))
 +`<polyline points="${pts.join(" ")}" fill="none" stroke="${S}" stroke-width="2.6"/>`
 +DSH(tauX,y0,tauX,Yq(dech?Math.exp(-1):1-Math.exp(-1)))+DOT(tauX,Yq(dech?Math.exp(-1):1-Math.exp(-1)))+T(tauX,222,"\u03C4","middle",16)
-}else return"";
+}else if(name=="graph"){
+vb="0 0 420 300";
+const gx=String(g("x","0..5")).split(/\.\.|:|;/).map(v=>parseFloat(v));
+const gy=String(g("y","0..10")).split(/\.\.|:|;/).map(v=>parseFloat(v));
+let xa=isFinite(gx[0])?gx[0]:0,xb=isFinite(gx[1])?gx[1]:5;
+let ya=isFinite(gy[0])?gy[0]:0,yb=isFinite(gy[1])?gy[1]:10;
+if(xb<=xa)xb=xa+1;if(yb<=ya)yb=ya+1;
+const PX=66,PY=252,PX1=392,PY1=46;
+const mX=v=>PX+(v-xa)/(xb-xa)*(PX1-PX);
+const mY=v=>PY-(v-ya)/(yb-ya)*(PY-PY1);
+const cs=[];
+String(g("curves",g("curve",""))).split(";").forEach(p=>{const q=p.split("|");const e2=(q[0]||"").trim();if(!e2)return;let f2=null;try{f2=exprFn(e2)}catch(err){f2=null}if(f2)cs.push({f:f2,lab:(q[1]||"").trim()})});
+const axX=(xa<0&&xb>0)?mX(0):PX,axY=(ya<0&&yb>0)?mY(0):PY;
+inner=L(axX,PY,axX,36)+AH(axX,36,-Math.PI/2)+L(PX,axY,400,axY)+AH(400,axY,0)
++T(axX-12,axY+16,"O","middle",14)+T(axX-6,30,figEsc(g("ylabel","")),"start",15)+T(396,axY+22,figEsc(g("xlabel","t")),"end",15);
+cs.forEach((c,ci)=>{
+const runs=[];let run=[];
+for(let i2=0;i2<=200;i2++){const x=xa+(xb-xa)*i2/200;let y=NaN;try{y=c.f(x)}catch(err){y=NaN}
+if(isFinite(y)&&y>=ya&&y<=yb){run.push([mX(x),mY(y)])}else{if(run.length>1)runs.push(run);run=[]}}
+if(run.length>1)runs.push(run);
+const dash=ci%2?' stroke-dasharray="7 5"':"";
+runs.forEach(r=>{inner+='<polyline points="'+r.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ")+'" fill="none" stroke="'+S+'" stroke-width="2.6"'+dash+'/>'});
+const rr=runs[runs.length-1];
+if(c.lab&&rr){const lp=rr[rr.length-1];inner+=T(Math.min(lp[0]+6,PX1-4),Math.max(lp[1]-8,PY1+12),figEsc(c.lab),lp[0]>PX1-70?"end":"start",14)}
+});
+}
+else if(name=="inclined"){
+vb="0 0 420 280";
+const th=Math.max(5,Math.min(80,parseFloat(g("angle","30"))||30))*Math.PI/180;
+const co=Math.cos(th),si=Math.sin(th);
+const ax2=64,ay2=242,bl=272;
+const bx3=ax2+bl*co,by3=ay2-bl*si;
+const fx2=ax2+bl*0.52*co,fy2=ay2-bl*0.52*si;
+const hs=15,cxx=fx2-si*hs,cyy=fy2-co*hs;
+inner=L(ax2-26,ay2,bx3+30,ay2)+L(ax2,ay2,bx3,by3)
++'<g transform="translate('+cxx.toFixed(1)+' '+cyy.toFixed(1)+') rotate('+(-th*180/Math.PI).toFixed(1)+')"><rect x="'+(-hs)+'" y="'+(-hs)+'" width="'+(2*hs)+'" height="'+(2*hs)+'" fill="#fff" stroke="'+S+'" stroke-width="2.2"/></g>'
++T(cxx,cyy+5,figEsc(g("body","S")),"middle",14)
++L(cxx,cyy,cxx,cyy+68)+AH(cxx,cyy+68,Math.PI/2)+T(cxx-13,cyy+58,"P","end",16)
++L(cxx,cyy,cxx-si*54,cyy-co*54)+AH(cxx-si*54,cyy-co*54,Math.atan2(-co,-si))+T(cxx-si*62,cyy-co*62,"R","middle",16);
+if(g("fric","")){const fxx=cxx-co*50,fyy=cyy+si*50;inner+=L(cxx,cyy,fxx,fyy)+AH(fxx,fyy,Math.atan2(si,-co))+T(fxx-4,fyy+20,"f","middle",15)}
+const r2=46;
+inner+='<path d="M '+(ax2+r2)+' '+ay2+' A '+r2+' '+r2+' 0 0 0 '+(ax2+r2*co).toFixed(1)+' '+(ay2-r2*si).toFixed(1)+'" fill="none" stroke="'+S+'" stroke-width="1.6"/>'
++T(ax2+64*Math.cos(th/2),ay2-64*Math.sin(th/2)+6,"\u03b8","middle",16);
+}
+else if(name=="pendulum"){
+vb="0 0 400 300";
+const al=Math.max(5,Math.min(80,parseFloat(g("angle","30"))||30))*Math.PI/180;
+const ox=200,oy=54,Lp=182;
+const bxp=ox+Lp*Math.sin(al),byp=oy+Lp*Math.cos(al);
+const r3=58;
+inner=L(ox-34,oy,ox+34,oy)+L(ox-34,oy,ox-42,oy+11)+L(ox+34,oy,ox+42,oy+11)
++DOT(ox,oy)+L(ox,oy,bxp,byp)+DSH(ox,oy,ox,oy+Lp+26)+CIR(bxp,byp,14)
++T(ox+Lp*0.5*Math.sin(al)+16,oy+Lp*0.5*Math.cos(al)+4,"L","start",16)
++T(bxp,byp+5,figEsc(g("body","m")),"middle",14)
++'<path d="M '+ox+' '+(oy+r3)+' A '+r3+' '+r3+' 0 0 1 '+(ox+r3*Math.sin(al)).toFixed(1)+' '+(oy+r3*Math.cos(al)).toFixed(1)+'" fill="none" stroke="'+S+'" stroke-width="1.6"/>'
++T(ox+(r3+16)*Math.sin(al/2),oy+(r3+16)*Math.cos(al/2)+5,"\u03b1","middle",16);
+}
+else if(name=="spring"){
+vb="0 0 420 230";
+const gy2=178,cxa=66,cxb=236,amp=11,n2=7;
+const pts=[[cxa,142]];for(let i3=1;i3<=n2*2;i3++){pts.push([cxa+(cxb-cxa)*i3/(n2*2),i3%2?142-amp:142+amp])}pts.push([cxb,142]);
+inner=L(66,72,66,gy2)+L(66,72,54,84)+L(66,88,54,100)+L(66,104,54,116)+L(66,120,54,132)+L(66,136,54,148)
++L(36,gy2,404,gy2)
++'<polyline points="'+pts.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ")+'" fill="none" stroke="'+S+'" stroke-width="2.2"/>'
++'<rect x="'+cxb+'" y="'+(gy2-64)+'" width="64" height="64" fill="#fff" stroke="'+S+'" stroke-width="2.2"/>'
++T(cxb+32,gy2-26,figEsc(g("body","m")),"middle",16)
++T((cxa+cxb)/2,142-26,"k","middle",16);
+if(g("axis","")){inner+=DSH(cxb+32,gy2-32,376,gy2-32)+AH(376,gy2-32,0)+T(380,gy2-44,"x","middle",15)}
+}
+else if(name=="projectile"){
+vb="0 0 420 280";
+const v0=parseFloat(g("v0","10"))||10,ad=parseFloat(g("angle","45"))||45;
+const al2=ad*Math.PI/180,gg=10,ox2=64,oy2=244;
+const Rg=v0*v0*Math.sin(2*al2)/gg,Hh=v0*v0*Math.sin(al2)*Math.sin(al2)/(2*gg);
+const kk=Math.min(300/Math.max(Rg,1e-6),158/Math.max(Hh,1e-6));
+const pj=[];for(let i4=0;i4<=80;i4++){const xm=Rg*i4/80;const ym=xm*Math.tan(al2)-gg*xm*xm/(2*v0*v0*Math.cos(al2)*Math.cos(al2));if(ym<-0.02)break;pj.push([ox2+xm*kk,oy2-ym*kk])}
+inner=L(ox2-26,oy2,404,oy2)+AH(404,oy2,0)
++'<polyline points="'+pj.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ")+'" fill="none" stroke="'+S+'" stroke-width="2.6"/>'
++DOT(ox2,oy2)+T(ox2-14,oy2+18,"O","middle",14)
++L(ox2,oy2,ox2+62*Math.cos(al2),oy2-62*Math.sin(al2))+AH(ox2+62*Math.cos(al2),oy2-62*Math.sin(al2),-al2)
++T(ox2+72*Math.cos(al2),oy2-72*Math.sin(al2),SL(g("v","v0")),"start",16);
+}
+else if(name=="levels"){
+vb="0 0 360 300";
+const st=String(g("states","E1=0, E2=3.2, E3=5.1")).split(/[,;]/).map(x=>x.trim()).filter(Boolean).map(x=>{const q=x.split("=");return{n:(q[0]||"").trim(),v:parseFloat(q[1]||"0")||0}}).filter(x=>x.n);
+if(st.length<2)return"";
+const mn=Math.min.apply(null,st.map(x=>x.v)),mx2=Math.max.apply(null,st.map(x=>x.v)),sp=(mx2-mn)||1;
+const Y=v=>266-(v-mn)/sp*206;
+st.forEach(x=>{inner+=L(92,Y(x.v),268,Y(x.v))+T(84,Y(x.v)+5,SL(x.n),"end",16)});
+const tr=g("transition","");
+if(tr){const q=tr.split(/[>\u2192-]+/).map(x=>x.trim());const a=st.find(x=>x.n==q[0]),b=st.find(x=>x.n==q[1]);
+if(a&&b){const xa2=178;inner+=L(xa2,Y(a.v),xa2,Y(b.v))+(b.v>a.v?AH(xa2,Y(b.v),-Math.PI/2):AH(xa2,Y(b.v),Math.PI/2));const lb=g("lbl","");if(lb)inner+=T(xa2+10,(Y(a.v)+Y(b.v))/2,figEsc(lb),"start",14)}}
+}
+else if(name=="daniel"){
+vb="0 0 440 300";
+const bk=x=>L(x,152,x,258)+L(x,258,x+142,258)+L(x+142,152,x+142,258);
+inner=bk(40)+bk(258)
++L(40,172,182,172)+L(258,172,400,172)
++'<rect x="100" y="98" width="13" height="118" fill="#fff" stroke="'+S+'" stroke-width="2.2"/>'
++'<rect x="306" y="98" width="13" height="118" fill="#fff" stroke="'+S+'" stroke-width="2.2"/>'
++L(106,98,106,58)+L(106,58,196,58)+L(224,58,312,58)+L(312,58,312,98)
++CIR(210,58,15)+T(210,63,"V","middle",14)
++'<path d="M 142 176 L 142 132 Q 142 122 152 122 L 268 122 Q 278 122 278 132 L 278 176" fill="none" stroke="'+S+'" stroke-width="2.2"/>'
++T(106,88,"Zn","middle",16)+T(312,88,"Cu","middle",16)
++T(152,208,"Zn2+","middle",14)+T(330,208,"Cu2+","middle",14)
++T(210,112,figEsc(g("bridge","pont salin")),"middle",13)
++T(200,250,figEsc(g("l1","")),"middle",12)+T(360,250,figEsc(g("l2","")),"middle",12);
+}
+else if(name=="titration"){
+vb="0 0 400 330";
+let ticks="";for(let y=70;y<=160;y+=15){ticks+=L(196,y,204,y)}
+inner=L(86,44,86,300)+L(56,300,150,300)+L(86,96,186,96)
++'<rect x="186" y="58" width="20" height="112" fill="#fff" stroke="'+S+'" stroke-width="2.2"/>'+ticks
++CIR(196,180,7)+L(196,187,196,196)
++L(150,214,150,282)+L(150,282,246,282)+L(246,214,246,282)
++L(150,228,246,228)
++T(256,74,figEsc(g("t1","solution titrante")),"start",12)
++T(256,246,figEsc(g("t2","solution titr\u00e9e")),"start",12)
++T(150,188,figEsc(g("t3","burette gradu\u00e9e")),"end",12);
+}
+else if(name=="reflux"){
+vb="0 0 340 340";
+inner='<rect x="108" y="300" width="120" height="16" fill="#fff" stroke="'+S+'" stroke-width="2.2"/>'
++CIR(168,258,44)
++'<rect x="158" y="196" width="20" height="26" fill="#fff" stroke="'+S+'" stroke-width="2.2"/>'
++'<rect x="150" y="62" width="36" height="134" fill="#fff" stroke="'+S+'" stroke-width="2.2"/>'
++L(168,68,168,190)
++L(150,84,126,84)+AH(126,84,Math.PI)+L(150,168,126,168)+AH(126,168,Math.PI)
++T(212,88,figEsc(g("w1","eau")),"start",12)+T(212,172,figEsc(g("w2","eau")),"start",12)
++T(240,124,figEsc(g("t1","r\u00e9frig\u00e9rant")),"start",12)
++T(96,262,figEsc(g("t2","ballon")),"end",12)
++T(168,332,figEsc(g("t3","chauffage")),"middle",12);
+}
+else return"";
 return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" width="400">${inner}</svg>`}
 function figFromSpec(s){const ls=String(s).split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
 const nm=(ls.shift()||"").toLowerCase().replace(/[\u00e8\u00e9]/g,"e");const pr={};
@@ -808,7 +990,19 @@ const CIRC_RULE=`\nSCHEMAS ELECTRIQUES : pour tout circuit electrique, ne dessin
 circuit
 loop: E, K, R, C
 \`\`\`
-Les composants reconnus : E (generateur), R (resistance), C (condensateur), L (bobine), K (interrupteur), A (amperemetre), V (voltmetre), LAMP (lampe), M (moteur), F (fusible), D (diode). Ordre = sens de parcours de la boucle. Une seule boucle, 2 a 7 composants. Le logiciel dessine alors un schema normalise et correct. Pour tout autre schema (mecanique, optique, onde), garde le bloc svg habituel.`;
+Les composants reconnus : E (generateur), R (resistance), C (condensateur), L (bobine), K (interrupteur), A (amperemetre), V (voltmetre), LAMP (lampe), M (moteur), F (fusible), D (diode). Ordre = sens de parcours de la boucle. Une seule boucle, 2 a 7 composants. Le logiciel dessine alors un schema normalise et correct. Si aucune figure de la bibliotheque de figures ne convient (optique, diffraction, mecanique des fluides...), dessine alors ton propre SVG. `;
+const FIG_RULE=`\nBIBLIOTHEQUE DE FIGURES : ne dessine jamais un schema toi-meme. Choisis une figure dans la liste et ecris un bloc de code dont la premiere ligne est \`\`\`fig, la deuxieme le nom de la figure, puis une ligne "cle: valeur" par parametre. Figures disponibles :
+- circuit (loop: E, K, R, C) : circuit serie, 2 a 7 composants parmi E, K, R, C, L, A, V, LAMP, M, F, D
+- graph (x: 0..5 ; y: 0..10 ; curves: expression | etiquette ; xlabel: t ; ylabel: y) : courbe. Une seule variable x. Fonctions : exp, ln, log, sqrt, sin, cos, tan, tanh, abs, pi. Plusieurs courbes separees par " ; "
+- inclined (angle: 30 ; body: S ; fric: 1) : plan incline, poids P, reaction R, frottement f
+- pendulum (angle: 30 ; body: m) : pendule simple
+- spring (body: m ; axis: 1) : ressort horizontal
+- projectile (v0: 20 ; angle: 45 ; v: v0) : tir avec vitesse initiale
+- levels (states: E1=0, E2=3.2, E3=5.1 ; transition: E1>E3 ; lbl: h nu) : niveaux d'energie
+- daniel : pile Daniell
+- titration (t1: solution titrante ; t2: solution titree) : dosage
+- reflux (t1: refrigerant ; t2: ballon ; t3: chauffage) : chauffage a reflux
+`;
 function buildPrompt(kind,ctx){const dl=ctx.dl||"fr";let s=`Type de document demandé (uniquement celui-ci) : ${DN(kind,dl)}\nTitre H1 obligatoire : # ${(!String(ctx.title||"").trim()||rNorm(ctx.title)===rNorm(DN(kind,dl)))?DN(kind,dl):DN(kind,dl)+" : "+ctx.title}\nLangue de rédaction : ${dl=="ar"?"arabe (titres de sections et texte en arabe ; formules en LaTeX)":"français"}\nNiveau : ${ctx.level}\nFilière : ${ctx.stream}\n${(kind=="bacexam"||kind=="exloc")?"Thème / leçons couvertes : "+(String(ctx.theme||"").trim()||"tout le programme du niveau"):"Leçon : "+ctx.title}\n${ctx.notes?"Remarques de l'enseignant : "+ctx.notes+"\n":""}`;
 const pl=progOf(ctx.level,ctx.stream);
 if(ctx.theme)s+=`Th\u00e8me pr\u00e9cis\u00e9 par l'enseignant (\u00e0 couvrir en priorit\u00e9) : ${ctx.theme}.\n`;
@@ -817,7 +1011,7 @@ if(kind=="serie")s+=`Nombre d'exercices exigé : ${ctx.exn||3}.\n`;
 if(kind=="resume"&&ctx.style&&(ctx.style.txt||(ctx.style.imgs&&ctx.style.imgs.length))){s+=`STYLE DE RÉFÉRENCE (fourni par l'utilisateur) : l'utilisateur joint un résumé dont il aime le style. Imite UNIQUEMENT le style : ton, niveau de langue, façon d'expliquer, types d'analogies et d'exemples, rythme des explications. Le sujet, les notions, les valeurs et les exemples précis viennent de la leçon demandée ci-dessus, JAMAIS de cet exemple. INTERDIT absolu : copier ou paraphraser ses phrases, ses valeurs numériques, ses exemples ; le mentionner ou citer son auteur dans le document.\n`;
 if(ctx.style.txt)s+=`Extrait de l'exemple de style :\n"""${ctx.style.txt.slice(0,6000)}"""\n`;
 if(ctx.style.imgs&&ctx.style.imgs.length)s+=`(${ctx.style.imgs.length} photo(s) de pages de l'exemple sont jointes : lis-les pour le style uniquement.)\n`}
-return s+refBlock(kind,ctx)+(UNI_K.has(kind)?FMTRULES:"")+DOCS[kind].p+(CIRC_K.has(kind)?CIRC_RULE:"")+bankBlock(kind,ctx)}
+return s+refBlock(kind,ctx)+(UNI_K.has(kind)?FMTRULES:"")+DOCS[kind].p+(CIRC_K.has(kind)?(CIRC_RULE+FIG_RULE):"")+bankBlock(kind,ctx)}
 function buildClassifyPrompt(text){return `Classifie ce document rédigé par un enseignant de physique-chimie. Réponds par UN SEUL mot parmi : serie (liste d'exercices d'entraînement), exos (exercices avec leurs corrigés), eval (devoir, contrôle ou examen : barème, points, durée), tp (travaux pratiques : matériel, protocole expérimental), resume (cours, leçon ou résumé de notions), fiche (fiche pédagogique de préparation de séance). Aucun autre mot, aucune phrase.\nDocument :\n\n`+text.slice(0,2000)}
 function buildPastePrompt(kind,ctx,text,withCor,part){const dl=ctx.dl||"fr";let s=`L'enseignant fournit ci-dessous SON PROPRE texte (ses notes ou ses exercices, dont il détient les droits). Mets-le en forme SANS changer son contenu scientifique et sans rien copier d'ailleurs. Ne cite jamais de source, site, manuel ou URL.\nRÈGLE DONNÉES STRICTE : garde TOUS les exercices, TOUTES les questions et TOUTES les données (valeurs numériques, chiffres significatifs, unités, symboles, coefficients, masses molaires) EXACTEMENT comme dans le texte source, sans rien omettre, arrondir, remplacer ni reformuler les valeurs ; ne résume jamais ; n'ajoute aucun exercice nouveau ; la longueur n'est pas limitée, dépasse 2 pages si nécessaire pour tout garder.\nLangue de rédaction : ${dl=="ar"?"arabe":"français"}\nNiveau : ${ctx.level}\nFilière : ${ctx.stream}\n`;
 if(!part)s+=`Titre H1 obligatoire : # ${DN(kind,dl)} : ${ctx.title}\n`;
@@ -1659,7 +1853,7 @@ return pdf.output("blob")}
 function pgLib(){const kinds=["",...new Set(DB.map(d=>d.kind))];
 const q=LQ.trim().toLowerCase();
 let list=DB.filter(d=>(!LF||d.kind==LF)&&(!q||d.title.toLowerCase().includes(q)||(d.level||"").toLowerCase().includes(q)));
-let h=`<h1>${t("nav_lib")}</h1><div class="chips" style="margin-bottom:16px">${kinds.map(k=>`<button class="chip ${LF==k?"on":""}" onclick="ui_filter('${k}')">${k?DN(k,L8):t("all")}</button>`).join("")}</div>`;
+let h=`<h1>${t("nav_lib")}</h1>`+figLib()+`<h3 style="margin:24px 0 10px">${t("st_docs")}</h3><div class="chips" style="margin-bottom:16px">${kinds.map(k=>`<button class="chip ${LF==k?"on":""}" onclick="ui_filter('${k}')">${k?DN(k,L8):t("all")}</button>`).join("")}</div>`;
 if(!list.length)return h+`<div class="note">${ic("file")}<span>${DB.length?t("no_match"):t("empty_lib")}</span></div>`;
 const by={};list.forEach(d=>{const k=(d.level||"-")+"|"+d.title;(by[k]=by[k]||[]).push(d)});
 for(const key of Object.keys(by)){const [lv,ti]=key.split("|");
