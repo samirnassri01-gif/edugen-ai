@@ -136,7 +136,11 @@ textarea{height:auto;min-height:260px;padding:12px 14px;font-family:ui-monospace
 .mchip{display:inline-block;background:var(--k1);color:#fff;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700}
 .paper img{width:100%;height:auto}.paper svg{max-width:100%;width:100%;height:auto;display:block;margin:6px 0}.paper figure.fig{margin:14px 0;padding:12px;border:1px solid #CFE3F2;border-radius:12px;background:#FBFDFF;break-inside:avoid}.paper figure.fig svg{width:100%;height:auto}
 .paper .defbox{background:#FFF4C2;border:1.5px solid #C9A227;border-radius:10px;padding:10px 13px;margin:12px 0;font-size:15px;break-inside:avoid}
-.paper .fbox{border-radius:10px;border:1.5px solid;margin:10px auto;padding:8px 16px;text-align:center;width:fit-content;max-width:100%;font-size:16px;break-inside:avoid}
+.paper .fbox{border-radius:10px;border:1.5px solid;margin:10px auto;padding:8px 16px;text-align:center;width:fit-content;max-width:100%;font-size:16px;break-inside:avoid;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+.fbox .katex-display{margin:0}
+@media(max-width:560px){.fbox{padding:8px 8px;font-size:15px}.fbox .katex{font-size:.94em}}
+.fbox .katex-display{display:block;overflow-x:auto;overflow-y:hidden;max-width:100%}
+.fbox .katex-display>.katex{display:inline-block;white-space:nowrap}
 .paper .fbox.f0{background:#E2F3E4;border-color:#2E7D32}.paper .fbox.f1{background:#FDE7EF;border-color:#AD1457}.paper .fbox.f2{background:#E3F0FD;border-color:#1565C0}
 .paper .fcap{text-align:center;color:#41566F;font-size:12.5px;margin:-2px 0 10px}
 .paper .rnote{color:#B3261E;font-style:italic;font-size:13.5px}
@@ -452,7 +456,7 @@ break}
 B.push({t:"l",o:ord,it});continue}
 const p=[];while(i<L.length&&L[i].trim()&&!/^(#{1,4}\s|\s*\||\s*([-*•]|\d+[.)])\s+)/.test(L[i])){p.push(L[i]);i++}B.push({t:"p",x:p.join(" ")})}
 return B}
-function mdHtml(md){const F=figExtract(md);let fbn=0,pf=false;return parseMd(normMd(F.md)).map(b=>{
+function mdHtml(md){const F=figExtract(fixMdOut(md));let fbn=0,pf=false;return parseMd(normMd(F.md)).map(b=>{
 if(b.t=="q"){pf=false;return `<div class="defbox">${inl(b.x)}</div>`}
 if(b.t=="p"){const t0=b.x.trim();
 if(/^\$\$[\s\S]+\$\$$/.test(t0)){pf=true;return `<div class="fbox f${fbn++%3}">${inl(b.x)}</div>`}
@@ -1017,7 +1021,7 @@ if(ctx.style.txt)s+=`Extrait de l'exemple de style :\n"""${ctx.style.txt.slice(0
 if(ctx.style.imgs&&ctx.style.imgs.length)s+=`(${ctx.style.imgs.length} photo(s) de pages de l'exemple sont jointes : lis-les pour le style uniquement.)\n`}
 return s+refBlock(kind,ctx)+(UNI_K.has(kind)?FMTRULES:"")+DOCS[kind].p+(CIRC_K.has(kind)?(CIRC_RULE+FIG_RULE):"")+bankBlock(kind,ctx)}
 function buildClassifyPrompt(text){return `Classifie ce document rédigé par un enseignant de physique-chimie. Réponds par UN SEUL mot parmi : serie (liste d'exercices d'entraînement), exos (exercices avec leurs corrigés), eval (devoir, contrôle ou examen : barème, points, durée), tp (travaux pratiques : matériel, protocole expérimental), resume (cours, leçon ou résumé de notions), fiche (fiche pédagogique de préparation de séance). Aucun autre mot, aucune phrase.\nDocument :\n\n`+text.slice(0,2000)}
-function buildPastePrompt(kind,ctx,text,withCor,part){const dl=ctx.dl||"fr";let s=`L'enseignant fournit ci-dessous SON PROPRE texte (ses notes ou ses exercices, dont il détient les droits). Mets-le en forme SANS changer son contenu scientifique et sans rien copier d'ailleurs. Ne cite jamais de source, site, manuel ou URL.\nRÈGLE DONNÉES STRICTE : garde TOUS les exercices, TOUTES les questions et TOUTES les données (valeurs numériques, chiffres significatifs, unités, symboles, coefficients, masses molaires) EXACTEMENT comme dans le texte source, sans rien omettre, arrondir, remplacer ni reformuler les valeurs ; ne résume jamais ; n'ajoute aucun exercice nouveau ; la longueur n'est pas limitée, dépasse 2 pages si nécessaire pour tout garder.\nRÈGLE ÉNONCÉ INTÉGRAL : pour CHAQUE exercice, recopie le texte de l'énoncé dans l'ordre du texte source sans en supprimer une seule phrase : le paragraphe d'introduction (contexte, produit, réaction étudiée), l'équation de la réaction en LaTeX sur sa propre ligne $$...$$, les phrases de mise en situation (« On modélise... », « Le système chimique à l'état initial est composé de : », « On donne... », « On considère que... »), la liste des données, puis les questions numérotées dans le même ordre, puis le bloc « Données : » s'il existe. Garde les tableaux sous forme de tableau Markdown (ligne d'en-tête, ligne de séparateurs, une ligne par élément). N'ajoute aucun sous-titre ni mention absents du texte source (pas de « (Niveau : ...) », pas de « Données » inventé, pas de résumé, pas d'introduction générale). Si le texte source contient des lignes [figure: ...], garde chacune à sa place.\nLangue de rédaction : ${dl=="ar"?"arabe":"français"}\nNiveau : ${ctx.level}\nFilière : ${ctx.stream}\n`;
+function buildPastePrompt(kind,ctx,text,withCor,part){const dl=ctx.dl||"fr";let s=`L'enseignant fournit ci-dessous SON PROPRE texte (ses notes ou ses exercices, dont il détient les droits). Mets-le en forme SANS changer son contenu scientifique et sans rien copier d'ailleurs. Ne cite jamais de source, site, manuel ou URL.\nRÈGLE DONNÉES STRICTE : garde TOUS les exercices, TOUTES les questions et TOUTES les données (valeurs numériques, chiffres significatifs, unités, symboles, coefficients, masses molaires) EXACTEMENT comme dans le texte source, sans rien omettre, arrondir, remplacer ni reformuler les valeurs ; ne résume jamais ; n'ajoute aucun exercice nouveau ; la longueur n'est pas limitée, dépasse 2 pages si nécessaire pour tout garder.\nRÈGLE ÉNONCÉ INTÉGRAL : pour CHAQUE exercice, recopie le texte de l'énoncé dans l'ordre du texte source sans en supprimer une seule phrase : le paragraphe d'introduction (contexte, produit, réaction étudiée), l'équation de la réaction en LaTeX sur sa propre ligne $$...$$, les phrases de mise en situation (« On modélise... », « Le système chimique à l'état initial est composé de : », « On donne... », « On considère que... »), la liste des données, puis les questions numérotées dans le même ordre, puis le bloc « Données : » s'il existe. Garde les tableaux sous forme de tableau Markdown (ligne d'en-tête, ligne de séparateurs, une ligne par élément). N'ajoute aucun sous-titre ni mention absents du texte source (pas de « (Niveau : ...) », pas de « Données » inventé, pas de résumé, pas d'introduction générale). Si le texte source contient des lignes [figure: ...], garde chacune à sa place.\nORDRE OBLIGATOIRE : respecte l\'ordre du texte source. Le bloc « Données : » vient APRÈS les questions, comme dans le source, jamais avant l\'énoncé ni au début de l\'exercice.\nÉQUATION : recopie l\'équation de la réaction EXACTEMENT comme dans le texte source ; ne la réécris pas, ne la rééquilibre pas, ne la raccourcis pas, ne remplace pas H3O+ par H+, ne supprime aucune espèce.\nÉQUATION LONGUE : si l\'équation dépasse la largeur de la page, coupe-la en deux lignes (deux blocs $$...$$), par exemple avant la flèche.\nLISTES : chaque liste du texte source reste une liste Markdown, une ligne « - » par élément ; ne colle jamais les éléments dans un paragraphe et n\'utilise pas de séparateur « ~ ».\nLangue de rédaction : ${dl=="ar"?"arabe":"français"}\nNiveau : ${ctx.level}\nFilière : ${ctx.stream}\n`;
 if(!part)s+=`Titre H1 obligatoire : # ${DN(kind,dl)} : ${ctx.title}\n`;
 else s+=`Ceci est la partie ${part.i} sur ${part.n} du texte de l'enseignant. Mets en forme UNIQUEMENT cette partie (garde-en toutes les données), sans titre H1, sans introduction ni conclusion.\n`;
 const pl=progOf(ctx.level,ctx.stream);
@@ -1175,6 +1179,16 @@ for(const p of P){if(p.m!==undefined){o.push(p);continue}let s=p.x;if(hit)s=s.re
 let k=0,mm;CH_R2.lastIndex=0;while((mm=CH_R2.exec(s))){if(mm.index>k)o.push({x:s.slice(k,mm.index)});const lead=CH_UNITS.test(mm[1])?"\\mathrm{"+mm[1]+"}":mm[1];o.push({m:lead+mm[2].replace(/([_^])([+\-\u2212]?\w+)/g,"$1{$2}").replace(/\{\{/g,"{").replace(/\}\}/g,"}"),d:false});k=CH_R2.lastIndex}
 if(k<s.length)o.push({x:s.slice(k)})}}
 function mathSplit(s){const o=[];for(const p of mathSplit0(s)){if(p.m!==undefined){const t=chemTex(p.m);if(!p.d&&t.length>34&&/\\mathrm/.test(t)&&/ (?:\+|\\rightarrow|\\rightleftharpoons|\\Rightarrow) /.test(t)){t.split(/( (?:\+|\\rightarrow|\\rightleftharpoons|\\Rightarrow) )/).forEach((q,i)=>{if(i%2){const op=q.trim();o.push({x:op=="+"?" + ":op=="\\rightarrow"?" → ":op=="\\rightleftharpoons"?" ⇌ ":" ⇒ "})}else if(q.trim())o.push({m:q.trim(),d:false})})}else o.push({m:t,d:p.d})}else chPlain(p.x,o)}return o}
+function fitEqs(){try{document.querySelectorAll(".fbox").forEach(function(b){const k=b.querySelector(".katex")||b.querySelector(".katex-display")||b.firstElementChild;if(!k)return;k.style.zoom="";const avail=b.clientWidth-6;const w=k.getBoundingClientRect().width;if(w>avail+2&&avail>60){const r=Math.max(0.4,avail/w);k.style.zoom=String(Math.round(r*1000)/1000)}})}catch(e){}}
+function fixMdOut(md){return String(md||"").split(/\r?\n/).map(function(l){
+const isH=/^\s*#{1,6}\s/.test(l);
+let t=l.replace(/\(\s*Niveau\s*:[^)]*\)/gi,"");
+if(isH)return t.replace(/[ \t]{2,}/g," ").replace(/[ \t]+$/,"");
+if(/^\s*(#|>|\||-\s|\*\s|\d+[.)]\s|\$\$|\[figure)/i.test(t))return t;
+const marks=(t.match(/[~•·]/g)||[]).length;
+if(marks>=2){const parts=t.split(/\s*[~•·]\s*/).map(function(x){return x.trim()}).filter(Boolean);
+if(parts.length>=2){const head=parts[0],items=parts.slice(1);return (head?head+"\n\n":"")+items.map(function(x){return "- "+x}).join("\n")}}
+return t}).join("\n")}
 function normMd(md){return md.replace(/^[ \t]*\$\$[ \t]*\r?\n([\s\S]*?)\n[ \t]*\$\$[ \t]*$/gm,(a,b)=>"$$"+b.replace(/\n/g," ")+"$$").replace(/^[ \t]*\\\[[ \t]*\r?\n([\s\S]*?)\n[ \t]*\\\][ \t]*$/gm,(a,b)=>"$$"+b.replace(/\n/g," ")+"$$")}
 function cleanMd(md,kind,title,dl){let t=String(md).replace(/\r/g,"").trim();
 const __fn=[];t=t.replace(/```[^\n]*\n[\s\S]*?```/g,m=>{__fn.push(m);return "\u0001F"+(__fn.length-1)+"\u0001"});
@@ -1335,7 +1349,7 @@ el("side").innerHTML=`<div class="brand"><div class="logo">${ic("flask",22)}</di
 el("bar").innerHTML=`<div class="mbrand"><div class="logo">${ic("flask",18)}</div>EduGen AI</div><h2>${pgTitle()}</h2><div class="srch">${ic("search",16)}<input placeholder="${t("search_ph")}" value="${esc(LQ)}" oninput="ui_srch(this.value)"></div><button class="iconbtn" onclick="ui_theme('${TH=="dark"?"light":"dark"}')">${ic(TH=="dark"?"sun":"moon")}</button><button class="iconbtn" onclick="ui_lang('${L8=="ar"?"fr":"ar"}')">${ic("globe")}</button>`;
 el("tabs").innerHTML=NAVS.map(n=>`<button class="${PG==n[0]?"on":""}" onclick="ui_go('${n[0]}')"><span class="pill">${ic(n[1])}</span>${t("nav_"+n[0])}</button>`).join("");
 el("main").innerHTML=PG=="dash"?pgDash():PG=="new"?pgNew():PG=="lib"?pgLib():PG=="doc"?pgDoc():PG=="exam"?pgExam():PG=="cahier"?pgCahier():PG=="memo"?pgMemo():PG=="set"?pgSet():pgRes();
-window.scrollTo(0,0)}
+window.scrollTo(0,0);setTimeout(fitEqs,60)}
 function ui_go(p){PG=p;if(p!="doc")EDIT=false;render()}
 function ui_lang(v){L8=v;store.set("lang",v);render()}
 function ui_theme(v){TH=v;store.set("theme",v);render()}
