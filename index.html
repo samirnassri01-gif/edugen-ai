@@ -120,6 +120,19 @@ textarea{height:auto;min-height:260px;padding:12px 14px;font-family:ui-monospace
 .pk-exloc table.vf td:nth-child(3),.pk-exloc table.vf th:nth-child(3),.pk-exloc table.vf td:nth-child(4),.pk-exloc table.vf th:nth-child(4){width:52px;min-width:46px;text-align:center}
 .pk-exloc .defbox{background:#fff;border:1px solid #000;border-radius:0}
 .pk-exloc .mth,.pk-exloc .mthd{font-family:"Cambria Math","STIX Two Math","Times New Roman",serif}
+.pk-bacserie,.pk-bacexam{--k1:#111827;--k2:#111827;font-family:"Times New Roman",Times,Georgia,serif;font-size:15px;color:#000}
+.pk-bacserie,.pk-bacexam h1{color:#000;border-bottom:2px solid #000;font-size:18px;text-align:center}
+.pk-bacserie,.pk-bacexam h2{background:none;color:#000;border-bottom:1px solid #000;border-radius:0;padding:2px 0;font-size:16px}
+.pk-bacserie,.pk-bacexam h3{background:#FFF200;color:#000;display:inline-block;padding:2px 9px;border:1.5px solid #000;margin:16px 0 8px;font-size:15px;border-radius:0}
+.pk-bacserie,.pk-bacexam table{border-color:#000;background:#fff}
+.pk-bacserie,.pk-bacexam td,.pk-bacserie,.pk-bacexam th{border:1px solid #000;padding:4px 7px;background:#fff}
+.pk-bacserie,.pk-bacexam th{background:#EDEDED;color:#000;font-weight:700}
+.pk-bacserie,.pk-bacexam tr:nth-child(even) td{background:#fff}
+.pk-bacserie,.pk-bacexam table.t2 td:first-child{background:#fff}
+.pk-bacserie,.pk-bacexam table.bar td:first-child,.pk-bacserie,.pk-bacexam table.bar th:first-child{width:64px;min-width:58px;text-align:center;font-weight:700;background:#fff}
+.pk-bacserie,.pk-bacexam table.vf td:nth-child(3),.pk-bacserie,.pk-bacexam table.vf th:nth-child(3),.pk-bacserie,.pk-bacexam table.vf td:nth-child(4),.pk-bacserie,.pk-bacexam table.vf th:nth-child(4){width:52px;min-width:46px;text-align:center}
+.pk-bacserie,.pk-bacexam .defbox{background:#fff;border:1px solid #000;border-radius:0}
+.pk-bacserie,.pk-bacexam .mth,.pk-bacserie,.pk-bacexam .mthd{font-family:"Cambria Math","STIX Two Math","Times New Roman",serif}
 .mchip{display:inline-block;background:var(--k1);color:#fff;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700}
 .paper img{width:100%;height:auto}.paper svg{max-width:100%;width:100%;height:auto;display:block;margin:6px 0}.paper figure.fig{margin:14px 0;padding:12px;border:1px solid #CFE3F2;border-radius:12px;background:#FBFDFF;break-inside:avoid}.paper figure.fig svg{width:100%;height:auto}
 .paper .defbox{background:#FFF4C2;border:1.5px solid #C9A227;border-radius:10px;padding:10px 13px;margin:12px 0;font-size:15px;break-inside:avoid}
@@ -288,6 +301,27 @@ tp:{n:"Travaux pratiques",na:"أشغال تطبيقية",ic:"flask",p:`Génère 
 exos:{n:"Exercices corrigés",na:"تمارين مصححة",ic:"pencil",p:`Génère 5 exercices ORIGINAUX de difficulté progressive avec corrigé détaillé, chaque titre d'exercice portant sa difficulté ((Niveau : Facile), (Niveau : Moyen) ou (Niveau : Difficile)). Pour CHAQUE calcul : Données, Inconnue, Formule, Application numérique, Calcul, Résultat final avec unité, Interprétation. Vérifie l'homogénéité dimensionnelle, les chiffres significatifs, l'équilibre des équations chimiques.`},
 serie:{n:"Série d'exercices",na:"سلسلة تمارين",ic:"pencil",p:`Génère une série d'exercices d'entraînement dans le style d'un devoir maison marocain, strictement adaptée au niveau et à la filière indiqués, avec EXACTEMENT le nombre d'exercices demandé. Structure Markdown obligatoire : des exercices en titres ### avec leur difficulté (### Exercice 1 : <titre> (Niveau : Facile), puis (Niveau : Moyen), puis (Niveau : Difficile) en progression). Chaque exercice : un énoncé court et précis, une ligne **Données :** avec les valeurs et leurs unités SI en gras, puis les questions en liste numérotée (chaque question sur sa ligne), avec les mots-clés en gras. Longueur : environ 2 pages A4 ; phrases courtes et lisibles. Formules en LaTeX ; équations chimiques équilibrées ; si un schéma ou enregistrement est utile, privilégie un tableau Markdown ou une description claire ; tu peux aussi ajouter AU PLUS UN schéma simple en SVG dans un bloc \`\`\`svg (viewBox 0 0 400 260, fond blanc, formes simples, étiquettes en français, aucun script) ; jamais d'image externe. Ensuite, sur une ligne seule, écris exactement ===CORRECTION=== puis, en commençant par un titre ## Corrigé, le corrigé complet de chaque exercice : pour CHAQUE calcul, la structure Données, Inconnue, Formule, Application numérique, Résultat avec unité, Interprétation. INTERDIT : copier, reprendre ou remettre en page des exercices de sites web, manuels ou autres sources ; le contenu doit être entièrement original ; ne jamais mentionner ou citer un site web, une source, un manuel, un auteur ou une URL ; ne jamais présenter la série comme un document officiel ni l'attribuer au Ministère.`},
 eval:{n:"Évaluation (devoir)",na:"فرض تدريبي",ic:"check",p:`Génère un devoir surveillé d'entraînement (2 exercices + 1 problème, 2 h) avec barème sur 20 et corrigé. Titre : « Devoir d'entraînement » : ne jamais le présenter comme un examen officiel ni attribuer au Ministère.`},
+bacserie:{n:"Série type Bac",na:"سلسلة تمارين نوع الباكالوريا",ic:"pencil",p:`Génère une SÉRIE D'EXERCICES au format d'un examen national marocain de physique-chimie, pour la filière et la leçon indiquées. Ce n'est pas un sujet officiel : ne l'attribue jamais au Ministère, à une académie ou à un établissement nommé, et ne cite aucune source.
+
+STRUCTURE OBLIGATOIRE
+Titre H1, puis, seules sur leur ligne : **Durée :** 2 h et **Barème :** Ex1 X · Ex2 Y · Ex3 Z = 20/20. Les trois points doivent totaliser exactement 20. Ne crée pas de tableau d'en-tête (Académie, Nom, Note) : l'application l'ajoute.
+Puis TROIS exercices, chacun introduit par : ### Exercice N (X pt) : <titre court>. Respecte le découpage habituel de la filière (un exercice de chimie, deux de physique, ou l'inverse si la leçon est de chimie) et fais varier les domaines.
+Dans chaque exercice : un énoncé contextualisé avec des données chiffrées réalistes, une ligne **Données :** avec les valeurs et unités SI, puis les questions numérotées 1- 2- 3-, CHACUNE SUR SA PROPRE LIGNE et SÉPARÉE PAR UNE LIGNE VIDE (sinon elles se collent à l'impression), avec le barème de chaque question entre parenthèses à la fin, par exemple (0,5 pt). La somme des points des questions d'un exercice doit égaler le barème annoncé pour cet exercice.
+Formules en LaTeX, équations chimiques équilibrées, tableaux Markdown pour les mesures, au plus un schéma SVG simple par exercice (viewBox 0 0 400 260, fond blanc, formes simples, étiquettes en français, aucun script). Aucune image externe, aucun corrigé, aucune réponse.
+INTERDIT : copier, reprendre ou remettre en page un exercice d'un site, d'un manuel ou d'un sujet publié ; le contenu doit être entièrement original (mêmes types de questions, autres espèces chimiques, autres valeurs).`},
+bacexam:{n:"Examen national blanc",na:"امتحان وطني تجريبي",ic:"check",p:`Génère un EXAMEN NATIONAL BLANC de physique-chimie (sujet d'entraînement, non officiel) pour la filière et la leçon indiquées, au format du vrai sujet. Ne l'attribue jamais au Ministère, à une académie ou à un établissement nommé, et ne cite aucune source.
+
+STRUCTURE OBLIGATOIRE
+Titre H1 « Examen national blanc : <leçon> », puis, seules sur leur ligne : **Durée :** 2 h et **Barème :** Ex1 7 · Ex2 2,5 · Ex3 5 · Ex4 5,5 = 20/20. Le total doit faire exactement 20. Ne crée pas de tableau d'en-tête : l'application l'ajoute.
+Puis ces deux lignes, seules, avant les exercices : « L'usage de la calculatrice scientifique non programmable est autorisé. » et « On donnera les expressions littérales avant de passer aux applications numériques. »
+Puis QUATRE exercices : ### Exercice N (X pt) : <titre court>
+- Exercice 1 (7 pt) : chimie, en deux parties indépendantes (par exemple une solution acide-base puis une transformation lente ou un ester).
+- Exercice 2 (2,5 pt) : transformations nucléaires ou ondes.
+- Exercice 3 (5 pt) : électricité (dipôle RC ou RL, oscillateur électrique).
+- Exercice 4 (5,5 pt) : mécanique (mouvement, énergie, oscillations mécaniques).
+Adapte les domaines à la leçon demandée sans changer le découpage des points. Chaque exercice : énoncé contextualisé, **Données :** avec valeurs et unités SI, questions numérotées 1- 2- 3-, CHACUNE SUR SA PROPRE LIGNE et SÉPARÉE PAR UNE LIGNE VIDE, avec le barème de chaque question entre parenthèses, la somme égalant le barème de l'exercice.
+Formules en LaTeX, équations équilibrées, tableaux Markdown, au plus un schéma SVG simple par exercice (viewBox 0 0 400 260, fond blanc, aucun script). Aucune image externe, aucun corrigé, aucune réponse.
+INTERDIT : copier, reprendre ou remettre en page un exercice d'un site, d'un manuel ou d'un sujet publié ; contenu entièrement original (mêmes types de questions, autres espèces chimiques, autres valeurs).`},
 exloc:{n:"Examen local (3AC)",na:"امتحان محلي (3 إعدادي)",ic:"check",p:`Génère un EXAMEN LOCAL normalisé de physique-chimie de 3e année collège, au format des examens de l'enseignant (1 h, 20 points, 3 exercices : 8 + 8 + 4), PUIS sa VERSION ADAPTÉE en QCM pour les élèves en difficulté. Ce n'est pas un sujet officiel : ne l'attribue jamais au Ministère, à une académie ou à un établissement nommé, et ne cite aucune source.
 
 STRUCTURE OBLIGATOIRE
@@ -395,7 +429,7 @@ Pour CHAQUE extrait ci-dessous (entre \u00ab### Extrait N\u00bb et le suivant), 
 ${items.map((it,i)=>"### Extrait "+(i+1)+"\n"+it).join("\n\n")}`}
 
 const ES_CT={cours:"Cours",resume:"Résumé",video:"Vidéo",exercice:"Exercice",correction:"Correction",national:"Examen national",quiz:"Quiz"};
-const ES_CTMAP={serie:"exercice",exos:"exercice",eval:"exercice",exloc:"exercice",resume:"resume",resfig:"resume",fiche:"resume",mindmap:"resume",schema:"resume",tp:"cours"};
+const ES_CTMAP={serie:"exercice",exos:"exercice",eval:"exercice",exloc:"exercice",bacserie:"exercice",bacexam:"exercice",resume:"resume",resfig:"resume",fiche:"resume",mindmap:"resume",schema:"resume",tp:"cours"};
 const SYS=`Tu es EduGen AI, assistant pédagogique expert en Physique-Chimie pour les enseignants du système éducatif marocain. Langue : celle indiquée dans la requête (français par défaut ; si arabe, termes scientifiques avec équivalent français entre parenthèses). Respecte le programme officiel marocain du niveau/filière indiqué ; tout concept hors programme doit être clairement marqué « Complément (hors programme) ». Rigueur : unités SI, homogénéité dimensionnelle, chiffres significatifs, distinction grandeurs scalaires/vectorielles, équations chimiques équilibrées avec notation correcte. Pour chaque calcul : Données, Inconnue, Formule, Application numérique, Calcul, Résultat avec unité, Interprétation. INTERDIT : inventer des sujets d'examens officiels, des références, des sources ou des URL ; ne jamais attribuer un document généré au Ministère de l'Éducation nationale. Si tu n'es pas sûr du contenu exact du programme officiel, dis-le explicitement à la fin dans une section « Points à vérifier par l'enseignant ». Sois précis et utilisable tel quel en classe. Format : Markdown (titres ##, listes, tableaux). Formules en LaTeX : $...$ en ligne, $$...$$ pour une formule isolée. CHIMIE (obligatoire) : toute espèce chimique, ion, molécule ou équation s'écrit avec \\ce{...} dans $...$, par exemple $\\ce{Cu^{2+}}$, $\\ce{Cl^-}$, $\\ce{H2O}$, $\\ce{Na+(aq) + HO^-(aq)}$, $\\ce{Cu^{2+}(aq) + 2HO^-(aq) -> Cu(OH)2(s)}$ ; les états (aq), (s), (l), (g) s'écrivent à taille normale après la formule, jamais en indice ; jamais de ^ ou _ en dehors de $...$ ; jamais de formule ni d'ion à l'intérieur d'un ==surlignage== (surligne seulement une courte phrase de texte simple). RÈGLES DE SORTIE : commence DIRECTEMENT par le titre de niveau 1 du document demandé (« # Type de document : leçon »), sans salutation, sans présentation de toi (jamais « En tant qu'EduGen AI »), sans phrase d'introduction, sans conclusion ni question finale, sans lignes « --- ». Produis UNIQUEMENT le type de document demandé et aucun autre (un résumé n'est pas une fiche pédagogique).`;
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 function inl(s){const P=[];s=s.replace(/==([^=\n]+?)==/g,(m,a)=>{a=a.replace(/\$\$([\s\S]+?)\$\$/g,"$$$1$");return a.length>180?a:"=="+a+"=="});s=mathSplit(s).map(p=>p.m!==undefined?(P.push(texHtml(p.m,p.d)),"\u0001"+(P.length-1)+"\u0002"):p.x).join("");return inl0(s).replace(/\u0001(\d+)\u0002/g,(a,k)=>P[k])}
@@ -646,8 +680,8 @@ const cl=cd.reduce((a,b)=>a+b.length,0);
 const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(cl),...u32(off),...u16(0)]);
 return new Blob([...out,...cd,end],{type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"})}
 function runs(s){return mathSplit(s).map(p=>p.m!==undefined?nRuns(tparse(p.m),{b:1,f:1}):esc(p.x).split(/(\*\*.+?\*\*|==.+?==)/).map(x=>x.startsWith("**")&&x.endsWith("**")&&x.length>4?`<w:r><w:rPr><w:b/>${window.__dk&&window.__dk!="fiche"?'<w:color w:val="0B3A8A"/>':""}</w:rPr><w:t xml:space="preserve">${x.slice(2,-2)}</w:t></w:r>`:x.startsWith("==")&&x.endsWith("==")&&x.length>4?`<w:r><w:rPr><w:highlight w:val="yellow"/><w:b/></w:rPr><w:t xml:space="preserve">${x.slice(2,-2)}</w:t></w:r>`:x?`<w:r><w:t xml:space="preserve">${x.replace(/[*=]/g,"")}</w:t></w:r>`:"").join("")).join("")}
-const KCOL={fiche:"1D4ED8",resume:"0E7490",resfig:"4D7C0F",mindmap:"6D28D9",schema:"047857",tp:"B45309",exos:"BE123C",eval:"15803D",serie:"9A3412",exloc:"111827"};
-const LCOL={fiche:"EDF4FE",resume:"EBFBFD",resfig:"F4FBE7",mindmap:"F5F4FE",schema:"EDFBF6",tp:"FEF6E9",exos:"FFF2F4",eval:"EFFCF3",serie:"FFF4EB",exloc:"F3F4F6"};
+const KCOL={fiche:"1D4ED8",resume:"0E7490",resfig:"4D7C0F",mindmap:"6D28D9",schema:"047857",tp:"B45309",exos:"BE123C",eval:"15803D",serie:"9A3412",exloc:"111827",bacserie:"9D174D",bacexam:"0F172A"};
+const LCOL={fiche:"EDF4FE",resume:"EBFBFD",resfig:"F4FBE7",mindmap:"F5F4FE",schema:"EDFBF6",tp:"FEF6E9",exos:"FFF2F4",eval:"EFFCF3",serie:"FFF4EB",exloc:"F3F4F6",bacserie:"FDF2F8",bacexam:"F1F5F9"};
 function docxBlob(title,md,dl,kind){window.__dk=kind;const RTL=dl=="ar";const P=(x,st)=>{let r=runs(x);if(RTL)r=r.replace(/<\/w:rPr>/g,"<w:rtl/></w:rPr>").replace(/<w:r><w:t /g,"<w:r><w:rPr><w:rtl/></w:rPr><w:t ");return `<w:p>${st||RTL?`<w:pPr>${st?`<w:pStyle w:val="${st}"/>`:""}${RTL?"<w:bidi/>":""}</w:pPr>`:""}${r}</w:p>`};
 const F=figExtract(md);const bl=parseMd(normMd(F.md.replace(/\[FIG\d+\]/g,"[Figure : schéma visible dans l'application et le PDF]").replace(/\[FIGIMG:[\w-]+\]/g,"[Figure manuscrite insérée — visible dans l'application et le PDF]")));let b=bl.length&&bl[0].t=="h"&&bl[0].l==1?"":P(title,"Heading1");
 for(const k of bl){
@@ -655,12 +689,12 @@ if(k.t=="h")b+=P(k.x,"Heading"+Math.min(k.l,3));else if(k.t=="p")b+=P(k.x);
 else if(k.t=="l")k.it.forEach((x,n)=>b+=P((k.o?(n+1)+". ":"• ")+x));
 else if(k.t=="q"){const sh='<w:shd w:val="clear" w:color="auto" w:fill="FFF4C2"/>';let q=P(k.x);q=q.indexOf("<w:pPr>")>-1?q.replace("<w:pPr>","<w:pPr>"+sh):q.replace("<w:p>","<w:p><w:pPr>"+sh+"</w:pPr>");b+=q}
 else{const kc=KCOL[kind]||"0B3A8A",lc=LCOL[kind]||"EDF4FE";const bd='<w:tblBorders>'+["top","left","bottom","right","insideH","insideV"].map(s=>`<w:${s} w:val="single" w:sz="4" w:space="0" w:color="${kc}"/>`).join("")+'</w:tblBorders>';
-const two=k.r[0].length==2&&kind=="fiche";const exl=kind=="exloc";const bar=exl&&/^bar[èe]me/i.test(String((k.r[0]||[""])[0]||"").replace(/[*\s]/g,""));const vf=bar&&k.r[0].length==4&&/vrai/i.test(String(k.r[0][2]||""));const nc=(k.r[0]||[]).length;
+const two=k.r[0].length==2&&kind=="fiche";const exl=kind=="exloc"||kind=="bacserie"||kind=="bacexam";const bar=exl&&/^bar[èe]me/i.test(String((k.r[0]||[""])[0]||"").replace(/[*\s]/g,""));const vf=bar&&k.r[0].length==4&&/vrai/i.test(String(k.r[0][2]||""));const nc=(k.r[0]||[]).length;
 const hpb=x=>{let t=P(String(x).replace(/\*\*/g,""));return t.replace(/<w:r><w:rPr><w:rtl\/><\/w:rPr><w:t /g,'<w:r><w:rPr><w:b/><w:rtl/></w:rPr><w:t ').replace(/<w:r><w:t /g,'<w:r><w:rPr><w:b/></w:rPr><w:t ')};
 const hp=x=>{let s=P(x);return s.replace(/<w:r><w:rPr><w:rtl\/><\/w:rPr><w:t /g,'<w:r><w:rPr><w:b/><w:color w:val="FFFFFF"/><w:rtl/></w:rPr><w:t ').replace(/<w:r><w:t /g,'<w:r><w:rPr><w:b/><w:color w:val="FFFFFF"/></w:rPr><w:t ').replace(/<w:rPr><w:b\/>(?!<w:color)/g,'<w:rPr><w:b/><w:color w:val="FFFFFF"/>')};
 b+=`<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/>${bd}<w:tblLayout w:type="autofit"/><w:tblCellMar><w:top w:w="60" w:type="dxa"/><w:left w:w="100" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr>`+k.r.map((r,ri)=>`<w:tr><w:trPr><w:cantSplit/>${ri==0?"<w:tblHeader/>":""}</w:trPr>`+r.map((c,ci)=>{const hd=ri==0,fc=(two||bar)&&ci==0&&!hd;const fill=hd?(exl?"EDEDED":kc):((fc&&!bar)||(!exl&&ri%2==0)?lc:"FFFFFF");const wdt=bar?(vf?[1000,6800,900,900]:(nc==5?[1100,4600,1250,1250,1250]:(nc==2?[1000,8600]:null))):null;const w=wdt?`<w:tcW w:w="${wdt[ci]||1200}" w:type="dxa"/>`:(two?`<w:tcW w:w="${ci?6738:2900}" w:type="dxa"/>`:'<w:tcW w:w="0" w:type="auto"/>');return `<w:tc><w:tcPr>${w}<w:shd w:val="clear" w:color="auto" w:fill="${fill}"/></w:tcPr>${hd?(exl?hpb(c):hp(c)):P(fc?"**"+c+"**":c)}</w:tc>`}).join("")+"</w:tr>").join("")+"</w:tbl><w:p/>"}}
 const ns='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
-const sty=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${ns}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${kind=="exloc"?"Times New Roman":"Calibri"}" w:hAnsi="${kind=="exloc"?"Times New Roman":"Calibri"}" w:cs="Arial"/><w:sz w:val="22"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="80" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>`+[1,2,3].map(n=>`<w:style w:type="paragraph" w:styleId="Heading${n}"><w:name w:val="heading ${n}"/><w:pPr><w:keepNext/>${n==2&&kind!="fiche"?`<w:shd w:val="clear" w:color="auto" w:fill="${KCOL[kind]||"0B3A8A"}"/>`:(n==3&&kind=="exloc"?`<w:shd w:val="clear" w:color="auto" w:fill="FFFF00"/>`:"")}<w:spacing w:before="200" w:after="80"/></w:pPr><w:rPr><w:b/><w:color w:val="${kind=="exloc"?"000000":(n==2&&kind!="fiche"?"FFFFFF":(KCOL[kind]||"0B3A8A"))}"/><w:sz w:val="${[36,30,26][n-1]}"/></w:rPr></w:style>`).join("")+`</w:styles>`;
+const sty=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${ns}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${(kind=="exloc"||kind=="bacserie"||kind=="bacexam")?"Times New Roman":"Calibri"}" w:hAnsi="${kind=="exloc"?"Times New Roman":"Calibri"}" w:cs="Arial"/><w:sz w:val="22"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="80" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>`+[1,2,3].map(n=>`<w:style w:type="paragraph" w:styleId="Heading${n}"><w:name w:val="heading ${n}"/><w:pPr><w:keepNext/>${n==2&&kind!="fiche"?`<w:shd w:val="clear" w:color="auto" w:fill="${KCOL[kind]||"0B3A8A"}"/>`:(n==3&&kind=="exloc"?`<w:shd w:val="clear" w:color="auto" w:fill="FFFF00"/>`:"")}<w:spacing w:before="200" w:after="80"/></w:pPr><w:rPr><w:b/><w:color w:val="${kind=="exloc"?"000000":(n==2&&kind!="fiche"?"FFFFFF":(KCOL[kind]||"0B3A8A"))}"/><w:sz w:val="${[36,30,26][n-1]}"/></w:rPr></w:style>`).join("")+`</w:styles>`;
 return zip([["[Content_Types].xml",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>'],
 ["_rels/.rels",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
 ["word/_rels/document.xml.rels",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
@@ -705,6 +739,7 @@ if(err&&limits&&limits>=tried)err.message=err.message+" — "+t("limit_hint");
 throw errCfg||err}
 function buildPrompt(kind,ctx){const dl=ctx.dl||"fr";let s=`Type de document demandé (uniquement celui-ci) : ${DN(kind,dl)}\nTitre H1 obligatoire : # ${DN(kind,dl)} : ${ctx.title}\nLangue de rédaction : ${dl=="ar"?"arabe (titres de sections et texte en arabe ; formules en LaTeX)":"français"}\nNiveau : ${ctx.level}\nFilière : ${ctx.stream}\nLeçon : ${ctx.title}\n${ctx.notes?"Remarques de l'enseignant : "+ctx.notes+"\n":""}`;
 const pl=progOf(ctx.level,ctx.stream);
+if(ctx.theme)s+=`Th\u00e8me pr\u00e9cis\u00e9 par l'enseignant (\u00e0 couvrir en priorit\u00e9) : ${ctx.theme}.\n`;
 if(pl)s+=`Programme officiel du niveau ${ctx.level} — ${ctx.stream} (liste complète des leçons) : ${pl.join(" ; ")}.\nRÈGLE PROGRAMME STRICTE : le document doit rester dans les notions de la leçon demandée telles qu'enseignées à CE niveau et cette filière. Aucune notion d'un autre niveau ou d'une autre leçon (${FORBID[ctx.level]||"respecte le programme de ce niveau"}). Si une notion utile dépasse le programme, signale-la explicitement « Complément (hors programme) ». Si la leçon demandée ne figure pas dans la liste ci-dessus, termine par une section « Points à vérifier par l'enseignant » disant qu'elle semble appartenir à un autre niveau.\n`;
 if(kind=="serie")s+=`Nombre d'exercices exigé : ${ctx.exn||3}.\n`;
 if(kind=="resume"&&ctx.style&&(ctx.style.txt||(ctx.style.imgs&&ctx.style.imgs.length))){s+=`STYLE DE RÉFÉRENCE (fourni par l'utilisateur) : l'utilisateur joint un résumé dont il aime le style. Imite UNIQUEMENT le style : ton, niveau de langue, façon d'expliquer, types d'analogies et d'exemples, rythme des explications. Le sujet, les notions, les valeurs et les exemples précis viennent de la leçon demandée ci-dessus, JAMAIS de cet exemple. INTERDIT absolu : copier ou paraphraser ses phrases, ses valeurs numériques, ses exemples ; le mentionner ou citer son auteur dans le document.\n`;
@@ -927,7 +962,7 @@ let cfgDirty=0;for(const p of cfg.order)if(cfg.provs[p]&&!String(cfg.provs[p].mo
 if(cfgDirty)store.set("cfg",cfg)
 let DB=store.get("docs",[]);
 let PROF=store.get("prof","BACHKAR Samir");let HD=store.get("hd",{aca:"Casablanca",dir:"Sidi Bernoussi",etab:"Abdelah Elaychi",an:""});const hdc=v=>String(v||"").replace(/[|\n]/g," ").trim()||"\u00a0";
-let fm={level:"",stream:"",lesson:"",free:"",dl:"fr",notes:"",types:{fiche:1},serieN:3};
+let fm={level:"",stream:"",lesson:"",free:"",dl:"fr",notes:"",types:{fiche:1},serieN:3,examTheme:""};
 fm.styleTxt="";fm.styleImgs=[];
 let XEX=[],XSTATS={e:0,q:0},XSRC="",XFIL="PC",XBUF=null,XDOC=null;
 let PG="dash",CUR=null,EDIT=false,ES=false,LF="",LQ="",BUSY=false,GQ=[],GST={};
@@ -1001,6 +1036,10 @@ const NAT=()=>window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePl
 function toast(m){const o=el("toast");if(o)o.remove();const d=document.createElement("div");d.className="toast";d.id="toast";d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),3200)}
 function applyEnv(){const h=document.documentElement;h.dataset.theme=TH;h.lang=L8;h.dir=L8=="ar"?"rtl":"ltr"}
 function fname(d){return(DN(d.kind,d.dl)+" - "+d.title).replace(/[\\/:*?"<>|]/g,"-")}
+function examSelKinds(){return Object.keys(fm.types||{}).filter(k=>k=="exloc"||k=="bacserie"||k=="bacexam")}
+function ui_theme(v){fm.examTheme=v}
+function examThemeUI(){const ks=examSelKinds();if(!ks.length)return "";const ex=ks.filter(k=>k!="bacserie");if(!ex.length)return "";
+return `<div style="margin-top:14px;border-top:1px dashed var(--bd,#d6dfeb);padding-top:10px"><label>${L8=="ar"?"\u0627\u0644\u0645\u062d\u0648\u0631 / \u0627\u0644\u062f\u0631\u0648\u0633 (\u0627\u062e\u062a\u064a\u0627\u0631\u064a)":"Th\u00e8me / le\u00e7ons couvertes (optionnel)"}</label><p class="mu" style="font-size:12px;margin:2px 0 6px">${L8=="ar"?"\u0627\u0644\u0627\u0645\u062a\u062d\u0627\u0646 \u063a\u064a\u0631 \u0645\u0631\u062a\u0628\u0637 \u0628\u062f\u0631\u0633 \u0648\u0627\u062d\u062f: \u0627\u062a\u0631\u0643\u0647 \u0641\u0627\u0631\u063a\u064b\u0627 \u0644\u064a\u063a\u0637\u064a \u0627\u0644\u0645\u062c\u0627\u0644\u0627\u062a \u0627\u0644\u0645\u0639\u062a\u0627\u062f\u0629.":"L'examen n'est pas li\u00e9 \u00e0 une le\u00e7on : laisse vide pour couvrir les domaines habituels, ou pr\u00e9cise un th\u00e8me."}</p><input value="${esc(fm.examTheme||"")}" placeholder="${L8=="ar"?"\u0645\u062b\u0627\u0644: \u0627\u0644\u062f\u0648\u0631\u0629 \u0627\u0644\u0623\u0648\u0644\u0649":"ex. \u00e9lectricit\u00e9 et chimie organique"}" oninput="ui_theme(this.value)"></div>`}
 function docTitle(){const L=lessonList();if(L&&fm.lesson&&fm.lesson!="__free")return fm.lesson;return fm.free.trim()}
 function fmtDate(ts){return new Date(ts).toLocaleDateString(L8=="ar"?"ar-MA":"fr-FR",{day:"numeric",month:"short",year:"numeric"})}
 /* --- shell --- */
@@ -1051,7 +1090,8 @@ ${(list&&fm.lesson=="__free")||!list?`<label>${t("free_t")}</label><input id="s_
 ${lvWarn()}
 <label>${t("notes_lb")}</label><input id="s_nt" value="${esc(fm.notes)}" oninput="fm.notes=this.value" placeholder="…">
 ${src?`<div class="note w">${ic("alert")}<span>${esc(src)}</span></div>`:""}</div>
-<div class="card"><div class="cardh"><span class="num">2</span> ${t("step2")}</div><div class="dtypes">${Object.keys(DOCS).map(k=>`<button class="dt ${fm.types[k]?"on":""}" onclick="ui_pick('${k}')"><div class="ti c-${k}">${ic(DOCS[k].ic)}</div><b>${DN(k,L8)}</b><span class="ck">${fm.types[k]?ic("check",12):""}</span></button>`).join("")}</div>
+<div class="card"><div class="cardh"><span class="num">2</span> ${t("step2")}</div><div class="dtypes">${Object.keys(DOCS).filter(k=>!((k=="bacserie"||k=="bacexam")&&!/^2ème Bac/.test(fm.level))&&!(k=="exloc"&&!/^3AC/.test(fm.level))).map(k=>`<button class="dt ${fm.types[k]?"on":""}" onclick="ui_pick('${k}')"><div class="ti c-${k}">${ic(DOCS[k].ic)}</div><b>${DN(k,L8)}</b><span class="ck">${fm.types[k]?ic("check",12):""}</span></button>`).join("")}</div>
+${examThemeUI()}
 ${fm.types.serie?`<label>${t("ser_n")}</label><div class="seg"><button class="${fm.serieN==3?"on":""}" onclick="fm.serieN=3;render()">3</button><button class="${fm.serieN==4?"on":""}" onclick="fm.serieN=4;render()">4</button></div>`:""}
 ${fm.types.resume?`<div style="margin-top:14px;border-top:1px dashed var(--bd,#d6dfeb);padding-top:10px"><label>${t("stl_t")}</label><p class="mu" style="font-size:12px;margin:2px 0 6px">${t("stl_d")}</p><textarea id="s_style" style="min-height:70px" placeholder="${t("stl_ph")}" oninput="fm.styleTxt=this.value">${esc(fm.styleTxt||"")}</textarea><div class="toolbar" style="margin-top:6px"><button type="button" class="btn sm sec" onclick="el('s_stf').click()">${ic("upload",16)} ${t("stl_add")}</button><input type="file" id="s_stf" accept="application/pdf,image/*,.pdf,.png,.jpg,.jpeg,.webp" style="display:none" onchange="ui_style_file(this)"></div>${(fm.styleImgs||[]).length?`<div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap">${fm.styleImgs.map((im,i)=>`<span style="position:relative;display:inline-block"><img src="${im.data}" style="height:64px;border-radius:6px;border:1px solid #d6dfeb"><button class="iconbtn" style="position:absolute;top:-8px;right:-8px;width:22px;height:22px;background:#fff" onclick="fm.styleImgs.splice(${i},1);render()" title="${t("stl_del")}">${ic("x",12)}</button></span>`).join("")}</div>`:""}</div>`:""}</div>
 <div class="card"><div class="cardh"><span class="num">3</span> ${t("step3")}</div>
@@ -1077,10 +1117,11 @@ function mkDoc(k,raw,title){let md;
 if(k=="mindmap"){const j=parseJson(raw);if(!j)throw new Error(t("json_err"));md=JSON.stringify(j)}
 else if(k=="schema"){const s=cleanSvg(raw);if(!s)throw new Error(t("svg_err"));md=s}
 else md=cleanMd(raw,k,title,fm.dl);
+if(k=="bacserie"||k=="bacexam")md=exFix(md);
 return {id:Date.now()+"_"+k,kind:k,title,level:fm.level,stream:fm.stream,dl:fm.dl,md,ts:Date.now(),model:LASTP?PROVS[LASTP].label+" · "+cfg.provs[LASTP].model:"",refs:(REFLOG[k]||[]).slice()}}
 async function ui_gen(all){if(BUSY)return;
 if(!cfg.order.some(p=>cfg.provs[p].on&&cfg.provs[p].key)){toast(t("need_key"));ui_go("set");return}
-const title=docTitle();if(!title)return toast(t("need_title"));
+const ek=examSelKinds();const title=docTitle()||(ek.length?DN(ek[0],fm.dl):"");if(!title)return toast(t("need_title"));
 const kinds=all?Object.keys(DOCS):Object.keys(fm.types);
 if(!kinds.length)return toast(t("need_type"));
 const stlTxt=(fm.styleTxt||"").trim(),stlImgs=(fm.styleImgs||[]).map(x=>x.data);
@@ -1089,7 +1130,7 @@ if(wantStyle&&stlImgs.length&&!cfg.order.some(p=>p=="gemini"&&cfg.provs[p]&&cfg.
 const STL=wantStyle?{txt:stlTxt,imgs:stlImgs}:null;
 BUSY=true;GQ=kinds.slice();GST={};kinds.forEach(k=>GST[k]={s:"wait"});render();
 for(const k of kinds){GST[k]={s:"run"};render();
-try{const raw=await callAI(cfg,SYS,buildPrompt(k,{title,level:fm.level||"-",stream:fm.stream||"-",dl:fm.dl,notes:fm.notes,exn:fm.serieN,style:k=="resume"?STL:null}),k=="resume"&&STL?STL.imgs:null);
+try{const raw=await callAI(cfg,SYS,buildPrompt(k,{title,level:fm.level||"-",stream:fm.stream||"-",dl:fm.dl,notes:fm.notes,exn:fm.serieN,theme:(fm.types[k]?fm.examTheme:""),style:k=="resume"?STL:null}),k=="resume"&&STL?STL.imgs:null);
 const d=mkDoc(k,raw,title);if(k=="mindmap"){try{const j=parseJson(d.md);if(j)d.md=JSON.stringify(await mindPrep(j))}catch(e){}}DB.unshift(d);store.set("docs",DB);GST[k]={s:"ok"}}
 catch(e){GST[k]={s:"err",m:String(e&&e.message||e)}}
 render()}
@@ -1560,12 +1601,20 @@ else if(d.kind=="eval"){
 const T2=ar?["الأستاذ","المادة","العدد","المؤسسة","النيابة","السنة الدراسية","المستوى","الشعبة","سلسلة تمارين","فرض تدريبي"]:["Professeur","Matière","N°","Établissement","Délégation","Année scolaire","Niveau","Section","Série d'exercices","Devoir d'entraînement"];
 const ttl=T2[9],mat=ar?"الفيزياء والكيمياء":"Physique et Chimie";
 ins="\n| **"+T2[0]+" :** "+(p||" ")+" | **"+ttl+" "+T2[2]+" :**  | **"+T2[1]+" :** "+mat+" |\n|---|---|---|\n| **"+T2[3]+" :** "+hdc(HD.etab)+" | "+hdc(d.title)+" | **"+T2[4]+" :** "+hdc(HD.dir)+" |\n| **"+T2[6]+" :** "+hdc(d.level)+" | **"+T2[7]+" :** "+hdc(d.stream||"")+" | **"+T2[5]+" :** "+hdc(HD.an)+" |\n"}
+else if(d.kind=="bacserie"||d.kind=="bacexam"){
+const T3=ar?["الأستاذ","المادة","المؤسسة","المستوى","الشعبة","السنة الدراسية","الاسم","النسب","النقطة"]:["Professeur","Matière","Établissement","Niveau","Section","Année scolaire","Nom","Prénom","Note"];
+const ttl=ar?(d.kind=="bacexam"?"امتحان وطني تجريبي":"سلسلة تمارين نوع الباكالوريا"):(d.kind=="bacexam"?"Examen national blanc":"Série type Bac");
+const mat=ar?"الفيزياء والكيمياء":"Physique et Chimie";
+ins="\n| **"+T3[0]+" :** "+(p||" ")+" | **"+hdc(ttl)+"** : "+hdc(d.title)+" | **"+T3[1]+" :** "+hdc(mat)+" |\n|---|---|---|\n"
++"| **"+T3[2]+" :** "+hdc(HD.etab)+" | **"+T3[3]+" :** "+hdc(d.level||"")+" — **"+T3[4]+" :** "+hdc(d.stream||"")+" | **"+T3[5]+" :** "+hdc(HD.an)+" |\n"
++"| **"+T3[6]+" :** ............... | **"+T3[7]+" :** ............... | **"+T3[8]+" :** ....... / 20 |"}
 else if(d.kind=="fiche")ins="\n| "+T[0]+" | "+T[1]+" | "+T[2]+" |\n|---|---|---|\n| "+hdc(HD.aca)+" | "+hdc(HD.dir)+" | "+hdc(HD.etab)+" |\n\n| "+T[3]+" | "+T[4]+" | "+T[5]+" |\n|---|---|---|\n| "+(p||"\u00a0")+" | "+hdc(HD.an)+" | \u00a0 |\n";
 else ins=p?"\n**"+T[3]+" :** "+p+"\n":"";
 if(!ins)return d.md;
 const L=d.md.split("\n").filter(l=>!(d.kind=="exloc"&&/^\*\*(Session|Dur)/i.test(l.trim()))),i=L.findIndex(l=>/^#\s/.test(l));
 if(i<0)return ins+"\n"+d.md;
 L.splice(i+1,0,ins);const out=L.join("\n");return d.kind=="exloc"?out.replace(/^(\d+)\)\s+/gm,"**$1)** "):out}
+function exFix(md){return String(md||"").replace(/\r/g,"").replace(/([^\n])\n(?=\d+[-)]\s)/g,"$1\n\n").replace(/([^\n])\n(?=\*\*(?:Dur|Bar|Donn))/g,"$1\n\n").replace(/\n{3,}/g,"\n\n")}
 function serieParts(d){const m=d.md.split(/\n={3,}CORRECTION={3,}\n/);return{ex:m[0],co:m.length>1?m.slice(1).join("\n"):""}}
 function exlocParts(d){const m=String(d.md||"").split(/\n={3,}ADAPTE={3,}\n/);return{ex:m[0],ad:m.length>1?m.slice(1).join("\n"):""}}
 function barCheck(md){const out=[];let cur=null,sum=0,tot=null;
@@ -1715,7 +1764,8 @@ const isBac=lv.indexOf("2ème Bac")==0;
 if(isBac){const st=String(ctx.stream||"");let pool=B.filter(e=>e.type=="bac");
 if(st)pool=pool.filter(e=>e.st===st||(st.indexOf("Sciences Math")==0&&String(e.st).indexOf("Sciences Math")==0));
 if(!pool.length&&st.indexOf("Sciences Math")==0)pool=B.filter(e=>e.type=="bac"&&e.st==="Sciences Physiques (PC)");
-if(kind=="exloc")return pool.slice(0,3);
+if(kind=="exloc"||kind=="bacserie")return pool.slice(0,3);
+if(kind=="bacexam")return pool.slice(0,4);
 return pool.map(e=>({e:e,s:sc(e)})).sort((a,b)=>b.s-a.s).map(x=>x.e).slice(0,2)}
 if(kind=="exloc"){const nm=B.filter(e=>e.type=="local"),ad=B.filter(e=>e.type=="adapté");return nm.filter(e=>e.exam=="Janvier 2025").concat(ad.slice(0,1))}
 return B.filter(e=>e.type=="local").map(e=>({e:e,s:sc(e)})).sort((a,b)=>b.s-a.s).map(x=>x.e).slice(0,2)}
@@ -1724,7 +1774,7 @@ if(BANKOFF)return "";const pick=bankPick(kind,ctx);if(!pick.length)return "";con
 let txt;
 if(kind=="exloc"){const nm=pick.filter(e=>e.type=="local"),ad=pick.filter(e=>e.type=="adapté");
 txt=nm.map(e=>e.md).join("\n\n");if(ad.length)txt+="\n\n(Extrait de la version adaptée du même examen, pour le style des QCM :)\n"+ad[0].md;
-txt=txt.slice(0,6200)}else txt=pick.map(e=>e.md).join("\n\n").slice(0,isBacB?2600:1800);
+txt=txt.slice(0,6200)}else txt=pick.map(e=>e.md).join("\n\n").slice(0,isBacB?(kind=="bacexam"?5600:kind=="bacserie"?4200:2600):1800);
 BANKLOG[kind]=pick.map(e=>e.exam+" \u00b7 "+e.src);
 const head=kind=="exloc"?"BANQUE D'EXAMENS FOURNIE PAR L'ENSEIGNANT (ses propres sujets d'examen local 3AC : exemples de structure, de style et de difficult\u00e9, rien d'officiel)":isBacB?"EXTRAITS D'EXAMENS NATIONAUX DU BACCALAUR\u00c9AT (banque constitu\u00e9e par l'enseignant \u00e0 partir de copies publiques de sujets diffus\u00e9es par des sites tiers ; mod\u00e8les de structure, de style et de difficult\u00e9 uniquement, rien d'officiel)":"EXTRAITS D'EXAMENS FOURNIS PAR L'ENSEIGNANT (mod\u00e8les de style et de difficult\u00e9 seulement)";
 return "\n"+head+" :\n\"\"\"\n"+txt+"\n\"\"\"\nR\u00c8GLES : imite la structure, le niveau, la formulation des consignes et le d\u00e9coupage du bar\u00e8me. INTERDIT de copier ou paraphraser un \u00e9nonc\u00e9, de reprendre les m\u00eames esp\u00e8ces chimiques, les m\u00eames solutions, les m\u00eames valeurs num\u00e9riques ni les m\u00eames pH : change toutes les donn\u00e9es. Ne cite jamais le nom du fichier source dans le document."}
