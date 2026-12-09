@@ -121,18 +121,18 @@ textarea{height:auto;min-height:260px;padding:12px 14px;font-family:ui-monospace
 .pk-exloc .defbox{background:#fff;border:1px solid #000;border-radius:0}
 .pk-exloc .mth,.pk-exloc .mthd{font-family:"Cambria Math","STIX Two Math","Times New Roman",serif}
 .pk-bacserie,.pk-bacexam{--k1:#111827;--k2:#111827;font-family:"Times New Roman",Times,Georgia,serif;font-size:15px;color:#000}
-.pk-bacserie,.pk-bacexam h1{color:#000;border-bottom:2px solid #000;font-size:18px;text-align:center}
-.pk-bacserie,.pk-bacexam h2{background:none;color:#000;border-bottom:1px solid #000;border-radius:0;padding:2px 0;font-size:16px}
-.pk-bacserie,.pk-bacexam h3{background:#FFF200;color:#000;display:inline-block;padding:2px 9px;border:1.5px solid #000;margin:16px 0 8px;font-size:15px;border-radius:0}
-.pk-bacserie,.pk-bacexam table{border-color:#000;background:#fff}
-.pk-bacserie,.pk-bacexam td,.pk-bacserie,.pk-bacexam th{border:1px solid #000;padding:4px 7px;background:#fff}
-.pk-bacserie,.pk-bacexam th{background:#EDEDED;color:#000;font-weight:700}
-.pk-bacserie,.pk-bacexam tr:nth-child(even) td{background:#fff}
-.pk-bacserie,.pk-bacexam table.t2 td:first-child{background:#fff}
-.pk-bacserie,.pk-bacexam table.bar td:first-child,.pk-bacserie,.pk-bacexam table.bar th:first-child{width:64px;min-width:58px;text-align:center;font-weight:700;background:#fff}
-.pk-bacserie,.pk-bacexam table.vf td:nth-child(3),.pk-bacserie,.pk-bacexam table.vf th:nth-child(3),.pk-bacserie,.pk-bacexam table.vf td:nth-child(4),.pk-bacserie,.pk-bacexam table.vf th:nth-child(4){width:52px;min-width:46px;text-align:center}
-.pk-bacserie,.pk-bacexam .defbox{background:#fff;border:1px solid #000;border-radius:0}
-.pk-bacserie,.pk-bacexam .mth,.pk-bacserie,.pk-bacexam .mthd{font-family:"Cambria Math","STIX Two Math","Times New Roman",serif}
+.pk-bacserie h1,.pk-bacexam h1{color:#000;border-bottom:2px solid #000;font-size:18px;text-align:center}
+.pk-bacserie h2,.pk-bacexam h2{background:none;color:#000;border-bottom:1px solid #000;border-radius:0;padding:2px 0;font-size:16px}
+.pk-bacserie h3,.pk-bacexam h3{background:#FFF200;color:#000;display:inline-block;padding:2px 9px;border:1.5px solid #000;margin:16px 0 8px;font-size:15px;border-radius:0}
+.pk-bacserie table,.pk-bacexam table{border-color:#000;background:#fff}
+.pk-bacserie td,.pk-bacexam td,.pk-bacserie th,.pk-bacexam th{border:1px solid #000;padding:4px 7px;background:#fff}
+.pk-bacserie th,.pk-bacexam th{background:#EDEDED;color:#000;font-weight:700}
+.pk-bacserie tr:nth-child(even) td,.pk-bacexam tr:nth-child(even) td{background:#fff}
+.pk-bacserie table.t2 td:first-child,.pk-bacexam table.t2 td:first-child{background:#fff}
+.pk-bacserie table.bar td:first-child,.pk-bacexam table.bar td:first-child,.pk-bacserie table.bar th:first-child,.pk-bacexam table.bar th:first-child{width:64px;min-width:58px;text-align:center;font-weight:700;background:#fff}
+.pk-bacserie table.vf td:nth-child(3),.pk-bacexam table.vf td:nth-child(3),.pk-bacserie table.vf th:nth-child(3),.pk-bacexam table.vf th:nth-child(3),.pk-bacserie table.vf td:nth-child(4),.pk-bacexam table.vf td:nth-child(4),.pk-bacserie table.vf th:nth-child(4),.pk-bacexam table.vf th:nth-child(4){width:52px;min-width:46px;text-align:center}
+.pk-bacserie .defbox,.pk-bacexam .defbox{background:#fff;border:1px solid #000;border-radius:0}
+.pk-bacserie .mth,.pk-bacexam .mth,.pk-bacserie .mthd,.pk-bacexam .mthd{font-family:"Cambria Math","STIX Two Math","Times New Roman",serif}
 .mchip{display:inline-block;background:var(--k1);color:#fff;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700}
 .paper img{width:100%;height:auto}.paper svg{max-width:100%;width:100%;height:auto;display:block;margin:6px 0}.paper figure.fig{margin:14px 0;padding:12px;border:1px solid #CFE3F2;border-radius:12px;background:#FBFDFF;break-inside:avoid}.paper figure.fig svg{width:100%;height:auto}
 .paper .defbox{background:#FFF4C2;border:1.5px solid #C9A227;border-radius:10px;padding:10px 13px;margin:12px 0;font-size:15px;break-inside:avoid}
@@ -160,7 +160,7 @@ textarea{height:auto;min-height:260px;padding:12px 14px;font-family:ui-monospace
 @media(max-width:900px){
 #shell{grid-template-columns:1fr}#side{display:none}.mbrand{display:flex;flex:1}#bar h2,.srch{display:none}#bar{padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top))}
 main{padding:6px 14px 110px}h1{font-size:22px}.hero{padding:22px;border-radius:20px}.hero h1{font-size:23px}.stats{gap:8px}.stat{flex-direction:column;align-items:flex-start;padding:12px}.stat b{font-size:20px}
-.paper{padding:20px 16px}.card{padding:16px}
+.paper{padding:20px 16px}.card{padding:16px}.paper.pk-serie,.paper.pk-bacserie{border:2.5px solid #0B1F3A;border-radius:2px}.junkbar{background:#FEE2E2;border:1.5px solid #B3261E;color:#7F1D1D;border-radius:10px;padding:10px 12px;margin:0 0 12px;font-size:14px;line-height:1.35}
 #tabs{display:flex;overflow-x:auto;position:fixed;bottom:0;inset-inline:0;z-index:30;background:var(--sf);border-top:1px solid var(--bd);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}#tabs button{flex:none;min-width:64px}
 #tabs button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;color:var(--mu);font-size:11px;font-weight:600;cursor:pointer;border-radius:12px}
 #tabs button.on{color:var(--pr)}[data-theme=dark] #tabs button.on{color:#22D3EE}#tabs button.on .pill{background:var(--acs)}
@@ -686,7 +686,7 @@ function docxBlob(title,md,dl,kind,figs){window.__dk=kind;figs=figs||[];const RT
 const F=figExtract(md);const bl=parseMd(normMd(F.md.replace(/\[FIG(\d+)\]/g,(m,n)=>"\n\n[[WFIG:"+n+"]]\n\n").replace(/\[FIGIMG:[\w-]+\]/g,"[Figure manuscrite insérée — visible dans l'application et le PDF]")));
 const EMU=9525,MAXW=15*360000;
 const imgP=(f,i)=>{let cx=Math.round(f.w/2*EMU),cy=Math.round(f.h/2*EMU);if(cx>MAXW){const r=MAXW/cx;cx=Math.round(cx*r);cy=Math.round(cy*r)}
-return `<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${i}" name="Figure ${i}"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${i}" name="image${i}.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdImg${i}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`};let b=bl.length&&bl[0].t=="h"&&bl[0].l==1?"":P(title,"Heading1");
+return `<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${i}" name="Figure ${i}"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${i}" name="image${i}.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdImg${i}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`};const hasH1=bl.some(x=>x.t=="h"&&x.l==1);let b=hasH1?"":P(title,"Heading1");
 for(const k of bl){
 if(k.t=="h")b+=P(k.x,"Heading"+Math.min(k.l,3));else if(k.t=="p"){const wfm=String(k.x).trim().match(/^\[\[WFIG:(\d+)\]\]$/);
 if(/\[\[WFIG:\d+\]\]/.test(String(k.x))){const pts=String(k.x).split(/(\[\[WFIG:\d+\]\])/);for(const pt of pts){const mm=pt.match(/^\[\[WFIG:(\d+)\]\]$/);if(mm){const fg=figs[+mm[1]];b+=fg?imgP(fg,+mm[1]+1):P("[Figure : sch\u00e9ma non disponible dans Word]")}else if(String(pt).trim())b+=P(pt)}}else b+=P(k.x)}
@@ -705,7 +705,7 @@ return zip([["[Content_Types].xml",'<?xml version="1.0" encoding="UTF-8" standal
 ["_rels/.rels",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
 ["word/_rels/document.xml.rels",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'+relImgs.join('')+'</Relationships>'],
 ["word/styles.xml",sty],...mediaParts,
-["word/document.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${ns}><w:body>${b}<w:sectPr>${kind=="serie"?'<w:pgBorders w:offsetFrom="page"><w:top w:val="single" w:sz="24" w:space="24" w:color="0B1F3A"/><w:left w:val="single" w:sz="24" w:space="24" w:color="0B1F3A"/><w:bottom w:val="single" w:sz="24" w:space="24" w:color="0B1F3A"/><w:right w:val="single" w:sz="24" w:space="24" w:color="0B1F3A"/></w:pgBorders>':""}<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`]])}
+["word/document.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${ns}><w:body>${b}<w:sectPr>${(kind=="serie"||kind=="bacserie")?'<w:pgBorders w:offsetFrom="page"><w:top w:val="single" w:sz="30" w:space="24" w:color="000000"/><w:left w:val="single" w:sz="30" w:space="24" w:color="000000"/><w:bottom w:val="single" w:sz="30" w:space="24" w:color="000000"/><w:right w:val="single" w:sz="30" w:space="24" w:color="000000"/></w:pgBorders>':""}<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`]])}
 /* AI */
 let LASTP=null;
 const PROVS={gemini:{label:"Google Gemini",type:"gemini"},groq:{label:"Groq",type:"oai",base:"https://api.groq.com/openai/v1"},openrouter:{label:"OpenRouter",type:"oai",base:"https://openrouter.ai/api/v1"},openai:{label:"OpenAI / compatible",type:"oai",base:"https://api.openai.com/v1"}};
@@ -743,7 +743,7 @@ if(e._status==429||/quota|rate.?limit|too many|resource.?exhaust/i.test(e.messag
 if(!errCfg&&[400,401,403,404].includes(e._status))errCfg=e}}
 if(err&&limits&&limits>=tried)err.message=err.message+" — "+t("limit_hint");
 throw errCfg||err}
-function buildPrompt(kind,ctx){const dl=ctx.dl||"fr";let s=`Type de document demandé (uniquement celui-ci) : ${DN(kind,dl)}\nTitre H1 obligatoire : # ${(!String(ctx.title||"").trim()||rNorm(ctx.title)===rNorm(DN(kind,dl)))?DN(kind,dl):DN(kind,dl)+" : "+ctx.title}\nLangue de rédaction : ${dl=="ar"?"arabe (titres de sections et texte en arabe ; formules en LaTeX)":"français"}\nNiveau : ${ctx.level}\nFilière : ${ctx.stream}\nLeçon : ${ctx.title}\n${ctx.notes?"Remarques de l'enseignant : "+ctx.notes+"\n":""}`;
+function buildPrompt(kind,ctx){const dl=ctx.dl||"fr";let s=`Type de document demandé (uniquement celui-ci) : ${DN(kind,dl)}\nTitre H1 obligatoire : # ${(!String(ctx.title||"").trim()||rNorm(ctx.title)===rNorm(DN(kind,dl)))?DN(kind,dl):DN(kind,dl)+" : "+ctx.title}\nLangue de rédaction : ${dl=="ar"?"arabe (titres de sections et texte en arabe ; formules en LaTeX)":"français"}\nNiveau : ${ctx.level}\nFilière : ${ctx.stream}\n${(kind=="bacexam"||kind=="exloc")?"Thème / leçons couvertes : "+(String(ctx.theme||"").trim()||"tout le programme du niveau"):"Leçon : "+ctx.title}\n${ctx.notes?"Remarques de l'enseignant : "+ctx.notes+"\n":""}`;
 const pl=progOf(ctx.level,ctx.stream);
 if(ctx.theme)s+=`Th\u00e8me pr\u00e9cis\u00e9 par l'enseignant (\u00e0 couvrir en priorit\u00e9) : ${ctx.theme}.\n`;
 if(pl)s+=`Programme officiel du niveau ${ctx.level} — ${ctx.stream} (liste complète des leçons) : ${pl.join(" ; ")}.\nRÈGLE PROGRAMME STRICTE : le document doit rester dans les notions de la leçon demandée telles qu'enseignées à CE niveau et cette filière. Aucune notion d'un autre niveau ou d'une autre leçon (${FORBID[ctx.level]||"respecte le programme de ce niveau"}). Si une notion utile dépasse le programme, signale-la explicitement « Complément (hors programme) ». Si la leçon demandée ne figure pas dans la liste ci-dessus, termine par une section « Points à vérifier par l'enseignant » disant qu'elle semble appartenir à un autre niveau.\n`;
@@ -981,8 +981,8 @@ store.set("cfg",cfg)}
 let cfgDirty=0;for(const p of cfg.order)if(cfg.provs[p]&&!String(cfg.provs[p].model||"").trim()){cfg.provs[p].model=DEFMODEL[p];cfgDirty=1}
 if(cfgDirty)store.set("cfg",cfg)
 let DB=store.get("docs",[]);
-let PROF=store.get("prof","BACHKAR Samir");let HD=store.get("hd",{aca:"Casablanca",dir:"Sidi Bernoussi",etab:"Abdelah Elaychi",an:""});const hdc=v=>String(v||"").replace(/[|\n]/g," ").trim()||"\u00a0";
-let fm={level:"",stream:"",lesson:"",free:"",dl:"fr",notes:"",types:{fiche:1},serieN:3,examTheme:""};
+let PROF=store.get("prof","BACHKAR Samir");let HD=store.get("hd",{aca:"Casablanca",dir:"Sidi Bernoussi",etab:"Abdelah Elaychi",an:"",prof:"",tel:"",mail:"",adr:""});["prof","tel","mail","adr"].forEach(k=>{if(HD[k]===undefined)HD[k]=""});const hdc=v=>String(v||"").replace(/[|\n]/g," ").trim()||"\u00a0";
+let fm={level:"",stream:"",lesson:"",free:"",dl:"fr",notes:"",types:{fiche:1},serieN:3,examTheme:"",examSrc:""};
 fm.styleTxt="";fm.styleImgs=[];
 let XEX=[],XSTATS={e:0,q:0},XSRC="",XFIL="PC",XBUF=null,XDOC=null;
 let PG="dash",CUR=null,EDIT=false,ES=false,LF="",LQ="",BUSY=false,GQ=[],GST={};
@@ -994,9 +994,9 @@ hero_t:"Générez vos documents de cours en quelques secondes",hero_p:"Fiches p�
 st_docs:"Documents",st_week:"Cette semaine",st_types:"Types utilisés",quick:"Génération rapide",recent:"Documents récents",empty_lib:"Aucun document pour le moment.",
 key_ok:"Clé API enregistrée sur cet appareil",key_no:"Clé API non configurée",key_go:"Configurer",setup_hint:"Pour commencer, enregistrez votre clé API dans Paramètres. Elle reste stockée uniquement sur cet appareil.",
 step1:"Leçon",step2:"Types de documents",step3:"Génération",level:"Niveau",stream:"Filière",lesson:"Leçon",other:"Autre (titre libre)",free_t:"Titre de la leçon",free_ph:"Saisissez le titre…",notes_lb:"Remarques pour l'IA (optionnel)",doc_lang:"Langue du document",
-gen_sel:"Générer la sélection",gen_all:"Tout générer",need_key:"Configurez d'abord votre clé API dans Paramètres.",need_title:"Choisissez une leçon ou saisissez un titre.",need_type:"Sélectionnez au moins un type de document.",
+gen_sel:"Générer la sélection",gen_all:"Tout générer",need_key:"Configurez d'abord votre clé API dans Paramètres.",need_title:"Choisissez une leçon ou saisissez un titre.",need_lesson_pick:"Choisis une leçon avant de générer.",junk_warn:"L'IA n'a pas produit d'exercices : vérifie la leçon.",junk_fix:"Régénère ce document avec une vraie leçon.",junk_block:"Ce document est incomplet (l'IA n'a pas produit d'exercices). Régénère-le avec une vraie leçon. Exporter quand même ?",need_type:"Sélectionnez au moins un type de document.",
 wait:"En attente",running:"Génération…",ok_l:"Prêt",done:"Terminé",gen_err:"Erreur",json_err:"La réponse n'est pas un JSON valide",svg_err:"La réponse ne contient pas de SVG",model_bad:"Modèle « %m » introuvable (%p). Vérifiez le nom dans Paramètres, ou remettez : %d",key_bad:"Clé API refusée (%p). Vérifiez-la dans Paramètres (copie complète, sans espace).",model_fixed:"Le nom du modèle a été nettoyé automatiquement.",model_odd:"Ce nom de modèle contient des caractères inhabituels : vérifiez-le.",mind_hint:"Glissez pour explorer · +/− pour zoomer",
-hd_t:"En-tête des fiches",hd_aca:"Académie",hd_dir:"Direction",hd_etab:"Établissement",hd_an:"Année scolaire",prof_t:"Nom du professeur",prof_d:"Inséré localement dans l'en-tête des fiches et dans les autres documents (pas envoyé à l'IA).",cancel:"Annuler",ok_btn:"Confirmer",search_ph:"Rechercher un document…",all:"Tous",no_match:"Aucun document ne correspond.",
+hd_t:"Mon en-tête (tous les documents)",hd_aca:"Académie",hd_dir:"Direction",hd_etab:"Établissement",hd_an:"Année scolaire",hd_prof:"Nom complet (professeur)",hd_tel:"Téléphone",hd_mail:"Email",hd_adr:"Ville / adresse",src_lb:"Examen / source (facultatif)",prof_t:"Nom du professeur",prof_d:"Inséré localement dans l'en-tête des fiches et dans les autres documents (pas envoyé à l'IA).",cancel:"Annuler",ok_btn:"Confirmer",search_ph:"Rechercher un document…",all:"Tous",no_match:"Aucun document ne correspond.",
 back:"Retour",edit:"Modifier",save:"Enregistrer",saved:"Enregistré",save_err:"Échec de l'enregistrement",del:"Supprimer",confirm_del:"Supprimer ce document ?",del_ok:"Document supprimé",
 improve:"Améliorer avec l'IA",improve_ph:"Instruction (ex. : ajoute un exemple concret)…",improving:"Amélioration en cours…",improved:"Document amélioré",need_ins:"Écrivez d'abord une instruction.",md_hint:"Vous pouvez modifier le texte Markdown directement, puis Enregistrer.",es_hint:"Copiez ce JSON puis collez-le dans EduSmart (écran Professeur → Import EduGen). Les items seront en attente de votre approbation.",es_ch:"Chapitre (2ème Bac PC)",es_ct:"Type de contenu",es_title:"Titre",es_desc:"Description",es_cor:"Ajouter aussi le corrigé comme item séparé (correction)",vid_b:"Vidéo",vid_recap:"À retenir",vid_prep:"Préparation des scènes…",vid_ai:"IA",vid_voice_none:"Voix de l'appareil indisponible : essayez « Voix IA » ou lecture silencieuse.",vid_voice_auto:"Voix de l'appareil muette : bascule automatique sur « Voix IA ».",shr_t:"Partager",shr_d_pdf:"Texte proposé pour la publication (modifiable). Le PDF sera joint au partage.",shr_d_vid:"Texte proposé pour la publication (modifiable). La vidéo sera créée (cela prend sa durée réelle) puis jointe au partage.",shr_go:"Partager",shr_cp:"Copier le texte",shr_copied:"Description copiée. Collez-la dans l'application au moment de publier.",shr_note:"Instagram, Facebook et YouTube ignorent souvent le texte pré-rempli des partages : le texte est copié automatiquement, collez-le dans l'application. Rien n'est publié sans votre action.",shr_prep:"Préparation du texte…",shr_err:"Partage impossible",shr_ai:"Texte proposé par l'IA : relisez et modifiez avant de partager.",vid_exp_nosup:"Enregistrement vidéo non pris en charge sur cet appareil.",vid_exp_aud:"Préparation de la voix %i/%n…",vid_exp_rec:"Enregistrement de la vidéo %i/%n…",vid_exp_silent:"Sans « Voix IA » : la vidéo sera SANS son (la voix de l'appareil ne peut pas être enregistrée).",shr_fmt:"Format :",shr_f_p:"9:16 vertical (Reels · Shorts)",shr_f_l:"16:9 paysage (YouTube)",shr_f_s:"1:1 carré",vid_voice:"Voix",vid_tts:"Voix IA",vid_tts_d:"Voix IA Gemini (quota gratuit limité, environ 10/jour)",vid_tts_err:"Voix IA indisponible : voix de l'appareil utilisée.",es_prev:"Aperçu du JSON",es_copy:"Copier le JSON",es_copied:"JSON copié. Collez-le dans EduSmart → Import EduGen.",es_fig_drop:"Export trop lourd : figures retirées.",
 prov:"Fournisseur d'IA",gemini_d:"Gratuit (compteur journalier par projet, remise à zéro chaque nuit). Clé : aistudio.google.com/apikey",groq_d:"Gratuit : 1 000 requêtes/jour, très rapide. Clé : console.groq.com/keys",openrouter_d:"Modèles :free : 50 requêtes/jour (1 000 avec 10 $ de crédits). Clé : openrouter.ai/keys",openai_d:"Payant, ou toute API compatible OpenAI",limit_hint:"Limite gratuite du jour atteinte. Les compteurs repartent à zéro chaque jour (la nuit pour Google, 00:00 UTC pour OpenRouter). Astuce : activez aussi Groq dans Paramètres (1 000 requêtes/jour gratuites) et EduGen bascule automatiquement.",pon:"Activé",poff:"Désactivé",answered:"Répondu par :",fb_hint:"Ordre = priorité : si un fournisseur atteint sa limite (quota, 429, 503) ou est injoignable, le suivant prend le relais automatiquement.",no_key_s:"pas de clé",model:"Modèle",base:"URL de base de l'API",apikey:"Clé API",key_ph:"Collez votre clé…",key_hint:"Les clés restent enregistrées uniquement sur cet appareil et ne sont envoyées qu'aux fournisseurs correspondants.",test:"Tester",testing:"Test en cours…",test_ok:"Connexion réussie",test_err:"Échec : ",show:"Afficher",hide:"Masquer",
@@ -1025,9 +1025,9 @@ hero_t:"أنشئ وثائق دروسك في ثوانٍ",hero_p:"جذاذات ب�
 st_docs:"الوثائق",st_week:"هذا الأسبوع",st_types:"الأنواع المستخدمة",quick:"إنشاء سريع",recent:"أحدث الوثائق",empty_lib:"لا توجد وثائق بعد.",
 key_ok:"مفتاح API محفوظ على هذا الجهاز",key_no:"مفتاح API غير مهيأ",key_go:"تهيئة",setup_hint:"للبدء، سجّل مفتاح API في الإعدادات. يبقى محفوظا على هذا الجهاز فقط.",
 step1:"الدرس",step2:"أنواع الوثائق",step3:"الإنشاء",level:"المستوى",stream:"الشعبة",lesson:"الدرس",other:"أخرى (عنوان حر)",free_t:"عنوان الدرس",free_ph:"أدخل العنوان…",notes_lb:"ملاحظات للذكاء الاصطناعي (اختياري)",doc_lang:"لغة الوثيقة",
-gen_sel:"إنشاء المحدد",gen_all:"إنشاء الكل",need_key:"هيّئ مفتاح API أولا في الإعدادات.",need_title:"اختر درسا أو أدخل عنوانا.",need_type:"اختر نوعا واحدا على الأقل.",
+gen_sel:"إنشاء المحدد",gen_all:"إنشاء الكل",need_key:"هيّئ مفتاح API أولا في الإعدادات.",need_title:"اختر درسا أو أدخل عنوانا.",need_lesson_pick:"اختر درسا قبل الإنشاء.",junk_warn:"لم يُنتج الذكاء الاصطناعي تمارين: تحقّق من الدرس.",junk_fix:"أعد إنشاء هذه الوثيقة بدرس صحيح.",junk_block:"هذه الوثيقة غير مكتملة (لا تمارين). أعد إنشاءها بدرس صحيح. هل تريد التصدير رغم ذلك؟",need_type:"اختر نوعا واحدا على الأقل.",
 wait:"في الانتظار",running:"جارٍ الإنشاء…",ok_l:"جاهز",done:"تم",gen_err:"خطأ",json_err:"الرد ليس JSON صالحا",svg_err:"الرد لا يحتوي على SVG",model_bad:"النموذج « %m » غير موجود (%p). تحقق من الاسم في الإعدادات، أو أرجع: %d",key_bad:"مفتاح API مرفوض (%p). تحقق منه في الإعدادات (نسخة كاملة، بدون فراغات).",model_fixed:"تم تنظيف اسم النموذج تلقائيا.",model_odd:"اسم النموذج يحتوي على رموز غير عادية: تحقق منه.",mind_hint:"مرّر بإصبعك للاستكشاف · +/− للتكبير",
-hd_t:"رأس الجذاذة",hd_aca:"الأكاديمية",hd_dir:"المديرية",hd_etab:"المؤسسة",hd_an:"السنة الدراسية",prof_t:"اسم الأستاذ",prof_d:"يُدرج محليا في رأس الجذاذات وباقي الوثائق (لا يرسل إلى الذكاء الاصطناعي).",cancel:"إلغاء",ok_btn:"تأكيد",search_ph:"ابحث عن وثيقة…",all:"الكل",no_match:"لا توجد وثيقة مطابقة.",
+hd_t:"تنسيقي (كل الوثائق)",hd_aca:"الأكاديمية",hd_dir:"المديرية",hd_etab:"المؤسسة",hd_an:"السنة الدراسية",hd_prof:"الاسم الكامل (الأستاذ)",hd_tel:"الهاتف",hd_mail:"البريد الإلكتروني",hd_adr:"المدينة / العنوان",src_lb:"الامتحان / المصدر (اختياري)",prof_t:"اسم الأستاذ",prof_d:"يُدرج محليا في رأس الجذاذات وباقي الوثائق (لا يرسل إلى الذكاء الاصطناعي).",cancel:"إلغاء",ok_btn:"تأكيد",search_ph:"ابحث عن وثيقة…",all:"الكل",no_match:"لا توجد وثيقة مطابقة.",
 back:"رجوع",edit:"تعديل",save:"حفظ",saved:"تم الحفظ",save_err:"فشل الحفظ",del:"حذف",confirm_del:"حذف هذه الوثيقة؟",del_ok:"تم حذف الوثيقة",
 improve:"تحسين بالذكاء الاصطناعي",improve_ph:"تعليمة (مثال: أضف مثالا ملموسا)…",improving:"جارٍ التحسين…",improved:"تم تحسين الوثيقة",need_ins:"اكتب تعليمة أولا.",md_hint:"يمكنك تعديل نص Markdown مباشرة ثم الحفظ.",es_hint:"انسخ JSON ثم ألصقه في EduSmart (شاشة الأستاذ ← Import EduGen). ستكون العناصر في انتظار موافقتك.",es_ch:"الفصل (السنة الثانية باك علوم فيزيائية)",es_ct:"نوع المحتوى",es_title:"العنوان",es_desc:"الوصف",es_cor:"أضف التصحيح أيضا كعنصر منفصل (correction)",vid_b:"فيديو",vid_recap:"خلاصة",vid_prep:"جاري تجهيز المشاهد…",vid_ai:"ذ.ا",vid_voice_none:"صوت الجهاز غير متوفر: جرّب «صوت ذكي» أو التشغيل الصامت.",vid_voice_auto:"صوت الجهاز صامت: تحويل تلقائي إلى «صوت ذكي».",shr_t:"مشاركة",shr_d_pdf:"نص مقترح للنشر (قابل للتعديل). سيُرفق ملف PDF مع المشاركة.",shr_d_vid:"نص مقترح للنشر (قابل للتعديل). ستُنشأ الفيديو أولا (تستغرق مدتها الحقيقية) ثم تُرفق.",shr_go:"شارك",shr_cp:"انسخ النص",shr_copied:"تم نسخ الوصف. ألصقه في التطبيق عند النشر.",shr_note:"إنستغرام وفيسبوك ويوتيوب تتجاهل غالبا النص المعبأ مسبقا: النص يُنسخ تلقائيا، ألصقه في التطبيق. لا شيء يُنشر دون ضغطتك.",shr_prep:"جارٍ تحضير النص…",shr_err:"تعذرت المشاركة",shr_ai:"نص مقترح من الذكاء الاصطناعي: راجعه وعدّله قبل المشاركة.",vid_exp_nosup:"تسجيل الفيديو غير مدعوم على هذا الجهاز.",vid_exp_aud:"جارٍ تحضير الصوت %i/%n…",vid_exp_rec:"جارٍ تسجيل الفيديو %i/%n…",vid_exp_silent:"بدون «صوت ذكي»: الفيديو سيكون بلا صوت (لا يمكن تسجيل صوت الجهاز).",shr_fmt:"الصيغة:",shr_f_p:"9:16 عمودي (Reels · Shorts)",shr_f_l:"16:9 أفقي (YouTube)",shr_f_s:"1:1 مربع",vid_voice:"صوت",vid_tts:"صوت ذكي",vid_tts_d:"صوت Gemini (حصة مجانية محدودة، حوالي 10/يوم)",vid_tts_err:"تعذر صوت الذكاء الاصطناعي: استُخدم صوت الجهاز.",es_prev:"معاينة JSON",es_copy:"نسخ JSON",es_copied:"تم نسخ JSON. ألصقه في EduSmart ← Import EduGen.",es_fig_drop:"التصدير ثقيل: حُذفت الأشكال.",
 prov:"مزود الذكاء الاصطناعي",gemini_d:"مجاني (عداد يومي لكل مشروع، يتصفّر كل ليلة). المفتاح: aistudio.google.com/apikey",groq_d:"مجاني: 1000 طلب في اليوم، سريع جدا. المفتاح: console.groq.com/keys",openrouter_d:"نماذج :free: 50 طلبا في اليوم (1000 مع رصيد 10 دولار). المفتاح: openrouter.ai/keys",openai_d:"مدفوع، أو أي واجهة متوافقة مع OpenAI",limit_hint:"تم بلوغ الحد المجاني لهذا اليوم. العدادات ترجع للصفر كل يوم (في الليل لـ Google، و00:00 UTC لـ OpenRouter). نصيحة: فعّل Groq أيضا في الإعدادات (1000 طلب مجاني في اليوم) وسينتقل EduGen تلقائيا.",pon:"مفعل",poff:"معطل",answered:"تم الرد بواسطة:",fb_hint:"الترتيب يحدد الأولوية: إذا بلغ مزود الحد (الحصة، 429، 503) أو تعذر الوصول إليه، يتولى التالي تلقائيا.",no_key_s:"بدون مفتاح",model:"النموذج",base:"رابط الواجهة",apikey:"مفتاح API",key_ph:"الصق المفتاح…",key_hint:"تبقى المفاتيح محفوظة على هذا الجهاز فقط ولا ترسل إلا إلى المزود المعني.",test:"اختبار",testing:"جارٍ الاختبار…",test_ok:"تم الاتصال بنجاح",test_err:"فشل: ",show:"إظهار",hide:"إخفاء",
@@ -1057,9 +1057,8 @@ function toast(m){const o=el("toast");if(o)o.remove();const d=document.createEle
 function applyEnv(){const h=document.documentElement;h.dataset.theme=TH;h.lang=L8;h.dir=L8=="ar"?"rtl":"ltr"}
 function fname(d){return(DN(d.kind,d.dl)+" - "+d.title).replace(/[\\/:*?"<>|]/g,"-")}
 function examSelKinds(){return Object.keys(fm.types||{}).filter(k=>k=="exloc"||k=="bacserie"||k=="bacexam")}
-function ui_theme(v){fm.examTheme=v}
-function examThemeUI(){const ks=examSelKinds();if(!ks.length)return "";const ex=ks.filter(k=>k!="bacserie");if(!ex.length)return "";
-return `<div style="margin-top:14px;border-top:1px dashed var(--bd,#d6dfeb);padding-top:10px"><label>${L8=="ar"?"\u0627\u0644\u0645\u062d\u0648\u0631 / \u0627\u0644\u062f\u0631\u0648\u0633 (\u0627\u062e\u062a\u064a\u0627\u0631\u064a)":"Th\u00e8me / le\u00e7ons couvertes (optionnel)"}</label><p class="mu" style="font-size:12px;margin:2px 0 6px">${L8=="ar"?"\u0627\u0644\u0627\u0645\u062a\u062d\u0627\u0646 \u063a\u064a\u0631 \u0645\u0631\u062a\u0628\u0637 \u0628\u062f\u0631\u0633 \u0648\u0627\u062d\u062f: \u0627\u062a\u0631\u0643\u0647 \u0641\u0627\u0631\u063a\u064b\u0627 \u0644\u064a\u063a\u0637\u064a \u0627\u0644\u0645\u062c\u0627\u0644\u0627\u062a \u0627\u0644\u0645\u0639\u062a\u0627\u062f\u0629.":"L'examen n'est pas li\u00e9 \u00e0 une le\u00e7on : laisse vide pour couvrir les domaines habituels, ou pr\u00e9cise un th\u00e8me."}</p><input value="${esc(fm.examTheme||"")}" placeholder="${L8=="ar"?"\u0645\u062b\u0627\u0644: \u0627\u0644\u062f\u0648\u0631\u0629 \u0627\u0644\u0623\u0648\u0644\u0649":"ex. \u00e9lectricit\u00e9 et chimie organique"}" oninput="ui_theme(this.value)"></div>`}
+function ui_theme(v){fm.examTheme=v} function ui_src(v){fm.examSrc=v;render()}
+function examThemeUI(){const ks=examSelKinds();if(!ks.length)return "";const ex=ks.filter(k=>k!="bacserie");const SRC='<div style="margin-top:14px;border-top:1px dashed var(--bd,#d6dfeb);padding-top:10px"><label>'+t("src_lb")+'</label><select onchange="ui_src(this.value)"><option value="">—</option>'+["Examen national","Examen régional","Examen local","Concours"].map(o=>'<option value="'+o+'"'+(fm.examSrc==o?" selected":"")+'>'+o+'</option>').join("")+'</select></div>';if(!ex.length)return SRC; return SRC+`<div style="margin-top:14px;border-top:1px dashed var(--bd,#d6dfeb);padding-top:10px"><label>${L8=="ar"?"\u0627\u0644\u0645\u062d\u0648\u0631 / \u0627\u0644\u062f\u0631\u0648\u0633 (\u0627\u062e\u062a\u064a\u0627\u0631\u064a)":"Th\u00e8me / le\u00e7ons couvertes (optionnel)"}</label><p class="mu" style="font-size:12px;margin:2px 0 6px">${L8=="ar"?"\u0627\u0644\u0627\u0645\u062a\u062d\u0627\u0646 \u063a\u064a\u0631 \u0645\u0631\u062a\u0628\u0637 \u0628\u062f\u0631\u0633 \u0648\u0627\u062d\u062f: \u0627\u062a\u0631\u0643\u0647 \u0641\u0627\u0631\u063a\u064b\u0627 \u0644\u064a\u063a\u0637\u064a \u0627\u0644\u0645\u062c\u0627\u0644\u0627\u062a \u0627\u0644\u0645\u0639\u062a\u0627\u062f\u0629.":"L'examen n'est pas li\u00e9 \u00e0 une le\u00e7on : laisse vide pour couvrir les domaines habituels, ou pr\u00e9cise un th\u00e8me."}</p><input value="${esc(fm.examTheme||"")}" placeholder="${L8=="ar"?"\u0645\u062b\u0627\u0644: \u0627\u0644\u062f\u0648\u0631\u0629 \u0627\u0644\u0623\u0648\u0644\u0649":"ex. \u00e9lectricit\u00e9 et chimie organique"}" oninput="ui_theme(this.value)"></div>`}
 function docTitle(){const L=lessonList();if(L&&fm.lesson&&fm.lesson!="__free")return fm.lesson;return fm.free.trim()}
 function fmtDate(ts){return new Date(ts).toLocaleDateString(L8=="ar"?"ar-MA":"fr-FR",{day:"numeric",month:"short",year:"numeric"})}
 /* --- shell --- */
@@ -1138,10 +1137,11 @@ if(k=="mindmap"){const j=parseJson(raw);if(!j)throw new Error(t("json_err"));md=
 else if(k=="schema"){const s=cleanSvg(raw);if(!s)throw new Error(t("svg_err"));md=s}
 else md=cleanMd(raw,k,title,fm.dl);
 if(k=="bacserie"||k=="bacexam")md=exFix(md);
-return {id:Date.now()+"_"+k,kind:k,title,level:fm.level,stream:fm.stream,dl:fm.dl,md,ts:Date.now(),model:LASTP?PROVS[LASTP].label+" · "+cfg.provs[LASTP].model:"",refs:(REFLOG[k]||[]).slice()}}
+const junk=/(points?\s*[àa]\s*v[ée]rifier|ne figure pas parmi les le[çc]ons|n['\u2019]?appartient pas au programme|pas dans le programme officiel|ليس ضمن برنامج|خارج البرنامج)/i.test(String(md));
+return {id:Date.now()+"_"+k,kind:k,title,level:fm.level,stream:fm.stream,dl:fm.dl,md,junk,src:fm.examSrc||"",ts:Date.now(),model:LASTP?PROVS[LASTP].label+" · "+cfg.provs[LASTP].model:"",refs:(REFLOG[k]||[]).slice()}}
 async function ui_gen(all){if(BUSY)return;
 if(!cfg.order.some(p=>cfg.provs[p].on&&cfg.provs[p].key)){toast(t("need_key"));ui_go("set");return}
-const ek=examSelKinds();const title=docTitle()||(ek.length?DN(ek[0],fm.dl):"");if(!title)return toast(t("need_title"));
+const ek=examSelKinds();const realT=String(docTitle()||"").trim();const kinds0=all?Object.keys(DOCS):Object.keys(fm.types);if(kinds0.some(k=>k!="bacexam"&&k!="exloc")&&!realT)return toast(t("need_lesson_pick"));const title=realT||(ek.length?DN(ek[0],fm.dl):"");if(!title)return toast(t("need_title"));
 const kinds=all?Object.keys(DOCS):Object.keys(fm.types);
 if(!kinds.length)return toast(t("need_type"));
 const stlTxt=(fm.styleTxt||"").trim(),stlImgs=(fm.styleImgs||[]).map(x=>x.data);
@@ -1151,7 +1151,7 @@ const STL=wantStyle?{txt:stlTxt,imgs:stlImgs}:null;
 BUSY=true;GQ=kinds.slice();GST={};kinds.forEach(k=>GST[k]={s:"wait"});render();
 for(const k of kinds){GST[k]={s:"run"};render();
 try{const raw=await callAI(cfg,SYS,buildPrompt(k,{title,level:fm.level||"-",stream:fm.stream||"-",dl:fm.dl,notes:fm.notes,exn:fm.serieN,theme:(fm.types[k]?fm.examTheme:""),style:k=="resume"?STL:null}),k=="resume"&&STL?STL.imgs:null);
-const d=mkDoc(k,raw,title);if(k=="mindmap"){try{const j=parseJson(d.md);if(j)d.md=JSON.stringify(await mindPrep(j))}catch(e){}}DB.unshift(d);store.set("docs",DB);GST[k]={s:"ok"}}
+const d=mkDoc(k,raw,title);if(d.junk)toast(t("junk_warn"));if(k=="mindmap"){try{const j=parseJson(d.md);if(j)d.md=JSON.stringify(await mindPrep(j))}catch(e){}}DB.unshift(d);store.set("docs",DB);GST[k]={s:"ok"}}
 catch(e){GST[k]={s:"err",m:String(e&&e.message||e)}}
 render()}
 BUSY=false;toast(t("done"))}
@@ -1602,10 +1602,11 @@ return h}
 function ui_filter(k){LF=k;render()}
 /* --- doc view --- */
 function withHdr(d){if(d.kind=="mindmap"||d.kind=="schema")return d.md;
-const ar=d.dl=="ar",p=String(PROF||"").replace(/[|\n]/g," ").trim();
+if(/professeur/i.test(d.md)&&/étab|etab/i.test(d.md))return d.md;
+const ar=d.dl=="ar",p=String(HD.prof||PROF||"").replace(/[|\n]/g," ").trim();
 const T=ar?["الأكاديمية","المديرية","المؤسسة","الأستاذ","السنة الدراسية","الحصة"]:["Académie","Direction","Établissement","Professeur","Année scolaire","Séance"];
 let ins;
-if(d.kind=="serie"){ins="\n**"+(ar?"الأستاذ":"PROF")+" : "+(p||" ")+"**"+(HD.an?" · **"+T[4]+" :** "+hdc(HD.an):"")+"\n"}
+if(d.kind=="serie"||d.kind=="bacserie"){const nm=String(HD.prof||PROF||"").trim(),et=String(HD.etab||"").trim(),vl=String(HD.adr||HD.aca||"").trim(),an=String(HD.an||"").trim(),tl=String(HD.tel||"").trim(),ml=String(HD.mail||"").trim();const l1=[nm,et,vl].filter(Boolean).join(" — ");const l2=[[d.level,d.stream].filter(Boolean).join(" · "),an?((ar?"السنة الدراسية : ":"Année scolaire : ")+an):"",String(d.src||"").trim()].filter(Boolean).join(" · ");const l3=[tl?(ar?"الهاتف : ":"Tél. ")+tl:"",ml].filter(Boolean).join(" · ");const l2b=[l2,l3].filter(Boolean).join(" · ");ins="\n"+(l1?"**"+hdc(l1)+"**\n\n":"")+(l2b?hdc(l2b)+"\n\n":"")+"\n"}
 else if(d.kind=="exloc"){
 const md0=String(d.md||"");
 const gv=re=>{const m=md0.match(re);return m?m[1].replace(/[*_]/g,"").trim():""};
@@ -1621,7 +1622,7 @@ else if(d.kind=="eval"){
 const T2=ar?["الأستاذ","المادة","العدد","المؤسسة","النيابة","السنة الدراسية","المستوى","الشعبة","سلسلة تمارين","فرض تدريبي"]:["Professeur","Matière","N°","Établissement","Délégation","Année scolaire","Niveau","Section","Série d'exercices","Devoir d'entraînement"];
 const ttl=T2[9],mat=ar?"الفيزياء والكيمياء":"Physique et Chimie";
 ins="\n| **"+T2[0]+" :** "+(p||" ")+" | **"+ttl+" "+T2[2]+" :**  | **"+T2[1]+" :** "+mat+" |\n|---|---|---|\n| **"+T2[3]+" :** "+hdc(HD.etab)+" | "+hdc(d.title)+" | **"+T2[4]+" :** "+hdc(HD.dir)+" |\n| **"+T2[6]+" :** "+hdc(d.level)+" | **"+T2[7]+" :** "+hdc(d.stream||"")+" | **"+T2[5]+" :** "+hdc(HD.an)+" |\n"}
-else if(d.kind=="bacserie"||d.kind=="bacexam"){
+else if(d.kind=="bacexam"){
 const T3=ar?["الأستاذ","المادة","المؤسسة","المستوى","الشعبة","السنة الدراسية","الاسم","النسب","النقطة"]:["Professeur","Matière","Établissement","Niveau","Section","Année scolaire","Nom","Prénom","Note"];
 const ttl=ar?(d.kind=="bacexam"?"امتحان وطني تجريبي":"سلسلة تمارين نوع الباكالوريا"):(d.kind=="bacexam"?"Examen national blanc":"Série type Bac");
 const mat=ar?"الفيزياء والكيمياء":"Physique et Chimie";
@@ -1633,7 +1634,7 @@ else ins=p?"\n**"+T[3]+" :** "+p+"\n":"";
 if(!ins)return d.md;
 const L=d.md.split("\n").filter(l=>!(d.kind=="exloc"&&/^\*\*(Session|Dur)/i.test(l.trim()))),i=L.findIndex(l=>/^#\s/.test(l));
 if(i<0)return ins+"\n"+d.md;
-L.splice(i+1,0,ins);const out=L.join("\n");return d.kind=="exloc"?out.replace(/^(\d+)\)\s+/gm,"**$1)** "):out}
+const bef=(d.kind=="serie"||d.kind=="bacserie");L.splice(bef?i:i+1,0,ins);const out=L.join("\n");return d.kind=="exloc"?out.replace(/^(\d+)\)\s+/gm,"**$1)** "):out}
 function exFix(md){return String(md||"").replace(/\r/g,"").replace(/([^\n])\n(?=\d+[-)]\s)/g,"$1\n\n").replace(/([^\n])\n(?=\*\*(?:Dur|Bar|Donn))/g,"$1\n\n").replace(/\n{3,}/g,"\n\n")}
 function serieParts(d){const m=d.md.split(/\n={3,}CORRECTION={3,}\n/);return{ex:m[0],co:m.length>1?m.slice(1).join("\n"):""}}
 function exlocParts(d){const m=String(d.md||"").split(/\n={3,}ADAPTE={3,}\n/);return{ex:m[0],ad:m.length>1?m.slice(1).join("\n"):""}}
@@ -1663,7 +1664,8 @@ const md=d.kind=="serie"?d.md.replace(/\n={3,}CORRECTION={3,}\n/,"\n"):(d.kind==
 return mdHtml(withHdr({...d,md}))}
 function pgDoc(){const d=DB.find(x=>x.id==CUR);if(!d){PG="lib";return pgLib()}
 const isG=d.kind=="mindmap"||d.kind=="schema";
-return `<button class="btn ghost sm flip" onclick="ui_go('lib')">${ic("aleft",16)} ${t("back")}</button>
+const JB=d.junk?`<div class="junkbar noprint">${ic("x",16)} ${esc(t("junk_warn"))} <b>${esc(t("junk_fix"))}</b></div>`:"";
+return `${JB}<button class="btn ghost sm flip" onclick="ui_go('lib')">${ic("aleft",16)} ${t("back")}</button>
 ${d.kind=="exloc"?`<div class="noprint" style="margin:6px 0">${barChip(d)}</div>`:""}
 <div class="toolbar noprint">
 ${(d.kind=="exloc"&&exlocParts(d).ad)?`<button class="btn sm" onclick="ui_part_dl('${d.id}','ad','pdf')">${ic("printer",16)} PDF · ${d.dl=="ar"?"نسخة مكيّفة":"adapté"}</button>
@@ -1912,7 +1914,7 @@ ${cfg.order.map((p,i)=>{const P=cfg.provs[p],I=PROVS[p];const icn=p=="gemini"?"s
 <div class="note">${ic("key")}<span>${t("key_hint")}</span></div>
 <div class="note">${ic("refresh")}<span>${t("fb_hint")}</span></div>
 <div class="toolbar" style="margin-top:14px"><button class="btn sm" onclick="ui_test()">${ic("check",16)} ${t("test")}</button></div></div>
-<div class="card"><div class="cardh">${ic("file",18)} ${t("hd_t")}</div><label class="mu" style="display:block;margin:8px 0 4px">${t("hd_aca")}</label><input value="${esc(HD.aca)}" oninput="ui_hd('aca',this.value)"><label class="mu" style="display:block;margin:8px 0 4px">${t("hd_dir")}</label><input value="${esc(HD.dir)}" oninput="ui_hd('dir',this.value)"><label class="mu" style="display:block;margin:8px 0 4px">${t("hd_etab")}</label><input value="${esc(HD.etab)}" oninput="ui_hd('etab',this.value)"><label class="mu" style="display:block;margin:8px 0 4px">${t("hd_an")}</label><input value="${esc(HD.an)}" oninput="ui_hd('an',this.value)"><p class="mu" style="margin-bottom:0">${t("prof_d")}</p></div>
+<div class="card"><div class="cardh">${ic("file",18)} ${t("hd_t")}</div><label class="mu" style="display:block;margin:8px 0 4px">${t("hd_aca")}</label><input value="${esc(HD.aca)}" oninput="ui_hd('aca',this.value)"><label class="mu" style="display:block;margin:8px 0 4px">${t("hd_dir")}</label><input value="${esc(HD.dir)}" oninput="ui_hd('dir',this.value)"><label class="mu" style="display:block;margin:8px 0 4px">${t("hd_etab")}</label><input value="${esc(HD.etab)}" oninput="ui_hd('etab',this.value)"><label class="mu" style="display:block;margin:8px 0 4px">${t("hd_an")}</label><input value="${esc(HD.an)}" oninput="ui_hd('an',this.value)"><label class="mu" style="display:block;margin:8px 0 4px">${t("hd_prof")}</label><input value="${esc(HD.prof||"")}" placeholder="${esc(PROF||"")}" oninput="ui_hd('prof',this.value)"><label class="mu" style="display:block;margin:8px 0 4px">${t("hd_tel")}</label><input value="${esc(HD.tel||"")}" placeholder="06 00 00 00 00" oninput="ui_hd('tel',this.value)"><label class="mu" style="display:block;margin:8px 0 4px">${t("hd_mail")}</label><input value="${esc(HD.mail||"")}" placeholder="nom@exemple.ma" oninput="ui_hd('mail',this.value)"><label class="mu" style="display:block;margin:8px 0 4px">${t("hd_adr")}</label><input value="${esc(HD.adr||"")}" placeholder="${L8=="ar"?"المدينة":"Ville / adresse"}" oninput="ui_hd('adr',this.value)"><p class="mu" style="margin-bottom:0">${t("prof_d")}</p></div>
 <div class="card"><div class="cardh">${ic("file",18)} ${t("prof_t")}</div><input id="s_prof" value="${esc(PROF)}" oninput="ui_prof(this.value)"><p class="mu" style="margin-bottom:0">${t("prof_d")}</p></div>
 <div class="card"><div class="cardh">${ic("sliders",18)} ${t("theme")} / ${t("language")}</div>
 <label>${t("theme")}</label><div class="seg"><button class="${TH=="light"?"on":""}" onclick="ui_theme('light')">${ic("sun",16)} ${t("light")}</button><button class="${TH=="dark"?"on":""}" onclick="ui_theme('dark')">${ic("moon",16)} ${t("dark")}</button></div>
@@ -2010,6 +2012,7 @@ function hlWords(root){root.querySelectorAll("mark.hl").forEach(mk=>{const tw=do
 L.forEach(t=>{const fr=document.createDocumentFragment(),x=t.nodeValue,lead=x.match(/^\s+/);if(lead)fr.appendChild(document.createTextNode(lead[0]));(x.match(/\S+\s*/g)||[]).forEach(w=>{const sp=document.createElement("span");sp.style.cssText="background:#FDE68A;font-weight:800;color:#7C2D12;padding:2px 0";sp.textContent=w;fr.appendChild(sp)});t.replaceWith(fr)});
 mk.style.background="transparent";mk.style.padding="0";mk.querySelectorAll(".mth,.mthd").forEach(m=>{m.style.background="#FDE68A"})})}
 async function docPdfBlob(d,frame,imgs){await ensureKatex();await document.fonts.ready;await needJs("jspdf.umd.min.js","jspdf");await needJs("html2canvas.min.js","html2canvas");
+const FR=(frame===false)?false:(!!frame||d.kind=="serie"||d.kind=="bacserie");
 const host=document.createElement("div");host.style.cssText="position:absolute;left:-10000px;top:0;width:680px;background:#fff";
 try{
 const cl=document.createElement("div");cl.className="paper pk-"+d.kind;if(d.dl=="ar")cl.dir="rtl";cl.innerHTML=docHtml(d)
@@ -2039,12 +2042,13 @@ const RY=cv.height/H;
 pages.forEach((p,n)=>{const y0=Math.round(p[0]*RY),hh=Math.max(1,Math.min(cv.height-y0,Math.round((p[1]-p[0])*RY)));
 const c=document.createElement("canvas");c.width=cv.width;c.height=hh;const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,hh);g.drawImage(cv,0,y0,cv.width,hh,0,0,cv.width,hh);
 if(n)pdf.addPage();pdf.addImage(c.toDataURL("image/jpeg",0.92),"JPEG",MX,MY,CW,hh/RY/pxPerMm);
-if(frame){pdf.setDrawColor(11,31,58);pdf.setLineWidth(1.1);pdf.rect(8,8,194,281)}
+if(FR){pdf.setDrawColor(0,0,0);pdf.setLineWidth(1.9);pdf.rect(7,7,196,283)}
 pdf.setFontSize(8);pdf.setTextColor(120);pdf.text((n+1)+" / "+pages.length,105,290,{align:"center"})});
 
 return pdf.output("blob")}finally{host.remove()}}
 async function pdfOut(blob,d,out){if(out&&out.share)return shareBlob(blob,fname(d)+".pdf",d.title,out.text);return dl(blob,fname(d)+".pdf")}
 async function ui_pdf(id,tmp,frame,out){const d0=tmp||DB.find(x=>x.id==id);if(!d0)return;const d=d0.kind=="exloc"?{...d0,md:exlocParts(d0).ex}:d0;
+if(d.junk&&!(out&&out.share)&&!confirm(t("junk_block")))return;
 if(!NAT()&&!(out&&out.share)){window.print();return}
 toast("PDF…");let host=null;
 if(d.kind=="mindmap"||d.kind=="schema"){
@@ -2064,6 +2068,7 @@ finally{if(host)host.remove()}
 return}
 try{await pdfOut(await docPdfBlob(d,frame),d,out)}catch(e){toast("PDF : "+(e&&e.message||e))}}
 async function ui_docx(id){const d0=DB.find(x=>x.id==id);if(!d0)return;const d=d0.kind=="exloc"?{...d0,md:exlocParts(d0).ex}:d0;
+if(d.junk&&!confirm(t("junk_block")))return;
 const md=withHdr(d);let figs=[];try{const F=figExtract(md);for(const sv of F.figs){try{figs.push(await svgStrToPng(sv,2))}catch(e){figs.push(null)}}}catch(e){}
 dl(docxBlob(d.title,md,d.dl,d.kind,figs),fname(d)+".docx")}
 function ui_serie_dl(id,part,fx){const d=DB.find(x=>x.id==id);if(!d)return;const sp=serieParts(d),ar=d.dl=="ar";
