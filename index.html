@@ -1185,9 +1185,9 @@ const isH=/^\s*#{1,6}\s/.test(l);
 let t=l.replace(/\(\s*Niveau\s*:[^)]*\)/gi,"");
 if(isH)return t.replace(/[ \t]{2,}/g," ").replace(/[ \t]+$/,"");
 if(/^\s*(#|>|\||-\s|\*\s|\d+[.)]\s|\$\$|\[figure)/i.test(t))return t;
-const marks=(t.match(/[~•·]/g)||[]).length;
+const marks=(t.match(/[~•]/g)||[]).length;
 if(marks>=2){const parts=t.split(/\s*[~•·]\s*/).map(function(x){return x.trim()}).filter(Boolean);
-if(parts.length>=2){const head=parts[0],items=parts.slice(1);return (head?head+"\n\n":"")+items.map(function(x){return "- "+x}).join("\n")}}
+if(parts.length>=2&&parts.slice(1).some(function(x){return x.length>2})){const head=parts[0],items=parts.slice(1);return (head?head+"\n\n":"")+items.map(function(x){return "- "+x}).join("\n")}}
 return t}).join("\n")}
 function normMd(md){return md.replace(/^[ \t]*\$\$[ \t]*\r?\n([\s\S]*?)\n[ \t]*\$\$[ \t]*$/gm,(a,b)=>"$$"+b.replace(/\n/g," ")+"$$").replace(/^[ \t]*\\\[[ \t]*\r?\n([\s\S]*?)\n[ \t]*\\\][ \t]*$/gm,(a,b)=>"$$"+b.replace(/\n/g," ")+"$$")}
 function cleanMd(md,kind,title,dl){let t=String(md).replace(/\r/g,"").trim();
@@ -1884,7 +1884,7 @@ if(/professeur/i.test(d.md)&&/étab|etab/i.test(d.md))return d.md;
 const ar=d.dl=="ar",p=String(HD.prof||PROF||"").replace(/[|\n]/g," ").trim();
 const T=ar?["الأكاديمية","المديرية","المؤسسة","الأستاذ","السنة الدراسية","الحصة"]:["Académie","Direction","Établissement","Professeur","Année scolaire","Séance"];
 let ins;
-if(d.kind=="serie"||d.kind=="bacserie"){const nm=String(HD.prof||PROF||"").trim(),et=String(HD.etab||"").trim(),vl=String(HD.adr||HD.aca||"").trim(),an=String(HD.an||"").trim(),tl=String(HD.tel||"").trim(),ml=String(HD.mail||"").trim();const l1=[nm,et,vl].filter(Boolean).join(" — ");const l2=[[d.level,d.stream].filter(Boolean).join(" · "),an?((ar?"السنة الدراسية : ":"Année scolaire : ")+an):"",String(d.src||"").trim()].filter(Boolean).join(" · ");const l3=[tl?(ar?"الهاتف : ":"Tél. ")+tl:"",ml].filter(Boolean).join(" · ");const l2b=[l2,l3].filter(Boolean).join(" · ");ins="\n"+(l1?"**"+hdc(l1)+"**\n\n":"")+(l2b?hdc(l2b)+"\n\n":"")+"\n"}
+if(d.kind=="serie"||d.kind=="bacserie"){const nm=String(HD.prof||PROF||"").trim(),et=String(HD.etab||"").trim(),vl=String(HD.adr||HD.aca||"").trim(),an=String(HD.an||"").trim(),tl=String(HD.tel||"").trim(),ml=String(HD.mail||"").trim();const l1=[nm,et,vl].filter(Boolean).join(" — ");const l2=[[d.level,d.stream].filter(Boolean).join(" · "),an?((ar?"السنة الدراسية : ":"Année scolaire : ")+an):"",(d.kind=="serie"?"":String(d.src||"").trim())].filter(Boolean).join(" · ");const l3=[tl?(ar?"الهاتف : ":"Tél. ")+tl:"",ml].filter(Boolean).join(" · ");const l2b=[l2,l3].filter(Boolean).join(" · ");ins="\n"+(l1?"**"+hdc(l1)+"**\n\n":"")+(l2b?hdc(l2b)+"\n\n":"")+"\n"}
 else if(d.kind=="exloc"){
 const md0=String(d.md||"");
 const gv=re=>{const m=md0.match(re);return m?m[1].replace(/[*_]/g,"").trim():""};
@@ -2305,7 +2305,8 @@ const cl=document.createElement("div");cl.className="paper pk-"+d.kind;if(d.dl==
 cl.removeAttribute("id");cl.style.cssText="width:680px;padding:0;border:0;box-shadow:none;border-radius:0;margin:0;background:#fff";
 await figsToImgs(cl);cl.querySelectorAll(".figtog").forEach(e=>e.remove());
 if(imgs)cl.querySelectorAll("p").forEach(pp=>{const m=pp.textContent.trim().match(/^\[XIMG (\d+)\]$/);if(m&&imgs[+m[1]]){const im=document.createElement("img");im.src=imgs[+m[1]];im.style.cssText="width:100%;display:block;margin:8px 0;border:1px solid #e2e8f0";pp.replaceWith(im)}});
-cl.querySelectorAll("table").forEach(x=>{x.style.display="table";x.style.width="100%"});host.appendChild(cl);document.body.appendChild(host);hlWords(cl);await kxToImgs(cl);
+cl.querySelectorAll("table").forEach(x=>{x.style.display="table";x.style.width="100%"});host.appendChild(cl);document.body.appendChild(host);try{const AV=(cl.clientWidth||680)-24;cl.querySelectorAll(".fbox").forEach(function(b){b.style.zoom="";const ow=b.style.width,om=b.style.maxWidth;b.style.width="max-content";b.style.maxWidth="none";const nat=b.getBoundingClientRect().width;b.style.width=ow;b.style.maxWidth=om;if(nat>AV&&AV>60){const r=Math.max(0.4,(AV-16)/nat);b.style.zoom=String(Math.round(r*1000)/1000)}})}catch(e){}
+hlWords(cl);await kxToImgs(cl);
 const SC=2,cv=await html2canvas(cl,{scale:SC,backgroundColor:"#ffffff",width:680,windowWidth:680});
 const H=cl.getBoundingClientRect().height,top0=cl.getBoundingClientRect().top;
 const tops=[];cl.querySelectorAll("h1,h2,h3,h4,p,li,tr,svg,.mthd").forEach(e=>{tops.push(e.getBoundingClientRect().top-top0)});
