@@ -496,7 +496,42 @@ const AH=(x,y,a)=>{const c=Math.cos(a),s=Math.sin(a),u=9,v=4.5;return `<path d="
 const CAPv=(x,y)=>L(x-15,y-5,x+15,y-5)+L(x-15,y+5,x+15,y+5);
 const CAPh=(x,y)=>L(x-5,y-16,x-5,y+16)+L(x+5,y-16,x+5,y+16);
 let vb="",inner="";
-if(name=="rc-circuit"){
+if(name=="circuit"){
+const toks=String(g("loop","E,K,R,C")).split(/[,;\/>]+/).map(x=>x.trim().toUpperCase()).filter(Boolean).slice(0,7);
+if(toks.length<2)return "";
+const x0=70,y0=70,x1=398,y1=198,W=x1-x0,H=y1-y0,PER=2*(W+H);
+const pt=d=>{d=((d%PER)+PER)%PER;if(d<=W)return[x0+d,y0,0];d-=W;if(d<=H)return[x1,y0+d,90];d-=H;if(d<=W)return[x1-d,y1,180];d-=W;return[x0,y1-d,270]};
+const cutsOf=(a,b)=>{const out=[a];const base=Math.floor(a/PER)*PER;[0,W,W+H,2*W+H,PER,2*PER].forEach(c=>{const k=base+c;if(k>a&&k<b)out.push(k)});out.push(b);return out};
+const seg=(a,b)=>{const c=cutsOf(a,b);let d="";for(let i=0;i<c.length-1;i++){const p=pt(c[i]),q=pt(c[i+1]);d+="M "+p[0].toFixed(1)+" "+p[1].toFixed(1)+" L "+q[0].toFixed(1)+" "+q[1].toFixed(1)+" "}return d};
+const SYM=t=>{
+if(t=="R"||t=="RES")return '<rect x="-24" y="-9" width="48" height="18" fill="#fff" stroke="'+S+'" stroke-width="2.2"/>';
+if(t=="C"||t=="COND")return L(-6,-14,-6,14)+L(6,-14,6,14);
+if(t=="L"||t=="BOB")return '<path d="M -22 0 a 5.5 5.5 0 0 1 11 0 a 5.5 5.5 0 0 1 11 0 a 5.5 5.5 0 0 1 11 0 a 5.5 5.5 0 0 1 11 0" fill="none" stroke="'+S+'" stroke-width="2.2"/>';
+if(t=="E"||t=="G"||t=="GEN"||t=="BAT")return CIR(0,0,15)+T(0,6,"E","middle",16);
+if(t=="K"||t=="SW"||t=="INT")return DOT(-22,0)+DOT(22,0)+L(-22,0,13,-16);
+if(t=="A"||t=="V"||t=="M")return CIR(0,0,14)+T(0,5,t,"middle",15);
+if(t=="LAMP"||t=="LAMPE")return CIR(0,0,14)+L(-10,-10,10,10)+L(-10,10,10,-10);
+if(t=="F"||t=="FUS")return '<rect x="-24" y="-9" width="48" height="18" fill="#fff" stroke="'+S+'" stroke-width="2.2"/>'+L(-24,0,24,0);
+if(t=="D"||t=="DIODE")return '<path d="M -9 -10 L -9 10 L 9 0 Z" fill="none" stroke="'+S+'" stroke-width="2.2"/>'+L(9,-11,9,11);
+return '<rect x="-24" y="-9" width="48" height="18" fill="#fff" stroke="'+S+'" stroke-width="2.2"/>'+T(0,5,figEsc(String(t).slice(0,3)),"middle",12)};
+const INSIDE=t=>t=="A"||t=="V"||t=="M"||t=="LAMP"||t=="LAMPE"||t=="E"||t=="G"||t=="GEN"||t=="BAT";
+let wires="",sym="",lbl="";
+const step=PER/toks.length;
+for(let i=0;i<toks.length;i++){
+const c=(i+0.5)*step,p=pt(c),deg=p[2];
+const half=Math.min(step*0.36,26);
+const nx=(i+1<toks.length)?(c+step):(PER+step*0.5);
+wires+=seg(c+half,nx-half);
+sym+='<g transform="translate('+p[0].toFixed(1)+' '+p[1].toFixed(1)+') rotate('+deg+')">'+SYM(toks[i])+'</g>';
+if(!INSIDE(toks[i])){
+if(deg==0)lbl+=T(p[0],p[1]-18,figEsc(toks[i]),"middle",15);
+else if(deg==180)lbl+=T(p[0],p[1]+27,figEsc(toks[i]),"middle",15);
+else if(deg==90)lbl+=T(p[0]+26,p[1]+5,figEsc(toks[i]),"start",15);
+else lbl+=T(p[0]-26,p[1]+5,figEsc(toks[i]),"end",15)}}
+vb="0 0 468 268";
+inner='<path d="'+wires.trim()+'" fill="none" stroke="'+S+'" stroke-width="2.2" stroke-linecap="round"/>'+sym+lbl;
+}
+else if(name=="rc-circuit"){
 vb="0 0 400 220";
 inner=L(75,50,75,93)+CIR(75,110,17)+L(75,127,75,180)
 +T(99,92,"+","middle",15)+T(99,136,"\u2212","middle",15)+T(50,115,figEsc(g("E","E")),"end")
@@ -767,6 +802,13 @@ if(e._status==429||/quota|rate.?limit|too many|resource.?exhaust/i.test(e.messag
 if(!errCfg&&[400,401,403,404].includes(e._status))errCfg=e}}
 if(err&&limits&&limits>=tried)err.message=err.message+" — "+t("limit_hint");
 throw errCfg||err}
+const CIRC_K=new Set(["bacserie","bacexam","exos","eval","tp"]);
+const CIRC_RULE=`\nSCHEMAS ELECTRIQUES : pour tout circuit electrique, ne dessine JAMAIS le schema en SVG toi-meme (les symboles sortent faux). Ecris a la place un bloc de code dont la premiere ligne est \`\`\`fig, la deuxieme le mot circuit, la troisieme la liste ordonnee des composants :
+\`\`\`fig
+circuit
+loop: E, K, R, C
+\`\`\`
+Les composants reconnus : E (generateur), R (resistance), C (condensateur), L (bobine), K (interrupteur), A (amperemetre), V (voltmetre), LAMP (lampe), M (moteur), F (fusible), D (diode). Ordre = sens de parcours de la boucle. Une seule boucle, 2 a 7 composants. Le logiciel dessine alors un schema normalise et correct. Pour tout autre schema (mecanique, optique, onde), garde le bloc svg habituel.`;
 function buildPrompt(kind,ctx){const dl=ctx.dl||"fr";let s=`Type de document demandé (uniquement celui-ci) : ${DN(kind,dl)}\nTitre H1 obligatoire : # ${(!String(ctx.title||"").trim()||rNorm(ctx.title)===rNorm(DN(kind,dl)))?DN(kind,dl):DN(kind,dl)+" : "+ctx.title}\nLangue de rédaction : ${dl=="ar"?"arabe (titres de sections et texte en arabe ; formules en LaTeX)":"français"}\nNiveau : ${ctx.level}\nFilière : ${ctx.stream}\n${(kind=="bacexam"||kind=="exloc")?"Thème / leçons couvertes : "+(String(ctx.theme||"").trim()||"tout le programme du niveau"):"Leçon : "+ctx.title}\n${ctx.notes?"Remarques de l'enseignant : "+ctx.notes+"\n":""}`;
 const pl=progOf(ctx.level,ctx.stream);
 if(ctx.theme)s+=`Th\u00e8me pr\u00e9cis\u00e9 par l'enseignant (\u00e0 couvrir en priorit\u00e9) : ${ctx.theme}.\n`;
@@ -775,7 +817,7 @@ if(kind=="serie")s+=`Nombre d'exercices exigé : ${ctx.exn||3}.\n`;
 if(kind=="resume"&&ctx.style&&(ctx.style.txt||(ctx.style.imgs&&ctx.style.imgs.length))){s+=`STYLE DE RÉFÉRENCE (fourni par l'utilisateur) : l'utilisateur joint un résumé dont il aime le style. Imite UNIQUEMENT le style : ton, niveau de langue, façon d'expliquer, types d'analogies et d'exemples, rythme des explications. Le sujet, les notions, les valeurs et les exemples précis viennent de la leçon demandée ci-dessus, JAMAIS de cet exemple. INTERDIT absolu : copier ou paraphraser ses phrases, ses valeurs numériques, ses exemples ; le mentionner ou citer son auteur dans le document.\n`;
 if(ctx.style.txt)s+=`Extrait de l'exemple de style :\n"""${ctx.style.txt.slice(0,6000)}"""\n`;
 if(ctx.style.imgs&&ctx.style.imgs.length)s+=`(${ctx.style.imgs.length} photo(s) de pages de l'exemple sont jointes : lis-les pour le style uniquement.)\n`}
-return s+refBlock(kind,ctx)+(UNI_K.has(kind)?FMTRULES:"")+DOCS[kind].p+bankBlock(kind,ctx)}
+return s+refBlock(kind,ctx)+(UNI_K.has(kind)?FMTRULES:"")+DOCS[kind].p+(CIRC_K.has(kind)?CIRC_RULE:"")+bankBlock(kind,ctx)}
 function buildClassifyPrompt(text){return `Classifie ce document rédigé par un enseignant de physique-chimie. Réponds par UN SEUL mot parmi : serie (liste d'exercices d'entraînement), exos (exercices avec leurs corrigés), eval (devoir, contrôle ou examen : barème, points, durée), tp (travaux pratiques : matériel, protocole expérimental), resume (cours, leçon ou résumé de notions), fiche (fiche pédagogique de préparation de séance). Aucun autre mot, aucune phrase.\nDocument :\n\n`+text.slice(0,2000)}
 function buildPastePrompt(kind,ctx,text,withCor,part){const dl=ctx.dl||"fr";let s=`L'enseignant fournit ci-dessous SON PROPRE texte (ses notes ou ses exercices, dont il détient les droits). Mets-le en forme SANS changer son contenu scientifique et sans rien copier d'ailleurs. Ne cite jamais de source, site, manuel ou URL.\nRÈGLE DONNÉES STRICTE : garde TOUS les exercices, TOUTES les questions et TOUTES les données (valeurs numériques, chiffres significatifs, unités, symboles, coefficients, masses molaires) EXACTEMENT comme dans le texte source, sans rien omettre, arrondir, remplacer ni reformuler les valeurs ; ne résume jamais ; n'ajoute aucun exercice nouveau ; la longueur n'est pas limitée, dépasse 2 pages si nécessaire pour tout garder.\nLangue de rédaction : ${dl=="ar"?"arabe":"français"}\nNiveau : ${ctx.level}\nFilière : ${ctx.stream}\n`;
 if(!part)s+=`Titre H1 obligatoire : # ${DN(kind,dl)} : ${ctx.title}\n`;
