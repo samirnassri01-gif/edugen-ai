@@ -2405,8 +2405,9 @@ const h=l.match(/^#{2,4}\s*Exercice\s*0?(\d+)/i);if(h){cur=h[1];continue}
 const m=l.match(/^\s*(?:\*\*)?(\d+)\s*[).]\s*(.+)$/);if(m&&m[2].trim().length>3){const n=+m[1];if(!out[cur])out[cur]=[];if(!out[cur][n])out[cur][n]=m[2].replace(/\*\*/g,"").trim()}}
 return out}
 function corMd(d){const sp=serieParts(d);if(!sp.co)return"";const qi=qIndex(sp.ex);
+const co=String(sp.co).replace(/^\s*#{1,4}\s*Corrig[\u00e9e]\s*\n/i,"");
 const out=[];let cur="0";
-for(const l of String(sp.co).split("\n")){
+for(const l of co.split("\n")){
 const h=l.match(/^#{2,4}\s*Exercice\s*0?(\d+)/i);if(h)cur=h[1];
 const m=l.match(/^(\s*)(?:\*\*)?(\d+)\s*[).]\s*(.+)$/);
 if(m){const q=(qi[cur]||[])[+m[2]];const prev=out.length?out[out.length-1].trim():"";
