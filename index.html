@@ -2412,14 +2412,22 @@ const h=l.match(/^#{2,4}\s*Exercice\s*0?(\d+)/i);if(h){cur=h[1];continue}
 const m=l.match(/^\s*(?:\*\*)?(\d+)\s*[).]\s*(.+)$/);if(m&&m[2].trim().length>3){const n=+m[1];if(!out[cur])out[cur]=[];if(!out[cur][n])out[cur][n]=m[2].replace(/\*\*/g,"").trim()}}
 return out}
 function corMd(d){const sp=serieParts(d);if(!sp.co)return"";const qi=qIndex(sp.ex);
+const titles={};for(const tl of String(sp.ex||"").split("\n")){const th=tl.match(/^#{1,6}\s*(?:\*\*)?\s*Exercice\s*0?(\d+)\s*(?:[:\-\u2013\u2014]\s*)?(.*)$/i);if(th&&!titles[+th[1]])titles[+th[1]]=(th[2]||"").replace(/[*_]/g,"").trim()}
+const hasHead=/^#{1,4}\s*Exercice\s*0?\d+/im.test(String(sp.co));
 const co=String(sp.co).replace(/^\s*#{1,4}\s*Corrig[\u00e9e]\s*\n/i,"");
-const out=[];let cur="0";
+const out=[];let cur="0";let lastK=null;
 for(const l of co.split("\n")){
+if(!hasHead){const km=l.match(/^\s*(\d+)\s*[.)]\s*(\d+)\b/);if(km){const K=+km[1];if(lastK===null||K!==lastK){out.push("## Exercice "+K+(titles[K]?" : "+titles[K]:""));out.push("");lastK=K}}}
 const h=l.match(/^#{2,4}\s*Exercice\s*0?(\d+)/i);if(h)cur=h[1];
+const mm=l.match(/^(\s*)(\d+)\s*[.)]\s*(\d+)\s*(.*)$/);
+if(mm){const K=mm[2],QN=mm[3],rest=String(mm[4]||"").trim();const q=(qi[K]||[])[+QN];const prev=out.length?out[out.length-1].trim():"";
+if(q&&!prev.startsWith(">")&&rest.length>2&&rest.indexOf(q.replace(/^\d+\s+/,"").slice(0,18))<0){out.push("> **Q"+QN+".** "+q.replace(/^\d+\s+/,""));}
+out.push(mm[1]+K+"."+QN+" "+rest);continue}
 const m=l.match(/^(\s*)(?:\*\*)?(\d+)\s*[).]\s*(.+)$/);
 if(m){const q=(qi[cur]||[])[+m[2]];const prev=out.length?out[out.length-1].trim():"";
-if(q&&!prev.startsWith(">")&&String(m[3]).trim().indexOf(q.slice(0,24))<0){out.push("> **Q"+m[2]+".** "+q);out.push(l.replace(/^(\s*)(?:\*\*)?(\d+)\s*[).]\s*/,"$1"));continue}}
+if(q&&!prev.startsWith(">")&&String(m[3]).trim().indexOf(q.replace(/^\d+\s+/,"").slice(0,24))<0){out.push("> **Q"+m[2]+".** "+q.replace(/^\d+\s+/,""));out.push(l.replace(/^(\s*)(?:\*\*)?(\d+)\s*[).]\s*/,"$1"));continue}}
 out.push(l)}
+if(!hasHead&&lastK===null&&out.join("").trim())out.unshift("## Exercice 1"+(titles[1]?" : "+titles[1]:""),"") ;
 return out.join("\n")}
 function exlocParts(d){const m=String(d.md||"").split(/\n={3,}ADAPTE={3,}\n/);return{ex:m[0],ad:m.length>1?m.slice(1).join("\n"):""}}
 function barCheck(md){const out=[];let cur=null,sum=0,tot=null;
@@ -2458,7 +2466,8 @@ ${(d.kind=="serie"||d.kind=="exos"||d.kind=="eval")&&serieParts(d).co?`<button c
 <button class="btn sm" onclick="ui_serie_dl('${d.id}','co','pdf')">${ic("printer",16)} PDF · ${d.dl=="ar"?"التصحيح":"Corrigé"}</button>
 <button class="btn sm" onclick="ui_serie_dl('${d.id}','both','pdf')">${ic("download",16)} ${d.dl=="ar"?"الاثنان (ملفان)":"Les deux (2 fichiers)"}</button>
 <button class="btn sec sm" onclick="ui_serie_dl('${d.id}','ex','docx')">${ic("download",16)} Word · ${d.dl=="ar"?"الأسئلة":"Énoncés"}</button>
-<button class="btn sec sm" onclick="ui_serie_dl('${d.id}','co','docx')">${ic("download",16)} Word · ${d.dl=="ar"?"التصحيح":"Corrigé"}</button>`
+<button class="btn sec sm" onclick="ui_serie_dl('${d.id}','co','docx')">${ic("download",16)} Word · ${d.dl=="ar"?"التصحيح":"Corrigé"}</button>
+${((d.figNeed&&d.figNeed.length)||(d.figVals&&Object.keys(d.figVals).length))?`<button class="btn sec sm" onclick="ui_figvals('${d.id}')">${ic("sliders",16)} ${d.dl=="ar"?"\u0642\u064a\u0627\u0633\u0627\u062a \u0627\u0644\u0634\u0643\u0644":"Valeurs de la figure"}</button>`:""}`
 :d.kind=="serie"?`<button class="btn sm" onclick="ui_serie_dl('${d.id}','ex','pdf')">${ic("printer",16)} PDF · ${t("ser_b")}</button>
 <button class="btn sec sm" onclick="ui_serie_dl('${d.id}','ex','docx')">${ic("download",16)} Word · ${t("ser_b")}</button>`
 :`<button class="btn sm" onclick="ui_pdf('${d.id}')">${ic("printer",16)} PDF</button>
@@ -2869,6 +2878,28 @@ async function ui_docx(id){const d0=DB.find(x=>x.id==id);if(!d0)return;const d=d
 if(d.junk&&!confirm(t("junk_block")))return;
 const md=withHdr(d);let figs=[];try{const F=figExtract(md);for(const sv of F.figs){try{figs.push(await svgStrToPng(sv,2))}catch(e){figs.push(null)}}}catch(e){}
 dl(docxBlob(d.title,md,d.dl,d.kind,figs),fname(d)+".docx")}
+function ui_figvals(id){const d=DB.find(x=>x.id==id);if(!d)return;const ar=d.dl=="ar";
+const need=(d.figNeed||[]).slice();const fv=d.figVals||{};
+const rows=(need.length?need:[{ex:"",need:[]}]).map(function(r,i){const label=r.ex||(ar?"\u0627\u0644\u062a\u0645\u0631\u064a\u0646 ":"Exercice ")+(i+1);
+const hint=(r.need&&r.need.length)?r.need.join(" ; "):"";
+return "<label style=\"display:block;margin:12px 0 4px;font-weight:600\">"+esc(label)+"</label>"+(hint?"<div class=\"mu\" style=\"margin-bottom:4px\">"+esc((ar?"\u0627\u0644\u0645\u0637\u0644\u0648\u0628: ":"\u00c0 relever : ")+hint)+"</div>":"")+
+"<textarea data-ex=\""+esc(r.ex||label)+"\" rows=\"2\" style=\"width:100%\" placeholder=\"M0M1 = 1,5 cm ; M1M2 = 1,5 cm\">"+esc(fv[r.ex||label]||"")+"</textarea>"}).join("");
+const w=document.createElement("div");w.style.cssText="position:fixed;inset:0;background:rgba(6,17,31,.5);z-index:100;display:grid;place-items:center;padding:20px";
+const b=document.createElement("div");b.style.cssText="background:var(--sf);color:var(--tx);border-radius:16px;padding:20px;max-width:520px;width:100%;box-shadow:var(--sh);max-height:85vh;overflow:auto";
+b.innerHTML="<div style=\"font-weight:700;margin-bottom:6px\">"+(ar?"\u0642\u064a\u0627\u0633\u0627\u062a \u0627\u0644\u0634\u0643\u0644":"Valeurs relev\u00e9es sur la figure")+"</div><p class=\"mu\" style=\"margin-top:0\">"+(ar?"\u0623\u062f\u062e\u0644 \u0627\u0644\u0642\u064a\u0627\u0633\u0627\u062a \u062b\u0645 \u0623\u0639\u062f \u062a\u0648\u0644\u064a\u062f \u0627\u0644\u062a\u0635\u062d\u064a\u062d.":"Entrez les mesures relev\u00e9es sur la figure, puis r\u00e9g\u00e9n\u00e9rez le corrig\u00e9. Les valeurs sont utilis\u00e9es comme des donn\u00e9es de l\u2019\u00e9nonc\u00e9.")+"</p>"+rows+
+"<div style=\"display:flex;gap:8px;justify-content:flex-end;margin-top:14px\"><button class=\"btn sec sm\" data-x=\"0\">"+t("cancel")+"</button><button class=\"btn sm\" data-x=\"1\">"+(ar?"\u0623\u0639\u062f \u0627\u0644\u062a\u0648\u0644\u064a\u062f":"R\u00e9g\u00e9n\u00e9rer le corrig\u00e9")+"</button></div>";
+w.appendChild(b);document.body.appendChild(w);
+b.querySelector('[data-x="0"]').onclick=()=>w.remove();
+b.querySelector('[data-x="1"]').onclick=async()=>{b.querySelectorAll("textarea[data-ex]").forEach(function(ta){const k=ta.getAttribute("data-ex");const v=ta.value.trim();if(v)FIGVALS[k]=v;else delete FIGVALS[k]});d.figVals=Object.assign({},FIGVALS);try{store.set("docs",DB)}catch(e){}w.remove();await regenCorrige(d)}}
+async function regenCorrige(d){if(!cfg.order.some(function(p){return cfg.provs[p].on&&cfg.provs[p].key})){toast(t("need_key"));ui_go("set");return}
+const sp=serieParts(d);if(!String(sp.ex||"").trim())return toast(t("gen_err"));
+BUSY=true;render();
+try{const raw=await callAI(cfg,SYS,buildPastePrompt("serie",{title:d.title,level:d.level||"-",stream:d.stream||"-",dl:d.dl,figVals:FIGVALS},sp.ex,true));
+const parts=String(raw).split(/\n?===CORRECTION===\n?/);const co=String(parts[1]||"").replace(/^\s*#{1,4}\s*Corrig[\u00e9e]\s*/i,"").trim();
+if(!co)throw new Error("corrige vide");
+d.md=String(sp.ex).replace(/\s+$/,"")+"\n\n===CORRECTION===\n\n## Corrig\u00e9\n\n"+co;
+d.figNeed=figNeedScan(serieParts(d).co);store.set("docs",DB);BUSY=false;toast(t("done"));render()
+}catch(e){BUSY=false;toast(t("gen_err")+" : "+(e&&e.message||e));render()}}
 function serieDoc(d,part){const sp=serieParts(d),ar=d.dl=="ar";
 const md=part=="co"?"# "+DN("serie",d.dl)+" : "+d.title+" — "+(ar?"التصحيح":"Corrigé")+"\n"+corMd(d):sp.ex;
 return {...d,md,title:d.title+(part=="co"?(ar?" - التصحيح":" - Corrigé"):(ar?" - الأسئلة":" - Enoncés"))}}
