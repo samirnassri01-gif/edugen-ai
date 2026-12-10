@@ -1767,6 +1767,8 @@ t=t.replace(/[\u2300-\u23FF\u25A0-\u27BF\u2B00-\u2BFF\uE000-\uF8FF\uFFF0-\uFFFF]
 t=t.replace(/^[\u2022\-\u2013]\s*(\d{1,2}(?:\.\d{1,2})?\s+[A-Z\u00c0-\u00dd])/gm,"$1");
 t=t.replace(/(^|[\s(\u00ab"])(Qu|qu|Jusqu|jusqu|Lorsqu|lorsqu|Puisqu|puisqu|Quoiqu|quoiqu)\s*[\u2019']\s*/g,"$1$2\u2019");
 t=t.replace(/[\u2756\u2757\u2758\u2736\u2737\u25C6\u25C7\u25AA\u25AB\u2023\u2043\u25CF\u25CB\u25A0\u25A1\u2B50\u273F\u2740\u27A4\u27A2\u25B8\u25BA\u27A1\u2709]/g,"\u2022");
+t=t.replace(/(^|[^A-Za-z\u00c0-\u00ff])[eé]pissure(s?)\b/gi,function(m,a,b){return a+"épaisseur"+(b||"")});
+t=t.replace(/([A-Za-z0-9])'(?![\p{L}])/gu,function(m,c){return c+"\u2032"});
 t=t.replace(/([A-Za-z\u00c0-\u00ff])\s*[-\u2212]\s*([123])(?![\d,])(?!\.\d)/g,function(m,u,d){return u+"\u207b"+(d=="1"?"\u00b9":d=="2"?"\u00b2":"\u00b3")});
 t=t.replace(/\b(cm|dm|mm|km|kg|mL|m|g|L)([23])(?![\d,.\u00b2\u00b3])/g,function(m,u,d){return u+(d=="2"?"\u00b2":"\u00b3")});
 t=t.split("\n").map(function(l){const m=l.match(/^(?:[\u2022\-\u2013]\s*|\d{1,2}[.)]\s*)?(Partie\s*\d+\s*:\s*)([^\n]*)$/i);
@@ -1783,7 +1785,7 @@ t=t.split("\n").filter(function(l){return !drop.test(l)&&!/adrarphysic|chtoukaph
 t=t.replace(/\bforces?\s+sans\s+fortement\b/gi,"forces sans frottement");
 t=t.replace(/\bParie\b/g,"Partie");
 t=t.replace(/\bun\s+r\s+r[eé]f[eé]rentiel\b/gi,"un référentiel");
-t=t.replace(/\b[eé]pissure\b/gi,"épaisseur");
+t=t.replace(/(^|[^A-Za-z\u00c0-\u00ff])[eé]pissure(s?)\b/gi,function(m,a,b){return a+"épaisseur"+(b||"")});
 t=t.replace(/^(\s*)(\d{1,2})\.\s+(\d{1,2})\s+/gm,"$1$2.$3 ");
 t=t.replace(/[ \t]{2,}/g," ").replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n");
 return t.trim()}
