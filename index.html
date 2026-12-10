@@ -1771,8 +1771,8 @@ t=t.replace(/(^|[^A-Za-z\u00c0-\u00ff])[eé]pissure(s?)\b/gi,function(m,a,b){ret
 t=t.replace(/([A-Za-z0-9])'(?![\p{L}])/gu,function(m,c){return c+"\u2032"});
 t=t.replace(/([A-Za-z\u00c0-\u00ff])\s*[-\u2212]\s*([123])(?![\d,])(?!\.\d)/g,function(m,u,d){return u+"\u207b"+(d=="1"?"\u00b9":d=="2"?"\u00b2":"\u00b3")});
 t=t.replace(/\b(cm|dm|mm|km|kg|mL|m|g|L)([23])(?![\d,.\u00b2\u00b3])/g,function(m,u,d){return u+(d=="2"?"\u00b2":"\u00b3")});
-t=t.split("\n").map(function(l){const m=l.match(/^(?:[\u2022\-\u2013]\s*|\d{1,2}[.)]\s*)?(Partie\s*\d+\s*:\s*)([^\n]*)$/i);
-if(!m)return l;const rest=m[2]||"";const mm=rest.match(/^(\S.{0,40}?)\s+([A-Z\u00c0-\u00dd][^\n]{20,})$/);
+t=t.split("\n").map(function(l){const m=l.match(/^(?:[\u2022\-\u2013]\s*|\d{1,2}[.)]\s*)?(Partie\s*(?:\d+|[IVX]+)\s*:\s*)([^\n]*)$/i);
+if(!m)return l;const rest=m[2]||"";const mm=rest.match(/^(\S.{0,40}?)\s+((?:Un|Une|Le|La|Les|On|Dans|Pour|Soit|Deux|Trois|Quatre|Calculer|D\u00e9terminer|Montrer|En|Au|Aux|Lorsqu|Quand|Il)\b[^\n]{20,})$/);
 if(mm)return "**"+m[1].trim()+" "+mm[1].trim()+"**\n\n"+mm[2];
 return "**"+m[1].trim()+" "+rest.trim()+"**"}).join("\n");
 return t}
@@ -1796,7 +1796,7 @@ if(m){cur={n:+m[1],title:(m[2]||"").replace(/\s+$/,""),body:[]};out.push(cur);co
 if(cur)cur.body.push(l)}
 return out.map(function(e){return {n:e.n,title:e.title,body:e.body.join("\n").replace(/^\s*\n/,"").replace(/\s+$/,"")}})}
 function srcToMd(blocks){
-const isNew=function(l){return /^\s*(?:\d{1,2}(?:\.\d{1,2})?[.)]?\s+\S|Partie\s*\d|Exercice\s*\d|Donn[eé]es\s*:|On donne|Rappel|Remarque|[•\-\u2013])/.test(l)};
+const isNew=function(l){return /^\s*(?:\d{1,2}(?:\.\d{1,2})?[.)]?\s+\S|Partie\s*(?:\d+|[IVX]+)|Exercice\s*\d|Donn[eé]es\s*:|On donne|Rappel|Remarque|[•\-\u2013])/.test(l)};
 let out=[];
 for(const b of blocks){
 out.push("## Exercice "+b.n+(b.title?" : "+b.title:""));
@@ -1841,14 +1841,32 @@ const bits=[];if(g.lost&&g.lost.length)bits.push("mots ou valeurs absents : "+g.
 if(!g.digits)bits.push("une valeur numérique a changé");
 if(!bits.length)bits.push("le texte a été reformulé ("+Math.round(g.ratio*100)+"% conservé)");
 return bits.join(" ; ")}
+function deTex(s){let t=String(s==null?"":s);
+t=t.replace(/\\text\s*\{([^{}]*)\}/g,"$1").replace(/\\mathrm\s*\{([^{}]*)\}/g,"$1").replace(/\\mathit\s*\{([^{}]*)\}/g,"$1");
+t=t.replace(/\\text\s*([A-Za-z0-9]+)/g,"$1").replace(/\\mathrm\s*([A-Za-z0-9]+)/g,"$1");
+t=t.replace(/\\ce\s*\{([^{}]*)\}/g,"$1").replace(/\\ce\s*\(([^)]*)\)/g,"($1)").replace(/\\ce\s*([A-Za-z0-9]+)/g,"$1");
+t=t.replace(/\\frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g,"$1/$2").replace(/\\dfrac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g,"$1/$2");
+t=t.replace(/\\frac\s*([A-Za-z0-9])\s*([A-Za-z0-9])/g,"$1/$2").replace(/\\dfrac\s*([A-Za-z0-9])\s*([A-Za-z0-9])/g,"$1/$2");
+t=t.replace(/\\vec\s*\{([A-Za-z0-9]+)\}/g,"$1\u20d7").replace(/\\vec\s*([A-Za-z0-9])/g,"$1\u20d7");
+t=t.replace(/\\overrightarrow\s*\{([A-Za-z0-9]+)\}/g,"$1\u20d7");
+t=t.replace(/\\cdotp|\\cdot/g,"\u00b7").replace(/\\times/g,"\u00d7").replace(/\\pm/g,"\u00b1");
+t=t.replace(/\\left|\\right|\\displaystyle|\\,|\\;|\\!|\\quad|\\qquad/g,"");
+const GR={alpha:"\u03b1",beta:"\u03b2",gamma:"\u03b3",delta:"\u03b4",Delta:"\u0394",epsilon:"\u03b5",varepsilon:"\u03b5",theta:"\u03b8",lambda:"\u03bb",mu:"\u03bc",nu:"\u03bd",pi:"\u03c0",rho:"\u03c1",sigma:"\u03c3",tau:"\u03c4",phi:"\u03c6",varphi:"\u03c6",chi:"\u03c7",psi:"\u03c8",omega:"\u03c9",Omega:"\u03a9",Sigma:"\u03a3",Phi:"\u03a6",Lambda:"\u039b",Gamma:"\u0393",Theta:"\u0398",eta:"\u03b7",zeta:"\u03b6",xi:"\u03be"};
+t=t.replace(/\\(alpha|beta|gamma|delta|Delta|epsilon|varepsilon|theta|lambda|mu|nu|pi|rho|sigma|tau|phi|varphi|chi|psi|omega|Omega|Sigma|Phi|Lambda|Gamma|Theta|eta|zeta|xi)\b/g,function(m,g){return GR[g]||m});
+t=t.replace(/\\[,;:! ]/g," ");
+t=t.replace(/\\[A-Za-z]+/g,function(m){return m.slice(1)});
+t=t.replace(/\\([{}%&#_$])/g,"$1");
+t=t.replace(/[ \t]{2,}/g," ");
+return t}
 async function srcRepairOne(i,cfg){
 const st=SRC.stat[i];if(!st)return;if(st.state=="clean")return;
 const sys="Tu restaures uniquement les symboles absents d'un texte de physique déjà rédigé. Rends EXACTEMENT le même texte, mot pour mot, avec la même ponctuation, les mêmes nombres, les mêmes unités et le même ordre. Tu n'as le droit que d'écrire les symboles qui manquent (lettres des vecteurs, α, ρ, λ, θ, ≠, =, ≤, ≥) et de compléter une formule coupée quand le contexte la donne. Interdit : reformuler, corriger le style, ajouter ou retirer une phrase, changer un nombre, ajouter des données.";
-let user="Texte à compléter, tel quel :\n\n"+st.body+"\n\nSymboles signalés comme absents : "+(st.miss.join(" ; ")||"symboles mathématiques")+"\n\nRends le texte complet, sans commentaire, sans titre ajouté.";
+let user="Texte à compléter, tel quel :\n\n"+st.body+"\n\nSymboles signalés comme absents : "+(st.miss.join(" ; ")||"symboles mathématiques")+"\n\nRends le texte complet, sans commentaire, sans titre ajouté.\n\nRÈGLE ABSOLUE : réponds en TEXTE SIMPLE, jamais en LaTeX. Écris kg, m/s, N, cm3, P, R, v1, (S1), m/V, 0,8 g/cm3. Aucune barre oblique inverse, aucune commande (\\vec, \\text, \\ce, \\frac, \\cdotp) : elles s'impriment telles quelles sur la page. Pour une grandeur vectorielle, écris la lettre suivie du caractère flèche (P⃗), jamais \\vec{P}.";
 let last="";
 for(let attempt=0;attempt<2;attempt++){
 let out="";try{out=await callAI(cfg,sys,user)}catch(e){st.state="failed";st.note="appel impossible : "+e.message;return}
 out=String(out||"").trim().replace(/^```[a-z]*\n?/i,"").replace(/```$/,"").trim();
+out=deTex(out);
 const why=srcChanged(st.body,out);
 if(!why){st.out=out;st.state="repaired";st.note="symboles restaurés, texte conservé au mot près";return}
 last=why;
@@ -3195,9 +3213,10 @@ const md=part=="co"?"# "+DN("serie",d.dl)+" : "+d.title+" — "+(ar?"التصح�
 return {...d,md,title:d.title+(part=="co"?(ar?" - التصحيح":" - Corrigé"):(ar?" - الأسئلة":" - Enoncés"))}}
 async function ui_serie_dl(id,part,fx,force){const d=DB.find(x=>x.id==id);if(!d)return;
 if(d.srcStat&&d.srcStat.some(x=>x.state=="failed"||x.state=="scan")&&!d.srcAck){ui_srcpanel(id);return}
-if(!force){const sp0=serieParts(d);const gEx=!(d.srcStat&&d.srcAck);
-const gmd=part=="both"?((gEx?(sp0.ex||""):"")+"\n"+(sp0.co||"")):(part=="ex"?(gEx?(sp0.ex||""):""):(sp0.co||""));
-if(String(gmd).trim()){const iss=mdGuard(gmd,{n:(d.srcStat||[]).length||0});
+if(!force){const sp0=serieParts(d);
+const gmd=part=="both"?((sp0.ex||"")+"\n"+(sp0.co||"")):(part=="ex"?(sp0.ex||""):(sp0.co||""));
+if(String(gmd).trim()){let iss=mdGuard(gmd,{n:(d.srcStat||[]).length||0});
+if(d.srcStat&&d.srcAck)iss=iss.filter(function(x){return x.k!="trunc"});
 if(iss.length){ui_guard(id,part,fx,iss);return}}}
 if(part=="both"){
 await ui_pdf(null,serieDoc(d,"ex"),true);
@@ -3211,7 +3230,7 @@ let heads=0,ex=0,seen={};
 for(let i=0;i<L.length;i++){const l=L[i],t=l.trim();
 if(/^#{1,4}\s*Exercice/i.test(l)){heads++;ex++;seen={}}
 const noMath=l.replace(/\$\$[^$]*\$\$/g,"").replace(/\$[^$]*\$/g,"");
-const cm=noMath.match(/\\[a-zA-Z]{2,}/);
+const cm=noMath.match(/\\[a-zA-Z]+|\\[^a-zA-Z0-9\s]/);
 if(cm)add("latex","Commande LaTeX visible dans le texte : "+cm[0]);
 const dol=(l.match(/\$/g)||[]).length;
 if(dol%2)add("dollar","Formule non fermée (un seul signe $) : "+t.slice(0,70));
