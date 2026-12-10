@@ -736,7 +736,7 @@ Règles : 5 à 7 branches couvrant tout le cours (définitions, grandeurs et uni
 schema:{n:"Schéma scientifique",na:"رسم علمي",ic:"shapes",svg:1,p:`Génère UN schéma scientifique pédagogique clair du cours, en SVG pur (viewBox 0 0 800 500, fond blanc, texte en français, flèches et légendes lisibles, polices >= 14px, sans script ni image externe). Réponds UNIQUEMENT avec le code <svg>...</svg>.`},
 tp:{n:"Travaux pratiques",na:"أشغال تطبيقية",ic:"flask",p:`Génère une fiche de TP / activité expérimentale. Titre # puis sections (## ), dans cet ordre : Objectifs, Matériel et produits (avec précautions de sécurité), Schéma du montage (UN schéma SVG simple si pertinent), Protocole expérimental (étapes numérotées), Tableau de mesures (TABLEAU Markdown vide à remplir, grandeurs et unités en en-têtes), Exploitation (questions numérotées, formules en $$...$$), Résultats attendus, Conclusion, À retenir (3 à 5 points ultra-courts commençant par le terme en **gras**).`},
 exos:{n:"Exercices corrigés",na:"تمارين مصححة",ic:"pencil",p:`Génère 5 exercices ORIGINAUX de difficulté progressive avec corrigé détaillé, chaque titre d'exercice portant sa difficulté ((Niveau : Facile), (Niveau : Moyen) ou (Niveau : Difficile)). Pour CHAQUE calcul : Données, Inconnue, Formule, Application numérique, Calcul, Résultat final avec unité, Interprétation. Vérifie l'homogénéité dimensionnelle, les chiffres significatifs, l'équilibre des équations chimiques.`},
-serie:{n:"Série d'exercices",na:"سلسلة تمارين",ic:"pencil",p:`Génère une série d'exercices d'entraînement dans le style d'un devoir maison marocain, strictement adaptée au niveau et à la filière indiqués, avec EXACTEMENT le nombre d'exercices demandé. Structure Markdown obligatoire : des exercices en titres ### avec leur difficulté (### Exercice 1 : <titre> (Niveau : Facile), puis (Niveau : Moyen), puis (Niveau : Difficile) en progression). Chaque exercice : un énoncé court et précis, une ligne **Données :** avec les valeurs et leurs unités SI en gras, puis les questions en liste numérotée (chaque question sur sa ligne), avec les mots-clés en gras. Longueur : environ 2 pages A4 ; phrases courtes et lisibles. Formules en LaTeX ; équations chimiques équilibrées ; si un schéma ou enregistrement est utile, privilégie un tableau Markdown ou une description claire ; tu peux aussi ajouter AU PLUS UN schéma simple en SVG dans un bloc \`\`\`svg (viewBox 0 0 400 260, fond blanc, formes simples, étiquettes en français, aucun script) ; jamais d'image externe. Ensuite, sur une ligne seule, écris exactement ===CORRECTION=== puis, en commençant par un titre ## Corrigé, le corrigé complet de chaque exercice : pour CHAQUE calcul, la structure Données, Inconnue, Formule, Application numérique, Résultat avec unité, Interprétation. INTERDIT : copier, reprendre ou remettre en page des exercices de sites web, manuels ou autres sources ; le contenu doit être entièrement original ; ne jamais mentionner ou citer un site web, une source, un manuel, un auteur ou une URL ; ne jamais présenter la série comme un document officiel ni l'attribuer au Ministère.`},
+serie:{n:"Série d'exercices",na:"سلسلة تمارين",ic:"pencil",p:`Génère une série d'exercices d'entraînement dans le style d'un devoir maison marocain, strictement adaptée au niveau et à la filière indiqués, avec EXACTEMENT le nombre d'exercices demandé. Structure Markdown obligatoire : des exercices en titres ### avec leur difficulté (### Exercice 1 : <titre> (Niveau : Facile), puis (Niveau : Moyen), puis (Niveau : Difficile) en progression). Chaque exercice : un énoncé court et précis, une ligne **Données :** avec les valeurs et leurs unités SI en gras, puis les questions en liste numérotée (chaque question sur sa ligne), avec les mots-clés en gras. Longueur : environ 2 pages A4 ; phrases courtes et lisibles. Formules en LaTeX ; équations chimiques équilibrées ; si un schéma ou enregistrement est utile, privilégie un tableau Markdown ou une description claire ; tu peux aussi ajouter AU PLUS UN schéma simple en SVG dans un bloc \`\`\`svg (viewBox 0 0 400 260, fond blanc, formes simples, étiquettes en français, aucun script) ; jamais d'image externe. Ensuite, sur une ligne seule, écris exactement ===CORRECTION=== puis, en commençant par un titre ## Corrigé, le corrigé complet de chaque exercice : pour CHAQUE calcul, la structure Données, Inconnue, Formule, Application numérique, Résultat avec unité, Interprétation. Avant chaque réponse, rappelle la question en UNE seule ligne, au format **Q1.** question, afin que le corrigé se lise seul, sans l énoncé ; ne recopie jamais l énoncé entier. INTERDIT : copier, reprendre ou remettre en page des exercices de sites web, manuels ou autres sources ; le contenu doit être entièrement original ; ne jamais mentionner ou citer un site web, une source, un manuel, un auteur ou une URL ; ne jamais présenter la série comme un document officiel ni l'attribuer au Ministère.`},
 eval:{n:"Évaluation (devoir)",na:"فرض تدريبي",ic:"check",p:`Génère un devoir surveillé d'entraînement (2 exercices + 1 problème, 2 h) avec barème sur 20 et corrigé. Titre : « Devoir d'entraînement » : ne jamais le présenter comme un examen officiel ni attribuer au Ministère.`},
 bacserie:{n:"Série type Bac",na:"سلسلة تمارين نوع الباكالوريا",ic:"pencil",p:`Génère une SÉRIE D'EXERCICES au format d'un examen national marocain de physique-chimie, pour la filière et la leçon indiquées. Ce n'est pas un sujet officiel : ne l'attribue jamais au Ministère, à une académie ou à un établissement nommé, et ne cite aucune source.
 
@@ -2400,6 +2400,19 @@ if(i<0)return ins+"\n"+d.md;
 const bef=(d.kind=="serie"||d.kind=="bacserie");L.splice(bef?i:i+1,0,ins);const out=L.join("\n");return d.kind=="exloc"?out.replace(/^(\d+)\)\s+/gm,"**$1)** "):out}
 function exFix(md){return String(md||"").replace(/\r/g,"").replace(/([^\n])\n(?=\d+[-)]\s)/g,"$1\n\n").replace(/([^\n])\n(?=\*\*(?:Dur|Bar|Donn))/g,"$1\n\n").replace(/\n{3,}/g,"\n\n")}
 function serieParts(d){const m=d.md.split(/\n={3,}CORRECTION={3,}\n/);return{ex:m[0],co:m.length>1?m.slice(1).join("\n"):""}}
+function qIndex(md){const out={};let cur="0";for(const l of String(md||"").split("\n")){
+const h=l.match(/^#{2,4}\s*Exercice\s*0?(\d+)/i);if(h){cur=h[1];continue}
+const m=l.match(/^\s*(?:\*\*)?(\d+)\s*[).]\s*(.+)$/);if(m&&m[2].trim().length>3){const n=+m[1];if(!out[cur])out[cur]=[];if(!out[cur][n])out[cur][n]=m[2].replace(/\*\*/g,"").trim()}}
+return out}
+function corMd(d){const sp=serieParts(d);if(!sp.co)return"";const qi=qIndex(sp.ex);
+const out=[];let cur="0";
+for(const l of String(sp.co).split("\n")){
+const h=l.match(/^#{2,4}\s*Exercice\s*0?(\d+)/i);if(h)cur=h[1];
+const m=l.match(/^(\s*)(?:\*\*)?(\d+)\s*[).]\s*(.+)$/);
+if(m){const q=(qi[cur]||[])[+m[2]];const prev=out.length?out[out.length-1].trim():"";
+if(q&&!prev.startsWith(">")&&String(m[3]).trim().indexOf(q.slice(0,24))<0){out.push("> **Q"+m[2]+".** "+q);out.push(l.replace(/^(\s*)(?:\*\*)?(\d+)\s*[).]\s*/,"$1"));continue}}
+out.push(l)}
+return out.join("\n")}
 function exlocParts(d){const m=String(d.md||"").split(/\n={3,}ADAPTE={3,}\n/);return{ex:m[0],ad:m.length>1?m.slice(1).join("\n"):""}}
 function barCheck(md){const out=[];let cur=null,sum=0,tot=null;
 const flush=()=>{if(cur!==null)out.push({ex:cur,sum:Math.round(sum*100)/100,tot:tot});cur=null;sum=0;tot=null};
@@ -2433,10 +2446,13 @@ ${d.kind=="exloc"?`<div class="noprint" style="margin:6px 0">${barChip(d)}</div>
 <div class="toolbar noprint">
 ${(d.kind=="exloc"&&exlocParts(d).ad)?`<button class="btn sm" onclick="ui_part_dl('${d.id}','ad','pdf')">${ic("printer",16)} PDF · ${d.dl=="ar"?"نسخة مكيّفة":"adapté"}</button>
 <button class="btn sec sm" onclick="ui_part_dl('${d.id}','ad','docx')">${ic("download",16)} Word · ${d.dl=="ar"?"نسخة مكيّفة":"adapté"}</button>`:""}
-${d.kind=="serie"?`<button class="btn sm" onclick="ui_serie_dl('${d.id}','ex','pdf')">${ic("printer",16)} PDF · ${t("ser_b")}</button>
-<button class="btn sec sm" onclick="ui_serie_dl('${d.id}','ex','docx')">${ic("download",16)} Word · ${t("ser_b")}</button>
-${serieParts(d).co?`<button class="btn sm" onclick="ui_serie_dl('${d.id}','co','pdf')">${ic("printer",16)} PDF · ${t("cor_b")}</button>
-<button class="btn sec sm" onclick="ui_serie_dl('${d.id}','co','docx')">${ic("download",16)} Word · ${t("cor_b")}</button>`:""}`
+${(d.kind=="serie"||d.kind=="exos"||d.kind=="eval")&&serieParts(d).co?`<button class="btn sm" onclick="ui_serie_dl('${d.id}','ex','pdf')">${ic("printer",16)} PDF · ${d.dl=="ar"?"الأسئلة":"Énoncés"}</button>
+<button class="btn sm" onclick="ui_serie_dl('${d.id}','co','pdf')">${ic("printer",16)} PDF · ${d.dl=="ar"?"التصحيح":"Corrigé"}</button>
+<button class="btn sm" onclick="ui_serie_dl('${d.id}','both','pdf')">${ic("download",16)} ${d.dl=="ar"?"الاثنان (ملفان)":"Les deux (2 fichiers)"}</button>
+<button class="btn sec sm" onclick="ui_serie_dl('${d.id}','ex','docx')">${ic("download",16)} Word · ${d.dl=="ar"?"الأسئلة":"Énoncés"}</button>
+<button class="btn sec sm" onclick="ui_serie_dl('${d.id}','co','docx')">${ic("download",16)} Word · ${d.dl=="ar"?"التصحيح":"Corrigé"}</button>`
+:d.kind=="serie"?`<button class="btn sm" onclick="ui_serie_dl('${d.id}','ex','pdf')">${ic("printer",16)} PDF · ${t("ser_b")}</button>
+<button class="btn sec sm" onclick="ui_serie_dl('${d.id}','ex','docx')">${ic("download",16)} Word · ${t("ser_b")}</button>`
 :`<button class="btn sm" onclick="ui_pdf('${d.id}')">${ic("printer",16)} PDF</button>
 ${isG?`<button class="btn sec sm" onclick="ui_svgdl('${d.id}')">${ic("download",16)} SVG</button>`:`<button class="btn sec sm" onclick="ui_docx('${d.id}')">${ic("download",16)} Word</button>`}`}
 ${(d.kind=="resume"||d.kind=="resfig"||d.kind=="fiche"||d.kind=="tp"||d.kind=="serie"||d.kind=="exos"||d.kind=="eval")?`<button class="btn sec sm" onclick="ui_video('${d.id}')">${ic("play",16)} ${t("vid_b")}</button>
@@ -2844,9 +2860,15 @@ async function ui_docx(id){const d0=DB.find(x=>x.id==id);if(!d0)return;const d=d
 if(d.junk&&!confirm(t("junk_block")))return;
 const md=withHdr(d);let figs=[];try{const F=figExtract(md);for(const sv of F.figs){try{figs.push(await svgStrToPng(sv,2))}catch(e){figs.push(null)}}}catch(e){}
 dl(docxBlob(d.title,md,d.dl,d.kind,figs),fname(d)+".docx")}
-function ui_serie_dl(id,part,fx){const d=DB.find(x=>x.id==id);if(!d)return;const sp=serieParts(d),ar=d.dl=="ar";
-const md=part=="co"?"# "+DN("serie",d.dl)+" : "+d.title+" — "+(ar?"التصحيح":"Corrigé")+"\n"+sp.co:sp.ex;
-const dd={...d,md,title:part=="co"?d.title+" - "+(ar?"التصحيح":"Corrigé"):d.title};
+function serieDoc(d,part){const sp=serieParts(d),ar=d.dl=="ar";
+const md=part=="co"?"# "+DN("serie",d.dl)+" : "+d.title+" — "+(ar?"التصحيح":"Corrigé")+"\n"+corMd(d):sp.ex;
+return {...d,md,title:d.title+(part=="co"?(ar?" - التصحيح":" - Corrigé"):(ar?" - الأسئلة":" - Enoncés"))}}
+async function ui_serie_dl(id,part,fx){const d=DB.find(x=>x.id==id);if(!d)return;
+if(part=="both"){
+await ui_pdf(null,serieDoc(d,"ex"),true);
+await new Promise(r=>setTimeout(r,900));
+await ui_pdf(null,serieDoc(d,"co"),true);return}
+const dd=serieDoc(d,part);
 if(fx=="pdf")ui_pdf(null,dd,true);else dl(docxBlob(dd.title,withHdr(dd),dd.dl,dd.kind),fname(dd)+".docx")}
 function ui_part_dl(id,part,fx){const d=DB.find(x=>x.id==id);if(!d)return;const sp=exlocParts(d),ar=d.dl=="ar";
 if(part=="ad"&&!sp.ad)return;
