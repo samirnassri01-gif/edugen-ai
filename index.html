@@ -982,7 +982,7 @@ const DSH=(x1,y1,x2,y2)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stro
 const CIR=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="${S}" stroke-width="2.2"/>`;
 const DOT=(x,y)=>`<circle cx="${x}" cy="${y}" r="3" fill="${S}"/>`;
 const T=(x,y,s,a,z)=>`<text x="${x}" y="${y}" font-family="Georgia,'Times New Roman',serif" font-style="italic" font-size="${z||18}" fill="${S}" text-anchor="${a||"middle"}">${s}</text>`;
-const TH=(x,y,s,a,z)=>`<text x="${x}" y="${y}" font-family="Georgia,'Times New Roman',serif" font-style="italic" font-size="${z||18}" fill="${S}" text-anchor="${a||"middle"}" stroke="#fff" stroke-width="4.5" paint-order="stroke" stroke-linejoin="round">${s}</text>`;
+const TH=(x,y,s,a,z)=>`<text x="${x}" y="${y}" font-family="Georgia,'Times New Roman',serif" font-style="italic" font-size="${z||18}" fill="${S}" text-anchor="${a||"middle"}" stroke="#fff" stroke-width="3" paint-order="stroke" stroke-linejoin="round">${s}</text>`;
 const SL=b=>{const m=String(b).match(/^([A-Za-z]+)(\d+)$/);return m?figEsc(m[1])+`<tspan font-size="12" dy="4">${m[2]}</tspan>`:figEsc(b)};
 const AH=(x,y,a)=>{const c=Math.cos(a),s=Math.sin(a),u=9,v=4.5;return `<path d="M ${x} ${y} L ${x-u*c+v*s} ${y-u*s-v*c} M ${x} ${y} L ${x-u*c-v*s} ${y-u*s+v*c}" stroke="${S}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`};
 const CAPv=(x,y)=>L(x-15,y-5,x+15,y-5)+L(x-15,y+5,x+15,y+5);
@@ -1108,16 +1108,19 @@ const co=Math.cos(th),si=Math.sin(th);
 const ax2=64,ay2=242,bl=272;
 const bx3=ax2+bl*co,by3=ay2-bl*si;
 const fx2=ax2+bl*0.52*co,fy2=ay2-bl*0.52*si;
-const hs=15,cxx=fx2-si*hs,cyy=fy2-co*hs;
-inner=L(ax2-26,ay2,bx3+30,ay2)+L(ax2,ay2,bx3,by3)
-+'<g transform="translate('+cxx.toFixed(1)+' '+cyy.toFixed(1)+') rotate('+(-th*180/Math.PI).toFixed(1)+')"><rect x="'+(-hs)+'" y="'+(-hs)+'" width="'+(2*hs)+'" height="'+(2*hs)+'" fill="#fff" stroke="'+S+'" stroke-width="2.2"/></g>'
-+L(cxx,cyy,cxx,cyy+68)+AH(cxx,cyy+68,Math.PI/2)+T(cxx-13,cyy+58,"P","end",16)
-+L(cxx,cyy,cxx-si*54,cyy-co*54)+AH(cxx-si*54,cyy-co*54,Math.atan2(-co,-si))+T(cxx-si*62,cyy-co*62,"R","middle",16)
-+TH(cxx,cyy+5,figEsc(g("body","S")),"middle",14);
+const hw=19,hh=13;
+const cxx=fx2-si*hh,cyy=fy2-co*hh;
+const p1x=fx2-hw*co,p1y=fy2+hw*si,p2x=fx2+hw*co,p2y=fy2-hw*si;
+const sym=g("sym","\u03b1");
+inner=L(ax2-26,ay2,bx3+30,ay2)+L(ax2,ay2,p1x,p1y)+L(p2x,p2y,bx3,by3)
++'<g transform="translate('+cxx.toFixed(1)+' '+cyy.toFixed(1)+') rotate('+(-th*180/Math.PI).toFixed(1)+')"><rect x="'+(-hw)+'" y="'+(-hh)+'" width="'+(2*hw)+'" height="'+(2*hh)+'" fill="#fff" stroke="'+S+'" stroke-width="2.8"/></g>'
++L(cxx,cyy,cxx,cyy+72)+AH(cxx,cyy+72,Math.PI/2)+T(cxx-13,cyy+62,"P","end",16)
++L(cxx,cyy,cxx-si*56,cyy-co*56)+AH(cxx-si*56,cyy-co*56,Math.atan2(-co,-si))+T(cxx-si*64,cyy-co*64,"R","middle",16)
++TH(cxx+co*9,cyy-si*9+4,figEsc(g("body","S")),"middle",13);
 if(g("fric","")){const fxx=cxx-co*50,fyy=cyy+si*50;inner+=L(cxx,cyy,fxx,fyy)+AH(fxx,fyy,Math.atan2(si,-co))+T(fxx-4,fyy+20,"f","middle",15)}
 const r2=46;
 inner+='<path d="M '+(ax2+r2)+' '+ay2+' A '+r2+' '+r2+' 0 0 0 '+(ax2+r2*co).toFixed(1)+' '+(ay2-r2*si).toFixed(1)+'" fill="none" stroke="'+S+'" stroke-width="1.6"/>'
-+T(ax2+64*Math.cos(th/2),ay2-64*Math.sin(th/2)+6,"\u03b8","middle",16);
++T(ax2+64*Math.cos(th/2),ay2-64*Math.sin(th/2)+6,figEsc(sym),"middle",16);
 }
 else if(name=="pendulum"){
 vb="0 0 400 300";
@@ -1217,11 +1220,18 @@ if(pr.base){const bp=Object.assign({},pr);delete bp.base;figCustomPut(nm,{base:S
 return figBuild(nm,pr)||""}
 function figLibFor(d){const t=String(d||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');const R=[[/plan\s*inclin|incline/,'inclined',{angle:'30'}],[/pendul/,'pendulum',{}],[/ressort/,'spring',{}],[/projectil|tir\b|chute libre/,'projectile',{}],[/circuit|serie|serie/,'circuit',{}],[/niveaux?\s*d.?energie|transition/,'levels',{}],[/pile|daniel/,'daniel',{}],[/dosage|titrage/,'titration',{}],[/reflux|chauffage/,'reflux',{}],[/courbe|graphe|graphique/,'graph',{}]];for(const r of R){if(r[0].test(t))return [r[1],r[2]]}return null}
 function figKey(d){return 'd:'+String(d||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim()}
-function figMapPlaceholders(md){return String(md).replace(/\[\s*Figure\s*:\s*([^\]]{2,200})\]/gi,function(m,d){
-const key=figKey(d);const st=FIGCUSTOM[key];
+function figCtx(txt,off){const w=String(txt||'').slice(Math.max(0,(off||0)-300),(off||0));const o={};
+const sy=w.match(/[\u03b1\u03b2\u03b8\u03b3\u03c6\u03bb]/);if(sy)o.sym=sy[0];
+const an=w.match(/([0-9]{1,2})\s*(?:\u00b0|deg)/);if(an)o.angle=an[1];
+const lb=w.match(/(?:solide|corps|mobile|objet|bloc|masse)\s*\(?([A-Z])\)?/);if(lb)o.body=lb[1];
+return o}
+function figMapPlaceholders(md){return String(md).replace(/\[\s*Figure\s*:\s*([^\]]{2,200})\]/gi,function(m,d,off){
+const ctx=figCtx(md,off);const key=figKey(d)+'|'+(ctx.sym||'')+(ctx.body||'')+(ctx.angle||'');
+const st=FIGCUSTOM[key];
 if(st&&st.svg){FIGSTAT.hit++;return '\n\n'+st.svg+'\n\n'}
 const L=figLibFor(d);if(!L){FIGSTAT.miss++;return '\n\n[FIGMISS: '+d.trim()+']\n\n'}
-const svg=figBuild(L[0],L[1]);
+const pr=Object.assign({},ctx,L[1]);
+const svg=figBuild(L[0],pr);
 if(svg){figCustomPut(key,{svg:svg,name:String(d).trim(),at:Date.now()});FIGSTAT.new++;return '\n\n'+svg+'\n\n'}
 FIGSTAT.miss++;return '\n\n[FIGMISS: '+d.trim()+']\n\n'})}
 function figExtract(md){const figs=[];const out=String(md).replace(/```(svg|fig)[ \t]*([^\n]*)\r?\n([\s\S]*?)```/g,(m,k,info,s)=>{figs.push(k=="fig"?figFromSpec((info||"").trim()+"\n"+s):s);return "\n\n[FIG"+(figs.length-1)+"]\n\n"});
