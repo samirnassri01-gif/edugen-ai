@@ -868,7 +868,7 @@ ${items.map((it,i)=>"### Extrait "+(i+1)+"\n"+it).join("\n\n")}`}
 
 const ES_CT={cours:"Cours",resume:"Résumé",video:"Vidéo",exercice:"Exercice",correction:"Correction",national:"Examen national",quiz:"Quiz"};
 const ES_CTMAP={serie:"exercice",exos:"exercice",eval:"exercice",exloc:"exercice",bacserie:"exercice",bacexam:"exercice",resume:"resume",resfig:"resume",fiche:"resume",mindmap:"resume",schema:"resume",tp:"cours"};
-const GEN_RULES=`\n\nREGLES DE RENDU ET DE REDACTION (obligatoires, toutes lecons) :\n1. TITRES : ecris des titres Markdown avec # (niveau 1) et ## (niveau 2) uniquement. N ecris JAMAIS les dieses dans le texte, jamais de niveau 3 et plus.\n2. CORRIGE : chaque question se termine par une valeur numerique avec son unite. Si une donnee manque, ecris exactement « donnee manquante : ... » en nommant ce qui manque. N ecris jamais « determinee en fonction de », « selon l axe » ou toute reponse sans nombre comme resultat.\n3. LONGUEUR : le squelette Donnees/Inconnue/Formule/Application numerique/Calcul/Resultat/Interpretation ne s applique QU aux questions quantitatives. Une question qualitative se repond en une ou deux phrases, sans squelette.\n4. PHRASES : ne coupe jamais une phrase en deux paragraphes. Une legende de figure ne s ecrit jamais dans le texte courant.\n5. FIGURES : n ecris jamais « [Figure : ...] ». Utilise un bloc de code dont la premiere ligne est \`\`\`fig, avec une figure de la bibliotheque. Si aucune figure ne convient, ecris exactement « [FIGURE ABSENTE : description] ».\n6. TABLEAUX : recopie tout tableau de l enonce en tableau Markdown complet, y compris les tableaux de points M0..Mn avec leurs dates.\n7. NOMBRES : virgule decimale francaise sans espace (0,5 ; 4,83), y compris dans les formules LaTeX.\n`;
+const GEN_RULES=`\n\nREGLES DE RENDU ET DE REDACTION (obligatoires, toutes lecons) :\n1. TITRES : ecris des titres Markdown avec # (niveau 1) et ## (niveau 2) uniquement. N ecris JAMAIS les dieses dans le texte, jamais de niveau 3 et plus.\n2. CORRIGE : chaque question se termine par une valeur numerique avec son unite. Si une donnee manque, ecris exactement « donnee manquante : ... » en nommant ce qui manque. N ecris jamais « determinee en fonction de », « selon l axe » ou toute reponse sans nombre comme resultat.\n3. LONGUEUR : le squelette Donnees/Inconnue/Formule/Application numerique/Calcul/Resultat/Interpretation ne s applique QU aux questions quantitatives. Une question qualitative se repond en une ou deux phrases, sans squelette.\n4. PHRASES : ne coupe jamais une phrase en deux paragraphes. Une legende de figure ne s ecrit jamais dans le texte courant.\n5. FIGURES : n ecris jamais « [Figure : ...] ». Pour une figure qui n existe pas dans la liste, definis-la une seule fois avec une ligne "base: <type de la liste>" et ses parametres ; elle est memorisee sous son nom et reutilisable dans les lecons suivantes avec le meme nom.  Utilise un bloc de code dont la premiere ligne est \`\`\`fig, avec une figure de la bibliotheque. Si aucune figure ne convient, ecris exactement « [FIGURE ABSENTE : description] ».\n6. TABLEAUX : recopie tout tableau de l enonce en tableau Markdown complet, y compris les tableaux de points M0..Mn avec leurs dates.\n7. NOMBRES : virgule decimale francaise sans espace (0,5 ; 4,83), y compris dans les formules LaTeX.\n`;
 const SYS=`Tu es EduGen AI, assistant pédagogique expert en Physique-Chimie pour les enseignants du système éducatif marocain. Langue : celle indiquée dans la requête (français par défaut ; si arabe, termes scientifiques avec équivalent français entre parenthèses). Respecte le programme officiel marocain du niveau/filière indiqué ; tout concept hors programme doit être clairement marqué « Complément (hors programme) ». Rigueur : unités SI, homogénéité dimensionnelle, chiffres significatifs, distinction grandeurs scalaires/vectorielles, équations chimiques équilibrées avec notation correcte. Pour chaque calcul : Données, Inconnue, Formule, Application numérique, Calcul, Résultat avec unité, Interprétation. INTERDIT : inventer des sujets d'examens officiels, des références, des sources ou des URL ; ne jamais attribuer un document généré au Ministère de l'Éducation nationale. Si tu n'es pas sûr du contenu exact du programme officiel, dis-le explicitement à la fin dans une section « Points à vérifier par l'enseignant ». Sois précis et utilisable tel quel en classe. Format : Markdown (titres ##, listes, tableaux). Formules en LaTeX : $...$ en ligne, $$...$$ pour une formule isolée. CHIMIE (obligatoire) : toute espèce chimique, ion, molécule ou équation s'écrit avec \\ce{...} dans $...$, par exemple $\\ce{Cu^{2+}}$, $\\ce{Cl^-}$, $\\ce{H2O}$, $\\ce{Na+(aq) + HO^-(aq)}$, $\\ce{Cu^{2+}(aq) + 2HO^-(aq) -> Cu(OH)2(s)}$ ; les états (aq), (s), (l), (g) s'écrivent à taille normale après la formule, jamais en indice ; jamais de ^ ou _ en dehors de $...$ ; jamais de formule ni d'ion à l'intérieur d'un ==surlignage== (surligne seulement une courte phrase de texte simple). RÈGLES DE SORTIE : commence DIRECTEMENT par le titre de niveau 1 du document demandé (« # Type de document : leçon »), sans salutation, sans présentation de toi (jamais « En tant qu'EduGen AI »), sans phrase d'introduction, sans conclusion ni question finale, sans lignes « --- ». Produis UNIQUEMENT le type de document demandé et aucun autre (un résumé n'est pas une fiche pédagogique).`+GEN_RULES;
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 function inl(s){const P=[];s=s.replace(/==([^=\n]+?)==/g,(m,a)=>{a=a.replace(/\$\$([\s\S]+?)\$\$/g,"$$$1$");return a.length>180?a:"=="+a+"=="});s=mathSplit(s).map(p=>p.m!==undefined?(P.push(texHtml(p.m,p.d)),"\u0001"+(P.length-1)+"\u0002"):p.x).join("");return inl0(s).replace(/\u0001(\d+)\u0002/g,(a,k)=>P[k])}
@@ -972,14 +972,17 @@ const ok=()=>{toast("Bloc copi\u00e9 : collez-le dans \u00ab Remarques pour l'IA
 const bad=()=>{try{const a=document.createElement("textarea");a.value=txt;a.style.position="fixed";a.style.top="0";a.style.opacity="0";document.body.appendChild(a);a.focus();a.select();const r=document.execCommand("copy");a.remove();if(r){ok();return}}catch(e){}
 toast("Copie impossible sur cet appareil")};
 try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(ok,bad)}else bad()}catch(e){bad()}}
+function svgTight(inner,vb){try{const p=String(vb).split(/\s+/).map(Number);if(p.length!==4||!isFinite(p[2]))return vb;const src=String(inner).replace(/<g[^>]*>[\s\S]*?<\/g>/g,'');let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const add=(x,y,r)=>{if(!isFinite(x)||!isFinite(y))return;r=r||0;x0=Math.min(x0,x-r);y0=Math.min(y0,y-r);x1=Math.max(x1,x+r);y1=Math.max(y1,y+r)};let m;const reL=/<line[^>]*x1="([-\d.]+)"[^>]*y1="([-\d.]+)"[^>]*x2="([-\d.]+)"[^>]*y2="([-\d.]+)"/g;while(m=reL.exec(src)){add(+m[1],+m[2]);add(+m[3],+m[4])}const reC=/<circle[^>]*cx="([-\d.]+)"[^>]*cy="([-\d.]+)"[^>]*r="([-\d.]+)"/g;while(m=reC.exec(src)){add(+m[1],+m[2],+m[3])}const reR=/<rect[^>]*x="([-\d.]+)"[^>]*y="([-\d.]+)"[^>]*width="([-\d.]+)"[^>]*height="([-\d.]+)"/g;while(m=reR.exec(src)){add(+m[1],+m[2]);add(+m[1]+ +m[3],+m[2]+ +m[4])}const reP=/points="([^"]+)"/g;while(m=reP.exec(src)){for(const pt of m[1].trim().split(/\s+/)){const a=pt.split(',');if(a.length===2)add(+a[0],+a[1])}}const reT=/<text[^>]*x="([-\d.]+)"[^>]*y="([-\d.]+)"/g;while(m=reT.exec(src)){add(+m[1],+m[2])}if(!(x1>x0&&y1>y0))return vb;const M=14;const X=Math.max(p[0],x0-M),Y=Math.max(p[1],y0-M);const W=Math.min(p[0]+p[2],x1+M)-X,H=Math.min(p[1]+p[3],y1+M)-Y;if(W<=0||H<=0)return vb;return [X.toFixed(1),Y.toFixed(1),W.toFixed(1),H.toFixed(1)].join(' ')}catch(e){return vb}}
 function figBuild(name,pr){
-pr=pr||{};const g=(k,d)=>pr[k]!==undefined&&String(pr[k]).trim()!==""?String(pr[k]).trim():d;
+pr=pr||{};{const AL=FIGCUSTOM[name];if(AL&&AL.base){pr=Object.assign({},AL.params||{},pr);name=AL.base}}
+const g=(k,d)=>pr[k]!==undefined&&String(pr[k]).trim()!==""?String(pr[k]).trim():d;
 const S='#0F172A';
 const L=(x1,y1,x2,y2)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${S}" stroke-width="2.2" stroke-linecap="round"/>`;
 const DSH=(x1,y1,x2,y2)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${S}" stroke-width="1.6" stroke-dasharray="5 5"/>`;
 const CIR=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="${S}" stroke-width="2.2"/>`;
 const DOT=(x,y)=>`<circle cx="${x}" cy="${y}" r="3" fill="${S}"/>`;
 const T=(x,y,s,a,z)=>`<text x="${x}" y="${y}" font-family="Georgia,'Times New Roman',serif" font-style="italic" font-size="${z||18}" fill="${S}" text-anchor="${a||"middle"}">${s}</text>`;
+const TH=(x,y,s,a,z)=>`<text x="${x}" y="${y}" font-family="Georgia,'Times New Roman',serif" font-style="italic" font-size="${z||18}" fill="${S}" text-anchor="${a||"middle"}" stroke="#fff" stroke-width="4.5" paint-order="stroke" stroke-linejoin="round">${s}</text>`;
 const SL=b=>{const m=String(b).match(/^([A-Za-z]+)(\d+)$/);return m?figEsc(m[1])+`<tspan font-size="12" dy="4">${m[2]}</tspan>`:figEsc(b)};
 const AH=(x,y,a)=>{const c=Math.cos(a),s=Math.sin(a),u=9,v=4.5;return `<path d="M ${x} ${y} L ${x-u*c+v*s} ${y-u*s-v*c} M ${x} ${y} L ${x-u*c-v*s} ${y-u*s+v*c}" stroke="${S}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`};
 const CAPv=(x,y)=>L(x-15,y-5,x+15,y-5)+L(x-15,y+5,x+15,y+5);
@@ -1108,9 +1111,9 @@ const fx2=ax2+bl*0.52*co,fy2=ay2-bl*0.52*si;
 const hs=15,cxx=fx2-si*hs,cyy=fy2-co*hs;
 inner=L(ax2-26,ay2,bx3+30,ay2)+L(ax2,ay2,bx3,by3)
 +'<g transform="translate('+cxx.toFixed(1)+' '+cyy.toFixed(1)+') rotate('+(-th*180/Math.PI).toFixed(1)+')"><rect x="'+(-hs)+'" y="'+(-hs)+'" width="'+(2*hs)+'" height="'+(2*hs)+'" fill="#fff" stroke="'+S+'" stroke-width="2.2"/></g>'
-+T(cxx,cyy+5,figEsc(g("body","S")),"middle",14)
 +L(cxx,cyy,cxx,cyy+68)+AH(cxx,cyy+68,Math.PI/2)+T(cxx-13,cyy+58,"P","end",16)
-+L(cxx,cyy,cxx-si*54,cyy-co*54)+AH(cxx-si*54,cyy-co*54,Math.atan2(-co,-si))+T(cxx-si*62,cyy-co*62,"R","middle",16);
++L(cxx,cyy,cxx-si*54,cyy-co*54)+AH(cxx-si*54,cyy-co*54,Math.atan2(-co,-si))+T(cxx-si*62,cyy-co*62,"R","middle",16)
++TH(cxx,cyy+5,figEsc(g("body","S")),"middle",14);
 if(g("fric","")){const fxx=cxx-co*50,fyy=cyy+si*50;inner+=L(cxx,cyy,fxx,fyy)+AH(fxx,fyy,Math.atan2(si,-co))+T(fxx-4,fyy+20,"f","middle",15)}
 const r2=46;
 inner+='<path d="M '+(ax2+r2)+' '+ay2+' A '+r2+' '+r2+' 0 0 0 '+(ax2+r2*co).toFixed(1)+' '+(ay2-r2*si).toFixed(1)+'" fill="none" stroke="'+S+'" stroke-width="1.6"/>'
@@ -1206,13 +1209,21 @@ inner='<rect x="108" y="300" width="120" height="16" fill="#fff" stroke="'+S+'" 
 +T(168,332,figEsc(g("t3","chauffage")),"middle",12);
 }
 else return"";
-return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" width="400">${inner}</svg>`}
+return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${svgTight(inner,vb)}" width="400">${inner}</svg>`}
 function figFromSpec(s){const ls=String(s).split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
 const nm=(ls.shift()||"").toLowerCase().replace(/[\u00e8\u00e9]/g,"e");const pr={};
 for(const l of ls){const m=l.match(/^([A-Za-z0-9]+)\s*:\s*(.+)$/);if(m)pr[m[1]]=m[2].trim()}
+if(pr.base){const bp=Object.assign({},pr);delete bp.base;figCustomPut(nm,{base:String(pr.base).toLowerCase(),params:bp})}
 return figBuild(nm,pr)||""}
 function figLibFor(d){const t=String(d||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');const R=[[/plan\s*inclin|incline/,'inclined',{angle:'30'}],[/pendul/,'pendulum',{}],[/ressort/,'spring',{}],[/projectil|tir\b|chute libre/,'projectile',{}],[/circuit|serie|serie/,'circuit',{}],[/niveaux?\s*d.?energie|transition/,'levels',{}],[/pile|daniel/,'daniel',{}],[/dosage|titrage/,'titration',{}],[/reflux|chauffage/,'reflux',{}],[/courbe|graphe|graphique/,'graph',{}]];for(const r of R){if(r[0].test(t))return [r[1],r[2]]}return null}
-function figMapPlaceholders(md){return String(md).replace(/\[\s*Figure\s*:\s*([^\]]{2,200})\]/gi,function(m,d){const L=figLibFor(d);if(!L)return '\n\n[FIGMISS: '+d.trim()+']\n\n';const kv=Object.keys(L[1]).map(k=>k+': '+L[1][k]).join('\n');return '\n\n```fig\n'+L[0]+'\n'+kv+(kv?'\n':'')+'```\n\n'})}
+function figKey(d){return 'd:'+String(d||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim()}
+function figMapPlaceholders(md){return String(md).replace(/\[\s*Figure\s*:\s*([^\]]{2,200})\]/gi,function(m,d){
+const key=figKey(d);const st=FIGCUSTOM[key];
+if(st&&st.svg){FIGSTAT.hit++;return '\n\n'+st.svg+'\n\n'}
+const L=figLibFor(d);if(!L){FIGSTAT.miss++;return '\n\n[FIGMISS: '+d.trim()+']\n\n'}
+const svg=figBuild(L[0],L[1]);
+if(svg){figCustomPut(key,{svg:svg,name:String(d).trim(),at:Date.now()});FIGSTAT.new++;return '\n\n'+svg+'\n\n'}
+FIGSTAT.miss++;return '\n\n[FIGMISS: '+d.trim()+']\n\n'})}
 function figExtract(md){const figs=[];const out=String(md).replace(/```(svg|fig)[ \t]*([^\n]*)\r?\n([\s\S]*?)```/g,(m,k,info,s)=>{figs.push(k=="fig"?figFromSpec((info||"").trim()+"\n"+s):s);return "\n\n[FIG"+(figs.length-1)+"]\n\n"});
 const out2=out.replace(/<svg[\s\S]*?<\/svg>/gi,s=>{figs.push(s);return "\n\n[FIG"+(figs.length-1)+"]\n\n"});
 return{md:out2,figs}}
@@ -1642,7 +1653,10 @@ const m=r.match(/^#\s+.*/);if(m)r=want+r.slice(m[0].length);else r=want+"\n\n"+r
 return r}
 
 /* ===== Figures extraites des photos manuscrites ===== */
-let HWRFIGS={};try{HWRFIGS=store.get("hwrfigs",{})||{}}catch(e){}
+let HWRFIGS={};
+let FIGCUSTOM={};
+let FIGSTAT={hit:0,new:0,miss:0};function figStatReset(){FIGSTAT={hit:0,new:0,miss:0}}
+function figCustomPut(k,v){FIGCUSTOM[k]=v;try{store.set("figcustom",FIGCUSTOM)}catch(e){}}
 function figsPut(id,url){HWRFIGS[id]=url;try{store.set("hwrfigs",HWRFIGS)}catch(e){}}
 /* ===== UI (EduGen AI v6) ===== */
 const ICONS={
@@ -1684,6 +1698,8 @@ aright:'<path d="M9 6l6 6-6 6"/>',
 copy:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>'};
 const ic=(n,s)=>`<svg class="ic" width="${s||20}" height="${s||20}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]||""}</svg>`;
 const store={get:(k,d)=>{try{const v=JSON.parse(localStorage.getItem("edugen_"+k));return v==null?d:v}catch(e){return d}},set:(k,v)=>localStorage.setItem("edugen_"+k,JSON.stringify(v))};
+try{HWRFIGS=store.get("hwrfigs",{})||{}}catch(e){}
+try{FIGCUSTOM=store.get("figcustom",{})||{}}catch(e){}
 let L8=store.get("lang","fr"),TH=store.get("theme","light");
 let cfg=store.get("cfg",{});
 if(!cfg.provs){const old=cfg;cfg={provs:{},order:["gemini","groq","openrouter","openai"]};
