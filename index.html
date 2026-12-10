@@ -3189,14 +3189,56 @@ d.figNeed=figNeedScan(serieParts(d).co);d.chk=corCheck(corMd(d),serieParts(d).ex
 function serieDoc(d,part){const sp=serieParts(d),ar=d.dl=="ar";
 const md=part=="co"?"# "+DN("serie",d.dl)+" : "+d.title+" — "+(ar?"التصحيح":"Corrigé")+"\n"+corMd(d):sp.ex;
 return {...d,md,title:d.title+(part=="co"?(ar?" - التصحيح":" - Corrigé"):(ar?" - الأسئلة":" - Enoncés"))}}
-async function ui_serie_dl(id,part,fx){const d=DB.find(x=>x.id==id);if(!d)return;
+async function ui_serie_dl(id,part,fx,force){const d=DB.find(x=>x.id==id);if(!d)return;
 if(d.srcStat&&d.srcStat.some(x=>x.state=="failed"||x.state=="scan")&&!d.srcAck){ui_srcpanel(id);return}
+if(!force){const sp0=serieParts(d);const gEx=!(d.srcStat&&d.srcAck);
+const gmd=part=="both"?((gEx?(sp0.ex||""):"")+"\n"+(sp0.co||"")):(part=="ex"?(gEx?(sp0.ex||""):""):(sp0.co||""));
+if(String(gmd).trim()){const iss=mdGuard(gmd,{n:(d.srcStat||[]).length||0});
+if(iss.length){ui_guard(id,part,fx,iss);return}}}
 if(part=="both"){
 await ui_pdf(null,serieDoc(d,"ex"),true);
 await new Promise(r=>setTimeout(r,900));
 await ui_pdf(null,serieDoc(d,"co"),true);return}
 const dd=serieDoc(d,part);
 if(fx=="pdf")ui_pdf(null,dd,true);else dl(docxBlob(dd.title,withHdr(dd),dd.dl,dd.kind),fname(dd)+".docx")}
+function mdGuard(md,opt){const out=[];const L=String(md||"").split(/\r?\n/);
+function add(k,m){if(!out.some(function(x){return x.m==m}))out.push({k:k,m:m})}
+let heads=0,ex=0,seen={};
+for(let i=0;i<L.length;i++){const l=L[i],t=l.trim();
+if(/^#{1,4}\s*Exercice/i.test(l)){heads++;ex++;seen={}}
+const noMath=l.replace(/\$\$[^$]*\$\$/g,"").replace(/\$[^$]*\$/g,"");
+const cm=noMath.match(/\\[a-zA-Z]{2,}/);
+if(cm)add("latex","Commande LaTeX visible dans le texte : "+cm[0]);
+const dol=(l.match(/\$/g)||[]).length;
+if(dol%2)add("dollar","Formule non fermée (un seul signe $) : "+t.slice(0,70));
+if(/\{\s*\}|\{[A-Za-z0-9]+\}/.test(noMath))add("brace","Accolades LaTeX restées dans le texte : "+t.slice(0,70));
+if(/[\uf000-\uf8ff\ufffd\u25a1]/.test(l))add("glyph","Caractère non affichable : "+t.slice(0,70));
+if(/^[-*]\s*\d+[.)]\s/.test(t))add("bullet","Question numérotée mise en puce : "+t.slice(0,70));
+if(/=\s*$/.test(t)||/[=(]\s*$/.test(t))add("trunc","Formule ou parenthèse coupée en fin de ligne : "+t.slice(0,70));
+if(/Partie\s*\d+[A-Za-z\u00c0-\u00ff]/.test(l))add("part","Titre de partie collé au texte : "+t.slice(0,70));
+if(/[A-Za-z\u00c0-\u00ff] '[A-Za-z\u00c0-\u00ff]/.test(l))add("apos","Apostrophe séparée par une espace : "+t.slice(0,70));
+if(ex&&t.length>=30&&t.charAt(0)!="#"){const k=t.toLowerCase().replace(/\s+/g," ");
+if(seen[k])add("dup","Même donnée imprimée deux fois dans l'exercice "+ex+" : "+t.slice(0,70));seen[k]=1}}
+if(opt&&opt.n&&heads&&heads!=opt.n)add("count","Le document a "+heads+" exercice(s), l'énoncé en a "+opt.n);
+return out}
+function ui_guard(id,part,fx,iss){const d=DB.find(x=>x.id==id);if(!d)return;
+const rows=iss.map(function(x){return "<div style=\"margin:6px 0;padding:7px 10px;border-left:4px solid #b45309;background:rgba(0,0,0,.03);border-radius:8px;font-size:13px\">"+esc(x.m)+"</div>"}).join("");
+const w=document.createElement("div");w.style.cssText="position:fixed;inset:0;background:rgba(6,17,31,.6);z-index:121;display:grid;place-items:center;padding:18px";
+const b=document.createElement("div");b.style.cssText="background:var(--sf);color:var(--tx);border-radius:16px;padding:20px;max-width:620px;width:100%;box-shadow:var(--sh);max-height:88vh;overflow:auto";
+b.innerHTML="<div style=\"font-weight:700;font-size:17px;margin-bottom:4px\">Contrôle du document avant export</div>"+
+"<p class=\"mu\" style=\"margin-top:0\">Le texte ci-dessous ne doit pas partir tel quel. Corrigez automatiquement, ou exportez en connaissance de cause.</p>"+
+rows+
+"<div style=\"display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px\">"+
+"<button class=\"btn sec sm\" data-x=\"0\">Annuler</button>"+
+"<button class=\"btn sec sm\" data-x=\"2\">Corriger automatiquement</button>"+
+"<button class=\"btn sm\" data-x=\"1\" style=\"background:#b45309\">Exporter quand même</button></div>";
+w.appendChild(b);document.body.appendChild(w);
+b.querySelector('[data-x="0"]').onclick=function(){w.remove()};
+b.querySelector('[data-x="1"]').onclick=function(){w.remove();ui_serie_dl(id,part,fx,true)};
+b.querySelector('[data-x="2"]').onclick=function(){d.md=txtFix(d.md);try{store.set("docs",DB)}catch(e){}w.remove();
+const sp=serieParts(d);const gmd=part=="both"?(sp.ex||"")+"\n"+(sp.co||""):(part=="ex"?(sp.ex||""):(sp.co||""));
+const left=mdGuard(gmd,{n:(d.srcStat||[]).length||0});
+if(left.length)ui_guard(id,part,fx,left);else ui_serie_dl(id,part,fx,true)}}
 function ui_part_dl(id,part,fx){const d=DB.find(x=>x.id==id);if(!d)return;const sp=exlocParts(d),ar=d.dl=="ar";
 if(part=="ad"&&!sp.ad)return;
 const lab=ar?"نسخة مكيّفة (QCM)":"Version adaptée (QCM)";
