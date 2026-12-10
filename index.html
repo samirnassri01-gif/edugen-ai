@@ -1826,6 +1826,101 @@ const ratio=kept/a.length;const lost=a.filter(function(x,i){return i<0});
 const lostWords=Object.keys(cnt).filter(function(k){return cnt[k]>0});
 const digits=(String(src).match(/\d+([.,]\d+)?/g)||[]).join(",")===(String(out).match(/\d+([.,]\d+)?/g)||[]).join(",");
 return {ok:ratio>=0.93&&digits,ratio:Math.round(ratio*1000)/1000,lost:lostWords.slice(0,12),digits:digits}}
+
+let SRC={text:"",blocks:[],stat:[]};
+function srcSet(txt,origin){SRC.text=String(txt||"");SRC.origin=(origin=="scan")?"scan":"src";SRC.blocks=srcExBlocks(SRC.text);
+SRC.stat=SRC.blocks.map(function(b,i){const sc=SRC.origin=="scan";const miss=sc?[]:srcLossy(b.body);
+return {n:i+1,srcN:b.n,title:b.title,miss:miss,state:sc?"scan":(miss.length?"todo":"clean"),body:b.body,out:b.body,note:sc?"lu par le modèle sur l'image, rien à comparer : non vérifié":""}});
+return SRC.stat}
+function srcChanged(src,out){const g=diffGate(src,out);if(g.ok)return "";
+const bits=[];if(g.lost&&g.lost.length)bits.push("mots ou valeurs absents : "+g.lost.join(", "));
+if(!g.digits)bits.push("une valeur numérique a changé");
+if(!bits.length)bits.push("le texte a été reformulé ("+Math.round(g.ratio*100)+"% conservé)");
+return bits.join(" ; ")}
+async function srcRepairOne(i,cfg){
+const st=SRC.stat[i];if(!st)return;if(st.state=="clean")return;
+const sys="Tu restaures uniquement les symboles absents d'un texte de physique déjà rédigé. Rends EXACTEMENT le même texte, mot pour mot, avec la même ponctuation, les mêmes nombres, les mêmes unités et le même ordre. Tu n'as le droit que d'écrire les symboles qui manquent (lettres des vecteurs, α, ρ, λ, θ, ≠, =, ≤, ≥) et de compléter une formule coupée quand le contexte la donne. Interdit : reformuler, corriger le style, ajouter ou retirer une phrase, changer un nombre, ajouter des données.";
+let user="Texte à compléter, tel quel :\n\n"+st.body+"\n\nSymboles signalés comme absents : "+(st.miss.join(" ; ")||"symboles mathématiques")+"\n\nRends le texte complet, sans commentaire, sans titre ajouté.";
+let last="";
+for(let attempt=0;attempt<2;attempt++){
+let out="";try{out=await callAI(cfg,sys,user)}catch(e){st.state="failed";st.note="appel impossible : "+e.message;return}
+out=String(out||"").trim().replace(/^```[a-z]*\n?/i,"").replace(/```$/,"").trim();
+const why=srcChanged(st.body,out);
+if(!why){st.out=out;st.state="repaired";st.note="symboles restaurés, texte conservé au mot près";return}
+last=why;
+user="Texte à compléter, tel quel :\n\n"+st.body+"\n\nTa réponse précédente a changé le texte : "+why+".\nRends de nouveau le MÊME texte, en ne touchant qu'aux symboles manquants ("+(st.miss.join(" ; ")||"symboles")+"). Ne change aucun mot, aucun nombre, aucun ordre."
+}
+st.state="failed";st.note=last}
+async function srcRepairAll(){
+const cfg=gemCfg();let k=0;
+for(let i=0;i<SRC.stat.length;i++){if(SRC.stat[i].state=="todo"){await srcRepairOne(i,cfg);k++}}
+return SRC.stat}
+function srcToDoc(){
+const md=srcToMd(SRC.stat.map(function(s){return {n:s.n,title:s.title,body:s.out}}));
+return md}
+async function shrinkUrl(url,maxW,q){try{const I=await new Promise(function(res,rej){const im=new Image();im.onload=function(){res(im)};im.onerror=rej;im.src=url});
+const sc=Math.min(1,(maxW||620)/I.width);if(sc>=1&&String(url).length<140000)return url;
+const c=document.createElement("canvas");c.width=Math.round(I.width*sc);c.height=Math.round(I.height*sc);
+c.getContext("2d").drawImage(I,0,0,c.width,c.height);return c.toDataURL("image/jpeg",q||0.62)}catch(e){return url}}
+async function ui_scanbuild(inp){const files=Array.from(inp.files||[]);inp.value="";
+if(!files.length)return;
+if(!(cfg.order||[]).some(function(p){return p=="gemini"&&cfg.provs[p]&&cfg.provs[p].on&&cfg.provs[p].key})){toast(t("stl_img_gemini"));return}
+let imgs=files;
+if(files.length==1&&/pdf$/i.test(files[0].name||"")){toast("Pages du PDF en images…");try{imgs=await pdfPagesToImages(files[0],10)}catch(e){toast(t("pst_pdf_err"));return}}
+try{await ui_hwr({files:imgs,value:""})}catch(e){toast(String(e&&e.message||e));return}
+const got=((el("s_paste")&&el("s_paste").value)||"").trim();
+if(got.length<40){toast("Rien n'a été lu sur l'image.");return}
+await ui_srcbuild("scan")}
+async function ui_srcbuild(origin){
+const txt=((el("s_paste")&&el("s_paste").value)||fm.pasteTxt||"").trim();
+if(txt.length<40){toast("Importez d'abord l'énoncé (PDF) dans la zone ci-dessus.");return}
+const sc=origin=="scan";
+const st=srcSet(txt,sc?"scan":"src");
+if(!st.length){toast("Aucun exercice reconnu dans ce texte.");return}
+toast(sc?("Lecture : "+st.length+" exercices, aucun contrôle automatique possible"):("Analyse : "+st.length+" exercices, "+st.filter(function(x){return x.state=="clean"}).length+" intacts"));
+if(!sc){try{await srcRepairAll()}catch(e){toast("Réparation : "+e.message)}}
+const md=srcToDoc();
+const d={id:"src"+Date.now().toString(36),kind:"serie",md:md,title:(fm.lesson||"Énoncé"),dl:fm.dl||"fr",level:fm.level||"",stream:fm.stream||"",ts:Date.now()};
+d.srcStat=SRC.stat;d.srcAck=false;d.srcOrigin=sc?"scan":"src";
+if(sc){const pg=(window.HWRPG||[]).filter(function(x){return x&&x.text});
+d.srcPages=[];for(let i=0;i<pg.length&&i<10;i++){d.srcPages.push({img:await shrinkUrl(pg[i].img,620,0.62),text:String(pg[i].text).slice(0,4000)})}}
+DB.unshift(d);try{store.set("docs",DB)}catch(e){}CUR=d.id;PG="doc";render();ui_srcpanel(d.id)}
+function ui_srcpanel(id){const d=DB.find(x=>x.id==id);if(!d)return;const st=d.srcStat||[];const ar=d.dl=="ar";
+const scan=d.srcOrigin=="scan"||st.some(function(x){return x.state=="scan"});
+const pages=d.srcPages||[];
+const need=st.filter(function(x){return x.state=="failed"||x.state=="scan"});
+function pgFor(x){const re=new RegExp("Exercice\\s*0?"+(x.srcN||x.n)+"\\b","i");
+return pages.map(function(p,i){return re.test(String(p.text||""))?i:-1}).filter(function(i){return i>=0})}
+const rows=st.map(function(x){
+const col=x.state=="clean"?"#0f766e":(x.state=="repaired"?"#1d4ed8":(x.state=="scan"?"#b45309":"#b91c1c"));
+const lab=x.state=="clean"?"texte du source, intact":(x.state=="repaired"?"texte du source, symboles restaurés":(x.state=="scan"?"lu sur une image : non vérifié":"texte du source, échec après deux essais"));
+let extra="";
+if(x.state=="scan"){
+const pi=pgFor(x);
+extra="<div style=\"font-size:12px;color:#475569;margin:4px 0\">Aucun contrôle automatique : il n'y a pas de texte d'origine à comparer. Vérifiez la lecture sur l'image.</div>"+
+(pi.length?"<div style=\"display:flex;gap:8px;overflow:auto;margin-top:4px\">"+pi.map(function(k){return "<div style=\"min-width:160px;max-width:160px\"><img src=\""+pages[k].img+"\" style=\"width:160px;border-radius:8px;border:1px solid #cbd5e1\"><div style=\"font-size:11px;color:#64748b\">page "+(k+1)+"</div></div>"}).join("")+"</div>":"")+
+"<div style=\"font-size:12px;white-space:pre-wrap;background:rgba(0,0,0,.04);padding:6px;border-radius:6px;max-height:140px;overflow:auto;margin-top:6px\">"+esc(String(x.out||"").slice(0,1200))+"</div>"}
+return "<div style=\"margin:8px 0;padding:8px 10px;border-left:4px solid "+col+";background:rgba(0,0,0,.03);border-radius:8px\">"+
+"<b>"+(ar?"التمرين ":"Exercice ")+x.n+"</b>"+(x.title?" : "+esc(x.title):"")+
+"<div style=\"font-size:13px;margin-top:2px;color:"+col+"\"><b>"+lab+"</b></div>"+
+((x.miss&&x.miss.length)?"<div style=\"font-size:13px;color:#b91c1c\">"+(ar?"الناقص: ":"Manque : ")+esc(x.miss.join(" ; "))+"</div>":"")+
+(x.note?"<div style=\"font-size:12px;color:#475569;margin-top:2px\">"+esc(x.note)+"</div>":"")+extra+"</div>"}).join("");
+const w=document.createElement("div");w.style.cssText="position:fixed;inset:0;background:rgba(6,17,31,.6);z-index:120;display:grid;place-items:center;padding:18px";
+const b=document.createElement("div");b.style.cssText="background:var(--sf);color:var(--tx);border-radius:16px;padding:20px;max-width:640px;width:100%;box-shadow:var(--sh);max-height:88vh;overflow:auto";
+b.innerHTML="<div style=\"font-weight:700;font-size:17px;margin-bottom:4px\">"+(ar?"فحص التمارين قبل التصدير":"Contrôle des exercices avant export")+"</div>"+
+"<p class=\"mu\" style=\"margin-top:0\">"+(scan
+?"Provenance : texte lu sur une image (scan) par le modèle. Aucun contrôle automatique ne s'applique à ce document. Comparez chaque texte avec l'image de sa page ci-dessous avant d'exporter."
+:"Provenance : texte du fichier source, mot pour mot. Les exercices en rouge demandent votre décision.")+"</p>"+
+rows+
+"<div style=\"display:flex;gap:8px;justify-content:flex-end;margin-top:14px\">"+
+"<button class=\"btn sec sm\" data-x=\"0\">"+(ar?"إغلاق":"Fermer")+"</button>"+
+(need.length?"<button class=\"btn sm\" data-x=\"1\" style=\"background:"+(scan?"#b45309":"#b91c1c")+"\">"+(scan?"J'ai vérifié la lecture, exporter":"Exporter en connaissance de cause")+"</button>":"")+
+"</div>";
+w.appendChild(b);document.body.appendChild(w);
+b.querySelector('[data-x="0"]').onclick=function(){w.remove()};
+const ack=b.querySelector('[data-x="1"]');
+if(ack)ack.onclick=function(){d.srcAck=true;try{store.set("docs",DB)}catch(e){}w.remove();toast(scan?"Lecture confirmée, export autorisé":"Export autorisé pour ce document")};
+}
 function renumEx(md){let k=0;return String(md||"").split("\n").map(function(l){const m=l.match(/^(#{1,4}\s*Exercice\s*)0?(\d+)/i);if(m){k++;return l.replace(/^(#{1,4}\s*Exercice\s*)0?\d+/i,"$1"+k)}return l}).join("\n")}
 function fixMdOut(md){return String(md||"").split(/\r?\n/).map(function(l){
 const isH=/^\s*#{1,6}\s/.test(l);
@@ -2048,6 +2143,7 @@ ${fm.types.resume?`<div style="margin-top:14px;border-top:1px dashed var(--bd,#d
 ${progH()}</div>
 <div class="card"><div class="cardh">${ic("pencil",18)} ${t("pst_t")}</div><p class="mu" style="margin-top:0">${t("pst_d")}</p>
 <textarea id="s_paste" style="min-height:150px" placeholder="${t("pst_ph")}" oninput="fm.pasteTxt=this.value">${esc(fm.pasteTxt||"")}</textarea>
+<div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><input type="file" id="s_scanf" accept="image/*,application/pdf" multiple style="display:none" onchange="ui_scanbuild(this)"><button class="btn sec sm" onclick="el('s_scanf').click()">${ic("scan",16)} ${L8=="ar"?"\u0627\u0644\u062a\u0645\u0627\u0631\u064a\u0646 \u0645\u0646 \u0635\u0648\u0631\u0629":"Énoncé lu sur image (scan)"}</button><button class="btn sec sm" onclick="ui_srcbuild()">${ic("pencil",16)} ${L8=="ar"?"\u0627\u0644\u062a\u0645\u0627\u0631\u064a\u0646 \u0643\u0645\u0627 \u0641\u064a \u0627\u0644\u0645\u0635\u062f\u0631":"Énoncé verbatim (depuis le PDF)"}</button><span class="mu" style="font-size:12px">${L8=="ar"?"":"texte du source mot pour mot, seuls les symboles sont restaurés"}</span></div>
 <div class="toolbar" style="margin-top:8px"><button type="button" class="btn sm sec" onclick="el('s_pdf').click()">${ic("upload",16)} ${t("pst_pdf")}</button><input type="file" id="s_pdf" accept="application/pdf,image/*,.pdf,.png,.jpg,.jpeg,.webp" style="display:none" onchange="ui_paste_pdf(this)"><button type="button" class="btn sm sec" onclick="el('s_hwr').click()">${ic("sparkles",16)} ${t("hwr_b")}</button><input type="file" id="s_hwr" accept="image/*,.png,.jpg,.jpeg,.webp" multiple style="display:none" onchange="ui_hwr(this)"></div><label style="display:flex;align-items:center;gap:8px;margin-top:6px"><input id="s_keep" type="checkbox" style="width:auto"> ${t("pst_keep")}</label>
 <label style="display:flex;align-items:center;gap:8px;margin-top:6px"><input id="s_scan" type="checkbox" checked style="width:auto"> ${t("scan_b")}</label>
 <div class="seg" style="margin-top:6px"><button class="${(fm.scanMode||"color")=="color"?"on":""}" onclick="fm.scanMode='color';render()">${t("scan_c")}</button><button class="${fm.scanMode=="bw"?"on":""}" onclick="fm.scanMode='bw';render()">${t("scan_bw")}</button></div><p class="mu" style="font-size:12px;margin:6px 0 0">${t("pst_pdf_hint")}</p>
@@ -2326,6 +2422,7 @@ if(!Array.isArray(c)||c.length!=4)return null;
 const pts=c.map(p=>[Number(p[0])/1000*iw,Number(p[1])/1000*ih]);
 return scanQuadOK(pts,iw,ih)?pts:null}catch(e){return null}}
 async function ui_hwr(inp,opts){const files=Array.from(inp.files||[]);inp.value="";if(!files.length)return;
+window.HWRPG=[];
 if(!(cfg.order||[]).some(p=>p=="gemini"&&cfg.provs[p]&&cfg.provs[p].on&&cfg.provs[p].key)){toast(t("stl_img_gemini"));return}
 const sys="Tu transcribes des photos de notes manuscrites de physique-chimie en texte num\u00e9rique, en fran\u00e7ais, en Markdown. R\u00e8gles strictes :\n1) Transcris UNIQUEMENT ce qui est lisible sur la photo. N'invente rien.\n2) Titres : ## et ###. Listes : -. Tableaux en Markdown.\n3) Formules et valeurs en LaTeX KaTeX inline : $...$.\n4) Passage illisible : [illisible].\n5) D\u00e8s que la page contient un sch\u00e9ma, diagramme, courbe ou montage exp\u00e9rimental, mets OBLIGATOIREMENT \u00e0 sa place dans le texte une ligne [figure: description courte] avec titre, axes et labels. Une ligne par dessin.\n6) Garde l'ordre de la page. Pas de commentaire ni d'introduction.";
 const scanOn=el("s_scan")&&el("s_scan").checked&&!(opts&&opts.noScan);
@@ -2379,6 +2476,7 @@ const parts=tx.split(new RegExp("("+MRK+")","gi"));let d1=false;
 for(let s=0;s<parts.length;s++){if(!d1&&hasM.test(parts[s])){parts[s]="[FIGIMG:"+id+"]";d1=true}}
 tx=parts.join("");if(!d1)tx+="\n\n[FIGIMG:"+id+"]";
 toast(t("hwr_fig_fb"))}else toast(t("fig_skip"))}
+try{(window.HWRPG=window.HWRPG||[]).push({img:sendUrl,text:tx})}catch(e){}
 const ta=el("s_paste");ta.value=(ta.value?ta.value.replace(/\s+$/,"")+"\n\n":"")+tx;fm.pasteTxt=ta.value;done++}
 catch(e){lastErr=String(e&&e.message||"").slice(0,160);if(!lastErr||lastErr=="decode")lastErr=t("pst_img_err");toast(lastErr)}}
 if(done)toast(t("hwr_ok"));else toast(lastErr||t("hwr_none"))}
@@ -3092,6 +3190,7 @@ function serieDoc(d,part){const sp=serieParts(d),ar=d.dl=="ar";
 const md=part=="co"?"# "+DN("serie",d.dl)+" : "+d.title+" — "+(ar?"التصحيح":"Corrigé")+"\n"+corMd(d):sp.ex;
 return {...d,md,title:d.title+(part=="co"?(ar?" - التصحيح":" - Corrigé"):(ar?" - الأسئلة":" - Enoncés"))}}
 async function ui_serie_dl(id,part,fx){const d=DB.find(x=>x.id==id);if(!d)return;
+if(d.srcStat&&d.srcStat.some(x=>x.state=="failed"||x.state=="scan")&&!d.srcAck){ui_srcpanel(id);return}
 if(part=="both"){
 await ui_pdf(null,serieDoc(d,"ex"),true);
 await new Promise(r=>setTimeout(r,900));
