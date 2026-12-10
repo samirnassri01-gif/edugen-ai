@@ -134,7 +134,8 @@ textarea{height:auto;min-height:260px;padding:12px 14px;font-family:ui-monospace
 .pk-bacserie .defbox,.pk-bacexam .defbox{background:#fff;border:1px solid #000;border-radius:0}
 .pk-bacserie .mth,.pk-bacexam .mth,.pk-bacserie .mthd,.pk-bacexam .mthd{font-family:"Cambria Math","STIX Two Math","Times New Roman",serif}
 .mchip{display:inline-block;background:var(--k1);color:#fff;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700}
-.paper img{width:100%;height:auto}.paper svg{max-width:100%;width:100%;height:auto;display:block;margin:6px 0}.paper figure.fig{margin:14px 0;padding:12px;border:1px solid #CFE3F2;border-radius:12px;background:#FBFDFF;break-inside:avoid}.paper figure.fig svg{width:100%;height:auto}
+.paper img{width:100%;height:auto}.paper svg{max-width:100%;width:100%;height:auto;display:block;margin:6px 0}.paper figure.fig{margin:14px 0;padding:12px;border:1px solid #CFE3F2;border-radius:12px;background:#FBFDFF;break-inside:avoid}.paper figure.fig svg{max-width:100%;max-height:92mm;width:auto;height:auto;display:block;margin:0 auto}
+.fig img{max-width:100%;max-height:92mm;width:auto;height:auto;display:block;margin:0 auto}
 .paper .defbox{background:#FFF4C2;border:1.5px solid #C9A227;border-radius:10px;padding:10px 13px;margin:12px 0;font-size:15px;break-inside:avoid}
 .paper .fbox{border-radius:10px;border:1.5px solid;margin:10px auto;padding:8px 16px;text-align:center;width:fit-content;max-width:100%;font-size:16px;break-inside:avoid;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
 .fbox .katex-display{margin:0}
@@ -890,7 +891,7 @@ B.push({t:"l",o:ord,it,n:_n0});continue}
 const p=[];while(i<L.length&&L[i].trim()&&!/^(#{1,6}[ \t]|\s*\||\s*([-*•]|\d+[.)])\s+)/.test(L[i])){p.push(L[i]);i++}B.push({t:"p",x:p.join(" ")})}
 return B}
 function fixFrDec(t){const P=String(t).split(/(\$\$[\s\S]*?\$\$|\$[^$\n]*\$)/);for(let i=0;i<P.length;i++){if(i%2){P[i]=P[i].replace(/(\d),(?:\s|&nbsp;|\u00a0)*([0-9])/g,"$1{,}$2")}else{P[i]=P[i].replace(/(\d),(?:\s|&nbsp;|\u00a0)+(\d)/g,"$1,$2")}}return P.join("")}
-function mdHtml(md){const F=figExtract(figMapPlaceholders(renumEx(reorderDonnees(repairTables(fixMdOut(txtFix(md)))))));let fbn=0,pf=false;return parseMd(normMd(fixFrDec(F.md))).map(b=>{
+function mdHtml(md){const F=figExtract(figMapPlaceholders(ensureFigs(renumEx(reorderDonnees(repairTables(fixMdOut(txtFix(md))))))));let fbn=0,pf=false;return parseMd(normMd(fixFrDec(F.md))).map(b=>{
 if(b.t=="q"){pf=false;return `<div class="defbox">${inl(b.x)}</div>`}
 if(b.t=="p"){const t0=b.x.trim();
 if(/^\[FIGMISS:/.test(t0)){const d=t0.replace(/^\[FIGMISS:\s*/,"").replace(/\]\s*$/,"");return `<p class="figmiss"><i>${t("fig_missing")||"Figure non reproduite"} : ${esc(figPlain(d))}</i></p>`}
@@ -1299,7 +1300,9 @@ inner=CIR(210,130,100)+CIR(300,130,42)+DSH(210,130,300,130)
 +T(220,282,figEsc(g("legend","rondelle évidée")),"middle",11);
 }
 else return"";
-return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${svgTight(inner,vb)}" width="400">${inner}</svg>`}
+const VB=svgTight(inner,vb);const vp=String(VB).trim().split(/[\s,]+/).map(Number);
+const vw=vp[2]>0?vp[2]:400,vh=vp[3]>0?vp[3]:300;
+return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${VB}" width="400" height="${Math.round(400*vh/vw)}">${inner}</svg>`}
 function figFromSpec(s){const ls=String(s).split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
 const nm=(ls.shift()||"").toLowerCase().replace(/[\u00e8\u00e9]/g,"e");const pr={};
 for(const l of ls){const m=l.match(/^([A-Za-z0-9]+)\s*:\s*(.+)$/);if(m)pr[m[1]]=m[2].trim()}
@@ -1344,6 +1347,14 @@ FIGSTAT.miss++;missed.push(figPlain(String(d).trim()));return '\n\n'});
 if(!missed.length)return out;
 const uniq=missed.filter(function(x,i){return missed.indexOf(x)===i});
 return '[FIGMISS: '+uniq.join(' ; ')+']\n\n'+out}
+function ensureFigs(md){const L=String(md==null?"":md).split("\n");const out=[];let blk=[];
+const flush=function(){if(!blk.length)return;let b=blk.join("\n");
+const has=/```(?:svg|fig)\b|<svg\b|\[Figure\s*:|\[FIGIMG:|\[XIMG\s*\d+\]/i.test(b);
+const asks=/sch[eé]ma|repr[eé]senter\s+(?:les\s+)?forces|figure\s*(?:ci-dessous|suivante|\d)|sur\s+le\s+sch[eé]ma|dessin/i;
+if(!has&&asks.test(b)){const lib=figLibFor(b);if(lib){const pr=Object.assign({},lib[1],figCtx(b,Math.min(b.length,600)));const svg=figBuild(lib[0],pr);if(svg){const rows=b.split("\n");let at=rows.findIndex(function(x){return asks.test(x)});if(at<0)at=rows.length-1;rows.splice(at+1,0,"",svg,"");b=rows.join("\n")}}}
+out.push(b);blk=[]};
+for(const l of L){if(/^#{1,4}\s*Exercice\s*0?\d/i.test(l))flush();blk.push(l)}flush();
+return out.join("\n")}
 function figExtract(md){const figs=[];const out=String(md).replace(/```(svg|fig)[ \t]*([^\n]*)\r?\n([\s\S]*?)```/g,(m,k,info,s)=>{figs.push(k=="fig"?figFromSpec((info||"").trim()+"\n"+s):s);return "\n\n[FIG"+(figs.length-1)+"]\n\n"});
 const out2=out.replace(/<svg[\s\S]*?<\/svg>/gi,s=>{figs.push(s);return "\n\n[FIG"+(figs.length-1)+"]\n\n"});
 return{md:out2,figs}}
@@ -1768,6 +1779,7 @@ x=x.replace(/\\overrightarrow\s*([A-Za-z0-9]+)/g,"\\vec{$1}");
 x=x.replace(/\\frac\s*([A-Za-z0-9])(?![A-Za-z0-9])\s*([A-Za-z0-9])(?![A-Za-z0-9])/g,"\\frac{$1}{$2}");
 x=x.replace(/\\dfrac\s*([A-Za-z0-9])(?![A-Za-z0-9])\s*([A-Za-z0-9])(?![A-Za-z0-9])/g,"\\frac{$1}{$2}");
 x=x.replace(/\\([A-Za-z]+)/g,function(mm,c){return KWHITE[c]?mm:mm.slice(1)});
+x=x.replace(/([A-Za-z0-9}])\/\s*$/,"$1'");
 if(/\\[A-Za-z]/.test(x)){const plain=deTex(inner).replace(/\$/g,"");return plain}
 return dd+x+dd}
 function deTexOut(s){const parts=String(s==null?"":s).split(/(\$\$[^$]*\$\$|\$[^$]*\$)/);
@@ -3106,7 +3118,7 @@ const im=await new Promise((res,rej)=>{const I=new Image();I.onload=()=>res(I);I
 const vb=(svg.getAttribute("viewBox")||"0 0 400 260").split(/\s+/).map(Number),sc=sc0||2;
 const cv=document.createElement("canvas");cv.width=(vb[2]||400)*sc;cv.height=(vb[3]||260)*sc;
 const cx=cv.getContext("2d");cx.fillStyle="#ffffff";cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(im,0,0,cv.width,cv.height);
-const img=document.createElement("img");img.src=cv.toDataURL("image/png");img.style.width="100%";return img}
+const img=document.createElement("img");img.src=cv.toDataURL("image/png");img.style.cssText="width:auto;max-width:100%;max-height:92mm;height:auto;display:block;margin:0 auto";return img}
 async function kxToImgs(root){for(const svg of root.querySelectorAll(".katex svg")){try{
 const r=svg.getBoundingClientRect();if(r.width<1||r.height<1)continue;
 const cl2=svg.cloneNode(true);cl2.removeAttribute("style");cl2.removeAttribute("class");
@@ -3142,7 +3154,8 @@ const H=cl.getBoundingClientRect().height,top0=cl.getBoundingClientRect().top;
 const tops=[];cl.querySelectorAll("h1,h2,h3,h4,p,li,tr,svg,.mthd").forEach(e=>{tops.push(e.getBoundingClientRect().top-top0)});
 const heads=[];cl.querySelectorAll("h1,h2,h3,h4,.dhead,.qnum").forEach(e=>heads.push(e.getBoundingClientRect().bottom-top0));
 const r1=[];cl.querySelectorAll("tr").forEach(e=>{if(e.rowIndex==1)r1.push(e.getBoundingClientRect().top-top0)});
-const cand=tops.filter(t=>t>8&&!heads.some(b=>t-b>-2&&t-b<60)&&!r1.some(x=>Math.abs(x-t)<2)).sort((a,b)=>a-b);
+const noCut=[];cl.querySelectorAll("figure,img,.fbox").forEach(e=>{const r=e.getBoundingClientRect();noCut.push([r.top-top0,r.bottom-top0])});
+const cand=tops.filter(t=>t>8&&!heads.some(b=>t-b>-2&&t-b<60)&&!r1.some(x=>Math.abs(x-t)<2)&&!noCut.some(r=>t>r[0]+1&&t<r[1]-1)).sort((a,b)=>a-b);
 
 const lines=[];{const wk=document.createTreeWalker(cl,NodeFilter.SHOW_TEXT);let n;while(n=wk.nextNode()){if(!n.nodeValue.trim())continue;const rg=document.createRange();rg.selectNodeContents(n);for(const r of rg.getClientRects()){if(r.height>1){const q=r.height*0.3;lines.push([r.top-top0+q,r.bottom-top0-q,r.top-top0])}}}}
 cl.querySelectorAll("tr,svg,img,.mthd,.mth,.katex").forEach(e=>{const r=e.getBoundingClientRect();lines.push([r.top-top0,r.bottom-top0])});
@@ -3155,6 +3168,7 @@ const pages=[];let pos=0;
 while(pos<H-1){const lim=pos+pageCss;let end=lim;
 if(H<=lim)end=H;else{const ok=cand.filter(t=>t>pos+pageCss*0.45&&t<=lim);if(ok.length)end=ok[ok.length-1]}
 if(end<H-1){const e2=fixEnd(end,pos);if(e2>pos+pageCss*0.3)end=e2}
+const nc=noCut.find(r=>end>r[0]+1&&end<r[1]-1);if(nc&&nc[0]-pos>pageCss*0.2)end=nc[0]-1;
 pages.push([pos,end]);pos=end}
 for(let n2=1;n2<pages.length;n2++){const st=pages[n2][0];let hit=null;for(const L2 of lines){if(L2[0]<st-0.5&&L2[1]>st+0.5){hit=(L2[2]!==undefined?L2[2]:L2[0]);break}}if(hit!==null&&hit>pages[n2-1][0]+20&&hit<pages[n2][1]){pages[n2-1][1]=hit;pages[n2][0]=hit}}
 const RY=cv.height/H;
