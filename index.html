@@ -1249,11 +1249,13 @@ inner+=T(220,170,figEsc(g("legend","positions successives du mobile")),"middle",
 }
 else if(name=="spheres2"){
 vb="0 0 440 240";
-inner=DSH(50,120,390,120)+CIR(130,120,52)+CIR(316,120,36)
-+DOT(130,120)+DOT(316,120)
-+T(130,50,figEsc(g("a","(A)")),"middle",14)+T(316,66,figEsc(g("b","(B)")),"middle",14)
-+TH(130,196,SL(g("g1","G1")),"middle",15)+TH(316,182,SL(g("g2","G2")),"middle",15)
-+L(130,96,316,96)+T(223,88,figEsc(g("d","d")),"middle",14)
+const same=String(g("radii","equal"))!=="diff";
+const r1=46,r2=same?46:30;
+inner=DSH(46,120,394,120)+CIR(126,120,r1)+CIR(322,120,r2)
++DOT(126,120)+DOT(322,120)
++T(126,120-r1-12,figEsc(g("a","(A)")),"middle",14)+T(322,120-r2-12,figEsc(g("b","(B)")),"middle",14)
++TH(126,120+r1+26,SL(g("g1","G1")),"middle",15)+TH(322,120+r2+26,SL(g("g2","G2")),"middle",15)
++L(126,120-r1-34,322,120-r1-34)+T(224,120-r1-42,figEsc(g("d","d")),"middle",14)
 +T(220,224,figEsc(g("legend","deux sphères liées rigidement")),"middle",11);
 }
 else if(name=="rect4"){
@@ -1268,12 +1270,12 @@ inner=DSH(90,80,350,80)+DSH(350,80,350,240)+DSH(350,240,90,240)+DSH(90,240,90,80
 }
 else if(name=="trapezoid"){
 vb="0 0 440 300";
-inner='<polygon points="70,250 370,250 300,110 140,110" fill="#fff" stroke="'+S+'" stroke-width="2.4" stroke-linejoin="round"/>'
+inner='<polygon points="80,250 360,250 300,110 140,110" fill="#fff" stroke="'+S+'" stroke-width="2.4" stroke-linejoin="round"/>'
 +DSH(140,110,300,110)
-+DSH(120,110,120,250)+L(104,250,104,110)
++DSH(104,110,104,250)
 +T(220,276,figEsc(g("b","b")),"middle",14)
-+T(330,98,figEsc(g("B","B")),"middle",14)
-+T(88,186,figEsc(g("h","h")),"middle",14)
++T(230,96,figEsc(g("B","B")),"middle",14)
++T(84,186,figEsc(g("h","h")),"middle",14)
 +DOT(220,250)+TH(220,232,SL(g("g","G")),"middle",15)
 +T(220,296,figEsc(g("legend","plaque trapézoïdale homogène")),"middle",11);
 }
@@ -1306,9 +1308,11 @@ function figLibFor(d){const t=String(d||'').toLowerCase().normalize('NFD').repla
 [/trap[e\u00e8]z/,'trapezoid',{}],
 [/carr[e\u00e9]\s*(?:principal|retir|evid|enlev)|plaque.*carr/,'squarecut',{}],
 [/quatre\s*sph|4\s*sph|rectangle.*sph|sph.*rectangle/,'rect4',{}],
-[/deux\s*sph|2\s*sph|sph[e\u00e8]res?\s*\(A\)/,'spheres2',{}],
+[/deux\s*sph|2\s*sph|sph[e\u00e8]res?\s*\(A\)/,'spheres2',{radii:figRadii(t)}],
 [/positions?\s*successives|enregistrement|chronophotograph|points?\s*M\s*0|M0\s*[.\u2026]/,'points',{}],
 [/pendul/,'pendulum',{}],[/ressort/,'spring',{}],[/projectil|tir\b|chute libre/,'projectile',{}],[/circuit|serie|serie/,'circuit',{}],[/niveaux?\s*d.?energie|transition/,'levels',{}],[/pile|daniel/,'daniel',{}],[/dosage|titrage/,'titration',{}],[/reflux|chauffage/,'reflux',{}],[/courbe|graphe|graphique/,'graph',{}]];for(const r of R){if(r[0].test(t))return [r[1],r[2]]}return null}
+function figRadii(t){const m=[...String(t||"").matchAll(/r\s*_?\s*\d?\s*=\s*(\d+(?:[.,]\d+)?)/g)].map(function(x){return x[1].replace(",",".")});
+return (m.length>1&&new Set(m).size>1)?"diff":"equal"}
 function figKey(d){return 'd:'+String(d||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim()}
 function figCtx(txt,off){const w=String(txt||'').slice(Math.max(0,(off||0)-300),(off||0));const o={};
 const sy=w.match(/[\u03b1\u03b2\u03b8\u03b3\u03c6\u03bb]/);if(sy)o.sym=sy[0];
@@ -1749,7 +1753,12 @@ function reorderDonnees(md){try{var parts=String(md||"").split(/\n[ \t]*\n/);if(
 function txtFix(md){let t=String(md==null?"":md);
 t=t.replace(/([dDlLnNsSmMtTcCjJqQ])\s+[\u2019']\s+(?=[\p{L}])/gu,"$1\u2019");
 t=t.replace(/([dDlLnNsSmMtTcCjJqQ])[\u2019']\s+(?=[\p{L}])/gu,"$1\u2019");
+t=t.replace(/(masse|rayon|distance|vitesse|dur[ée]e|angle|force|poids|longueur|hauteur)\s+([a-zA-Z])\b(?!\$)/g,function(m,w,l){return w+" $"+l+"$"});
 t=t.replace(/[\u2756\u2757\u2758\u2736\u2737\u25C6\u25C7\u25AA\u25AB\u2023\u2043\u25CF\u25CB\u25A0\u25A1\u2B50\u273F\u2740\u27A4\u27A2\u25B8\u25BA\u27A1\u2709]/g,"\u2022");
+t=t.split("\n").map(function(l){const m=l.match(/^[\u2022\-\u2013]\s*(Partie\s*\d+\s*:\s*)([^\n]*)$/i);
+if(!m)return l;const rest=m[2]||"";const mm=rest.match(/^(\S.{0,40}?)\s+([A-Z\u00c0-\u00dd][^\n]{20,})$/);
+if(mm)return "**"+m[1].trim()+" "+mm[1].trim()+"**\n\n"+mm[2];
+return "**"+m[1].trim()+" "+rest.trim()+"**"}).join("\n");
 return t}
 function renumEx(md){let k=0;return String(md||"").split("\n").map(function(l){const m=l.match(/^(#{1,4}\s*Exercice\s*)0?(\d+)/i);if(m){k++;return l.replace(/^(#{1,4}\s*Exercice\s*)0?\d+/i,"$1"+k)}return l}).join("\n")}
 function fixMdOut(md){return String(md||"").split(/\r?\n/).map(function(l){
