@@ -1814,6 +1814,7 @@ t=t.replace(/(^|[\s(\u00ab"])(Qu|qu|Jusqu|jusqu|Lorsqu|lorsqu|Puisqu|puisqu|Quoi
 t=t.replace(/[\u2756\u2757\u2758\u2736\u2737\u25C6\u25C7\u25AA\u25AB\u2023\u2043\u25CF\u25CB\u25A0\u25A1\u2B50\u273F\u2740\u27A4\u27A2\u25B8\u25BA\u27A1\u2709]/g,"\u2022");
 t=t.replace(/(^|[^A-Za-z\u00c0-\u00ff])[eé]pissure(s?)\b/gi,function(m,a,b){return a+"épaisseur"+(b||"")});
 t=t.replace(/([^\n])\s+(\d{1,2})\.\s+(?=[A-Z\u00c9\u00c0\u00c2\u00ca\u00ce\u00d4\u00db\u00c7])/g,"$1\n$2. ");
+t=t.replace(/^[ \t]*\d{1,2}[.)]?[ \t]+(?=Partie\s*(?:\d+|[IVX]+)\s*:)/gm,"");
 t=t.replace(/([A-Za-z0-9])'(?![\p{L}])/gu,function(m,c){return c+"\u2032"});
 t=t.replace(/([A-Za-z\u00c0-\u00ff])\s*[-\u2212]\s*([123])(?![\d,])(?!\.\d)/g,function(m,u,d){return u+"\u207b"+(d=="1"?"\u00b9":d=="2"?"\u00b2":"\u00b3")});
 t=t.replace(/\b(cm|dm|mm|km|kg|mL|m|g|L)([23])(?![\d,.\u00b2\u00b3])/g,function(m,u,d){return u+(d=="2"?"\u00b2":"\u00b3")});
@@ -1834,6 +1835,7 @@ t=t.replace(/\bParie\b/g,"Partie");
 t=t.replace(/\bun\s+r\s+r[eé]f[eé]rentiel\b/gi,"un référentiel");
 t=t.replace(/(^|[^A-Za-z\u00c0-\u00ff])[eé]pissure(s?)\b/gi,function(m,a,b){return a+"épaisseur"+(b||"")});
 t=t.replace(/([^\n])\s+(\d{1,2})\.\s+(?=[A-Z\u00c9\u00c0\u00c2\u00ca\u00ce\u00d4\u00db\u00c7])/g,"$1\n$2. ");
+t=t.replace(/^[ \t]*\d{1,2}[.)]?[ \t]+(?=Partie\s*(?:\d+|[IVX]+)\s*:)/gm,"");
 t=t.replace(/^(\s*)(\d{1,2})\.\s+(\d{1,2})\s+/gm,"$1$2.$3 ");
 t=t.replace(/[ \t]{2,}/g," ").replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n");
 return t.trim()}
@@ -2005,7 +2007,7 @@ const marks=(t.match(/[~•]/g)||[]).length;
 if(marks>=2){const parts=t.split(/\s*[~•·]\s*/).map(function(x){return x.trim()}).filter(Boolean);
 if(parts.length>=2&&parts.slice(1).some(function(x){return x.length>2})){const head=parts[0],items=parts.slice(1);return (head?head+"\n\n":"")+items.map(function(x){return "- "+x}).join("\n")}}
 return t}).join("\n")}
-function normMd(md){md=String(md).replace(/(^|[\s(\[{])((?:[\u20D0-\u20FF]\s*)+)/g,"$1");md=String(md).replace(/^[ \t]*(\d+)[.)][ \t]+(\d+)(?=[ \t])/gm,"$1.$2");md=String(md).replace(/^[ \t]*(\d+\.\d+[ \t])/gm,"\n\n$1");return md.replace(/^[ \t]*\$\$[ \t]*\r?\n([\s\S]*?)\n[ \t]*\$\$[ \t]*$/gm,(a,b)=>"$$"+b.replace(/\n/g," ")+"$$").replace(/^[ \t]*\\\[[ \t]*\r?\n([\s\S]*?)\n[ \t]*\\\][ \t]*$/gm,(a,b)=>"$$"+b.replace(/\n/g," ")+"$$")}
+function normMd(md){md=String(md).replace(/(^|[\s(\[{])((?:[\u20D0-\u20FF][ \t]*)+)/g,"$1");md=String(md).replace(/^[ \t]*(\d+)[.)][ \t]+(\d+)(?=[ \t])/gm,"$1.$2");md=String(md).replace(/^[ \t]*(\d+\.\d+[ \t])/gm,"\n\n$1");return md.replace(/^[ \t]*\$\$[ \t]*\r?\n([\s\S]*?)\n[ \t]*\$\$[ \t]*$/gm,(a,b)=>"$$"+b.replace(/\n/g," ")+"$$").replace(/^[ \t]*\\\[[ \t]*\r?\n([\s\S]*?)\n[ \t]*\\\][ \t]*$/gm,(a,b)=>"$$"+b.replace(/\n/g," ")+"$$")}
 function cleanMd(md,kind,title,dl){let t=String(md).replace(/\r/g,"").trim();
 const __fn=[];t=t.replace(/```[^\n]*\n[\s\S]*?```/g,m=>{__fn.push(m);return "\u0001F"+(__fn.length-1)+"\u0001"});
 t=t.replace(/<svg[\s\S]*?<\/svg>/gi,m=>"\n\n```svg\n"+m.trim()+"\n```\n\n");
