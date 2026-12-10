@@ -868,7 +868,9 @@ ${items.map((it,i)=>"### Extrait "+(i+1)+"\n"+it).join("\n\n")}`}
 
 const ES_CT={cours:"Cours",resume:"Résumé",video:"Vidéo",exercice:"Exercice",correction:"Correction",national:"Examen national",quiz:"Quiz"};
 const ES_CTMAP={serie:"exercice",exos:"exercice",eval:"exercice",exloc:"exercice",bacserie:"exercice",bacexam:"exercice",resume:"resume",resfig:"resume",fiche:"resume",mindmap:"resume",schema:"resume",tp:"cours"};
-const GEN_RULES=`\n\nREGLES DE RENDU ET DE REDACTION (obligatoires, toutes lecons) :\n1. TITRES : ecris des titres Markdown avec # (niveau 1) et ## (niveau 2) uniquement. N ecris JAMAIS les dieses dans le texte, jamais de niveau 3 et plus.\n2. CORRIGE : pour une question QUANTITATIVE, la reponse se termine par une valeur numerique avec son unite. Pour une question SYMBOLIQUE, dont la reponse attendue est une expression litterale, la reponse est cette expression, ecrite avec les symboles de l enonce, sans nombre et sans « donnee manquante ». Ecris « donnee manquante : ... » UNIQUEMENT si la question exige un nombre et que l enonce ne fournit pas la valeur : nomme alors exactement ce qui manque. Ne repete jamais « donnee manquante » question par question : ecris-le UNE seule fois par exercice, en une phrase qui dit ce qui manque et ou le trouver (figure, mesure sur le papier, enonce). N ecris jamais « determinee en fonction de », « selon l axe », « valeur numerique non calculable », ni une reponse sans nombre a une question quantitative.\n3. LONGUEUR : le squelette Donnees/Inconnue/Formule/Application numerique/Calcul/Resultat/Interpretation ne s applique QU aux questions quantitatives. Une question qualitative se repond en une ou deux phrases, sans squelette.\n4. PHRASES : ne coupe jamais une phrase en deux paragraphes. Une legende de figure ne s ecrit jamais dans le texte courant.\n5. FIGURES : n ecris jamais « [Figure : ...] ». Pour une figure qui n existe pas dans la liste, definis-la une seule fois avec une ligne "base: <type de la liste>" et ses parametres ; elle est memorisee sous son nom et reutilisable dans les lecons suivantes avec le meme nom.  Utilise un bloc de code dont la premiere ligne est \`\`\`fig, avec une figure de la bibliotheque. Si aucune figure ne convient, ecris exactement « [FIGURE ABSENTE : description] ».\n6. TABLEAUX : recopie tout tableau de l enonce en tableau Markdown complet, y compris les tableaux de points M0..Mn avec leurs dates.\n7. NOMBRES : virgule decimale francaise sans espace (0,5 ; 4,83), y compris dans les formules LaTeX.\n8. NUMEROTATION : garde la numerotation de l enonce (1.1, 1.2, ... 2.1, 2.2) telle quelle, chaque question sur sa propre ligne, et ne la remplace jamais par une liste qui repart a 1.\n9. EXERCICES : dans un corrige, chaque exercice commence par un titre « ## Exercice N : <titre> » ; aucune question ne doit flotter sans son exercice.\n10. COHERENCE PHYSIQUE : garde une seule convention dans tout un exercice. R sans indice est la reaction TOTALE du plan (elle equilibre P si le mouvement est rectiligne uniforme, donc R = P) ; R_N est sa composante NORMALE (R_N = P·cos(alpha)) et f la composante tangentielle (f = P·sin(alpha)). Ne confonds jamais R et R_N dans le meme exercice. Si l enonce est ambigu, ecris en une ligne la convention choisie avant de calculer, et ne la change jamais au milieu du meme exercice.\n11. TABLEAUX DE MESURES : un tableau de points (M0..Mn, dates, distances, positions) se recopie en entier, toutes les lignes et toutes les valeurs ; sans lui, les questions qui en dependent n ont pas de reponse.\n12. DONNEES DANS UNE FIGURE : quand un exercice place ses donnees dans une figure (positions M0..Mn, dates, distances a mesurer, dimensions), n invente aucune valeur. Ecris UNE seule fois, au debut des reponses de cet exercice, la ligne « Valeurs a relever sur la figure : <ce qu il faut mesurer> », puis reponds normalement aux questions qui ne dependent pas de ces valeurs. Si l enseignant a fourni les valeurs relevees, utilise-les exactement comme des donnees de l enonce et n ecris aucune ligne « Valeurs a relever ».\n`;
+const GEN_RULES=`\n\nREGLES DE RENDU ET DE REDACTION (obligatoires, toutes lecons) :\n1. TITRES : ecris des titres Markdown avec # (niveau 1) et ## (niveau 2) uniquement. N ecris JAMAIS les dieses dans le texte, jamais de niveau 3 et plus.\n2. CORRIGE : pour une question QUANTITATIVE, la reponse se termine par une valeur numerique avec son unite. Pour une question SYMBOLIQUE, dont la reponse attendue est une expression litterale, la reponse est cette expression, ecrite avec les symboles de l enonce, sans nombre et sans « donnee manquante ». Ecris « donnee manquante : ... » UNIQUEMENT si la question exige un nombre et que l enonce ne fournit pas la valeur : nomme alors exactement ce qui manque. Ne repete jamais « donnee manquante » question par question : ecris-le UNE seule fois par exercice, en une phrase qui dit ce qui manque et ou le trouver (figure, mesure sur le papier, enonce). N ecris jamais « determinee en fonction de », « selon l axe », « valeur numerique non calculable », ni une reponse sans nombre a une question quantitative.\n3. LONGUEUR : le squelette Donnees/Inconnue/Formule/Application numerique/Calcul/Resultat/Interpretation ne s applique QU aux questions quantitatives. Une question qualitative se repond en une ou deux phrases, sans squelette.\n4. PHRASES : ne coupe jamais une phrase en deux paragraphes. Une legende de figure ne s ecrit jamais dans le texte courant.\n5. FIGURES : n ecris jamais « [Figure : ...] ». Pour une figure qui n existe pas dans la liste, definis-la une seule fois avec une ligne "base: <type de la liste>" et ses parametres ; elle est memorisee sous son nom et reutilisable dans les lecons suivantes avec le meme nom.  Utilise un bloc de code dont la premiere ligne est \`\`\`fig, avec une figure de la bibliotheque. Si aucune figure ne convient, ecris exactement « [FIGURE ABSENTE : description] ».\n6. TABLEAUX : recopie tout tableau de l enonce en tableau Markdown complet, y compris les tableaux de points M0..Mn avec leurs dates.\n7. NOMBRES : virgule decimale francaise sans espace (0,5 ; 4,83), y compris dans les formules LaTeX.\n8. NUMEROTATION : garde la numerotation de l enonce (1.1, 1.2, ... 2.1, 2.2) telle quelle, chaque question sur sa propre ligne, et ne la remplace jamais par une liste qui repart a 1.\n9. EXERCICES : dans un corrige, chaque exercice commence par un titre « ## Exercice N : <titre> » ; aucune question ne doit flotter sans son exercice.\n10. COHERENCE PHYSIQUE : garde une seule convention dans tout un exercice. R sans indice est la reaction TOTALE du plan (elle equilibre P si le mouvement est rectiligne uniforme, donc R = P) ; R_N est sa composante NORMALE (R_N = P·cos(alpha)) et f la composante tangentielle (f = P·sin(alpha)). Ne confonds jamais R et R_N dans le meme exercice. Si l enonce est ambigu, ecris en une ligne la convention choisie avant de calculer, et ne la change jamais au milieu du meme exercice.\n11. TABLEAUX DE MESURES : un tableau de points (M0..Mn, dates, distances, positions) se recopie en entier, toutes les lignes et toutes les valeurs ; sans lui, les questions qui en dependent n ont pas de reponse.\n12. PRECISION : dans une meme reponse, la valeur garde le MEME nombre de chiffres significatifs de la ligne « Application numerique » jusqu a la ligne « Resultat ». Ecris par exemple « R = 5,0 N » partout, jamais « R = 5 » puis « R = 5,0 N ». Toute ligne qui enonce un resultat porte son unite ; aucun nombre nu, aucun point final apres une valeur seule.
+13. ENONCE : un enonce ne contient QUE les donnees du sujet source. N ajoute aucune donnee, aucune valeur implicite, jamais deux valeurs possibles pour la meme grandeur, et jamais les mots « donnee manquante » (reserves au corrige, une seule ligne). Chaque exercice porte exactement un titre « ## Exercice N : <titre> », numerote 1, 2, 3... dans l ordre du source : jamais deux titres pour le meme exercice, jamais deux fois le meme numero.
+14. DONNEES DANS UNE FIGURE : quand un exercice place ses donnees dans une figure (positions M0..Mn, dates, distances a mesurer, dimensions), n invente aucune valeur. Ecris UNE seule fois, au debut des reponses de cet exercice, la ligne « Valeurs a relever sur la figure : <ce qu il faut mesurer> », puis reponds normalement aux questions qui ne dependent pas de ces valeurs. Si l enseignant a fourni les valeurs relevees, utilise-les exactement comme des donnees de l enonce et n ecris aucune ligne « Valeurs a relever ».\n`;
 const SYS=`Tu es EduGen AI, assistant pédagogique expert en Physique-Chimie pour les enseignants du système éducatif marocain. Langue : celle indiquée dans la requête (français par défaut ; si arabe, termes scientifiques avec équivalent français entre parenthèses). Respecte le programme officiel marocain du niveau/filière indiqué ; tout concept hors programme doit être clairement marqué « Complément (hors programme) ». Rigueur : unités SI, homogénéité dimensionnelle, chiffres significatifs, distinction grandeurs scalaires/vectorielles, équations chimiques équilibrées avec notation correcte. Pour chaque calcul quantitatif : Données, Inconnue, Formule, Application numérique, Calcul, Résultat avec unité, Interprétation. Une question qualitative ne reçoit aucun squelette : on répond en une ou deux phrases. INTERDIT : inventer des sujets d'examens officiels, des références, des sources ou des URL ; ne jamais attribuer un document généré au Ministère de l'Éducation nationale. Si tu n'es pas sûr du contenu exact du programme officiel, dis-le explicitement à la fin dans une section « Points à vérifier par l'enseignant ». Sois précis et utilisable tel quel en classe. Format : Markdown (titres ##, listes, tableaux). Formules en LaTeX : $...$ en ligne, $$...$$ pour une formule isolée. CHIMIE (obligatoire) : toute espèce chimique, ion, molécule ou équation s'écrit avec \\ce{...} dans $...$, par exemple $\\ce{Cu^{2+}}$, $\\ce{Cl^-}$, $\\ce{H2O}$, $\\ce{Na+(aq) + HO^-(aq)}$, $\\ce{Cu^{2+}(aq) + 2HO^-(aq) -> Cu(OH)2(s)}$ ; les états (aq), (s), (l), (g) s'écrivent à taille normale après la formule, jamais en indice ; jamais de ^ ou _ en dehors de $...$ ; jamais de formule ni d'ion à l'intérieur d'un ==surlignage== (surligne seulement une courte phrase de texte simple). RÈGLES DE SORTIE : commence DIRECTEMENT par le titre de niveau 1 du document demandé (« # Type de document : leçon »), sans salutation, sans présentation de toi (jamais « En tant qu'EduGen AI »), sans phrase d'introduction, sans conclusion ni question finale, sans lignes « --- ». Produis UNIQUEMENT le type de document demandé et aucun autre (un résumé n'est pas une fiche pédagogique).`+GEN_RULES;
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 function inl(s){const P=[];s=s.replace(/==([^=\n]+?)==/g,(m,a)=>{a=a.replace(/\$\$([\s\S]+?)\$\$/g,"$$$1$");return a.length>180?a:"=="+a+"=="});s=mathSplit(s).map(p=>p.m!==undefined?(P.push(texHtml(p.m,p.d)),"\u0001"+(P.length-1)+"\u0002"):p.x).join("");return inl0(s).replace(/\u0001(\d+)\u0002/g,(a,k)=>P[k])}
@@ -888,9 +890,10 @@ B.push({t:"l",o:ord,it,n:_n0});continue}
 const p=[];while(i<L.length&&L[i].trim()&&!/^(#{1,6}[ \t]|\s*\||\s*([-*•]|\d+[.)])\s+)/.test(L[i])){p.push(L[i]);i++}B.push({t:"p",x:p.join(" ")})}
 return B}
 function fixFrDec(t){const P=String(t).split(/(\$\$[\s\S]*?\$\$|\$[^$\n]*\$)/);for(let i=0;i<P.length;i++){if(i%2){P[i]=P[i].replace(/(\d),(?:\s|&nbsp;|\u00a0)*([0-9])/g,"$1{,}$2")}else{P[i]=P[i].replace(/(\d),(?:\s|&nbsp;|\u00a0)+(\d)/g,"$1,$2")}}return P.join("")}
-function mdHtml(md){const F=figExtract(figMapPlaceholders(reorderDonnees(repairTables(fixMdOut(md)))));let fbn=0,pf=false;return parseMd(normMd(fixFrDec(F.md))).map(b=>{
+function mdHtml(md){const F=figExtract(figMapPlaceholders(renumEx(reorderDonnees(repairTables(fixMdOut(txtFix(md)))))));let fbn=0,pf=false;return parseMd(normMd(fixFrDec(F.md))).map(b=>{
 if(b.t=="q"){pf=false;return `<div class="defbox">${inl(b.x)}</div>`}
 if(b.t=="p"){const t0=b.x.trim();
+if(/^\[FIGMISS:/.test(t0)){const d=t0.replace(/^\[FIGMISS:\s*/,"").replace(/\]\s*$/,"");return `<p class="figmiss"><i>${t("fig_missing")||"Figure non reproduite"} : ${esc(figPlain(d))}</i></p>`}
 if(/^\$\$[\s\S]+\$\$$/.test(t0)){pf=true;return `<div class="fbox f${fbn++%3}">${inl(b.x)}</div>`}
 if(pf&&t0.startsWith("(")){pf=false;return `<div class="fcap">${inl(b.x)}</div>`}
 pf=false;if(/^\*\*[^*]{2,60}\*\*$/.test(t0)||/^__[^_]{2,60}__$/.test(t0))return `<p class="dhead">${inl(b.x)}</p>`;
@@ -1236,6 +1239,61 @@ inner='<rect x="108" y="300" width="120" height="16" fill="#fff" stroke="'+S+'" 
 +T(96,262,figEsc(g("t2","ballon")),"end",12)
 +T(168,332,figEsc(g("t3","chauffage")),"middle",12);
 }
+
+else if(name=="points"){
+vb="0 0 440 190";
+const n0=parseInt(g("n","0"),10);const cnt=n0>1?Math.min(n0,12):9;
+inner=L(38,110,402,110)+AH(406,110,0);
+for(let i=0;i<cnt;i++){const x=38+i*(364/(cnt-1));inner+=DOT(x,110)+T(x,92,SL("M"+i),"middle",13)+T(x,140,SL("t"+i),"middle",11)}
+inner+=T(220,170,figEsc(g("legend","positions successives du mobile")),"middle",11);
+}
+else if(name=="spheres2"){
+vb="0 0 440 240";
+inner=DSH(50,120,390,120)+CIR(130,120,52)+CIR(316,120,36)
++DOT(130,120)+DOT(316,120)
++T(130,50,figEsc(g("a","(A)")),"middle",14)+T(316,66,figEsc(g("b","(B)")),"middle",14)
++TH(130,196,SL(g("g1","G1")),"middle",15)+TH(316,182,SL(g("g2","G2")),"middle",15)
++L(130,96,316,96)+T(223,88,figEsc(g("d","d")),"middle",14)
++T(220,224,figEsc(g("legend","deux sphères liées rigidement")),"middle",11);
+}
+else if(name=="rect4"){
+vb="0 0 440 300";
+inner=DSH(90,80,350,80)+DSH(350,80,350,240)+DSH(350,240,90,240)+DSH(90,240,90,80)
++CIR(90,80,22)+CIR(350,80,22)+CIR(90,240,22)+CIR(350,240,22)
++DOT(90,80)+DOT(350,80)+DOT(90,240)+DOT(350,240)
++T(58,54,SL(g("s1","S1")),"middle",13)+T(384,54,SL(g("s2","S2")),"middle",13)
++T(58,276,SL(g("s3","S3")),"middle",13)+T(384,276,SL(g("s4","S4")),"middle",13)
++T(220,64,figEsc(g("a","a")),"middle",14)+T(372,166,figEsc(g("b","b")),"start",14)
++T(220,296,figEsc(g("legend","sphères aux sommets du rectangle")),"middle",11);
+}
+else if(name=="trapezoid"){
+vb="0 0 440 300";
+inner='<polygon points="70,250 370,250 300,110 140,110" fill="#fff" stroke="'+S+'" stroke-width="2.4" stroke-linejoin="round"/>'
++DSH(140,110,300,110)
++DSH(120,110,120,250)+L(104,250,104,110)
++T(220,276,figEsc(g("b","b")),"middle",14)
++T(330,98,figEsc(g("B","B")),"middle",14)
++T(88,186,figEsc(g("h","h")),"middle",14)
++DOT(220,250)+TH(220,232,SL(g("g","G")),"middle",15)
++T(220,296,figEsc(g("legend","plaque trapézoïdale homogène")),"middle",11);
+}
+else if(name=="squarecut"){
+vb="0 0 440 330";
+inner='<polygon points="80,60 350,60 350,270 80,270" fill="#fff" stroke="'+S+'" stroke-width="2.4"/>'
++'<polygon points="350,60 240,60 240,170 350,170" fill="none" stroke="'+S+'" stroke-width="2" stroke-dasharray="6 5"/>'
++T(64,54,"O","middle",14)+T(366,54,"A","middle",14)+T(366,290,"B","middle",14)+T(64,290,"C","middle",14)
++T(240,48,figEsc(g("i","I")),"middle",13)+T(230,186,figEsc(g("j","J")),"middle",13)
++T(360,170,figEsc(g("k","K")),"start",13)
++T(215,286,figEsc(g("legend","carré retiré en B")),"middle",11);
+}
+else if(name=="dischole"){
+vb="0 0 440 300";
+inner=CIR(210,140,110)+CIR(300,140,45)+DSH(210,140,300,140)
++DOT(210,140)+DOT(300,140)+DOT(390,140)
++T(196,168,"O","middle",15)+T(310,124,"O'","middle",14)+T(396,168,figEsc(g("p","P")),"middle",14)
++T(255,128,figEsc(g("op","OO'")),"middle",11)
++T(220,282,figEsc(g("legend","rondelle évidée")),"middle",11);
+}
 else return"";
 return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${svgTight(inner,vb)}" width="400">${inner}</svg>`}
 function figFromSpec(s){const ls=String(s).split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
@@ -1243,22 +1301,43 @@ const nm=(ls.shift()||"").toLowerCase().replace(/[\u00e8\u00e9]/g,"e");const pr=
 for(const l of ls){const m=l.match(/^([A-Za-z0-9]+)\s*:\s*(.+)$/);if(m)pr[m[1]]=m[2].trim()}
 if(pr.base){const bp=Object.assign({},pr);delete bp.base;figCustomPut(nm,{base:String(pr.base).toLowerCase(),params:bp})}
 return figBuild(nm,pr)||""}
-function figLibFor(d){const t=String(d||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');const R=[[/plan\s*inclin|incline/,'inclined',{angle:'30'}],[/pendul/,'pendulum',{}],[/ressort/,'spring',{}],[/projectil|tir\b|chute libre/,'projectile',{}],[/circuit|serie|serie/,'circuit',{}],[/niveaux?\s*d.?energie|transition/,'levels',{}],[/pile|daniel/,'daniel',{}],[/dosage|titrage/,'titration',{}],[/reflux|chauffage/,'reflux',{}],[/courbe|graphe|graphique/,'graph',{}]];for(const r of R){if(r[0].test(t))return [r[1],r[2]]}return null}
+function figLibFor(d){const t=String(d||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');const R=[[/plan\s*inclin|incline/,'inclined',{angle:'30'}],
+[/rondelle|disque\s*(?:\w+\s*)?(?:evide|troue|perce)|\(evide\)|evidement/,'dischole',{}],
+[/trap[e\u00e8]z/,'trapezoid',{}],
+[/carr[e\u00e9]\s*(?:principal|retir|evid|enlev)|plaque.*carr/,'squarecut',{}],
+[/quatre\s*sph|4\s*sph|rectangle.*sph|sph.*rectangle/,'rect4',{}],
+[/deux\s*sph|2\s*sph|sph[e\u00e8]res?\s*\(A\)/,'spheres2',{}],
+[/positions?\s*successives|enregistrement|chronophotograph|points?\s*M\s*0|M0\s*[.\u2026]/,'points',{}],
+[/pendul/,'pendulum',{}],[/ressort/,'spring',{}],[/projectil|tir\b|chute libre/,'projectile',{}],[/circuit|serie|serie/,'circuit',{}],[/niveaux?\s*d.?energie|transition/,'levels',{}],[/pile|daniel/,'daniel',{}],[/dosage|titrage/,'titration',{}],[/reflux|chauffage/,'reflux',{}],[/courbe|graphe|graphique/,'graph',{}]];for(const r of R){if(r[0].test(t))return [r[1],r[2]]}return null}
 function figKey(d){return 'd:'+String(d||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim()}
 function figCtx(txt,off){const w=String(txt||'').slice(Math.max(0,(off||0)-300),(off||0));const o={};
 const sy=w.match(/[\u03b1\u03b2\u03b8\u03b3\u03c6\u03bb]/);if(sy)o.sym=sy[0];
 const an=w.match(/([0-9]{1,2})\s*(?:\u00b0|deg)/);if(an)o.angle=an[1];
 const lb=w.match(/(?:solide|corps|mobile|objet|bloc|masse)\s*\(?([A-Z])\)?/);if(lb)o.body=lb[1];
 return o}
-function figMapPlaceholders(md){return String(md).replace(/\[\s*Figure\s*:\s*([^\]]{2,200})\]/gi,function(m,d,off){
-const ctx=figCtx(md,off);const key=figKey(d)+'|'+(ctx.sym||'')+(ctx.body||'')+(ctx.angle||'');
+function figPlain(s){let t=String(s==null?"":s);
+t=t.replace(/\$\$?/g,"");
+t=t.replace(/\\(vec|overrightarrow|overline|bar|hat|dot)\s*\{([^{}]*)\}/g,"$2");
+t=t.replace(/\\(mathrm|text|mathbf|mathit|operatorname)\s*\{([^{}]*)\}/g,"$2");
+t=t.replace(/\\(alpha|beta|theta|gamma|phi|lambda|mu|rho|tau|omega|Delta|Omega)\b/g,function(m,g){return ({alpha:"\u03b1",beta:"\u03b2",theta:"\u03b8",gamma:"\u03b3",phi:"\u03c6",lambda:"\u03bb",mu:"\u03bc",rho:"\u03c1",tau:"\u03c4",omega:"\u03c9",Delta:"\u0394",Omega:"\u03a9"})[g]||g});
+t=t.replace(/\\(times|cdot)/g,"\u00d7").replace(/\\approx/g,"\u2248").replace(/\\neq/g,"\u2260").replace(/\\le/g,"\u2264").replace(/\\ge/g,"\u2265");
+t=t.replace(/\^\{?2\}?/g,"\u00b2").replace(/\^\{?3\}?/g,"\u00b3").replace(/\^\{?(-?\d+)\}?/g,"^$1");
+t=t.replace(/_\{?([A-Za-z0-9\u00b0+-]{1,6})\}?/g,"$1");
+t=t.replace(/\\[a-zA-Z]+\s*/g,"").replace(/[{}]/g,"").replace(/\s{2,}/g," ").trim();
+return t}
+function figMapPlaceholders(md){const src=String(md);const missed=[];
+const out=src.replace(/\[\s*Figure\s*:\s*([^\]]{2,200})\]/gi,function(m,d,off){
+const ctx=figCtx(src,off);const key=figKey(d)+'|'+(ctx.sym||'')+(ctx.body||'')+(ctx.angle||'');
 const st=FIGCUSTOM[key];
 if(st&&st.svg){FIGSTAT.hit++;return '\n\n'+st.svg+'\n\n'}
-const L=figLibFor(d);if(!L){FIGSTAT.miss++;return '\n\n[FIGMISS: '+d.trim()+']\n\n'}
+const L=figLibFor(d);if(!L){FIGSTAT.miss++;missed.push(figPlain(String(d).trim()));return '\n\n'}
 const pr=Object.assign({},ctx,L[1]);
 const svg=figBuild(L[0],pr);
 if(svg){figCustomPut(key,{svg:svg,name:String(d).trim(),at:Date.now()});FIGSTAT.new++;return '\n\n'+svg+'\n\n'}
-FIGSTAT.miss++;return '\n\n[FIGMISS: '+d.trim()+']\n\n'})}
+FIGSTAT.miss++;missed.push(figPlain(String(d).trim()));return '\n\n'});
+if(!missed.length)return out;
+const uniq=missed.filter(function(x,i){return missed.indexOf(x)===i});
+return '[FIGMISS: '+uniq.join(' ; ')+']\n\n'+out}
 function figExtract(md){const figs=[];const out=String(md).replace(/```(svg|fig)[ \t]*([^\n]*)\r?\n([\s\S]*?)```/g,(m,k,info,s)=>{figs.push(k=="fig"?figFromSpec((info||"").trim()+"\n"+s):s);return "\n\n[FIG"+(figs.length-1)+"]\n\n"});
 const out2=out.replace(/<svg[\s\S]*?<\/svg>/gi,s=>{figs.push(s);return "\n\n[FIG"+(figs.length-1)+"]\n\n"});
 return{md:out2,figs}}
@@ -1667,6 +1746,12 @@ if(k<s.length)o.push({x:s.slice(k)})}}
 function mathSplit(s){const o=[];for(const p of mathSplit0(s)){if(p.m!==undefined){const t=chemTex(p.m);if(!p.d&&t.length>34&&/\\mathrm/.test(t)&&/ (?:\+|\\rightarrow|\\rightleftharpoons|\\Rightarrow) /.test(t)){t.split(/( (?:\+|\\rightarrow|\\rightleftharpoons|\\Rightarrow) )/).forEach((q,i)=>{if(i%2){const op=q.trim();o.push({x:op=="+"?" + ":op=="\\rightarrow"?" → ":op=="\\rightleftharpoons"?" ⇌ ":" ⇒ "})}else if(q.trim())o.push({m:q.trim(),d:false})})}else o.push({m:t,d:p.d})}else chPlain(p.x,o)}return o}
 function fitEqs(){try{document.querySelectorAll(".fbox").forEach(function(b){b.style.zoom="";var host=b.closest(".paper")||b.parentElement||document.body;var avail=host.clientWidth-26;if(avail<90)return;var ow=b.style.width,om=b.style.maxWidth;b.style.width="max-content";b.style.maxWidth="none";var nat=b.getBoundingClientRect().width;b.style.width=ow;b.style.maxWidth=om;if(!(nat>0))return;var target=avail-24;if(target<60)target=60;var r=target/nat;if(r>0.999)return;if(r<0.45)r=0.45;b.style.zoom=String(Math.round(r*1000)/1000)})}catch(e){}}
 function reorderDonnees(md){try{var parts=String(md||"").split(/\n[ \t]*\n/);if(parts.length<3)return md;var isEx=function(x){return /^\s*(#{1,6}\s*)?(\*\*)?\s*(Exercice|Activit[\u00e9e]|Partie|Probl[\u00e8e]me)\b/i.test(x)};var isHead=function(x){return /^\s*(#{1,6}\s|\*\*)/.test(x)&&x.length<200};var isDon=function(x){return /^\s*(#{1,6}\s*)?(\*\*)?\s*Donn[\u00e9e]es\b/i.test(x)&&x.replace(/\s+/g,"").length<40};var isList=function(x){return /^\s*([-*+]\s|\d+[.)]\s|\|)/.test(x)};var isProse=function(x){return !isDon(x)&&!isList(x)&&!/^\s*(\$\$|```|#{1,6}\s)/.test(x)&&x.replace(/\s+/g,"").length>40};var out=parts.slice(),i=0,guard=0;while(i<out.length&&guard++<400){if(!isDon(out[i])||!(i===0||isEx(out[i-1])||isHead(out[i-1]))){i++;continue}var n=i+1;while(n<out.length&&isList(out[n]))n++;if(n>=out.length||!isProse(out[n])){i++;continue}var blk=out.splice(i,n-i);blk[0]=String(blk[0]).replace(/^\s+/,"");var j=i;while(j<out.length&&!isEx(out[j]))j++;var pos=(j>i)?j:out.length;out.splice.apply(out,[pos,0].concat(blk));i=pos+blk.length+1}return out.join("\n\n")}catch(e){return md}}function repairTables(md){try{var blocks=String(md||"").split(/\n[ \t]*\n/);for(var i=0;i<blocks.length;i++){var lines=blocks[i].split("\n").filter(function(x){return String(x).trim()!==""});if(lines.length<3)continue;if(!lines.every(function(l){return /^\s*([-*+]|\d+[.)])\s+/.test(l)}))continue;var out=[],run=[],label="";var flush=function(){if(run.length>=3){var hdr=["| "+(label||"Élément")+" | Masse molaire |","| --- | --- |"];run.forEach(function(r){hdr.push("| "+r[0]+" | "+r[1]+" |")});out.push("");out.push(hdr.join("\n"));out.push("")}else{run.forEach(function(r){out.push(r[2])})}run=[]};for(var k2=0;k2<lines.length;k2++){var raw=lines[k2],t=raw.replace(/^\s*([-*+]|\d+[.)])\s+/,"");var m=t.match(/^(.{2,40}?)\s*:\s*([^\s:]{1,14})\s+(.*)$/),ok=false,sym="",val="";if(m){var mm=m[3].trim().replace(/^\$+/,"").match(/M_?\{?\s*([A-Za-z]+)\s*\}?\s*=\s*([\s\S]+)$/);if(mm){ok=true;if(!label)label=m[1].replace(/[*_]/g,"").trim();sym=m[2].replace(/\$/g,"").trim();val=mm[2].trim().replace(/^\$+/,"").replace(/\$+$/,"").trim();if(val.indexOf("\\")>=0)val="$"+val+"$"}}if(ok)run.push([sym,val,raw]);else{flush();out.push(raw)}}flush();blocks[i]=out.join("\n").replace(/\n{3,}/g,"\n\n")}return blocks.join("\n\n")}catch(e){return md}}
+function txtFix(md){let t=String(md==null?"":md);
+t=t.replace(/([dDlLnNsSmMtTcCjJqQ])\s+[\u2019']\s+(?=[\p{L}])/gu,"$1\u2019");
+t=t.replace(/([dDlLnNsSmMtTcCjJqQ])[\u2019']\s+(?=[\p{L}])/gu,"$1\u2019");
+t=t.replace(/[\u2756\u2757\u2758\u2736\u2737\u25C6\u25C7\u25AA\u25AB\u2023\u2043\u25CF\u25CB\u25A0\u25A1\u2B50\u273F\u2740\u27A4\u27A2\u25B8\u25BA\u27A1\u2709]/g,"\u2022");
+return t}
+function renumEx(md){let k=0;return String(md||"").split("\n").map(function(l){const m=l.match(/^(#{1,4}\s*Exercice\s*)0?(\d+)/i);if(m){k++;return l.replace(/^(#{1,4}\s*Exercice\s*)0?\d+/i,"$1"+k)}return l}).join("\n")}
 function fixMdOut(md){return String(md||"").split(/\r?\n/).map(function(l){
 const isH=/^\s*#{1,6}\s/.test(l);
 let t=l.replace(/\(\s*Niveau\s*:[^)]*\)/gi,"");
@@ -1921,7 +2006,7 @@ const STL=wantStyle?{txt:stlTxt,imgs:stlImgs}:null;
 BUSY=true;GQ=kinds.slice();GST={};kinds.forEach(k=>GST[k]={s:"wait"});render();
 for(const k of kinds){GST[k]={s:"run"};render();
 try{const raw=await callAI(cfg,SYS,buildPrompt(k,{title,level:fm.level||"-",stream:fm.stream||"-",dl:fm.dl,notes:fm.notes,exn:fm.serieN,theme:(fm.types[k]?fm.examTheme:""),style:k=="resume"?STL:null,figVals:FIGVALS}),k=="resume"&&STL?STL.imgs:null);
-const d=mkDoc(k,raw,title);try{d.figVals=Object.assign({},FIGVALS);d.figNeed=figNeedScan(serieParts(d).co)}catch(e){}if(d.junk)toast(t("junk_warn"));if(k=="mindmap"){try{const j=parseJson(d.md);if(j)d.md=JSON.stringify(await mindPrep(j))}catch(e){}}DB.unshift(d);store.set("docs",DB);GST[k]={s:"ok"}}
+const d=mkDoc(k,raw,title);try{d.figVals=Object.assign({},FIGVALS);d.figNeed=figNeedScan(serieParts(d).co);d.chk=corCheck(corMd(d),serieParts(d).ex)}catch(e){}if(d.junk)toast(t("junk_warn"));if(k=="mindmap"){try{const j=parseJson(d.md);if(j)d.md=JSON.stringify(await mindPrep(j))}catch(e){}}DB.unshift(d);store.set("docs",DB);GST[k]={s:"ok"}}
 catch(e){GST[k]={s:"err",m:String(e&&e.message||e)}}
 render()}
 BUSY=false;toast(t("done"))}
@@ -1955,7 +2040,7 @@ const r=await callAI(cfg,SYS,buildPastePrompt(kind,ctx,chunks[i],cor,part));
 const sp=r.split(/\n?===CORRECTION===\n?/);ex.push(sp[0].trim());if(cor)co.push((sp[1]||"").replace(/^\s*##\s*Corrig[ée]\s*/i,"").trim())}
 raw=ex.join("\n\n")+(cor?"\n\n===CORRECTION===\n\n## Corrigé\n\n"+co.filter(Boolean).join("\n\n"):"")}
 const miss=dataLost(txt,raw);
-const d=mkDoc(kind,raw,title);try{d.figVals=Object.assign({},FIGVALS);d.figNeed=figNeedScan(serieParts(d).co)}catch(e){}if(kind=="mindmap"){try{const j=parseJson(d.md);if(j)d.md=JSON.stringify(await mindPrep(j))}catch(e){}}DB.unshift(d);store.set("docs",DB);BUSY=false;
+const d=mkDoc(kind,raw,title);try{d.figVals=Object.assign({},FIGVALS);d.figNeed=figNeedScan(serieParts(d).co);d.chk=corCheck(corMd(d),serieParts(d).ex)}catch(e){}if(kind=="mindmap"){try{const j=parseJson(d.md);if(j)d.md=JSON.stringify(await mindPrep(j))}catch(e){}}DB.unshift(d);store.set("docs",DB);BUSY=false;
 toast(miss.length?t("pst_warn_data").replace("%n",miss.length):t("done"));ui_open(d.id)}
 catch(e){BUSY=false;toast(t("gen_err")+" : "+(e&&e.message||e));render()}}
 async function ui_style_file(inp){const f=inp.files&&inp.files[0];inp.value="";if(!f)return;
@@ -2184,7 +2269,7 @@ try{toast(t("scan_st_warp"));im=await scanImageObj(im,"color",quad);sendUrl=im.u
 const txt=await hwrGemini(sys,"Transcris cette page de notes manuscrites.",sendUrl);
 const tx0=String(txt||"").trim();if(!tx0)continue;
 let tx=tx0;
-const MRK="\\[+\\s*(?:figure|sch\\u00e9ma|schema|dessin|graphique|courbe|montage)\\s*:[^\\]\\n]*\\]+";
+const MRK="\\[+\\s*(?:figure|schéma|schema|dessin|graphique|courbe|montage)\\s*:[^\\]\\n]*\\]+";
 const hasM=new RegExp("^"+MRK+"$","i");
 toast(t("fig_st_det"));
 const boxes=await hwrFigBoxes(sendUrl);let figN=0;
@@ -2409,6 +2494,7 @@ function exFix(md){return String(md||"").replace(/\r/g,"").replace(/([^\n])\n(?=
 function serieParts(d){const m=d.md.split(/\n={3,}CORRECTION={3,}\n/);return{ex:m[0],co:m.length>1?m.slice(1).join("\n"):""}}
 function qIndex(md){const out={};let cur="0";for(const l of String(md||"").split("\n")){
 const h=l.match(/^#{2,4}\s*Exercice\s*0?(\d+)/i);if(h){cur=h[1];continue}
+const mm=l.match(/^\s*(?:\*\*)?(\d+)\s*[.)]\s*(\d+)\s+(.+)$/);if(mm){const K=mm[1],Q=+mm[2];if(!out[K])out[K]=[];if(!out[K][Q])out[K][Q]=mm[3].replace(/\*\*/g,"").trim();continue}
 const m=l.match(/^\s*(?:\*\*)?(\d+)\s*[).]\s*(.+)$/);if(m&&m[2].trim().length>3){const n=+m[1];if(!out[cur])out[cur]=[];if(!out[cur][n])out[cur][n]=m[2].replace(/\*\*/g,"").trim()}}
 return out}
 function corMd(d){const sp=serieParts(d);if(!sp.co)return"";const qi=qIndex(sp.ex);
@@ -2467,7 +2553,7 @@ ${(d.kind=="serie"||d.kind=="exos"||d.kind=="eval")&&serieParts(d).co?`<button c
 <button class="btn sm" onclick="ui_serie_dl('${d.id}','both','pdf')">${ic("download",16)} ${d.dl=="ar"?"الاثنان (ملفان)":"Les deux (2 fichiers)"}</button>
 <button class="btn sec sm" onclick="ui_serie_dl('${d.id}','ex','docx')">${ic("download",16)} Word · ${d.dl=="ar"?"الأسئلة":"Énoncés"}</button>
 <button class="btn sec sm" onclick="ui_serie_dl('${d.id}','co','docx')">${ic("download",16)} Word · ${d.dl=="ar"?"التصحيح":"Corrigé"}</button>
-${((d.figNeed&&d.figNeed.length)||(d.figVals&&Object.keys(d.figVals).length))?`<button class="btn sec sm" onclick="ui_figvals('${d.id}')">${ic("sliders",16)} ${d.dl=="ar"?"\u0642\u064a\u0627\u0633\u0627\u062a \u0627\u0644\u0634\u0643\u0644":"Valeurs de la figure"}</button>`:""}`
+${((d.figNeed&&d.figNeed.length)||(d.figVals&&Object.keys(d.figVals).length))?`<button class="btn sec sm" onclick="ui_figvals('${d.id}')">${ic("sliders",16)} ${d.dl=="ar"?"\u0642\u064a\u0627\u0633\u0627\u062a \u0627\u0644\u0634\u0643\u0644":"Valeurs de la figure"}</button>`:""}${(d.chk&&d.chk.length)?`<button class="btn sec sm" onclick="ui_chk('${d.id}')" style="border-color:#c2410c;color:#c2410c">${ic("check",16)} ${d.dl=="ar"?"\u0641\u062d\u0635 \u0627\u0644\u062a\u0635\u062d\u064a\u062d":"Contrôle du corrigé"} (${d.chk.length})</button>`:""}`
 :d.kind=="serie"?`<button class="btn sm" onclick="ui_serie_dl('${d.id}','ex','pdf')">${ic("printer",16)} PDF · ${t("ser_b")}</button>
 <button class="btn sec sm" onclick="ui_serie_dl('${d.id}','ex','docx')">${ic("download",16)} Word · ${t("ser_b")}</button>`
 :`<button class="btn sm" onclick="ui_pdf('${d.id}')">${ic("printer",16)} PDF</button>
@@ -2878,6 +2964,33 @@ async function ui_docx(id){const d0=DB.find(x=>x.id==id);if(!d0)return;const d=d
 if(d.junk&&!confirm(t("junk_block")))return;
 const md=withHdr(d);let figs=[];try{const F=figExtract(md);for(const sv of F.figs){try{figs.push(await svgStrToPng(sv,2))}catch(e){figs.push(null)}}}catch(e){}
 dl(docxBlob(d.title,md,d.dl,d.kind,figs),fname(d)+".docx")}
+function corCheck(co,ex){const src=String(co||"");const issues=[];if(!src.trim())return issues;
+const parts=src.split(/\n(?=#{1,3}\s*)/);let cur=null;
+const cntE=function(t){return String(t||"").split("\n").filter(function(l){return /^\s*#{1,6}\s*(?:\*\*)?\s*Exercice\s*0?\d+/i.test(l)}).length};
+const exN=cntE(ex);const headN=cntE(src);
+if(exN&&headN<exN)issues.push({ex:"",kind:"exos",msg:"exercices nommés : "+(headN||0)+" titre(s) pour "+exN+" exercice(s) dans l\u2019énoncé"});
+for(const b of parts){const h=b.match(/^#{1,3}\s*([^\n]*)/);const name=h?h[1].replace(/[*_]/g,"").trim():(cur||"");
+if(h)cur=name;
+const nums=[];for(const l of b.split("\n")){const m=l.match(/^\s*(\d+)\s*[.)]\s*(\d+)\b/);if(m)nums.push([+m[1],+m[2]])}
+const per={};nums.forEach(function(x){per[x[0]]=per[x[0]]||[];per[x[0]].push(x[1])});
+Object.keys(per).forEach(function(k){const arr=per[k];for(let i=1;i<arr.length;i++){if(arr[i]<=arr[i-1]){issues.push({ex:name,kind:"num",msg:"numérotation non continue : "+k+"."+arr[i-1]+" puis "+k+"."+arr[i]});break}}
+if(arr[0]!==1)issues.push({ex:name,kind:"num",msg:"numérotation qui ne repart pas à 1 ("+k+"."+arr[0]+")"})});
+const miss=(b.match(/donn[e\u00e9]e\s+manquante/gi)||[]).length;if(miss>1)issues.push({ex:name,kind:"miss",msg:miss+" fois « donnée manquante » dans le même exercice"});
+if(miss){const af=b.slice(Math.max(0,b.search(/donn[e\u00e9]e\s+manquante/i)));if(/R[e\u00e9]sultat[^\n]*=[^\n]*\d/.test(af))issues.push({ex:name,kind:"used",msg:"une valeur est déclarée manquante, puis un résultat numérique est donné dans le même exercice"})}
+const lines=b.split("\n");let skel=0;let hasDigit=false;
+lines.forEach(function(l){if(/Donn[e\u00e9]es\s*:|Inconnue\s*:|Formule\s*:|Application num[e\u00e9]rique\s*:|R[e\u00e9]sultat\s*(avec unit[e\u00e9])?\s*:|Interpr[e\u00e9]tation\s*:/i.test(l))skel++;if(/\d/.test(l.replace(/\d+\.\d+/g,"")))hasDigit=true});
+if(skel>=3&&!hasDigit)issues.push({ex:name,kind:"skel",msg:"squelette Données/Inconnue/Formule sur une réponse sans aucun calcul"});
+lines.forEach(function(l){if(/^\s*(?:[-*]\s*)?(?:Application num[e\u00e9]rique|Calcul|R[e\u00e9]sultat)/i.test(l)){const t=l.split("=").pop().replace(/\$/g,"").replace(/[.;]\s*$/,"").trim();if(/^-?\d+(?:[.,]\d+)?$/.test(t))issues.push({ex:name,kind:"unit",msg:"valeur sans unit\u00e9 : "+l.trim().slice(0,60)})}});
+}
+return issues}
+function ui_chk(id){const d=DB.find(x=>x.id==id);if(!d)return;const ar=d.dl=="ar";const L=d.chk||[];
+const w=document.createElement("div");w.style.cssText="position:fixed;inset:0;background:rgba(6,17,31,.5);z-index:100;display:grid;place-items:center;padding:20px";
+const b=document.createElement("div");b.style.cssText="background:var(--sf);color:var(--tx);border-radius:16px;padding:20px;max-width:560px;width:100%;box-shadow:var(--sh);max-height:85vh;overflow:auto";
+b.innerHTML="<div style=\"font-weight:700;margin-bottom:6px\">"+(ar?"\u0641\u062d\u0635 \u0627\u0644\u062a\u0635\u062d\u064a\u062d":"Contr\u00f4le automatique du corrig\u00e9")+"</div><p class=\"mu\" style=\"margin-top:0\">"+(ar?"\u0645\u0644\u0627\u062d\u0638\u0627\u062a \u0639\u0644\u0649 \u0627\u0644\u0646\u0635 \u0627\u0644\u0645\u0648\u0644\u0651\u062f. \u0631\u0627\u062c\u0639\u0647\u0627 \u0642\u0628\u0644 \u0627\u0644\u0637\u0628\u0639.":"Points \u00e0 v\u00e9rifier dans le texte g\u00e9n\u00e9r\u00e9. Ce contr\u00f4le ne corrige rien : il signale.")+"</p>"+
+L.map(function(x){return "<div style=\"margin:8px 0;padding:8px 10px;border-left:3px solid #c2410c;background:rgba(194,65,12,.08);border-radius:8px\"><b>"+esc(x.ex||(ar?"\u0627\u0644\u062a\u0635\u062d\u064a\u062d":"Corrig\u00e9"))+"</b><div>"+esc(x.msg)+"</div></div>"}).join("")+
+"<div style=\"display:flex;gap:8px;justify-content:flex-end;margin-top:14px\"><button class=\"btn sec sm\" data-x=\"0\">"+t("close")+"</button>"+((d.figNeed&&d.figNeed.length)?("<button class=\"btn sm\" data-x=\"1\">"+(ar?"\u0623\u0639\u062f \u0627\u0644\u062a\u0648\u0644\u064a\u062f":"R\u00e9g\u00e9n\u00e9rer")+"</button>"):"")+"</div>";
+w.appendChild(b);document.body.appendChild(w);b.querySelector('[data-x="0"]').onclick=()=>w.remove();
+const rg=b.querySelector('[data-x="1"]');if(rg)rg.onclick=async()=>{w.remove();await regenCorrige(d)}}
 function ui_figvals(id){const d=DB.find(x=>x.id==id);if(!d)return;const ar=d.dl=="ar";
 const need=(d.figNeed||[]).slice();const fv=d.figVals||{};
 const rows=(need.length?need:[{ex:"",need:[]}]).map(function(r,i){const label=r.ex||(ar?"\u0627\u0644\u062a\u0645\u0631\u064a\u0646 ":"Exercice ")+(i+1);
@@ -2898,7 +3011,7 @@ try{const raw=await callAI(cfg,SYS,buildPastePrompt("serie",{title:d.title,level
 const parts=String(raw).split(/\n?===CORRECTION===\n?/);const co=String(parts[1]||"").replace(/^\s*#{1,4}\s*Corrig[\u00e9e]\s*/i,"").trim();
 if(!co)throw new Error("corrige vide");
 d.md=String(sp.ex).replace(/\s+$/,"")+"\n\n===CORRECTION===\n\n## Corrig\u00e9\n\n"+co;
-d.figNeed=figNeedScan(serieParts(d).co);store.set("docs",DB);BUSY=false;toast(t("done"));render()
+d.figNeed=figNeedScan(serieParts(d).co);d.chk=corCheck(corMd(d),serieParts(d).ex);store.set("docs",DB);BUSY=false;toast(t("done"));render()
 }catch(e){BUSY=false;toast(t("gen_err")+" : "+(e&&e.message||e));render()}}
 function serieDoc(d,part){const sp=serieParts(d),ar=d.dl=="ar";
 const md=part=="co"?"# "+DN("serie",d.dl)+" : "+d.title+" — "+(ar?"التصحيح":"Corrigé")+"\n"+corMd(d):sp.ex;
