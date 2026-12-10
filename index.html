@@ -1282,18 +1282,18 @@ inner='<polygon points="80,250 360,250 300,110 140,110" fill="#fff" stroke="'+S+
 else if(name=="squarecut"){
 vb="0 0 440 330";
 inner='<polygon points="80,60 350,60 350,270 80,270" fill="#fff" stroke="'+S+'" stroke-width="2.4"/>'
-+'<polygon points="350,60 240,60 240,170 350,170" fill="none" stroke="'+S+'" stroke-width="2" stroke-dasharray="6 5"/>'
++'<polygon points="240,160 350,160 350,270 240,270" fill="none" stroke="'+S+'" stroke-width="2" stroke-dasharray="6 5"/>'
 +T(64,54,"O","middle",14)+T(366,54,"A","middle",14)+T(366,290,"B","middle",14)+T(64,290,"C","middle",14)
-+T(240,48,figEsc(g("i","I")),"middle",13)+T(230,186,figEsc(g("j","J")),"middle",13)
-+T(360,170,figEsc(g("k","K")),"start",13)
-+T(215,286,figEsc(g("legend","carré retiré en B")),"middle",11);
++T(228,150,figEsc(g("i","I")),"middle",13)+T(228,288,figEsc(g("j","J")),"middle",13)
++T(362,150,figEsc(g("k","K")),"start",13)
++T(215,306,figEsc(g("legend","carré BIJK retiré en B")),"middle",11);
 }
 else if(name=="dischole"){
 vb="0 0 440 300";
-inner=CIR(210,140,110)+CIR(300,140,45)+DSH(210,140,300,140)
-+DOT(210,140)+DOT(300,140)+DOT(390,140)
-+T(196,168,"O","middle",15)+T(310,124,"O'","middle",14)+T(396,168,figEsc(g("p","P")),"middle",14)
-+T(255,128,figEsc(g("op","OO'")),"middle",11)
+inner=CIR(210,130,100)+CIR(300,130,42)+DSH(210,130,300,130)
++DOT(210,130)+DOT(300,130)+DOT(390,130)
++T(196,160,"O","middle",15)+T(300,196,figEsc(g("o2","O'")),"middle",14)+T(396,160,figEsc(g("p","P")),"middle",14)
++T(255,116,figEsc(g("op","OO'")),"middle",11)
 +T(220,282,figEsc(g("legend","rondelle évidée")),"middle",11);
 }
 else return"";
@@ -1330,7 +1330,7 @@ t=t.replace(/_\{?([A-Za-z0-9\u00b0+-]{1,6})\}?/g,"$1");
 t=t.replace(/\\[a-zA-Z]+\s*/g,"").replace(/[{}]/g,"").replace(/\s{2,}/g," ").trim();
 return t}
 function figMapPlaceholders(md){const src=String(md);const missed=[];
-const out=src.replace(/\[\s*Figure\s*:\s*([^\]]{2,200})\]/gi,function(m,d,off){
+const out=src.replace(/\[\s*[Ff]igure\s*(?:absente|ABSENTE|manquante)?\s*:\s*([^\]]{2,200})\]/gi,function(m,d,off){
 const ctx=figCtx(src,off);const key=figKey(d)+'|'+(ctx.sym||'')+(ctx.body||'')+(ctx.angle||'');
 const st=FIGCUSTOM[key];
 if(st&&st.svg){FIGSTAT.hit++;return '\n\n'+st.svg+'\n\n'}
@@ -1750,16 +1750,82 @@ if(k<s.length)o.push({x:s.slice(k)})}}
 function mathSplit(s){const o=[];for(const p of mathSplit0(s)){if(p.m!==undefined){const t=chemTex(p.m);if(!p.d&&t.length>34&&/\\mathrm/.test(t)&&/ (?:\+|\\rightarrow|\\rightleftharpoons|\\Rightarrow) /.test(t)){t.split(/( (?:\+|\\rightarrow|\\rightleftharpoons|\\Rightarrow) )/).forEach((q,i)=>{if(i%2){const op=q.trim();o.push({x:op=="+"?" + ":op=="\\rightarrow"?" → ":op=="\\rightleftharpoons"?" ⇌ ":" ⇒ "})}else if(q.trim())o.push({m:q.trim(),d:false})})}else o.push({m:t,d:p.d})}else chPlain(p.x,o)}return o}
 function fitEqs(){try{document.querySelectorAll(".fbox").forEach(function(b){b.style.zoom="";var host=b.closest(".paper")||b.parentElement||document.body;var avail=host.clientWidth-26;if(avail<90)return;var ow=b.style.width,om=b.style.maxWidth;b.style.width="max-content";b.style.maxWidth="none";var nat=b.getBoundingClientRect().width;b.style.width=ow;b.style.maxWidth=om;if(!(nat>0))return;var target=avail-24;if(target<60)target=60;var r=target/nat;if(r>0.999)return;if(r<0.45)r=0.45;b.style.zoom=String(Math.round(r*1000)/1000)})}catch(e){}}
 function reorderDonnees(md){try{var parts=String(md||"").split(/\n[ \t]*\n/);if(parts.length<3)return md;var isEx=function(x){return /^\s*(#{1,6}\s*)?(\*\*)?\s*(Exercice|Activit[\u00e9e]|Partie|Probl[\u00e8e]me)\b/i.test(x)};var isHead=function(x){return /^\s*(#{1,6}\s|\*\*)/.test(x)&&x.length<200};var isDon=function(x){return /^\s*(#{1,6}\s*)?(\*\*)?\s*Donn[\u00e9e]es\b/i.test(x)&&x.replace(/\s+/g,"").length<40};var isList=function(x){return /^\s*([-*+]\s|\d+[.)]\s|\|)/.test(x)};var isProse=function(x){return !isDon(x)&&!isList(x)&&!/^\s*(\$\$|```|#{1,6}\s)/.test(x)&&x.replace(/\s+/g,"").length>40};var out=parts.slice(),i=0,guard=0;while(i<out.length&&guard++<400){if(!isDon(out[i])||!(i===0||isEx(out[i-1])||isHead(out[i-1]))){i++;continue}var n=i+1;while(n<out.length&&isList(out[n]))n++;if(n>=out.length||!isProse(out[n])){i++;continue}var blk=out.splice(i,n-i);blk[0]=String(blk[0]).replace(/^\s+/,"");var j=i;while(j<out.length&&!isEx(out[j]))j++;var pos=(j>i)?j:out.length;out.splice.apply(out,[pos,0].concat(blk));i=pos+blk.length+1}return out.join("\n\n")}catch(e){return md}}function repairTables(md){try{var blocks=String(md||"").split(/\n[ \t]*\n/);for(var i=0;i<blocks.length;i++){var lines=blocks[i].split("\n").filter(function(x){return String(x).trim()!==""});if(lines.length<3)continue;if(!lines.every(function(l){return /^\s*([-*+]|\d+[.)])\s+/.test(l)}))continue;var out=[],run=[],label="";var flush=function(){if(run.length>=3){var hdr=["| "+(label||"Élément")+" | Masse molaire |","| --- | --- |"];run.forEach(function(r){hdr.push("| "+r[0]+" | "+r[1]+" |")});out.push("");out.push(hdr.join("\n"));out.push("")}else{run.forEach(function(r){out.push(r[2])})}run=[]};for(var k2=0;k2<lines.length;k2++){var raw=lines[k2],t=raw.replace(/^\s*([-*+]|\d+[.)])\s+/,"");var m=t.match(/^(.{2,40}?)\s*:\s*([^\s:]{1,14})\s+(.*)$/),ok=false,sym="",val="";if(m){var mm=m[3].trim().replace(/^\$+/,"").match(/M_?\{?\s*([A-Za-z]+)\s*\}?\s*=\s*([\s\S]+)$/);if(mm){ok=true;if(!label)label=m[1].replace(/[*_]/g,"").trim();sym=m[2].replace(/\$/g,"").trim();val=mm[2].trim().replace(/^\$+/,"").replace(/\$+$/,"").trim();if(val.indexOf("\\")>=0)val="$"+val+"$"}}if(ok)run.push([sym,val,raw]);else{flush();out.push(raw)}}flush();blocks[i]=out.join("\n").replace(/\n{3,}/g,"\n\n")}return blocks.join("\n\n")}catch(e){return md}}
+const SYMMAP={61:"\u03b1","62":"\u03b2","63":"\u03b3","64":"\u03b4","65":"\u03b5","66":"\u03c6","67":"\u03b7","68":"\u03b9","6a":"\u03c6","6b":"\u03ba","6c":"\u03bb","6d":"\u03bc","6e":"\u03bd","70":"\u03c0","71":"\u03b8","72":"\u03c1","73":"\u03c3","74":"\u03c4","75":"\u03c5","77":"\u03c9","78":"\u03be","79":"\u03c8","7a":"\u03b6","44":"\u0394","46":"\u03a6","47":"\u0393","51":"\u0398","4c":"\u039b","50":"\u03a0","53":"\u03a3","57":"\u03a9","b4":"\u00d7","b9":"\u2260","a3":"\u2264","b3":"\u2265","b1":"\u00b1","ae":"\u2192","b0":"\u00b0","d7":"\u22c5","bc":"\u2026","2d":"-","b7":"\u00b7","a5":"\u221e","f6":"\u221a","e5":"\u2211","f2":"\u222b"};
+function symFix(c){const k=c.charCodeAt(0).toString(16).slice(-2);return SYMMAP[k]!==undefined?SYMMAP[k]:""}
 function txtFix(md){let t=String(md==null?"":md);
 t=t.replace(/([dDlLnNsSmMtTcCjJqQ])\s+[\u2019']\s+(?=[\p{L}])/gu,"$1\u2019");
 t=t.replace(/([dDlLnNsSmMtTcCjJqQ])[\u2019']\s+(?=[\p{L}])/gu,"$1\u2019");
 t=t.replace(/(masse|rayon|distance|vitesse|dur[ée]e|angle|force|poids|longueur|hauteur)\s+([a-zA-Z])\b(?!\$)/g,function(m,w,l){return w+" $"+l+"$"});
+t=t.replace(/\\\(([\s\S]*?)\\\)/g,function(m,x){return "$"+x+"$"});
+t=t.replace(/\\\[([\s\S]*?)\\\]/g,function(m,x){return "$$"+x+"$$"});
+t=t.replace(/\{,\}/g,",").replace(/\{\}/g,"");
+t=t.replace(/([^\^_\\])\{([^{}]*)\}/g,"$1$2");
+t=t.split("\n").map(function(l){const n=(l.match(/(^|[^\\])\$/g)||[]).length;if(n%2===0)return l;const i=l.lastIndexOf("$");return i<0?l:l.slice(0,i)+l.slice(i+1)}).join("\n");
+t=t.replace(/[\uf061-\uf0ff]/g,function(c){const M=SYMMAP;
+const k=c.charCodeAt(0).toString(16).slice(-2);return M[k]!==undefined?M[k]:""});
+t=t.replace(/[\u2300-\u23FF\u25A0-\u27BF\u2B00-\u2BFF\uE000-\uF8FF\uFFF0-\uFFFF]/g,function(c){return /^[\u25A0-\u25FF\u2756\u2757]$/.test(c)?"\u2022":""});
+t=t.replace(/^[\u2022\-\u2013]\s*(\d{1,2}(?:\.\d{1,2})?\s+[A-Z\u00c0-\u00dd])/gm,"$1");
+t=t.replace(/(^|[\s(\u00ab"])(Qu|qu|Jusqu|jusqu|Lorsqu|lorsqu|Puisqu|puisqu|Quoiqu|quoiqu)\s*[\u2019']\s*/g,"$1$2\u2019");
 t=t.replace(/[\u2756\u2757\u2758\u2736\u2737\u25C6\u25C7\u25AA\u25AB\u2023\u2043\u25CF\u25CB\u25A0\u25A1\u2B50\u273F\u2740\u27A4\u27A2\u25B8\u25BA\u27A1\u2709]/g,"\u2022");
-t=t.split("\n").map(function(l){const m=l.match(/^[\u2022\-\u2013]\s*(Partie\s*\d+\s*:\s*)([^\n]*)$/i);
+t=t.split("\n").map(function(l){const m=l.match(/^(?:[\u2022\-\u2013]\s*)?(Partie\s*\d+\s*:\s*)([^\n]*)$/i);
 if(!m)return l;const rest=m[2]||"";const mm=rest.match(/^(\S.{0,40}?)\s+([A-Z\u00c0-\u00dd][^\n]{20,})$/);
 if(mm)return "**"+m[1].trim()+" "+mm[1].trim()+"**\n\n"+mm[2];
 return "**"+m[1].trim()+" "+rest.trim()+"**"}).join("\n");
 return t}
+
+function srcClean(txt){
+let t=String(txt==null?"":txt).replace(/\r/g,"");
+t=t.replace(/[\uf000-\uf8ff]/g,symFix);
+const drop=/^\s*(prof\s*:|mati[eè]re\s*:|lyc[eé]e\s*:|d[eé]l[eé]gation\s*:|ann[eé]e\s*scolaire|site\s*:|gmail\s*:|www\.|https?:|\d+\s*\/\s*\d+\s*$)/i;
+t=t.split("\n").filter(function(l){return !drop.test(l)&&!/adrarphysic|chtoukaphysique|prof\.jenkalrachid/i.test(l)}).join("\n");
+t=t.replace(/\bforces?\s+sans\s+fortement\b/gi,"forces sans frottement");
+t=t.replace(/\bParie\b/g,"Partie");
+t=t.replace(/\bun\s+r\s+r[eé]f[eé]rentiel\b/gi,"un référentiel");
+t=t.replace(/\b[eé]pissure\b/gi,"épaisseur");
+t=t.replace(/^(\s*)(\d{1,2})\.\s+(\d{1,2})\s+/gm,"$1$2.$3 ");
+t=t.replace(/[ \t]{2,}/g," ").replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n");
+return t.trim()}
+function srcExBlocks(txt){
+const t=srcClean(txt);const lines=t.split("\n");const out=[];let cur=null;
+for(const l of lines){const m=l.match(/^\s*Exercice\s*0?(\d+)\s*:?\s*(.*)$/i);
+if(m){cur={n:+m[1],title:(m[2]||"").replace(/\s+$/,""),body:[]};out.push(cur);continue}
+if(cur)cur.body.push(l)}
+return out.map(function(e){return {n:e.n,title:e.title,body:e.body.join("\n").replace(/^\s*\n/,"").replace(/\s+$/,"")}})}
+function srcToMd(blocks){
+const isNew=function(l){return /^\s*(?:\d{1,2}(?:\.\d{1,2})?[.)]?\s+\S|Partie\s*\d|Exercice\s*\d|Donn[eé]es\s*:|On donne|Rappel|Remarque|[•\-\u2013])/.test(l)};
+let out=[];
+for(const b of blocks){
+out.push("## Exercice "+b.n+(b.title?" : "+b.title:""));
+out.push("");
+let buf=null;
+const flush=function(){if(buf&&buf.trim()){out.push(buf.trim());out.push("")}buf=null};
+for(const raw of String(b.body||"").split("\n")){
+const l=raw.trim();if(!l)continue;
+if(isNew(l)){flush();buf=l}
+else if(buf&&/[.:;?]$/.test(buf)===false&&/^[a-zà-ÿ(]/.test(l)){buf=buf+" "+l}
+else if(buf&&/[.:;?]$/.test(buf)===false&&buf.length>60){buf=buf+" "+l}
+else {flush();buf=l}
+}
+flush()}
+return out.join("\n").replace(/\n{3,}/g,"\n\n").trim()}
+function srcLossy(txt){
+const t=String(txt||"");const f=[];
+const arrows=(t.match(/\u20d7/g)||[]).length;
+const stray=(t.replace(/[A-Za-z]\u20d7/g,"").match(/\u20d7/g)||[]).length;
+if(stray>0)f.push("lettres de vecteur absentes");
+if(/[\uf000-\uf8ff]/.test(t))f.push("symbole illisible");
+if(/\bmasse volumique[^:\n]{0,40}:\s*=/i.test(t))f.push("symbole avant = absent");
+if(/\(\s*\)\s*=|:\s*\([A-Za-z]+\)\s*=\s*$/m.test(t))f.push("formule tronquée");
+return f}
+function diffGate(src,out){
+const w=function(x){return String(x||"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim().split(/\s+/).filter(Boolean)};
+const a=w(src),b=w(out);if(!a.length)return {ok:true,ratio:1,lost:[]};
+const cnt={};a.forEach(function(x){cnt[x]=(cnt[x]||0)+1});
+let kept=0;b.forEach(function(x){if(cnt[x]>0){cnt[x]--;kept++}});
+const ratio=kept/a.length;const lost=a.filter(function(x,i){return i<0});
+const lostWords=Object.keys(cnt).filter(function(k){return cnt[k]>0});
+const digits=(String(src).match(/\d+([.,]\d+)?/g)||[]).join(",")===(String(out).match(/\d+([.,]\d+)?/g)||[]).join(",");
+return {ok:ratio>=0.93&&digits,ratio:Math.round(ratio*1000)/1000,lost:lostWords.slice(0,12),digits:digits}}
 function renumEx(md){let k=0;return String(md||"").split("\n").map(function(l){const m=l.match(/^(#{1,4}\s*Exercice\s*)0?(\d+)/i);if(m){k++;return l.replace(/^(#{1,4}\s*Exercice\s*)0?\d+/i,"$1"+k)}return l}).join("\n")}
 function fixMdOut(md){return String(md||"").split(/\r?\n/).map(function(l){
 const isH=/^\s*#{1,6}\s/.test(l);
