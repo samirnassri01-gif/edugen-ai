@@ -1347,7 +1347,9 @@ return '[FIGMISS: '+uniq.join(' ; ')+']\n\n'+out}
 function figExtract(md){const figs=[];const out=String(md).replace(/```(svg|fig)[ \t]*([^\n]*)\r?\n([\s\S]*?)```/g,(m,k,info,s)=>{figs.push(k=="fig"?figFromSpec((info||"").trim()+"\n"+s):s);return "\n\n[FIG"+(figs.length-1)+"]\n\n"});
 const out2=out.replace(/<svg[\s\S]*?<\/svg>/gi,s=>{figs.push(s);return "\n\n[FIG"+(figs.length-1)+"]\n\n"});
 return{md:out2,figs}}
-function figHtml(s){const c=cleanSvg(s);return c?`<figure class="fig">${c}</figure>`:'<p class="figmiss"><i>[Figure : le schéma n’a pas pu être généré]</i></p>'}
+function figHtml(s){const c=cleanSvg(s);
+const draw=c&&/<(path|line|circle|rect|polygon|polyline|ellipse|text|image)\b/i.test(c);
+return draw?`<figure class="fig">${c}</figure>`:'<p class="figmiss"><i>[Figure : le schéma n’a pas pu être généré]</i></p>'}
 function parseJson(t){const m=t.match(/\{[\s\S]*\}/);if(!m)return null;try{return JSON.parse(m[0])}catch(e){return null}}
 const NIVCOL={"Collège":"#047857","Lycée":"#1D4ED8","Supérieur":"#B45309","Professionnel":"#6D28D9"};
 function mindSvgOld(d){const W=1240,H=860,cx=W/2,cy=H/2,B=d.branches||[];
@@ -1754,8 +1756,22 @@ function fitEqs(){try{document.querySelectorAll(".fbox").forEach(function(b){b.s
 function reorderDonnees(md){try{var parts=String(md||"").split(/\n[ \t]*\n/);if(parts.length<3)return md;var isEx=function(x){return /^\s*(#{1,6}\s*)?(\*\*)?\s*(Exercice|Activit[\u00e9e]|Partie|Probl[\u00e8e]me)\b/i.test(x)};var isHead=function(x){return /^\s*(#{1,6}\s|\*\*)/.test(x)&&x.length<200};var isDon=function(x){return /^\s*(#{1,6}\s*)?(\*\*)?\s*Donn[\u00e9e]es\b/i.test(x)&&x.replace(/\s+/g,"").length<40};var isList=function(x){return /^\s*([-*+]\s|\d+[.)]\s|\|)/.test(x)};var isProse=function(x){return !isDon(x)&&!isList(x)&&!/^\s*(\$\$|```|#{1,6}\s)/.test(x)&&x.replace(/\s+/g,"").length>40};var out=parts.slice(),i=0,guard=0;while(i<out.length&&guard++<400){if(!isDon(out[i])||!(i===0||isEx(out[i-1])||isHead(out[i-1]))){i++;continue}var n=i+1;while(n<out.length&&isList(out[n]))n++;if(n>=out.length||!isProse(out[n])){i++;continue}var blk=out.splice(i,n-i);blk[0]=String(blk[0]).replace(/^\s+/,"");var j=i;while(j<out.length&&!isEx(out[j]))j++;var pos=(j>i)?j:out.length;out.splice.apply(out,[pos,0].concat(blk));i=pos+blk.length+1}return out.join("\n\n")}catch(e){return md}}function repairTables(md){try{var blocks=String(md||"").split(/\n[ \t]*\n/);for(var i=0;i<blocks.length;i++){var lines=blocks[i].split("\n").filter(function(x){return String(x).trim()!==""});if(lines.length<3)continue;if(!lines.every(function(l){return /^\s*([-*+]|\d+[.)])\s+/.test(l)}))continue;var out=[],run=[],label="";var flush=function(){if(run.length>=3){var hdr=["| "+(label||"Élément")+" | Masse molaire |","| --- | --- |"];run.forEach(function(r){hdr.push("| "+r[0]+" | "+r[1]+" |")});out.push("");out.push(hdr.join("\n"));out.push("")}else{run.forEach(function(r){out.push(r[2])})}run=[]};for(var k2=0;k2<lines.length;k2++){var raw=lines[k2],t=raw.replace(/^\s*([-*+]|\d+[.)])\s+/,"");var m=t.match(/^(.{2,40}?)\s*:\s*([^\s:]{1,14})\s+(.*)$/),ok=false,sym="",val="";if(m){var mm=m[3].trim().replace(/^\$+/,"").match(/M_?\{?\s*([A-Za-z]+)\s*\}?\s*=\s*([\s\S]+)$/);if(mm){ok=true;if(!label)label=m[1].replace(/[*_]/g,"").trim();sym=m[2].replace(/\$/g,"").trim();val=mm[2].trim().replace(/^\$+/,"").replace(/\$+$/,"").trim();if(val.indexOf("\\")>=0)val="$"+val+"$"}}if(ok)run.push([sym,val,raw]);else{flush();out.push(raw)}}flush();blocks[i]=out.join("\n").replace(/\n{3,}/g,"\n\n")}return blocks.join("\n\n")}catch(e){return md}}
 const SYMMAP={61:"\u03b1","62":"\u03b2","63":"\u03b3","64":"\u03b4","65":"\u03b5","66":"\u03c6","67":"\u03b7","68":"\u03b9","6a":"\u03c6","6b":"\u03ba","6c":"\u03bb","6d":"\u03bc","6e":"\u03bd","70":"\u03c0","71":"\u03b8","72":"\u03c1","73":"\u03c3","74":"\u03c4","75":"\u03c5","77":"\u03c9","78":"\u03be","79":"\u03c8","7a":"\u03b6","44":"\u0394","46":"\u03a6","47":"\u0393","51":"\u0398","4c":"\u039b","50":"\u03a0","53":"\u03a3","57":"\u03a9","b4":"\u00d7","b9":"\u2260","a3":"\u2264","b3":"\u2265","b1":"\u00b1","ae":"\u2192","b0":"\u00b0","d7":"\u22c5","bc":"\u2026","2d":"-","b7":"\u00b7","a5":"\u221e","f6":"\u221a","e5":"\u2211","f2":"\u222b"};
 function symFix(c){const k=c.charCodeAt(0).toString(16).slice(-2);return SYMMAP[k]!==undefined?SYMMAP[k]:""}
+const KWHITE={frac:1,dfrac:1,vec:1,overrightarrow:1,text:1,mathrm:1,mathit:1,mathbf:1,cdot:1,times:1,pm:1,sqrt:1,overline:1,underline:1,left:1,right:1,alpha:1,beta:1,gamma:1,delta:1,Delta:1,epsilon:1,varepsilon:1,theta:1,lambda:1,mu:1,nu:1,pi:1,rho:1,sigma:1,tau:1,phi:1,varphi:1,omega:1,Omega:1,Sigma:1,Phi:1,Lambda:1,Gamma:1,Theta:1,eta:1,zeta:1,xi:1,quad:1,qquad:1,space:1,circ:1,degree:1,approx:1,neq:1,leq:1,geq:1,sim:1,rightarrow:1,Rightarrow:1,in:1,sum:1,int:1,partial:1,nabla:1,ell:1,perp:1,parallel:1,angle:1,prime:1,ast:1,star:1,ldots:1,cdots:1,pm:1,mp:1};
+function mathRepair(m){
+const dd=m.slice(0,2)=="$$"?"$$":"$";const inner=m.slice(dd.length,m.length-dd.length);
+let x=inner;
+x=x.replace(/\\text\s*([A-Za-z0-9]+)/g,"\\text{$1}").replace(/\\mathrm\s*([A-Za-z0-9]+)/g,"\\mathrm{$1}");
+x=x.replace(/\\mathit\s*([A-Za-z0-9]+)/g,"\\mathit{$1}").replace(/\\mathbf\s*([A-Za-z0-9]+)/g,"\\mathbf{$1}");
+x=x.replace(/\\ce\s*\{([^{}]*)\}/g,"\\text{$1}").replace(/\\ce\s*([A-Za-z0-9]+)/g,"\\text{$1}");
+x=x.replace(/\\vec\s*([A-Za-z0-9]+)/g,function(mm,q){return "\\vec{"+q.charAt(0)+"}"+(q.length>1?"_{"+q.slice(1)+"}":"")});
+x=x.replace(/\\overrightarrow\s*([A-Za-z0-9]+)/g,"\\vec{$1}");
+x=x.replace(/\\frac\s*([A-Za-z0-9])(?![A-Za-z0-9])\s*([A-Za-z0-9])(?![A-Za-z0-9])/g,"\\frac{$1}{$2}");
+x=x.replace(/\\dfrac\s*([A-Za-z0-9])(?![A-Za-z0-9])\s*([A-Za-z0-9])(?![A-Za-z0-9])/g,"\\frac{$1}{$2}");
+x=x.replace(/\\([A-Za-z]+)/g,function(mm,c){return KWHITE[c]?mm:mm.slice(1)});
+if(/\\[A-Za-z]/.test(x)){const plain=deTex(inner).replace(/\$/g,"");return plain}
+return dd+x+dd}
 function deTexOut(s){const parts=String(s==null?"":s).split(/(\$\$[^$]*\$\$|\$[^$]*\$)/);
-return parts.map(function(p,i){return (i%2)?p:deTex(p)}).join("")}
+return parts.map(function(p,i){return (i%2)?mathRepair(p):deTex(p)}).join("")}
 function txtFix(md){let t=String(md==null?"":md);
 t=t.split("\n").filter(function(l){
 if(/adrarphysic|chtoukaphysique|prof\.jenkalrachid/i.test(l))return false;
@@ -3256,6 +3272,8 @@ const dol=(l.match(/\$/g)||[]).length;
 if(dol%2)add("dollar","Formule non fermée (un seul signe $) : "+t.slice(0,70));
 if(/\{\s*\}|\{[A-Za-z0-9]+\}/.test(noMath))add("brace","Accolades LaTeX restées dans le texte : "+t.slice(0,70));
 if(/[\uf000-\uf8ff\ufffd\u25a1]/.test(l))add("glyph","Caractère non affichable : "+t.slice(0,70));
+const glued=l.match(/\\(?:text|mathrm|mathit|mathbf|ce|vec|overrightarrow|frac|dfrac)\s*[A-Za-z0-9(]/);
+if(glued)add("latex","Commande LaTeX collée (sans accolades) : "+glued[0]);
 if(/^[-*]\s*\d+[.)]\s/.test(t))add("bullet","Question numérotée mise en puce : "+t.slice(0,70));
 if(/=\s*$/.test(t)||/[=(]\s*$/.test(t))add("trunc","Formule ou parenthèse coupée en fin de ligne : "+t.slice(0,70));
 if(/Partie\s*\d+[A-Za-z\u00c0-\u00ff]/.test(l))add("part","Titre de partie collé au texte : "+t.slice(0,70));
