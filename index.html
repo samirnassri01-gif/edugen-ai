@@ -1867,11 +1867,13 @@ function diffGate(src,out){
 const w=function(x){return String(x||"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim().split(/\s+/).filter(Boolean)};
 const a=w(src),b=w(out);if(!a.length)return {ok:true,ratio:1,lost:[]};
 const cnt={};a.forEach(function(x){cnt[x]=(cnt[x]||0)+1});
-let kept=0;b.forEach(function(x){if(cnt[x]>0){cnt[x]--;kept++}});
+let kept=0;const extra=[];b.forEach(function(x){if(cnt[x]>0){cnt[x]--;kept++}else extra.push(x)});
 const ratio=kept/a.length;const lost=a.filter(function(x,i){return i<0});
 const lostWords=Object.keys(cnt).filter(function(k){return cnt[k]>0});
 const digits=(String(src).match(/\d+([.,]\d+)?/g)||[]).join(",")===(String(out).match(/\d+([.,]\d+)?/g)||[]).join(",");
-return {ok:ratio>=0.93&&digits,ratio:Math.round(ratio*1000)/1000,lost:lostWords.slice(0,12),digits:digits}}
+const extraW=extra.filter(function(x){return x.length>=3&&/^[\p{L}]+$/u.test(x)&&!/^[\u03b1-\u03c9\u0391-\u03a9]+$/u.test(x)});
+const added=extraW.length;const addMax=Math.max(1,Math.round(a.length*0.03));
+return {ok:ratio>=0.97&&digits&&added<=addMax,ratio:Math.round(ratio*1000)/1000,lost:lostWords.slice(0,12),digits:digits,added:added,addMax:addMax}}
 
 let SRC={text:"",blocks:[],stat:[]};
 function srcSet(txt,origin){SRC.text=String(txt||"");SRC.origin=(origin=="scan")?"scan":"src";SRC.blocks=srcExBlocks(SRC.text);
@@ -1881,6 +1883,7 @@ return SRC.stat}
 function srcChanged(src,out){const g=diffGate(src,out);if(g.ok)return "";
 const bits=[];if(g.lost&&g.lost.length)bits.push("mots ou valeurs absents : "+g.lost.join(", "));
 if(!g.digits)bits.push("une valeur numérique a changé");
+if(g.added&&g.added>g.addMax)bits.push(g.added+" mots ajoutés au texte source (maximum "+g.addMax+")");
 if(!bits.length)bits.push("le texte a été reformulé ("+Math.round(g.ratio*100)+"% conservé)");
 return bits.join(" ; ")}
 function deTex(s){let t=String(s==null?"":s);
