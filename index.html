@@ -972,7 +972,31 @@ const ok=()=>{toast("Bloc copi\u00e9 : collez-le dans \u00ab Remarques pour l'IA
 const bad=()=>{try{const a=document.createElement("textarea");a.value=txt;a.style.position="fixed";a.style.top="0";a.style.opacity="0";document.body.appendChild(a);a.focus();a.select();const r=document.execCommand("copy");a.remove();if(r){ok();return}}catch(e){}
 toast("Copie impossible sur cet appareil")};
 try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(ok,bad)}else bad()}catch(e){bad()}}
-function svgTight(inner,vb){try{const p=String(vb).split(/\s+/).map(Number);if(p.length!==4||!isFinite(p[2]))return vb;const src=String(inner).replace(/<g[^>]*>[\s\S]*?<\/g>/g,'');let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const add=(x,y,r)=>{if(!isFinite(x)||!isFinite(y))return;r=r||0;x0=Math.min(x0,x-r);y0=Math.min(y0,y-r);x1=Math.max(x1,x+r);y1=Math.max(y1,y+r)};let m;const reL=/<line[^>]*x1="([-\d.]+)"[^>]*y1="([-\d.]+)"[^>]*x2="([-\d.]+)"[^>]*y2="([-\d.]+)"/g;while(m=reL.exec(src)){add(+m[1],+m[2]);add(+m[3],+m[4])}const reC=/<circle[^>]*cx="([-\d.]+)"[^>]*cy="([-\d.]+)"[^>]*r="([-\d.]+)"/g;while(m=reC.exec(src)){add(+m[1],+m[2],+m[3])}const reR=/<rect[^>]*x="([-\d.]+)"[^>]*y="([-\d.]+)"[^>]*width="([-\d.]+)"[^>]*height="([-\d.]+)"/g;while(m=reR.exec(src)){add(+m[1],+m[2]);add(+m[1]+ +m[3],+m[2]+ +m[4])}const reP=/points="([^"]+)"/g;while(m=reP.exec(src)){for(const pt of m[1].trim().split(/\s+/)){const a=pt.split(',');if(a.length===2)add(+a[0],+a[1])}}const reT=/<text[^>]*x="([-\d.]+)"[^>]*y="([-\d.]+)"/g;while(m=reT.exec(src)){add(+m[1],+m[2])}if(!(x1>x0&&y1>y0))return vb;const M=14;const X=Math.max(p[0],x0-M),Y=Math.max(p[1],y0-M);const W=Math.min(p[0]+p[2],x1+M)-X,H=Math.min(p[1]+p[3],y1+M)-Y;if(W<=0||H<=0)return vb;return [X.toFixed(1),Y.toFixed(1),W.toFixed(1),H.toFixed(1)].join(' ')}catch(e){return vb}}
+function svgTight(inner,vb){try{
+const p=String(vb).split(/\s+/).map(Number);if(p.length!==4||!isFinite(p[2]))return vb;
+let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+const add=(x,y,r)=>{if(!isFinite(x)||!isFinite(y))return;r=r||0;x0=Math.min(x0,x-r);y0=Math.min(y0,y-r);x1=Math.max(x1,x+r);y1=Math.max(y1,y+r)};
+const scan=(str,ox,oy)=>{let m;
+const reL=/<line[^>]*x1="([-\d.]+)"[^>]*y1="([-\d.]+)"[^>]*x2="([-\d.]+)"[^>]*y2="([-\d.]+)"/g;
+while(m=reL.exec(str)){add(+m[1]+ox,+m[2]+oy);add(+m[3]+ox,+m[4]+oy)}
+const reC=/<circle[^>]*cx="([-\d.]+)"[^>]*cy="([-\d.]+)"[^>]*r="([-\d.]+)"/g;
+while(m=reC.exec(str)){add(+m[1]+ox,+m[2]+oy,+m[3])}
+const reR=/<rect[^>]*x="([-\d.]+)"[^>]*y="([-\d.]+)"[^>]*width="([-\d.]+)"[^>]*height="([-\d.]+)"/g;
+while(m=reR.exec(str)){add(+m[1]+ox,+m[2]+oy);add(+m[1]+ +m[3]+ox,+m[2]+ +m[4]+oy)}
+const reP=/points="([^"]+)"/g;
+while(m=reP.exec(str)){for(const pt of m[1].trim().split(/\s+/)){const a=pt.split(',');if(a.length===2)add(+a[0]+ox,+a[1]+oy)}}
+const reT=/<text[^>]*x="([-\d.]+)"[^>]*y="([-\d.]+)"/g;
+while(m=reT.exec(str)){add(+m[1]+ox,+m[2]+oy)}};
+const src=String(inner);
+const reG=/<g[^>]*transform="translate\(\s*([-\d.]+)[\s,]+([-\d.]+)[^"]*\)"[^>]*>([\s\S]*?)<\/g>/g;
+let g;
+while(g=reG.exec(src)){scan(g[3],+g[1],+g[2])}
+scan(src.replace(reG,''),0,0);
+if(!(x1>x0&&y1>y0))return vb;
+const M=14,X=x0-M,Y=y0-M,W=(x1-x0)+2*M,H=(y1-y0)+2*M;
+if(W<=0||H<=0)return vb;
+return [X.toFixed(1),Y.toFixed(1),W.toFixed(1),H.toFixed(1)].join(' ')}catch(e){return vb}}
+
 function figBuild(name,pr){
 pr=pr||{};{const AL=FIGCUSTOM[name];if(AL&&AL.base){pr=Object.assign({},AL.params||{},pr);name=AL.base}}
 const g=(k,d)=>pr[k]!==undefined&&String(pr[k]).trim()!==""?String(pr[k]).trim():d;
@@ -1116,7 +1140,7 @@ inner=L(ax2-26,ay2,bx3+30,ay2)+L(ax2,ay2,p1x,p1y)+L(p2x,p2y,bx3,by3)
 +'<g transform="translate('+cxx.toFixed(1)+' '+cyy.toFixed(1)+') rotate('+(-th*180/Math.PI).toFixed(1)+')"><rect x="'+(-hw)+'" y="'+(-hh)+'" width="'+(2*hw)+'" height="'+(2*hh)+'" fill="#fff" stroke="'+S+'" stroke-width="2.8"/></g>'
 +L(cxx,cyy,cxx,cyy+72)+AH(cxx,cyy+72,Math.PI/2)+T(cxx-13,cyy+62,"P","end",16)
 +L(cxx,cyy,cxx-si*56,cyy-co*56)+AH(cxx-si*56,cyy-co*56,Math.atan2(-co,-si))+T(cxx-si*64,cyy-co*64,"R","middle",16)
-+TH(cxx+co*9,cyy-si*9+4,figEsc(g("body","S")),"middle",13);
++T(cxx+co*(hw+7)-si*(hh+5),cyy-si*(hw+7)-co*(hh+5)+4,figEsc(g("body","S")),"middle",15);
 if(g("fric","")){const fxx=cxx-co*50,fyy=cyy+si*50;inner+=L(cxx,cyy,fxx,fyy)+AH(fxx,fyy,Math.atan2(si,-co))+T(fxx-4,fyy+20,"f","middle",15)}
 const r2=46;
 inner+='<path d="M '+(ax2+r2)+' '+ay2+' A '+r2+' '+r2+' 0 0 0 '+(ax2+r2*co).toFixed(1)+' '+(ay2-r2*si).toFixed(1)+'" fill="none" stroke="'+S+'" stroke-width="1.6"/>'
