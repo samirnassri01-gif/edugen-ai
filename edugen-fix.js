@@ -674,6 +674,136 @@ function egCoherence(md){
   }catch(e){}
   return out;
 }
+/* ---------- 5f. chaîne d'import PDF : reproductibilité et diagnostic ---------- */
+/* (a) pdf.js servi depuis l'application, plus depuis un CDN : l'import doit marcher hors ligne */
+if(typeof needJs==="function"){
+  var _needJs=needJs;
+  needJs=function(src,g){
+    try{
+      if(/pdf\.js/i.test(String(src))){
+        var loc=String(src).replace(/^https?:\/\/[^/]+\/ajax\/libs\/pdf\.js\/[^/]+\//,"pdfjs/");
+        if(loc!==String(src))src=loc;
+      }
+    }catch(e){}
+    return _needJs.call(this,src,g).then(function(v){
+      try{
+        if(window.pdfjsLib){
+          try{
+            if(!window.pdfjsLib.GlobalWorkerOptions.workerSrc||/^https?:/.test(window.pdfjsLib.GlobalWorkerOptions.workerSrc))
+              window.pdfjsLib.GlobalWorkerOptions.workerSrc="pdfjs/pdf.worker.min.js";
+            window.pdfjsLib.GlobalWorkerOptions.standardFontDataUrl="pdfjs/standard_fonts/";
+            window.pdfjsLib.GlobalWorkerOptions.cMapUrl="pdfjs/cmaps/";
+            window.pdfjsLib.GlobalWorkerOptions.cMapPacked=true;
+          }catch(e){}
+        }
+        if(window.pdfjsLib&&!window.pdfjsLib.__egPageTrack){
+          window.pdfjsLib.__egPageTrack=1;
+          var _getDoc=window.pdfjsLib.getDocument.bind(window.pdfjsLib);
+          window.pdfjsLib.getDocument=function(){
+            var pr=_getDoc.apply(null,arguments);
+            try{
+              pr.then(function(doc){
+                var _gp=doc.getPage.bind(doc);
+                doc.getPage=function(n){window.__egPdfPage=n;return _gp(n)};
+              });
+            }catch(e){}
+            return pr;
+          };
+        }
+      }catch(e){}
+      return v;
+    });
+  };
+}
+/* (b) import reproductible : température 0 et un seul modèle pour toute la durée d'un import */
+window.__egImport=0;window.__egImportModel=null;window.__egImportModels=[];
+if(typeof httpPost==="function"){
+  var _httpPost=httpPost;
+  httpPost=function(url,headers,body){
+    try{
+      if(window.__egImport&&body&&typeof body==="object"){
+        if(Object.prototype.hasOwnProperty.call(body,"temperature"))body.temperature=0;
+        if(body.generationConfig&&Object.prototype.hasOwnProperty.call(body.generationConfig,"temperature"))body.generationConfig.temperature=0;
+        var mdl=(body.model&&String(body.model))||null;
+        if(!mdl){
+          var m=/models\/([^:\/]+)/.exec(String(url||""));
+          if(m)mdl=decodeURIComponent(m[1]);
+        }
+        if(mdl){
+          if(window.__egImportModels.indexOf(mdl)<0)window.__egImportModels.push(mdl);
+          if(!window.__egImportModel)window.__egImportModel=mdl;
+        }
+      }
+    }catch(e){}
+    return _httpPost.apply(this,arguments);
+  };
+}
+/* (c) un seuil de détection qui rate laisse une trace exploitable : page + valeur mesurée */
+window.__egEqMiss=[];
+try{
+  if(!window.EQERR)window.EQERR=[];
+}catch(e){}
+/* ---------- 5g. figures du PDF source : découpées, jamais redessinées ---------- */
+function egFigBelow(ctx,cv,vp,ln,medFs){
+  try{
+    var sc=vp.scale||1;
+    /* y de la ligne en pixels canvas */
+    var yPx=null;
+    try{var t=vp.transform;yPx=cv.height-(ln.y*sc)}catch(e){}
+    if(yPx===null||!isFinite(yPx))return null;
+    var top=Math.max(0,Math.round(yPx+0.35*medFs*sc));
+    var lim=Math.min(cv.height-2,Math.round(top+0.55*cv.height));
+    var x0=Math.max(0,Math.round(0.04*cv.width)),x1=Math.min(cv.width,Math.round(0.98*cv.width));
+    var data=null;
+    try{data=ctx.getImageData(x0,top,x1-x0,Math.max(1,lim-top)).data}catch(e){return null}
+    var W=x1-x0;
+    var rows=[];
+    for(var y=0;y<lim-top;y++){
+      var c=0;
+      for(var x=0;x<W;x+=2){var k=(y*W+x)*4;if(data[k]<200||data[k+1]<200||data[k+2]<200)c++}
+      rows.push(c/(W/2));
+    }
+    /* première bande d'encre significative, qui s'arrête sur du blanc */
+    var i=0;while(i<rows.length&&rows[i]<0.004)i++;
+    if(i>=rows.length)return null;
+    var start=i,blank=0,end=-1;
+    for(var j=i;j<rows.length;j++){
+      if(rows[j]<0.004){blank++;if(blank>=12){end=j-blank;break}}
+      else blank=0;
+    }
+    if(end<0)end=rows.length-1;
+    var hPx=end-start+1;
+    if(hPx<0.09*cv.height)return null;              /* trop petit : c'est une ligne de texte ou un symbole */
+    if(hPx>0.62*cv.height)return null;              /* pleine page : ce n'est pas une figure */
+    /* bbox horizontale de l'encre dans la bande */
+    var bx0=W,bx1=-1;
+    for(var yy=start;yy<=end;yy++){
+      for(var xx=0;xx<W;xx+=2){
+        var kk=(yy*W+xx)*4;
+        if(data[kk]<200||data[kk+1]<200||data[kk+2]<200){if(xx<bx0)bx0=xx;if(xx>bx1)bx1=xx}
+      }
+    }
+    if(bx1<=bx0)return null;
+    var pad=6;
+    var px0=Math.max(0,x0+bx0-pad),py0=Math.max(0,top+start-pad);
+    var pw=Math.min(cv.width-px0,(bx1-bx0)+2*pad),ph=Math.min(cv.height-py0,hPx+2*pad);
+    if(pw<40||ph<40)return null;
+    /* b = 0 : l'image n'est pas alignée sur la ligne de base, elle forme son propre bloc */
+    return {px:[px0,py0,pw,ph],x:px0/sc,w:pw/sc,h:ph/sc,b:0,fs:medFs,ch:ph,fig:1};
+  }catch(e){return null}
+}
+window.__egFigBelow=egFigBelow;
+if(typeof pdfEqScanLine==="function"){
+  var _eqScan=pdfEqScanLine;
+  pdfEqScanLine=function(ctx,cv,vp,ln,medFs){
+    var cuts=_eqScan.apply(this,arguments)||[];
+    try{
+      var f=egFigBelow(ctx,cv,vp,ln,medFs);
+      if(f)cuts=cuts.concat([f]);
+    }catch(e){}
+    return cuts;
+  };
+}
 /* ---------- 6. contrôle avant export ---------- */
 if(typeof mdGuard==="function"){
   var _mdGuard=mdGuard;
