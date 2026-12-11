@@ -459,7 +459,22 @@ if(typeof ensureFigs==="function"){
   ensureFigs=function(md){
     var t;
     try{window.__egDoc=String(md||"");window.__egDocRaw=String(md||"")}catch(e){}
-    try{t=ensureFigs2(splitQ(md))}catch(e){t=md}
+    /* une question qui renvoie à "la courbe de la figure 1" doit avoir cette courbe :
+       si le document n'en produit aucune, on l'ajoute juste après la question. */
+    try{
+      var src=splitQ(String(md||""));
+      var hasCurve=/\[Figure[^\]]*courbe/i.test(src);
+      if(!hasCurve&&/courbe/i.test(src)&&/figure\s*\d|figure\s*ci-/i.test(src)){
+        var bl=src.split(/\n{2,}/);
+        for(var bi=0;bi<bl.length;bi++){
+          if(/figure\s*\d|figure\s*ci-/i.test(bl[bi])&&/courbe/i.test(bl[bi])){
+            bl.splice(bi+1,0,"[Figure : courbe pH = f(V_B) au cours du dosage]");
+            src=bl.join("\n\n");break;
+          }
+        }
+      }
+      t=ensureFigs2(src);
+    }catch(e){t=md}
     try{t=figEnsure(t)}catch(e){}
     return t;
   };
@@ -604,15 +619,72 @@ function egMeasureH(d){
   host.remove();
   return H||0;
 }
+/* ---------- 5e. cohérence des espèces chimiques (avertissement, jamais blocage) ---------- */
+function egSpecies(){
+  return {
+    acide:[
+      ["acide m\u00e9thano\u00efque","HCOOH"],["acide \u00e9thano\u00efque","CH3COOH"],
+      ["acide ac\u00e9tique","CH3COOH"],["acide chlorhydrique","HCl"],
+      ["acide sulfurique","H2SO4"],["acide nitrique","HNO3"],["acide lactique","C3H6O3"],
+      ["acide benzo\u00efque","C6H5COOH"],["acide phosphorique","H3PO4"]
+    ],
+    base:[
+      ["hydroxyde de sodium","NaOH"],["soude","NaOH"],["hydroxyde de potassium","KOH"],
+      ["potasse","KOH"],["ammoniaque","NH3"],["ammoniac","NH3"]
+    ]
+  };
+}
+function egCoherence(md){
+  var out=[];
+  try{
+    var t=String(md||"").replace(/[\u00a0\u202f]/g," ");
+    /* les questions peuvent être écrites en ligne : on les sépare avant de lire */
+    t=t.replace(/([^\n])[ \t]+(\d{1,2}-\d{1,2}(?:-\d{1,2})?-)[ \t]+(?=[A-Z\u00c0-\u00dd«"])/g,"$1\n$2 ");
+    var D=egSpecies();
+    var lines=t.split(/\r?\n/);
+    /* énoncé + données : tout ce qui précède la première question numérotée */
+    var stmt="",q=[],cur=null,i,ln;
+    var isQ=/^\s*\d+-\d+/;
+    for(i=0;i<lines.length;i++){
+      ln=lines[i];
+      if(isQ.test(ln)){ if(cur)q.push(cur); cur={lab:(ln.match(/^\s*(\d+-\d+(?:-\d+)*)/)||["",""])[1],txt:ln}; continue }
+      if(cur)cur.txt+=" "+ln; else stmt+=" "+ln;
+    }
+    if(cur)q.push(cur);
+    if(!q.length)return out;
+    var named=function(txt){
+      var f={acide:[],base:[]},k,j;
+      for(k in D)for(j=0;j<D[k].length;j++){
+        var re=new RegExp(D[k][j][0].replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"i");
+        if(re.test(txt)&&f[k].indexOf(D[k][j][0])<0)f[k].push(D[k][j][0]);
+      }
+      return f;
+    };
+    var S=named(stmt);
+    q.forEach(function(item){
+      var F=named(item.txt);
+      ["acide","base"].forEach(function(k){
+        if(!F[k].length||!S[k].length)return;
+        var bad=F[k].filter(function(x){return S[k].indexOf(x)<0});
+        if(bad.length&&bad.length<F[k].length+1){
+          out.push({k:"coherence",m:"Question "+item.lab+" : parle d'« "+bad[0]+" », alors que l'\u00e9nonc\u00e9 parle d'« "+S[k][0]+" »."});
+        }
+      });
+    });
+  }catch(e){}
+  return out;
+}
 /* ---------- 6. contrôle avant export ---------- */
 if(typeof mdGuard==="function"){
   var _mdGuard=mdGuard;
   mdGuard=function(md,opt){
     var a=_mdGuard.apply(this,arguments)||[];
     if(!window.__mhchemOK)return a;
-    return a.filter(function(x){
+    a=a.filter(function(x){
       return !(x&&x.k==="latex"&&/: *\\(?:ce|pu)\b/.test(String(x.m||"")));
     });
+    try{a=a.concat(egCoherence(md))}catch(e){}
+    return a;
   };
 }
 if(typeof ui_guard==="function"){
