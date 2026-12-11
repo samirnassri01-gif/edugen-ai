@@ -70,6 +70,76 @@ jobs:
           python3 -c "import io,sys;p='www/index.html';h=io.open(p,encoding='utf-8').read();i=h.rindex('\x3C/body\x3E');io.open(p,'w',encoding='utf-8').write(h[:i]+sys.argv[1]+h[i:]);print('tags',io.open(p,encoding='utf-8').read().count('edugen-mod.js'))" "$TAG"
           npx cap add android
 
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install ImageMagick
+        run: sudo apt-get update && sudo apt-get install -y imagemagick
+
+      - name: Create project config
+        run: |
+          cat > package.json <<'JSON'
+          {"name":"edugen-ai","version":"1.0.0","private":true}
+          JSON
+          cat > capacitor.config.json <<'JSON'
+          {"appId":"com.bachsam.edugen","appName":"EduGen AI","webDir":"www","server":{"androidScheme":"https"},"plugins":{"CapacitorHttp":{"enabled":true}}}
+          JSON
+
+      - name: Copy web app into www
+        run: |
+          set -e
+          mkdir -p www
+          mapfile -t f < <(find . -maxdepth 1 -iname '*.html' -printf '%f\n')
+          if [ "${#f[@]}" -eq 1 ]; then
+            cp "${f[0]}" www/index.html
+            echo "OK: ${f[0]} -> www/index.html"
+          elif [ "${#f[@]}" -gt 1 ]; then
+            echo "::error::Il faut UN seul fichier .html a la racine du depot. Trouve : ${#f[@]} (${f[*]})"
+            exit 1
+          else
+            sha=$(curl -fsSL "https://api.github.com/repos/${GITHUB_REPOSITORY}/commits?path=index.html&per_page=2" | python3 -c "import sys,json;d=json.load(sys.stdin);print(d[1]['sha'] if len(d)>1 else d[0]['sha'])")
+            echo "Pas de .html a la racine : reprise de index.html depuis $sha"
+            curl -fsSL "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${sha}/index.html" -o www/index.html
+          fi
+          ls -l www/index.html
+
+      - name: Install dependencies
+        run: npm install @capacitor/core@^6 @capacitor/cli@^6 @capacitor/android@^6 @capacitor/filesystem@^6 @capacitor/share@^6 jspdf html2canvas pptxgenjs@3.12.0
+
+      - name: Add Android platform
+        run: |
+          set -e
+          cp node_modules/jspdf/dist/jspdf.umd.min.js www/
+          cp node_modules/html2canvas/dist/html2canvas.min.js www/
+          cp node_modules/pptxgenjs/dist/pptxgen.bundle.js www/
+          cp edugen-mod.js www/
+          TAG=$(printf '\x3Cscript src="pptxgen.bundle.js"\x3E\x3C/script\x3E\x3Cscript src="edugen-mod.js"\x3E\x3C/script\x3E')
+          python3 -c "import io,sys;p='www/index.html';h=io.open(p,encoding='utf-8').read();i=h.rindex('\x3C/body\x3E');io.open(p,'w',encoding='utf-8').write(h[:i]+sys.argv[1]+h[i:]);print('tags',io.open(p,encoding='utf-8').read().count('edugen-mod.js'))" "$TAG"
+          npx cap add android
+
       - name: Generate app icons
         run: |
           set -e
