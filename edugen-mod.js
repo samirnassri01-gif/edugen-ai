@@ -326,7 +326,7 @@ function anArrow(ctx,bx,by,tx,ty,color,w,head){
     ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(tx+head*Math.cos(a2),ty+head*Math.sin(a2));ctx.stroke();
   }
 }
-function anDrawFigure(ctx,f,prog){
+function anDrawFigure(ctx,f,prog,st){
   const x0=200,y0=468;
   if(f.kind==="none")return;
   const LP=Math.max(100,Math.min(170,f.arrowP||140));
@@ -367,8 +367,8 @@ function anDrawFigure(ctx,f,prog){
       ctx.fillStyle=ANC.ink;ctx.font="bold 26px "+AN_F;ctx.textAlign="left";ctx.fillText("P",cx+16,cy+LP-14);
     }
     if(f.arrows.includes("R")){
-      anArrow(ctx,cx,cy,cx,cy-LP,ANC.accent,5,20);
-      ctx.fillStyle=ANC.accent;ctx.font="bold 26px "+AN_F;ctx.textAlign="left";ctx.fillText("R",cx+16,cy-LP+30);
+      anArrow(ctx,cx,cy,cx+LP*N[0],cy+LP*N[1],ANC.accent,5,20);
+      ctx.fillStyle=ANC.accent;ctx.font="bold 26px "+AN_F;ctx.textAlign="left";ctx.fillText("R",cx+LP*N[0]+16,cy+LP*N[1]+30);
     }
     if(f.arrows.includes("RN")){
       anArrow(ctx,cx,cy,cx+LR*N[0],cy+LR*N[1],ANC.accent2,5,18);
@@ -411,7 +411,8 @@ function anDrawFigure(ctx,f,prog){
       ctx.strokeStyle=ANC.rule;ctx.lineWidth=1.4;
       ctx.beginPath();ctx.moveTo(bx-bw/2,gy);ctx.lineTo(bx-bw/2+(i%2?8:14),gy);ctx.stroke();
     }
-    const lvl=btop+40+(bbot-btop-70)*(1-Math.max(0,Math.min(1,prog)));
+    const gv=st&&st.kind==="titration"?st.g:prog;
+    const lvl=btop+40+(bbot-btop-70)*(1-Math.max(0,Math.min(1,gv)));
     ctx.fillStyle="rgba(63,193,206,.35)";
     ctx.fillRect(bx-bw/2+3,lvl,bw-6,Math.max(0,bbot-6-lvl));
     ctx.strokeStyle=ANC.accent;ctx.lineWidth=2;
@@ -424,7 +425,7 @@ function anDrawFigure(ctx,f,prog){
     ctx.beginPath();ctx.moveTo(bx-14,bbot+10);ctx.lineTo(bx+14,bbot+10);ctx.stroke();
     /* gouttes */
     const gph=(prog*3)%1;
-    if(prog>0.02&&prog<0.98){
+    if(gv>0.02&&gv<0.98){
       ctx.fillStyle=ANC.accent;
       for(let d=0;d<3;d++){
         const gy=bbot+24+((gph+d/3)%1)*(430-(bbot+24));
@@ -435,14 +436,14 @@ function anDrawFigure(ctx,f,prog){
     const cx0=290,cw=180,ctop=430,cbot=520;
     ctx.strokeStyle=ANC.plane;ctx.lineWidth=3;
     ctx.beginPath();ctx.moveTo(cx0,ctop);ctx.lineTo(cx0,cbot);ctx.lineTo(cx0+cw,cbot);ctx.lineTo(cx0+cw,ctop);ctx.stroke();
-    const blvl=cbot-14-(cbot-ctop-30)*Math.max(0,Math.min(1,prog*0.95));
+    const blvl=cbot-14-(cbot-ctop-30)*Math.max(0,Math.min(1,gv*0.95));
     ctx.fillStyle="rgba(63,193,206,.30)";
     ctx.fillRect(cx0+2,blvl,cw-4,Math.max(0,cbot-2-blvl));
     ctx.fillStyle=ANC.muted;ctx.font="bold 16px "+AN_F;ctx.textAlign="center";
-    ctx.fillText("solution à doser",cx0+cw/2,ctop-14);
+    ctx.textAlign="left";ctx.fillText("solution à doser",cx0+cw+16,cbot-6);ctx.textAlign="center";
     /* agitateur magnétique */
     ctx.fillStyle=ANC.blockf;ctx.strokeStyle=ANC.plane;ctx.lineWidth=2;
-    ctx.beginPath();ctx.roundRect?ctx.roundRect(cx0-16,cbot+30,cw+32,24,6):ctx.rect(cx0-16,cbot+30,cw+32,24);ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.roundRect?ctx.roundRect(cx0-6,cbot+8,cw+12,20,5):ctx.rect(cx0-6,cbot+8,cw+12,20);ctx.fill();ctx.stroke();
     const rot=prog*Math.PI*8;
     ctx.strokeStyle=ANC.accent2;ctx.lineWidth=3;
     ctx.beginPath();ctx.moveTo(cx0+cw/2-22*Math.cos(rot),cbot-18);ctx.lineTo(cx0+cw/2+22*Math.cos(rot),cbot-18);ctx.stroke();
@@ -452,9 +453,9 @@ function anDrawFigure(ctx,f,prog){
     ctx.beginPath();ctx.rect(px,py,pw,ph);ctx.fill();ctx.stroke();
     ctx.fillStyle=ANC.accent;ctx.font="bold 15px "+AN_F;ctx.textAlign="left";
     ctx.fillText("pH-mètre",px+14,py+26);
-    const phv=(7*(1-Math.max(0,Math.min(1,prog)))+11.5*Math.max(0,Math.min(1,prog)));
+    const phv=(st&&st.kind==="titration")?st.pH:(7+4.6*Math.tanh((Math.max(0,Math.min(1,prog))-0.5)/0.18));
     ctx.fillStyle=ANC.ink;ctx.font="bold 40px "+AN_F;ctx.textAlign="center";
-    ctx.fillText("pH "+phv.toFixed(1),px+pw/2,py+72);
+    ctx.fillText("pH "+anFR(phv),px+pw/2,py+72);
     ctx.strokeStyle=ANC.plane;ctx.lineWidth=3;
     ctx.beginPath();ctx.moveTo(px+20,py+ph);ctx.lineTo(px+20,ctop+30);ctx.lineTo(cx0+cw-24,ctop+30);ctx.lineTo(cx0+cw-24,blvl+16);ctx.stroke();
     ctx.fillStyle=ANC.accent2;ctx.beginPath();ctx.arc(cx0+cw-24,blvl+16,5,0,7);ctx.fill();
@@ -499,12 +500,12 @@ function anDrawFigure(ctx,f,prog){
     ctx.fillStyle=ANC.ink;ctx.font="bold 18px "+AN_F;ctx.textAlign="left";
     ctx.fillText("E (V\u2091, pH\u2091)",ex+14,ey-12);
     /* point mobile */
-    const vp=Math.max(0,Math.min(1,prog));
+    const vp=(st&&st.kind==="phcurve")?st.g:Math.max(0,Math.min(1,prog));
     ctx.fillStyle=ANC.amber;ctx.beginPath();ctx.arc(X(vp),Y(phAt(vp)),6,0,7);ctx.fill();
     return;
   }
 }
-function anDrawPanel(ctx,p){
+function anDrawPanel(ctx,p,st){
   const x=960;
   let y=186;
   ctx.textAlign="left";
@@ -524,12 +525,34 @@ function anDrawPanel(ctx,p){
     ctx.fillStyle=bad?ANC.amber:ANC.ink;ctx.font="bold 38px "+AN_F;ctx.fillText(p.sum,x,y+44);
     y+=86;
   }
-  if(p.vals&&p.vals.length){
+  let vals=(p.vals||[]);
+  if(st&&st.kind==="titration")vals=["V versé = "+anFR(st.V)+" mL","pH mesuré = "+anFR(st.pH),st.label];
+  else if(st&&st.kind==="phcurve")vals=["V_E = 12,0 mL","pH_E = 7,0","point courant : pH "+anFR(st.pH)];
+  if(vals.length){
     ctx.strokeStyle=ANC.rule;ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(x,y-16);ctx.lineTo(x+240,y-16);ctx.stroke();
     ctx.fillStyle=ANC.muted;ctx.font="bold 15px "+AN_F;ctx.fillText("VALEURS",x,y+2);
     ctx.fillStyle=ANC.ink;ctx.font="20px "+AN_F;
-    p.vals.forEach((v,i)=>ctx.fillText(v,x,y+32+i*26));
+    vals.forEach((v,i)=>ctx.fillText(v,x,y+32+i*26));
   }
+}
+function anFR(x){return (Math.round(x*10)/10).toFixed(1).replace(".",",")}
+function anState(SB,b,prog){
+  const st={kind:"",g:0,V:0,pH:0,label:""};
+  const titr=SB.beats.filter(x=>x.figure&&x.figure.kind==="titration");
+  if(b.figure&&b.figure.kind==="titration"&&titr.length){
+    const k=Math.max(0,titr.indexOf(b));
+    const g=Math.max(0,Math.min(1,(k+prog)/titr.length));
+    st.kind="titration";st.g=g;st.V=g*20;st.pH=7+4.6*Math.tanh((g-0.5)/0.18);
+    st.label=st.pH<6.9?"milieu acide":(st.pH>7.1?"milieu basique":"équivalence : pH = 7");
+    return st;
+  }
+  if(b.figure&&b.figure.kind==="phcurve"){
+    const g=Math.max(0,Math.min(1,prog));
+    st.kind="phcurve";st.g=g;st.V=g*20;st.pH=7+5.6*Math.tanh((g-0.6)/0.12);
+    st.label="équivalence : V_E = 12,0 mL, pH_E = 7,0";
+    return st;
+  }
+  return st;
 }
 function anFrame(ctx,t,SB){
   const W=AN_W,H=AN_H;
@@ -547,10 +570,11 @@ function anFrame(ctx,t,SB){
   let acc=0,b=SB.beats[0],bt=0;
   for(const x of SB.beats){if(t<acc+x.dur){b=x;bt=t-acc;break}acc+=x.dur;b=x;bt=x.dur}
   const prog=Math.max(0,Math.min(1,bt/Math.max(0.001,b.dur)));
+  const st=anState(SB,b,prog);
   ctx.save();ctx.beginPath();ctx.rect(56,146,884,466);ctx.clip();
-  anDrawFigure(ctx,b.figure,prog);
+  anDrawFigure(ctx,b.figure,prog,st);
   ctx.restore();
-  anDrawPanel(ctx,b.panel);
+  anDrawPanel(ctx,b.panel,st);
   /* légende */
   ctx.strokeStyle=ANC.rule;ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(70,628);ctx.lineTo(1210,628);ctx.stroke();
   ctx.fillStyle=ANC.ink;ctx.font="bold 26px "+AN_F;ctx.textAlign="left";
