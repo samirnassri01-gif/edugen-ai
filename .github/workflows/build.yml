@@ -36,14 +36,20 @@ jobs:
       - name: Copy web app into www
         run: |
           set -e
-          mapfile -t f < <(find . -maxdepth 1 -iname '*.html' -printf '%f\n')
-          if [ "${#f[@]}" -ne 1 ]; then
-            echo "::error::Il faut exactement UN fichier .html a la racine du depot. Trouve : ${#f[@]} (${f[*]})"
-            exit 1
-          fi
           mkdir -p www
-          cp "${f[0]}" www/index.html
-          echo "OK: ${f[0]} -> www/index.html"
+          mapfile -t f < <(find . -maxdepth 1 -iname '*.html' -printf '%f\n')
+          if [ "${#f[@]}" -eq 1 ]; then
+            cp "${f[0]}" www/index.html
+            echo "OK: ${f[0]} -> www/index.html"
+          elif [ "${#f[@]}" -gt 1 ]; then
+            echo "::error::Il faut UN seul fichier .html a la racine du depot. Trouve : ${#f[@]} (${f[*]})"
+            exit 1
+          else
+            sha=$(git log --all --format=%H -1 -- index.html)
+            echo "Pas de .html a la racine : reprise de index.html depuis $sha"
+            git show "$sha:index.html" > www/index.html
+          fi
+          ls -l www/index.html
 
       - name: Install dependencies
         run: npm install @capacitor/core@^6 @capacitor/cli@^6 @capacitor/android@^6 @capacitor/filesystem@^6 @capacitor/share@^6 jspdf html2canvas pptxgenjs@3.12.0
@@ -54,6 +60,9 @@ jobs:
           cp node_modules/jspdf/dist/jspdf.umd.min.js www/
           cp node_modules/html2canvas/dist/html2canvas.min.js www/
           cp node_modules/pptxgenjs/dist/pptxgen.bundle.js www/
+          cp edugen-mod.js www/
+          sed -i 's|</body>|<script src="pptxgen.bundle.js"></script><script src="edugen-mod.js"></script></body>|' www/index.html
+          grep -c "edugen-mod.js" www/index.html
           npx cap add android
 
       - name: Generate app icons
