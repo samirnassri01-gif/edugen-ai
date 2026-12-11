@@ -270,13 +270,19 @@ try{
   var st=document.createElement("style");
   st.id="edugen-fix-css";
   st.textContent=[
+    "h1{margin:4px 0 2px !important}",
+    "h2{margin:8px 0 4px !important;padding:5px 10px !important}",
+    "p{margin:4px 0 !important}",
     ".ctxbox{background:#F1F5F9;border:1px solid #CBD5E1;border-radius:8px;padding:6px 11px;margin:6px 0 8px}",
     ".ctxbox p{margin:0}",
-    "figure.fig svg{max-width:68mm;height:auto}",
+    "figure.fig svg{max-width:70mm !important;height:auto !important;width:auto !important}",
+    ".figsm{max-width:70mm !important;margin:0 auto}",
+    ".figsm img,.figsm svg{max-width:100%;height:auto}",
+    ".figsm svg{max-width:100%;height:auto}",
     "figure.fig{margin:8px 0}",
-    "ol.qlist{counter-reset:q;list-style:none;padding-left:26px;margin:6px 0}",
-    "ol.qlist>li{position:relative;counter-increment:q}",
-    "ol.qlist>li::before{content:counter(q) \"-\";position:absolute;left:-26px;width:22px;text-align:right;text-decoration:underline;font-weight:600}"
+    ".qlist{counter-reset:q;list-style:none;padding-left:26px;margin:6px 0}",
+    ".qlist>li{position:relative;counter-increment:q}",
+    ".qlist>li::before{content:counter(q) \"-\";position:absolute;left:-26px;width:22px;text-align:right;text-decoration:underline;font-weight:600}"
   ].join("\n");
   document.head.appendChild(st);
 }catch(e){}
@@ -287,7 +293,7 @@ if(typeof mdHtml==="function"){
     try{
       h=String(h).replace(/(<h2[^>]*>[\s\S]*?<\/h2>\s*)(<p>[\s\S]*?<\/p>)/g,function(m,a,b){
         return a+'<div class="ctxbox">'+b+'</div>';
-      }).replace(/<ol>/g,'<ol class="qlist">');
+      }).replace(/<ol>/g,'<ul class="qlist">').replace(/<\/ol>/g,'</ul>');
       h=h.replace(/(<h1[^>]*>[\s\S]*?<\/h1>\s*)<p>((?:(?!<\/p>)[\s\S])*?)<\/p>/g,function(m,a,txt){
         var plain=String(txt).replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim();
         if(/^(?:\d\s*(?:ère|eme|ème|er)?\s*)?(?:Bac|Tronc\s+Commun|1ère|2ème)/i.test(plain)&&/(·|\||-|Sciences|Physique|SVT|PC\b)/i.test(plain))return a;
@@ -295,6 +301,43 @@ if(typeof mdHtml==="function"){
       });
     }catch(e){}
     return h;
+  };
+}
+
+if(typeof figHtml==="function"){
+  var _figHtml=figHtml;
+  figHtml=function(s){
+    var h=_figHtml.apply(this,arguments);
+    try{
+      if(/^<figure class="fig/.test(h))h=h.replace(/^<figure class="fig([^"]*)">/,'<figure class="fig$1"><div class="figsm">').replace(/<\/figure>$/,'</div></figure>');
+    }catch(e){}
+    return h;
+  };
+}
+
+if(typeof docHtml==="function"){
+  var _docHtml=docHtml;
+  docHtml=function(d){
+    var h=_docHtml.apply(this,arguments);
+    try{
+      h=String(h).replace(/<figure class="fig([^"]*)">([\s\S]*?)<\/figure>/g,function(m,cls,inner){
+        return '<figure class="fig'+cls+'"><div class="figsm">'+inner+'</div></figure>';
+      });
+    }catch(e){}
+    return h;
+  };
+}
+
+if(typeof figMapPlaceholders==="function"){
+  var _figMap=figMapPlaceholders;
+  figMapPlaceholders=function(md){
+    var t=_figMap.apply(this,arguments);
+    try{
+      t=String(t).replace(/<figure class="fig([^"]*)">([\s\S]*?)<\/figure>/g,function(m,cls,inner){
+        return '<figure class="fig'+cls+'"><div class="figsm">'+inner+'</div></figure>';
+      });
+    }catch(e){}
+    return t;
   };
 }
 
