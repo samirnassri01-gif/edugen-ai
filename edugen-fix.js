@@ -334,7 +334,7 @@ function ensureFigs2(md){
 if(typeof ensureFigs==="function"){
   ensureFigs=function(md){
     var t;
-    try{t=ensureFigs2(md)}catch(e){t=md}
+    try{t=ensureFigs2(splitQ(md))}catch(e){t=md}
     try{t=figEnsure(t)}catch(e){}
     return t;
   };
