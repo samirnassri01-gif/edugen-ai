@@ -789,10 +789,75 @@ function egFigBelow(ctx,cv,vp,ln,medFs){
     var pw=Math.min(cv.width-px0,(bx1-bx0)+2*pad),ph=Math.min(cv.height-py0,hPx+2*pad);
     if(pw<40||ph<40)return null;
     /* b = 0 : l'image n'est pas alignée sur la ligne de base, elle forme son propre bloc */
-    return {px:[px0,py0,pw,ph],x:px0/sc,w:pw/sc,h:ph/sc,b:0,fs:medFs,ch:ph,fig:1};
+    return {px:[px0,py0,pw,ph],x:px0/sc,w:pw/sc,h:ph/sc,b:0,fs:medFs,ch:ph,fig:1,pg:(window.__egPdfPage||0),vph:cv.height,vpw:cv.width,sc:sc};
   }catch(e){return null}
 }
 window.__egFigBelow=egFigBelow;
+/* 5h. après l'extraction : description de chaque figure + PDF scanné signalé */
+function egFigDesc(buf,crops){
+  return (async function(){
+    try{
+      if(!window.pdfjsLib)return;
+      var doc=await window.pdfjsLib.getDocument({data:buf}).promise;
+      for(var i=0;i<crops.length;i++){
+        var c=crops[i];if(!c||!c.fig)continue;
+        var d="";
+        try{
+          var pg=await doc.getPage(c.pg||1);var tc=await pg.getTextContent();
+          var sc=c.sc||2.6,vh=c.vph||0;
+          var x0=c.px[0]/sc,y1=(vh-c.px[1])/sc,y0=(vh-(c.px[1]+c.px[3]))/sc,x1=(c.px[0]+c.px[2])/sc;
+          var seen={},words=[];
+          for(var k=0;k<tc.items.length;k++){
+            var it=tc.items[k];if(!it.str||!it.str.trim())continue;
+            var ix=it.transform[4],iy=it.transform[5];
+            if(ix<x0-2||ix>x1+2||iy<y0-2||iy>y1+2)continue;
+            var w=it.str.trim();if(!w||seen[w])continue;seen[w]=1;words.push(w);
+            if(words.join(" ").length>110)break;
+          }
+          d=words.join(" ");
+        }catch(e){}
+        c.desc=d.slice(0,140);
+      }
+    }catch(e){}
+  })();
+}
+if(typeof pdfTextCrops==="function"){
+  var _ptc=pdfTextCrops;
+  pdfTextCrops=async function(buf){
+    var r=await _ptc.apply(this,arguments);
+    try{
+      var txt=String((r&&r.text)||"");
+      var cr=(r&&r.crops)||[];
+      var figs=cr.filter(function(c){return c&&c.fig});
+      if(figs.length){try{await egFigDesc(buf,cr)}catch(e){}}
+      for(var i=0;i<cr.length;i++){
+        var c=cr[i];if(!c||!c.fig)continue;
+        var tok="\u27E6eq"+i+"\u27E7";
+        if(txt.indexOf(tok)<0)continue;
+        var d=String(c.desc||"").replace(/[\u27E6\u27E7\[\]\r\n]+/g," ").replace(/\s+/g," ").trim();
+        if(!d)d="figure page "+(c.pg||"");
+        txt=txt.replace(tok,tok+"\u27E6fig"+i+":"+d+"\u27E7");
+      }
+      /* PDF sans couche texte : le dire, au lieu de rendre un import vide */
+      var letters=txt.replace(/[^0-9A-Za-z\u00C0-\u024F]/g,"").length;
+      if(r&&r.pages>0&&letters<40){
+        window.__egScanPdf=1;
+        try{alert("Ce PDF n'a pas de couche texte (document scanné).\nL'import ne peut pas en extraire le texte : utilisez un PDF texte, ou passez le scan par un OCR avant l'import.")}catch(e){}
+      }
+      r.text=txt;
+    }catch(e){}
+    return r;
+  };
+}
+/* la description ⟦figN:...⟧ est lue par le modèle, jamais imprimée */
+if(typeof inl==="function"){
+  var _inl=inl;
+  inl=function(s){
+    s=String(s).replace(/\u27E6fig\d+:[^\u27E7]*\u27E7/g,"");
+    return _inl.call(this,s);
+  };
+}
+
 if(typeof pdfEqScanLine==="function"){
   var _eqScan=pdfEqScanLine;
   pdfEqScanLine=function(ctx,cv,vp,ln,medFs){
