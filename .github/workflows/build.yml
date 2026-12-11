@@ -66,8 +66,8 @@ jobs:
           cp node_modules/html2canvas/dist/html2canvas.min.js www/
           cp node_modules/pptxgenjs/dist/pptxgen.bundle.js www/
           cp edugen-mod.js www/
-          sed -i 's|</body>|<script src="pptxgen.bundle.js"></script><script src="edugen-mod.js"></script></body>|' www/index.html
-          grep -c "edugen-mod.js" www/index.html
+          perl -0pi -e 's{(.*)</body>}{$1<script src="pptxgen.bundle.js"></script><script src="edugen-mod.js"></script></body>}s' www/index.html
+          echo "tags edugen-mod.js: $(grep -c "edugen-mod.js" www/index.html)
           npx cap add android
 
       - name: Generate app icons
