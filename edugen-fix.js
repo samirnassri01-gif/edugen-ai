@@ -228,7 +228,23 @@ function figTitrage(pr){
   /* pH-mètre et sonde */
   s+='<rect x="272" y="58" width="128" height="74" rx="5" fill="#fff" stroke="'+S+'" stroke-width="2.2"/>';
   s+=T(336,84,"pH-mètre",'middle',13,false);
-  s+=L(302,104,370,104,1.6)+L(302,118,370,118,1.6);   /* écran du pH-mètre : aucune valeur affichée */
+  /* écran : la valeur de pH déjà donnée dans l'énoncé, sinon une aiguille (jamais la valeur cherchée) */
+  var phDisp=null;
+  try{
+    var raw=egNorm(window.__egDocRaw||window.__egDoc||"");
+    var m1=/pH\s*(?:initial|mesur[eé]|de la solution)[^.\n]{0,16}=\s*([0-9]{1,2}[.,][0-9]{1,2})/i.exec(raw);
+    if(!m1){
+      var m2=/(?:^|[^A-Za-z])pH\s*=\s*([0-9]{1,2}[.,][0-9]{1,2})/i.exec(raw);
+      if(m2&&!/[eé]quival/i.test(raw.slice(Math.max(0,m2.index-40),m2.index+40)))m1=m2;
+    }
+    if(m1)phDisp=String(m1[1]).replace(".",",");
+  }catch(e){}
+  s+='<rect x="294" y="90" width="84" height="32" rx="3" fill="#F1F5F9" stroke="'+S+'" stroke-width="1.5"/>';
+  if(phDisp){
+    s+='<text x="336" y="114" font-family="Georgia,serif" font-size="22" font-weight="bold" fill="'+S+'" text-anchor="middle">'+phDisp+'</text>';
+  }else{
+    s+=L(302,117,370,117,1.2)+L(336,117,349,99,2)+'<circle cx="336" cy="117" r="2.6" fill="'+S+'"/>';
+  }
   s+='<path d="M292 132 L292 294 L196 294 L196 286" fill="none" stroke="'+S+'" stroke-width="2"/>';
   s+='<circle cx="196" cy="283" r="3.4" fill="'+S+'"/>';
   s+=T(250,282,"sonde",'end',13);
@@ -236,6 +252,7 @@ function figTitrage(pr){
   s+='</svg>';
   return s;
 }
+window.__egFigTitrage=figTitrage;
 function egNorm(t){
   return String(t||"")
     .replace(/\{,\}/g,",")
@@ -671,9 +688,35 @@ function egCoherence(md){
         }
       });
     });
+    /* 8. une question qui redemande une grandeur déjà donnée dans les données */
+    var given=[],seenG={},mG;
+    var reG=/([A-Za-z][A-Za-z0-9]*(?:_\{[^}]{1,14}\}|_[A-Za-z0-9]{1,6})?)\s*=\s*(-?[0-9][0-9.,]*(?:\s*[×xX*]\s*10\s*\^?\s*\{?\s*-?\d+\s*\}?)?(?:\s*\^\s*\{?\s*-?\d+\s*\}?)?)/g;
+    /* une donnée peut être écrite après la première question : on lit tout le document */
+    while((mG=reG.exec(t))){
+      var sym=String(mG[1]).replace(/[{}]/g,""),val=String(mG[2]).replace(/\s+/g,"");
+      if(seenG[sym.toLowerCase()])continue;
+      seenG[sym.toLowerCase()]=1;given.push([sym,val]);
+    }
+    if(given.length){
+      var reVerb=/(calculer|d[ée]terminer|donner|trouver|d[ée]duire)/i;
+      q.forEach(function(item){
+        if(!reVerb.test(item.txt))return;
+        for(var g2=0;g2<given.length;g2++){
+          var sy=given[g2][0],vl=given[g2][1];
+          var esc=sy.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+          var reS=new RegExp("(^|[^A-Za-z0-9_])"+esc+"(?![A-Za-z0-9_])","i");
+          var reEq=new RegExp("(^|[^A-Za-z0-9_])"+esc+"\\s*=","i");
+          if(reS.test(item.txt)&&!reEq.test(item.txt)){
+            out.push({k:"coherence",m:"Question "+item.lab+" : demande de calculer « "+sy+" », alors que « "+sy+" = "+vl+" » est déjà donné dans les données."});
+            break;
+          }
+        }
+      });
+    }
   }catch(e){}
   return out;
 }
+window.__egCoherence=egCoherence;
 /* ---------- 5f. chaîne d'import PDF : reproductibilité et diagnostic ---------- */
 /* (a) pdf.js servi depuis l'application, plus depuis un CDN : l'import doit marcher hors ligne */
 if(typeof needJs==="function"){
@@ -1031,6 +1074,31 @@ if(typeof inl==="function"){
   inl=function(s){
     s=String(s).replace(/\u27E6fig\d+:[^\u27E7]*\u27E7/g,"");
     return _inl.call(this,s);
+  };
+}
+
+/* ---------- 4. seuils de détection : chaque rate laisse une trace mesurable ---------- */
+window.__egEqMiss=[];
+window.__egEqLog=[];
+if(typeof pdfEqScanLine==="function"){
+  var _eqMiss=pdfEqScanLine;
+  pdfEqScanLine=function(ctx,cv,vp,ln,S){
+    var cuts=_eqMiss.apply(this,arguments)||[];
+    try{
+      var page=(window.__egPdfPage||0);
+      var items=(ln&&ln.items)||[];
+      var fs=0;for(var i=0;i<items.length;i++){var hh=items[i].h||0;if(hh>fs)fs=hh}
+      if(!cuts.length){
+        if(S&&fs>0&&fs<0.72*S){
+          var rec={page:page,y:Math.round(ln.y),mesure:Math.round(fs*100)/100,
+                   seuil:Math.round(0.72*S*100)/100,regle:"taille de police < 0,72 x mediane"};
+          window.__egEqMiss.push(rec);
+          try{EQERR.push("eqmiss p"+page+" y="+rec.y+" fs="+rec.mesure+" seuil="+rec.seuil)}catch(e){}
+        }
+      }
+      window.__egEqLog.push([page,Math.round(ln.y),cuts.length,Math.round(fs*100)/100]);
+    }catch(e){}
+    return cuts;
   };
 }
 
