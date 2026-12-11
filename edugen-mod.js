@@ -557,24 +557,26 @@ function anChem(SB,f){
   if(!isFinite(pKa)){const Ka=pick("K_A");pKa=(isFinite(Ka)&&Ka>0)?-Math.log10(Ka):3.75}
   const VE=CA*VA/CB;                     /* volume équivalent, mL */
   const Cs=CA*VA/(VA+VE);                /* concentration à l'équivalence */
-  return {CA,VA,CB,pKa,VE,Cs};
+  var o={CA,VA,CB,pKa,VE,Cs};o.pHE=(function(){try{return anPH(o,o.VE)}catch(e){return 7}})();return o;
 }
 function anPH(ch,V){
-  const v=Math.max(0,V);
-  const nA=ch.CA*ch.VA,nB=ch.CB*v,vt=ch.VA+v,d=nA-nB;
-  const cl=x=>Math.max(0,Math.min(14,x));
-  if(Math.abs(d)<=1e-9*nA)return cl(7+0.5*(ch.pKa+Math.log10(Math.max(1e-9,ch.Cs))));
-  if(d>0){
-    const ha=d/vt,a=nB/vt;
-    if(a<=1e-12)return cl(0.5*(ch.pKa-Math.log10(Math.max(1e-12,ha))));
-    return cl(ch.pKa+Math.log10(a/ha));
-  }
-  return cl(14-(-Math.log10(Math.max(1e-12,(-d)/vt))));
+  /* même modèle que le document : équilibre acide faible + base forte, résolu par dichotomie */
+  var Kw=1e-14, v=Math.max(0,V), vt=ch.VA+v;
+  if(!(vt>0))return 7;
+  var Ct=ch.CA*ch.VA/vt, Cb=ch.CB*v/vt, Ka=Math.pow(10,-ch.pKa);
+  var f=function(pH){var H=Math.pow(10,-pH);var A=Ct*Ka/(Ka+H);return A+Kw/H-Cb-H;};
+  var lo=0,hi=14,mid;
+  for(var i=0;i<60;i++){mid=(lo+hi)/2;if(f(mid)<0)lo=mid;else hi=mid}
+  return (lo+hi)/2;
 }
-function anRegion(ch,V){
-  if(V<0.45*ch.VE)return "milieu acide";
-  if(V<0.98*ch.VE)return "zone tampon";
-  if(V<=1.02*ch.VE)return "équivalence";
+function anPHE(ch){return anPH(ch,ch.VE)}
+window.__anPH=anPH;
+function anRegion(ch,pH){
+  /* l'étiquette suit la valeur calculée, jamais le volume versé */
+  var pe=ch.pHE;
+  if(Math.abs(pH-pe)<0.12)return "équivalence";
+  if(pH<ch.pKa)return "milieu acide";
+  if(pH<pe)return "zone tampon";
   return "milieu basique";
 }
 function anState(SB,b,prog){
@@ -585,13 +587,13 @@ function anState(SB,b,prog){
     const k=Math.max(0,titr.indexOf(b));
     const g=Math.max(0,Math.min(1,(k+prog)/titr.length));
     st.kind="titration";st.g=g;st.chem=ch;st.V=g*1.6*ch.VE;st.pH=anPH(ch,st.V);
-    st.label=anRegion(ch,st.V);
+    st.label=anRegion(ch,st.pH);
     return st;
   }
   if(b.figure&&b.figure.kind==="phcurve"){
     const g=Math.max(0,Math.min(1,prog));
     st.kind="phcurve";st.g=g;st.chem=ch;st.V=g*1.6*ch.VE;st.pH=anPH(ch,st.V);
-    st.label=anRegion(ch,st.V);
+    st.label=anRegion(ch,st.pH);
     return st;
   }
   return st;
