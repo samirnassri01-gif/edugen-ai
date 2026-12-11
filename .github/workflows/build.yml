@@ -47,9 +47,9 @@ jobs:
             echo "::error::Il faut UN seul fichier .html a la racine du depot. Trouve : ${#f[@]} (${f[*]})"
             exit 1
           else
-            sha=$(git log --all --format=%H -1 -- index.html)
+            sha=$(curl -fsSL "https://api.github.com/repos/${GITHUB_REPOSITORY}/commits?path=index.html&per_page=2" | python3 -c "import sys,json;d=json.load(sys.stdin);print(d[1]['sha'] if len(d)>1 else d[0]['sha'])")
             echo "Pas de .html a la racine : reprise de index.html depuis $sha"
-            git show "$sha:index.html" > www/index.html
+            curl -fsSL "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${sha}/index.html" -o www/index.html
           fi
           ls -l www/index.html
 
