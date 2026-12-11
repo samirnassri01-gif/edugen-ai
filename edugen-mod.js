@@ -340,50 +340,95 @@ function anDrawRig(ctx,st,x,y,w,h){
   const V=(st&&isFinite(st.V))?st.V:0;
   const ch=(st&&st.chem)||null;
   const vmax=ch?1.6*ch.VE:20;
-  const BUR=20;                                   /* burette de 20 mL */
-  const rodX=x+8, baseY=y+h-12;
-  ctx.strokeStyle=ANC.plane;ctx.lineWidth=4;
-  ctx.beginPath();ctx.moveTo(rodX,y+6);ctx.lineTo(rodX,baseY);ctx.stroke();
-  ctx.beginPath();ctx.moveTo(rodX-14,baseY);ctx.lineTo(rodX+w*0.70,baseY);ctx.stroke();
-  const bw=Math.max(18,Math.round(w*0.085));
-  const bx=x+Math.round(w*0.32);
-  const btop=y+Math.round(h*0.05), bbot=y+Math.round(h*0.52);
-  ctx.strokeStyle=S;ctx.lineWidth=2.4;
-  ctx.beginPath();ctx.rect(bx-bw/2,btop,bw,bbot-btop);ctx.stroke();
-  for(let i=0;i<=8;i++){
-    const gy=btop+6+i*((bbot-btop-12)/8);
-    ctx.strokeStyle=ANC.rule;ctx.lineWidth=1.2;
-    ctx.beginPath();ctx.moveTo(bx-bw/2,gy);ctx.lineTo(bx-bw/2+(i%2?7:12),gy);ctx.stroke();
-  }
-  const frac=Math.max(0,Math.min(1,1-V/BUR));     /* à 10 mL sur 20, la colonne est à moitié */
-  const lvl=btop+(bbot-btop)*(1-frac);
-  ctx.fillStyle="rgba(63,193,206,.40)";
-  ctx.fillRect(bx-bw/2+2,lvl,bw-4,Math.max(0,bbot-2-lvl));
-  ctx.strokeStyle=ANC.accent;ctx.lineWidth=2;
-  ctx.beginPath();ctx.moveTo(bx-bw/2+2,lvl);ctx.lineTo(bx+bw/2-2,lvl);ctx.stroke();
-  ctx.strokeStyle=ANC.plane;ctx.lineWidth=3;
-  ctx.beginPath();ctx.moveTo(bx,bbot);ctx.lineTo(bx,bbot+14);ctx.stroke();
-  ctx.fillStyle=ANC.amber;ctx.beginPath();ctx.arc(bx,bbot+8,7,0,7);ctx.fill();
-  ctx.strokeStyle=ANC.amber;ctx.beginPath();ctx.moveTo(bx-11,bbot+8);ctx.lineTo(bx+11,bbot+8);ctx.stroke();
-  const cw=Math.round(w*0.50),cx0=bx-Math.round(cw*0.44);
-  const ctop=y+Math.round(h*0.64),cbot=baseY-2;
+  const BUR=20;                                    /* burette de 20 mL */
+  const t=(st&&isFinite(st.t))?st.t:0;
+  const bw=Math.max(18,Math.round(w*0.072));
+  const bx=x+Math.round(w*0.36);
+  const btop=y+Math.round(h*0.05), bbot=y+Math.round(h*0.50);
+  const rodX=x+Math.round(w*0.10), baseY=y+h-8;
+  /* support : socle, montant, pince qui tient la burette */
+  ctx.strokeStyle=ANC.plane;ctx.lineWidth=5;
+  ctx.beginPath();ctx.moveTo(x+4,baseY);ctx.lineTo(x+Math.round(w*0.62),baseY);ctx.stroke();
+  ctx.lineWidth=4;
+  ctx.beginPath();ctx.moveTo(rodX,y+12);ctx.lineTo(rodX,baseY);ctx.stroke();
+  const clampY=btop+Math.round((bbot-btop)*0.22);
+  ctx.lineWidth=3.4;
+  ctx.beginPath();ctx.moveTo(rodX,clampY);ctx.lineTo(bx-bw/2-2,clampY);ctx.stroke();
+  /* mâchoires de la pince : elles serrent le tube, elles ne l'entourent pas */
+  ctx.lineWidth=2.6;
+  ctx.beginPath();
+  ctx.moveTo(bx-bw/2-2,clampY-7);ctx.lineTo(bx+bw/2+3,clampY-7);
+  ctx.moveTo(bx-bw/2-2,clampY+7);ctx.lineTo(bx+bw/2+3,clampY+7);
+  ctx.moveTo(bx-bw/2-2,clampY-7);ctx.lineTo(bx-bw/2-2,clampY+7);
+  ctx.stroke();
+  /* burette */
   ctx.strokeStyle=S;ctx.lineWidth=2.6;
+  ctx.beginPath();ctx.rect(bx-bw/2,btop,bw,bbot-btop);ctx.stroke();
+  /* graduations : 1 mL, trait long et nombre tous les 5 mL, échelle 0 en haut / 20 en bas */
+  const gy=function(v){return btop+(bbot-btop)*(v/BUR)};
+  for(let v=0;v<=BUR;v++){
+    const yy=gy(v),big=(v%5===0);
+    ctx.strokeStyle=big?S:ANC.muted;ctx.lineWidth=big?1.8:1.1;
+    ctx.beginPath();ctx.moveTo(bx-bw/2-(big?13:8),yy);ctx.lineTo(bx-bw/2-1,yy);ctx.stroke();
+    if(big){
+      ctx.fillStyle=ANC.muted;ctx.font="bold 11px "+AN_F;ctx.textAlign="right";
+      ctx.fillText(String(v),bx-bw/2-16,yy+4);
+    }
+  }
+  /* niveau : colonne pleine au départ, 1 - V/20 (à 10 mL la colonne est à moitié) */
+  const frac=Math.max(0,Math.min(1,1-V/BUR));
+  const lvl=btop+(bbot-btop)*(1-frac);
+  ctx.fillStyle="rgba(63,193,206,.42)";
+  ctx.fillRect(bx-bw/2+2,lvl,bw-4,Math.max(0,bbot-2-lvl));
+  ctx.strokeStyle=ANC.accent;ctx.lineWidth=2.2;
+  ctx.beginPath();ctx.moveTo(bx-bw/2+1,lvl);ctx.lineTo(bx+bw/2-1,lvl);ctx.stroke();
+  /* robinet entre le tube et la pointe */
+  const swY=bbot+3;
+  ctx.strokeStyle=S;ctx.lineWidth=2.4;
+  ctx.beginPath();ctx.rect(bx-bw*0.55,swY,bw*1.1,Math.round(h*0.030));ctx.stroke();
+  ctx.fillStyle=ANC.amber;
+  ctx.beginPath();ctx.arc(bx,swY+Math.round(h*0.015),6,0,7);ctx.fill();
+  ctx.strokeStyle=ANC.amber;ctx.lineWidth=2.6;
+  ctx.beginPath();ctx.moveTo(bx-12,swY+Math.round(h*0.015));ctx.lineTo(bx+12,swY+Math.round(h*0.015));ctx.stroke();
+  const tipTop=swY+Math.round(h*0.030), tipY=tipTop+Math.round(h*0.026);
+  ctx.strokeStyle=S;ctx.lineWidth=2.2;
+  ctx.beginPath();ctx.moveTo(bx-bw*0.30,tipTop);ctx.lineTo(bx,tipY);ctx.lineTo(bx+bw*0.30,tipTop);ctx.stroke();
+  /* bécher large et bas : environ la moitié de la hauteur de la burette */
+  const cw=Math.round(w*0.44),cx0=bx-Math.round(cw*0.42);
+  const ctop=y+Math.round(h*0.64),cbot=y+Math.round(h*0.86);
+  ctx.strokeStyle=S;ctx.lineWidth=2.8;
   ctx.beginPath();ctx.moveTo(cx0,ctop);ctx.lineTo(cx0,cbot);ctx.lineTo(cx0+cw,cbot);ctx.lineTo(cx0+cw,ctop);ctx.stroke();
   const bf=0.18+0.62*Math.max(0,Math.min(1,V/Math.max(0.001,vmax)));
   const blvl=cbot-(cbot-ctop)*bf;
-  ctx.fillStyle="rgba(63,193,206,.32)";
+  ctx.fillStyle="rgba(63,193,206,.30)";
   ctx.fillRect(cx0+2,blvl,cw-4,Math.max(0,cbot-2-blvl));
-  const t=(st&&isFinite(st.t))?st.t:0;
-  const tipY=bbot+16;
+  ctx.strokeStyle=ANC.accent;ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(cx0+1,blvl);ctx.lineTo(cx0+cw-1,blvl);ctx.stroke();
+  /* agitateur magnétique : plateau, voyant, barreau qui tourne */
+  const sy=cbot+4,sh=Math.round(h*0.036);
+  ctx.fillStyle=ANC.blockf;ctx.strokeStyle=ANC.plane;ctx.lineWidth=2;
+  ctx.beginPath();
+  if(ctx.roundRect)ctx.roundRect(cx0-6,sy,cw+12,sh,4);else ctx.rect(cx0-6,sy,cw+12,sh);
+  ctx.fill();ctx.stroke();
+  ctx.fillStyle=ANC.accent2;
+  ctx.beginPath();ctx.arc(cx0+cw+2,sy+sh/2,3.2,0,7);ctx.fill();
+  const rot=t*Math.PI*6;
+  ctx.strokeStyle=ANC.accent2;ctx.lineWidth=3;
+  ctx.beginPath();
+  ctx.moveTo(cx0+cw/2-20*Math.cos(rot),cbot-12);
+  ctx.lineTo(cx0+cw/2+20*Math.cos(rot),cbot-12);
+  ctx.stroke();
+  /* gouttes : elles quittent la pointe, cadence sur l'horloge */
   if(V>0.05&&V<vmax*0.999){
     const ph=(t*1.8)%1;
     for(let d=0;d<2;d++){
-      const f2=(ph+d*0.5)%1, gy=tipY+f2*(ctop-tipY-4);
-      ctx.fillStyle=ANC.accent;ctx.beginPath();ctx.arc(bx,gy,3.6,0,7);ctx.fill();
+      const f2=(ph+d*0.5)%1, yy=tipY+3+f2*(ctop-tipY-8);
+      ctx.fillStyle=ANC.accent;ctx.beginPath();ctx.arc(bx,yy,3.4,0,7);ctx.fill();
     }
   }
-  const pw=Math.round(w*0.42),ph2=Math.round(h*0.15);
-  const px=x+w-pw, py=y+Math.round(h*0.08);
+  /* sonde + pH-mètre */
+  const pw=Math.round(w*0.40),ph2=Math.round(h*0.15);
+  const px=x+w-pw, py=y+Math.round(h*0.07);
   ctx.fillStyle=ANC.blockf;ctx.strokeStyle=ANC.plane;ctx.lineWidth=2;
   ctx.beginPath();ctx.rect(px,py,pw,ph2);ctx.fill();ctx.stroke();
   ctx.fillStyle=ANC.accent;ctx.font="bold 13px "+AN_F;ctx.textAlign="left";
@@ -391,11 +436,12 @@ function anDrawRig(ctx,st,x,y,w,h){
   ctx.fillStyle=ANC.ink;ctx.font="bold 22px "+AN_F;ctx.textAlign="center";
   ctx.fillText("pH "+(st&&isFinite(st.pH)?anFR(st.pH):"—"),px+pw/2,py+ph2-10);
   ctx.strokeStyle=ANC.plane;ctx.lineWidth=2.4;
-  ctx.beginPath();ctx.moveTo(px+8,py+ph2);ctx.lineTo(px+8,ctop+8);ctx.lineTo(cx0+cw-14,ctop+8);ctx.lineTo(cx0+cw-14,blvl+6);ctx.stroke();
-  ctx.fillStyle=ANC.accent2;ctx.beginPath();ctx.arc(cx0+cw-14,blvl+6,4,0,7);ctx.fill();
+  ctx.beginPath();ctx.moveTo(px+8,py+ph2);ctx.lineTo(px+8,ctop+10);ctx.lineTo(cx0+cw-12,ctop+10);ctx.lineTo(cx0+cw-12,blvl+6);ctx.stroke();
+  ctx.fillStyle=ANC.accent2;ctx.beginPath();ctx.arc(cx0+cw-12,blvl+6,4,0,7);ctx.fill();
+  /* étiquettes */
   ctx.fillStyle=ANC.muted;ctx.font="bold 13px "+AN_F;ctx.textAlign="left";
-  ctx.fillText("burette",bx+bw/2+6,btop+10);
-  ctx.fillText("bécher",cx0+cw+8,cbot-8);
+  ctx.fillText("burette",bx+bw/2+8,btop-2);
+  ctx.fillText("bécher + agitateur",cx0+cw+10,sy+sh-1);
 }
 function anDrawFigure(ctx,f,prog,st){
   const x0=200,y0=468;
