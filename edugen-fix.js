@@ -147,7 +147,7 @@ function figCyl3d(pr){
   return s;
 }
 function figTitrage(pr){
-  var S='#0F172A',W=420,H=350;
+  var S='#0F172A',W=500,H=410;
   var L=function(x1,y1,x2,y2,w,d){return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+S+'" stroke-width="'+(w||2)+'" stroke-linecap="round"'+(d?' stroke-dasharray="'+d+'"':'')+'/>'};
   var T=function(x,y,txt,a,z,it){return '<text x="'+x+'" y="'+y+'" font-family="Georgia,\'Times New Roman\',serif" font-size="'+(z||14)+'" font-style="'+(it===false?'normal':'italic')+'" fill="'+S+'" text-anchor="'+(a||"middle")+'">'+txt+'</text>'};
   var s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'">';
@@ -178,29 +178,90 @@ function figTitrage(pr){
   s+='</svg>';
   return s;
 }
+function egNorm(t){
+  return String(t||"")
+    .replace(/\{,\}/g,",")
+    .replace(/\\times\s*10\s*\^?\s*\{?/g,"e")
+    .replace(/[{}]/g,"")
+    .replace(/\\,|\\ |\$/g," ")
+    .replace(/\s+/g," ");
+}
+function egNum(txt,re){
+  var m=String(txt||"").match(re);
+  if(!m)return null;
+  var v=parseFloat(String(m[1]).replace(",","."));
+  if(!isFinite(v))return null;
+  if(m[2]!==undefined&&m[2]!==""){
+    var e=parseInt(m[2],10);
+    if(isFinite(e))v=v*Math.pow(10,e);
+  }
+  return v;
+}
+function egTitration(){
+  var d="";
+  try{d=egNorm(window.__egDoc||"")}catch(e){}
+  var CA=egNum(d,/C\s*_?\s*A\s*=\s*([\d.,]+)(?:\s*e\s*(-?\d+))?/i);
+  var VA=egNum(d,/V\s*_?\s*A\s*=\s*([\d.,]+)[^0-9]{0,14}mL/i);
+  var CB=egNum(d,/C\s*_?\s*B\s*=\s*([\d.,]+)(?:\s*e\s*(-?\d+))?/i);
+  if(!(CA>0&&VA>0&&CB>0))return null;
+  return {CA:CA,VA:VA,CB:CB,VE:CA*VA/CB};
+}
+function egPH(t,V){
+  var nA=t.CA*t.VA,nB=t.CB*V,Vt=t.VA+V;
+  if(!(Vt>0))return 7;
+  if(nA>nB){var ca=(nA-nB)/Vt;return -Math.log10(Math.max(ca,1e-12))}
+  if(nB>nA){var cb=(nB-nA)/Vt;return 14+Math.log10(Math.max(cb,1e-12))}
+  return 7;
+}
+window.__egTitration=egTitration;
+function anFRp(x){return (Math.round(x*10)/10).toFixed(1).replace(".",",")}
 function figPhCurve(pr){
-  var S='#0F172A',W=420,H=330;
+  var S='#0F172A',W=540,H=400;
   var L=function(x1,y1,x2,y2,w,d){return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+S+'" stroke-width="'+(w||1.8)+'" stroke-linecap="round"'+(d?' stroke-dasharray="'+d+'"':'')+'/>'};
   var T=function(x,y,txt,a,z){return '<text x="'+x+'" y="'+y+'" font-family="Georgia,\'Times New Roman\',serif" font-size="'+(z||14)+'" fill="'+S+'" text-anchor="'+(a||"middle")+'">'+txt+'</text>'};
-  var ax=66,ay=272,w=290,h=206,Ve=0.6,SG=0.12;
-  var ph=function(v){return 7+5.6*Math.tanh((v-Ve)/SG)};
-  var X=function(v){return ax+v*w},Y=function(p){return ay-(Math.max(0,Math.min(14,p))/14)*h};
+  var t=egTitration();
+  var ax=84,ay=330,w=400,h=280;
+  var VE=t?t.VE:12, vmax=t?Math.round(VE*1.6*10)/10:20;
+  var X=function(v){return ax+(v/vmax)*w}, Y=function(p){return ay-(Math.max(0,Math.min(14,p))/14)*h};
   var s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'">';
   s+=L(ax,ay-h,ax,ay,1.8)+L(ax,ay,ax+w,ay,1.8);
   s+=T(ax-10,ay-h+6,"pH",'end',14);
-  s+='<text x="'+(ax+w-4)+'" y="'+(ay+22)+'" font-family="Georgia,serif" font-style="italic" font-size="15" fill="'+S+'" text-anchor="end">V<tspan font-size="11" dy="4">B</tspan></text>';
-  s+=T(ax+w+6,ay+26,"(mL)",'start',12);
-  var d='',i,v,px,py;
-  for(i=0;i<=140;i++){v=i/140;px=X(v);py=Y(ph(v));d+=(i?'L':'M')+px.toFixed(1)+' '+py.toFixed(1)+' ';}
-  s+='<path d="'+d+'" fill="none" stroke="'+S+'" stroke-width="2.8"/>';
-  for(var j=0;j<2;j++){
-    var v0=Ve+(j?1.6*SG:-1.6*SG),p0=ph(v0),th=Math.tanh((v0-Ve)/SG),sl=(5.6/SG)*(1-th*th);
-    var vA=v0-0.10,vB=v0+0.10;
-    s+=L(X(vA),Y(p0+sl*(vA-v0)),X(vB),Y(p0+sl*(vB-v0)),1.5,'6 5');
+  s+='<text x="'+(ax+w+8)+'" y="'+(ay+6)+'" font-family="Georgia,serif" font-style="italic" font-size="15" fill="'+S+'" text-anchor="start">V<tspan font-size="11" dy="4">B</tspan></text>';
+  s+=T(ax+w+8,ay+22,"(mL)",'start',11);
+  var d='',i,v,px,py,first=true;
+  for(i=0;i<=200;i++){
+    v=vmax*i/200;
+    px=X(v);
+    py=t?Y(egPH(t,v)):Y(7+5.6*Math.tanh((v/vmax-0.6)/0.12));
+    d+=(first?'M':'L')+px.toFixed(1)+' '+py.toFixed(1)+' ';first=false;
   }
-  s+=L(X(Ve),ay,X(Ve),Y(7),1.5,'5 5')+L(ax,Y(7),X(Ve),Y(7),1.5,'5 5');
-  s+='<circle cx="'+X(Ve)+'" cy="'+Y(7)+'" r="4.4" fill="'+S+'"/>';
-  s+='<text x="'+(X(Ve)-9)+'" y="'+(ay+22)+'" font-family="Georgia,serif" font-style="italic" font-size="15" fill="'+S+'" text-anchor="end">V<tspan font-size="11" dy="4">E</tspan></text>';
+  s+='<path d="'+d+'" fill="none" stroke="'+S+'" stroke-width="2.8"/>';
+  /* tangentes parallèles autour du saut */
+  var sl=function(v0){
+    var e=vmax*0.004;
+    return ( (t?egPH(t,v0+e):0) - (t?egPH(t,v0-e):0) ) / (2*e);
+  };
+  for(var j2=0;j2<2;j2++){
+    var v0=VE+(j2?0.06:-0.06)*VE;
+    var k2=sl(VE);
+    var vA=v0-0.10*vmax,vB=v0+0.10*vmax;
+    s+=L(X(vA),Y((t?egPH(t,v0):7)+k2*(vA-v0)),X(vB),Y((t?egPH(t,v0):7)+k2*(vB-v0)),1.5,'6 5');
+  }
+  /* point d'équivalence */
+  var pHE=t?egPH(t,VE):7;
+  s+=L(X(VE),ay,X(VE),Y(pHE),1.5,'5 5')+L(ax,Y(pHE),X(VE),Y(pHE),1.5,'5 5');
+  s+='<circle cx="'+X(VE)+'" cy="'+Y(pHE)+'" r="4.4" fill="'+S+'"/>';
+  s+='<text x="'+(X(VE)+7)+'" y="'+(Y(pHE)-10)+'" font-family="Georgia,\'Times New Roman\',serif" font-style="italic" font-size="14" fill="'+S+'" text-anchor="start">E (V_E = '+anFRp(VE)+' mL ; pH_E = '+anFRp(pHE)+')</text>';
+  /* graduations en volume */
+  for(var t2=0;t2<=4;t2++){
+    var vv=vmax*t2/4;
+    s+=L(X(vv),ay,X(vv),ay+5,1.4);
+    s+=T(X(vv),ay+19,String(Math.round(vv*10)/10).replace(".",","),'middle',11);
+  }
+  for(var p2=0;p2<=14;p2+=2){
+    s+=L(ax-5,Y(p2),ax,Y(p2),1.2);
+    s+=T(ax-9,Y(p2)+4,String(p2),'end',11);
+  }
   s+='</svg>';
   return s;
 }
@@ -334,6 +395,7 @@ function ensureFigs2(md){
 if(typeof ensureFigs==="function"){
   ensureFigs=function(md){
     var t;
+    try{window.__egDoc=String(md||"")}catch(e){}
     try{t=ensureFigs2(splitQ(md))}catch(e){t=md}
     try{t=figEnsure(t)}catch(e){}
     return t;
@@ -350,8 +412,8 @@ try{
     "p{margin:4px 0 !important}",
     ".ctxbox{background:#F1F5F9;border:1px solid #CBD5E1;border-radius:8px;padding:6px 11px;margin:6px 0 8px}",
     ".ctxbox p{margin:0}",
-    "figure.fig svg{max-width:96mm !important;height:auto !important;width:auto !important}",
-    ".figsm{max-width:96mm !important;margin:0 auto}",
+    "figure.fig svg{max-width:126mm !important;height:auto !important;width:auto !important}",
+    ".figsm{max-width:126mm !important;margin:0 auto}",
     ".figsm img,.figsm svg{max-width:100%;height:auto}",
     ".figsm svg{max-width:100%;height:auto}",
     "figure.fig{margin:8px 0}",
