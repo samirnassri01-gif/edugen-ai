@@ -579,6 +579,18 @@ function anRegion(ch,pH){
   if(pH<pe)return "zone tampon";
   return "milieu basique";
 }
+function anVof(ch,prog,dur){
+  /* versement 0 -> V_E, arrêt de 2 s à V_E, puis V_E -> 1,6 V_E */
+  var total=Math.max(0.5,dur||10), HOLD=2.0;
+  var hold=Math.min(HOLD,total*0.35);
+  var t=Math.max(0,Math.min(1,prog))*total;
+  var t1=Math.max(0.2,(total-hold)*0.55), t3=Math.max(0.2,total-hold-t1);
+  var vmax=1.6*ch.VE, V;
+  if(t<t1)V=(t/t1)*ch.VE;
+  else if(t<t1+hold)V=ch.VE;
+  else V=ch.VE+((t-t1-hold)/t3)*(vmax-ch.VE);
+  return Math.max(0,Math.min(vmax,V));
+}
 function anState(SB,b,prog){
   const st={kind:"",g:0,V:0,pH:0,label:"",chem:null};
   const ch=(SB&&SB.chem)||anChem(SB,null);
@@ -592,7 +604,7 @@ function anState(SB,b,prog){
   }
   if(b.figure&&b.figure.kind==="phcurve"){
     const g=Math.max(0,Math.min(1,prog));
-    st.kind="phcurve";st.g=g;st.chem=ch;st.V=g*1.6*ch.VE;st.pH=anPH(ch,st.V);
+    st.kind="phcurve";st.g=g;st.chem=ch;st.V=anVof(ch,g,b.dur);st.pH=anPH(ch,st.V);
     st.label=anRegion(ch,st.pH);
     return st;
   }
