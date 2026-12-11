@@ -134,7 +134,7 @@ textarea{height:auto;min-height:260px;padding:12px 14px;font-family:ui-monospace
 .pk-bacserie .defbox,.pk-bacexam .defbox{background:#fff;border:1px solid #000;border-radius:0}
 .pk-bacserie .mth,.pk-bacexam .mth,.pk-bacserie .mthd,.pk-bacexam .mthd{font-family:"Cambria Math","STIX Two Math","Times New Roman",serif}
 .mchip{display:inline-block;background:var(--k1);color:#fff;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700}
-.paper img{width:100%;height:auto}.paper svg{max-width:100%;width:100%;height:auto;display:block;margin:6px 0}.paper figure.fig{margin:14px 0;padding:12px;border:1px solid #CFE3F2;border-radius:12px;background:#FBFDFF;break-inside:avoid}.paper figure.fig svg{max-width:100%;max-height:64mm;width:auto;height:auto;display:block;margin:0 auto}
+.paper img{width:100%;height:auto}.paper svg{max-width:100%;width:100%;height:auto;display:block;margin:6px 0}.paper figure.fig{margin:14px 0;padding:12px;border:1px solid #CFE3F2;border-radius:12px;background:#FBFDFF;break-inside:avoid}.paper figure.fig svg{max-width:100%;max-height:64mm;width:auto;height:auto;display:block;margin:0 auto}.paper figure.fig.wide svg{max-height:none;width:100%}
 .fig img{max-width:100%;max-height:64mm;width:auto;height:auto;display:block;margin:0 auto}
 .paper .defbox{background:#FFF4C2;border:1.5px solid #C9A227;border-radius:10px;padding:10px 13px;margin:12px 0;font-size:15px;break-inside:avoid}
 .paper .fbox{border-radius:10px;border:1.5px solid;margin:10px auto;padding:8px 16px;text-align:center;width:fit-content;max-width:100%;font-size:16px;break-inside:avoid;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
@@ -851,7 +851,7 @@ if(/^\d{1,2}\s*[\/ـ-]\s*\d{1,2}$/.test(l))return false;
 if(/^[NR]S\s*\d{1,2}[A-Z]?$/i.test(l))return false;
 return true});
 let t=lines.join("\n");
-t=t.replace(/(\w)\u20d7/g,"$1\u2192").replace(/[\u20d0-\u20f0]/g,"");
+t=t.replace(/(\w)\u20d7/g,"$1\u2192");
 t=t.replace(/(\d)[.,](\d{1,3})\s*[.\u00d7x*]\s*10\^\{/g,"$1,$2\u00d710^{");
 t=t.replace(/([^\d\n]\s)(\d{1,2}) [-\u2013] (\d{1,2}) [-\u2013] /g,"$1\n\n$2.$3. ");
 t=t.replace(/([^\d\n]\s)(\d{1,2})[-\u2013.](\d{1,2})[-\u2013.]\s+(?=[A-Z\u00c0-\u00dd(«a-z])/g,"$1\n\n$2.$3. ");
@@ -874,7 +874,7 @@ const GEN_RULES=`\n\nREGLES DE RENDU ET DE REDACTION (obligatoires, toutes lecon
 14. DONNEES DANS UNE FIGURE : quand un exercice place ses donnees dans une figure (positions M0..Mn, dates, distances a mesurer, dimensions), n invente aucune valeur. Ecris UNE seule fois, au debut des reponses de cet exercice, la ligne « Valeurs a relever sur la figure : <ce qu il faut mesurer> », puis reponds normalement aux questions qui ne dependent pas de ces valeurs. Si l enseignant a fourni les valeurs relevees, utilise-les exactement comme des donnees de l enonce et n ecris aucune ligne « Valeurs a relever ».\n`;
 const SYS=`Tu es EduGen AI, assistant pédagogique expert en Physique-Chimie pour les enseignants du système éducatif marocain. Langue : celle indiquée dans la requête (français par défaut ; si arabe, termes scientifiques avec équivalent français entre parenthèses). Respecte le programme officiel marocain du niveau/filière indiqué ; tout concept hors programme doit être clairement marqué « Complément (hors programme) ». Rigueur : unités SI, homogénéité dimensionnelle, chiffres significatifs, distinction grandeurs scalaires/vectorielles, équations chimiques équilibrées avec notation correcte. Pour chaque calcul quantitatif : Données, Inconnue, Formule, Application numérique, Calcul, Résultat avec unité, Interprétation. Une question qualitative ne reçoit aucun squelette : on répond en une ou deux phrases. INTERDIT : inventer des sujets d'examens officiels, des références, des sources ou des URL ; ne jamais attribuer un document généré au Ministère de l'Éducation nationale. Si tu n'es pas sûr du contenu exact du programme officiel, dis-le explicitement à la fin dans une section « Points à vérifier par l'enseignant ». Sois précis et utilisable tel quel en classe. Format : Markdown (titres ##, listes, tableaux). Formules en LaTeX : $...$ en ligne, $$...$$ pour une formule isolée. CHIMIE (obligatoire) : toute espèce chimique, ion, molécule ou équation s'écrit avec \\ce{...} dans $...$, par exemple $\\ce{Cu^{2+}}$, $\\ce{Cl^-}$, $\\ce{H2O}$, $\\ce{Na+(aq) + HO^-(aq)}$, $\\ce{Cu^{2+}(aq) + 2HO^-(aq) -> Cu(OH)2(s)}$ ; les états (aq), (s), (l), (g) s'écrivent à taille normale après la formule, jamais en indice ; jamais de ^ ou _ en dehors de $...$ ; jamais de formule ni d'ion à l'intérieur d'un ==surlignage== (surligne seulement une courte phrase de texte simple). RÈGLES DE SORTIE : commence DIRECTEMENT par le titre de niveau 1 du document demandé (« # Type de document : leçon »), sans salutation, sans présentation de toi (jamais « En tant qu'EduGen AI »), sans phrase d'introduction, sans conclusion ni question finale, sans lignes « --- ». Produis UNIQUEMENT le type de document demandé et aucun autre (un résumé n'est pas une fiche pédagogique).`+GEN_RULES;
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-function inl(s){const P=[];s=s.replace(/==([^=\n]+?)==/g,(m,a)=>{a=a.replace(/\$\$([\s\S]+?)\$\$/g,"$$$1$");return a.length>180?a:"=="+a+"=="});s=mathSplit(s).map(p=>p.m!==undefined?(P.push(texHtml(p.m,p.d)),"\u0001"+(P.length-1)+"\u0002"):p.x).join("");return inl0(s).replace(/\u0001(\d+)\u0002/g,(a,k)=>P[k])}
+function inl(s){const P=[];s=String(s).replace(/\u27E6eq(\d+)\u27E7/g,function(m,k){const c=EQMAP[+k];if(!c)return "";P.push(eqImgHtml(c));return "\u0001"+(P.length-1)+"\u0002"});s=s.replace(/==([^=\n]+?)==/g,(m,a)=>{a=a.replace(/\$\$([\s\S]+?)\$\$/g,"$$$1$");return a.length>180?a:"=="+a+"=="});s=mathSplit(s).map(p=>p.m!==undefined?(P.push(texHtml(p.m,p.d)),"\u0001"+(P.length-1)+"\u0002"):p.x).join("");return inl0(s).replace(/\u0001(\d+)\u0002/g,(a,k)=>P[k])}
 function inl0(s){return esc(s).replace(/&lt;\s*(\/?)\s*(sub|sup)\s*&gt;/gi,(m,sl,t)=>"<"+sl+t.toLowerCase()+">").replace(/\^\{([^}]*)\}/g,"<sup>$1</sup>").replace(/_\{([^}]*)\}/g,"<sub>$1</sub>").replace(/==(.+?)==/g,'<mark class="hl">$1</mark>').replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/(^|[^*])\*(?!\s)(.+?)\*/g,"$1<i>$2</i>").replace(/`(.+?)`/g,"<code>$1</code>")}
 function parseMd(md){const L=md.replace(/\r/g,"").split("\n"),B=[];let i=0;
 while(i<L.length){const l=L[i];
@@ -891,7 +891,8 @@ B.push({t:"l",o:ord,it,n:_n0});continue}
 const p=[];while(i<L.length&&L[i].trim()&&!/^(#{1,6}[ \t]|\s*\||\s*([-*•]|\d+[.)])\s+)/.test(L[i])){p.push(L[i]);i++}B.push({t:"p",x:p.join(" ")})}
 return B}
 function fixFrDec(t){const P=String(t).split(/(\$\$[\s\S]*?\$\$|\$[^$\n]*\$)/);for(let i=0;i<P.length;i++){if(i%2){P[i]=P[i].replace(/(\d),(?:\s|&nbsp;|\u00a0)*([0-9])/g,"$1{,}$2")}else{P[i]=P[i].replace(/(\d),(?:\s|&nbsp;|\u00a0)+(\d)/g,"$1,$2")}}return P.join("")}
-function mdHtml(md){const F=figExtract(figMapPlaceholders(ensureFigs(renumEx(reorderDonnees(repairTables(fixMdOut(txtFix(md))))))));let fbn=0,pf=false;return parseMd(normMd(fixFrDec(F.md))).map(b=>{
+function figPipe(md){try{return figMapPlaceholders(ensureFigs(md))}catch(e){return md}}
+function mdHtml(md){const F=figExtract(figMapPlaceholders(ensureFigs(renumEx(reorderDonnees(repairTables(fixMdOut(txtFix(md))))))));let fbn=0,pf=false;return parseMd(normMd(fixFrDec(mdBlk(F.md)))).map(b=>{
 if(b.t=="q"){pf=false;return `<div class="defbox">${inl(b.x)}</div>`}
 if(b.t=="p"){const t0=b.x.trim();
 if(/^\[FIGMISS:/.test(t0)){const d=t0.replace(/^\[FIGMISS:\s*/,"").replace(/\]\s*$/,"");return `<p class="figmiss"><i>${t("fig_missing")||"Figure non reproduite"} : ${esc(figPlain(d))}</i></p>`}
@@ -902,6 +903,7 @@ if(pf&&t0.startsWith("(")){pf=false;return `<div class="fcap">${inl(b.x)}</div>`
 pf=false;if(/^\*\*[^*]{2,60}\*\*$/.test(t0)||/^__[^_]{2,60}__$/.test(t0))return `<p class="dhead">${inl(b.x)}</p>`;
 pf=false;if(/^(\*\*)?Inspir[eé] de\s*:/.test(t0)){const cx=String(b.x).replace(/(Inspir[eé] de\s*:(?:\*\*)?\s*)M\d+\s*[:\u2013-]\s*/i,"$1");return `<p class="srcline">${inl(cx)}</p>`};
 if(/^Rq\s*:/.test(t0))return `<p class="rnote">${inl(b.x)}</p>`;
+if(/^(Exercice|Activit[e\u00e9])\s*0?\d+\s*:/i.test(t0))return `<p class="dhead">${inl(b.x)}</p>`;
 if(/^\d+(?:\.\d+)+[ \t]+\S/.test(t0))return `<p class="qnum">${inl(b.x)}</p>`;
 return `<p>${inl(b.x)}</p>`}
 pf=false;
@@ -963,7 +965,21 @@ const FIGCAT=[
 {id:"courbe_ph",c:"Chimie",n:"Courbe de dosage pH",s:"graph\nx: 0..25\ny: 0..14\ncurves: 7+7*tanh((x-12)/0.6) | pH\nxlabel: V (mL)\nylabel: pH"},
 {id:"cinetique",c:"Chimie",n:"Cin\u00e9tique : [A] = f(t)",s:"graph\nx: 0..10\ny: 0..1\ncurves: exp(-x/3) | [A]\nxlabel: t (min)\nylabel: [A] (mol/L)"},
 {id:"decroissance",c:"Nucl\u00e9aire",n:"D\u00e9croissance radioactive",s:"graph\nx: 0..20\ny: 0..1\ncurves: exp(-x/5) | N\nxlabel: t (jours)\nylabel: N"},
-{id:"niveaux",c:"Nucl\u00e9aire",n:"Niveaux d'\u00e9nergie",s:"levels\nstates: E1=0, E2=3.2, E3=5.1\ntransition: E1>E3\nlbl: h\u03bd"}
+{id:"niveaux",c:"Nucl\u00e9aire",n:"Niveaux d'\u00e9nergie",s:"levels\nstates: E1=0, E2=3.2, E3=5.1\ntransition: E1>E3\nlbl: h\u03bd"},
+{id:"periodic",c:"Chimie",n:"Tableau p\u00e9riodique",s:"periodic"},
+{id:"dosage_ph",c:"Chimie",n:"Courbe de dosage pH = f(V)",s:"phcurve\nacid: fort"},
+{id:"dosage_cond",c:"Chimie",n:"Courbe de dosage conductivit\u00e9",s:"condcurve"},
+{id:"pile_generique",c:"Chimie",n:"Pile : deux demi-piles",s:"daniel\nm1: M1\nm2: M2"},
+{id:"sep_filtration",c:"Chimie",n:"Filtration",s:"filtration"},
+{id:"sep_decantation",c:"Chimie",n:"D\u00e9cantation",s:"decantation"},
+{id:"sep_distillation",c:"Chimie",n:"Distillation",s:"distillation"},
+{id:"sep_extraction",c:"Chimie",n:"Extraction",s:"extraction"},
+{id:"sep_chromato",c:"Chimie",n:"Chromatographie",s:"chromato"},
+{id:"ombre",c:"Optique",n:"Propagation rectiligne : ombre",s:"shadow\nsrc: point"},
+{id:"penombre",c:"Optique",n:"Ombre et p\u00e9nombre (source \u00e9tendue)",s:"shadow\nsrc: etendue"},
+{id:"verrerie",c:"Chimie",n:"Verrerie de laboratoire",s:"glassware"},
+{id:"chute_libre",c:"M\u00e9canique",n:"Chute libre",s:"freefall\nn: 5\nh: h"},
+{id:"pendule_forces",c:"M\u00e9canique",n:"Corps suspendu : T et P",s:"pendulum\nangle: 30\nbody: m\nforces: 1"}
 ];
 function figLib(){
 const ar=L8=="ar";
@@ -1004,6 +1020,7 @@ const M=14,X=x0-M,Y=y0-M,W=(x1-x0)+2*M,H=(y1-y0)+2*M;
 if(W<=0||H<=0)return vb;
 return [X.toFixed(1),Y.toFixed(1),W.toFixed(1),H.toFixed(1)].join(' ')}catch(e){return vb}}
 
+const PTD="1,H,1,1,n;2,He,18,1,g;3,Li,1,2,c;4,Be,2,2,e;5,B,13,2,m;6,C,14,2,n;7,N,15,2,n;8,O,16,2,n;9,F,17,2,h;10,Ne,18,2,g;11,Na,1,3,c;12,Mg,2,3,e;13,Al,13,3,d;14,Si,14,3,m;15,P,15,3,n;16,S,16,3,n;17,Cl,17,3,h;18,Ar,18,3,g;19,K,1,4,c;20,Ca,2,4,e;21,Sc,3,4,d;22,Ti,4,4,d;23,V,5,4,d;24,Cr,6,4,d;25,Mn,7,4,d;26,Fe,8,4,d;27,Co,9,4,d;28,Ni,10,4,d;29,Cu,11,4,d;30,Zn,12,4,d;31,Ga,13,4,d;32,Ge,14,4,m;33,As,15,4,m;34,Se,16,4,n;35,Br,17,4,h;36,Kr,18,4,g;37,Rb,1,5,c;38,Sr,2,5,e;39,Y,3,5,d;40,Zr,4,5,d;41,Nb,5,5,d;42,Mo,6,5,d;43,Tc,7,5,d;44,Ru,8,5,d;45,Rh,9,5,d;46,Pd,10,5,d;47,Ag,11,5,d;48,Cd,12,5,d;49,In,13,5,d;50,Sn,14,5,d;51,Sb,15,5,m;52,Te,16,5,m;53,I,17,5,h;54,Xe,18,5,g;55,Cs,1,6,c;56,Ba,2,6,e;57,La,3,9,l;58,Ce,4,9,l;59,Pr,5,9,l;60,Nd,6,9,l;61,Pm,7,9,l;62,Sm,8,9,l;63,Eu,9,9,l;64,Gd,10,9,l;65,Tb,11,9,l;66,Dy,12,9,l;67,Ho,13,9,l;68,Er,14,9,l;69,Tm,15,9,l;70,Yb,16,9,l;71,Lu,17,9,l;72,Hf,4,6,d;73,Ta,5,6,d;74,W,6,6,d;75,Re,7,6,d;76,Os,8,6,d;77,Ir,9,6,d;78,Pt,10,6,d;79,Au,11,6,d;80,Hg,12,6,d;81,Tl,13,6,d;82,Pb,14,6,d;83,Bi,15,6,d;84,Po,16,6,d;85,At,17,6,h;86,Rn,18,6,g;87,Fr,1,7,c;88,Ra,2,7,e;89,Ac,3,10,a;90,Th,4,10,a;91,Pa,5,10,a;92,U,6,10,a;93,Np,7,10,a;94,Pu,8,10,a;95,Am,9,10,a;96,Cm,10,10,a;97,Bk,11,10,a;98,Cf,12,10,a;99,Es,13,10,a;100,Fm,14,10,a;101,Md,15,10,a;102,No,16,10,a;103,Lr,17,10,a;104,Rf,4,7,d;105,Db,5,7,d;106,Sg,6,7,d;107,Bh,7,7,d;108,Hs,8,7,d;109,Mt,9,7,d;110,Ds,10,7,d;111,Rg,11,7,d;112,Cn,12,7,d;113,Nh,13,7,d;114,Fl,14,7,d;115,Mc,15,7,d;116,Lv,16,7,d;117,Ts,17,7,h;118,Og,18,7,g";
 function figBuild(name,pr){
 pr=pr||{};{const AL=FIGCUSTOM[name];if(AL&&AL.base){pr=Object.assign({},AL.params||{},pr);name=AL.base}}
 const g=(k,d)=>pr[k]!==undefined&&String(pr[k]).trim()!==""?String(pr[k]).trim():d;
@@ -1154,17 +1171,22 @@ inner+='<path d="M '+(ax2+r2)+' '+ay2+' A '+r2+' '+r2+' 0 0 0 '+(ax2+r2*co).toFi
 +T(ax2+64*Math.cos(th/2),ay2-64*Math.sin(th/2)+6,figEsc(sym),"middle",16);
 }
 else if(name=="pendulum"){
-vb="0 0 400 300";
+vb="0 0 400 320";
 const al=Math.max(5,Math.min(80,parseFloat(g("angle","30"))||30))*Math.PI/180;
 const ox=200,oy=54,Lp=182;
 const bxp=ox+Lp*Math.sin(al),byp=oy+Lp*Math.cos(al);
 const r3=58;
-inner=L(ox-34,oy,ox+34,oy)+L(ox-34,oy,ox-42,oy+11)+L(ox+34,oy,ox+42,oy+11)
+const fo=/1|oui|true|tension|forces?/i.test(String(g("forces","")));
+inner='<rect x="0" y="0" width="400" height="320" fill="none"/>'
++L(ox-34,oy,ox+34,oy)+L(ox-34,oy,ox-42,oy+11)+L(ox+34,oy,ox+42,oy+11)
 +DOT(ox,oy)+L(ox,oy,bxp,byp)+DSH(ox,oy,ox,oy+Lp+26)+CIR(bxp,byp,14)
 +T(ox+Lp*0.5*Math.sin(al)+16,oy+Lp*0.5*Math.cos(al)+4,"L","start",16)
 +T(bxp,byp+5,figEsc(g("body","m")),"middle",14)
 +'<path d="M '+ox+' '+(oy+r3)+' A '+r3+' '+r3+' 0 0 1 '+(ox+r3*Math.sin(al)).toFixed(1)+' '+(oy+r3*Math.cos(al)).toFixed(1)+'" fill="none" stroke="'+S+'" stroke-width="1.6"/>'
 +T(ox+(r3+16)*Math.sin(al/2),oy+(r3+16)*Math.cos(al/2)+5,"\u03b1","middle",16);
+if(fo){const ux=-Math.sin(al),uy=-Math.cos(al);
+inner+=L(bxp,byp,bxp+ux*58,byp+uy*58)+AH(bxp+ux*58,byp+uy*58,Math.atan2(uy,ux))+T(bxp+ux*72-16,byp+uy*72+4,"T","end",15)
++L(bxp,byp,bxp,byp+58)+AH(bxp,byp+58,Math.PI/2)+T(bxp+12,byp+66,"P","start",15)}
 }
 else if(name=="spring"){
 vb="0 0 420 230";
@@ -1179,17 +1201,25 @@ inner=L(78,72,78,gy2)+L(78,72,66,84)+L(78,88,66,100)+L(78,104,66,116)+L(78,120,6
 if(g("axis","")){inner+=DSH(cxb+32,gy2-32,376,gy2-32)+AH(376,gy2-32,0)+T(380,gy2-44,"x","middle",15)}
 }
 else if(name=="projectile"){
-vb="0 0 420 280";
+vb="0 0 430 300";
 const v0=parseFloat(g("v0","10"))||10,ad=parseFloat(g("angle","45"))||45;
-const al2=ad*Math.PI/180,gg=10,ox2=64,oy2=244;
+const al2=ad*Math.PI/180,gg=10,ox2=64,oy2=252;
 const Rg=v0*v0*Math.sin(2*al2)/gg,Hh=v0*v0*Math.sin(al2)*Math.sin(al2)/(2*gg);
-const kk=Math.min(300/Math.max(Rg,1e-6),158/Math.max(Hh,1e-6));
+const kk=Math.min(300/Math.max(Rg,1e-6),170/Math.max(Hh,1e-6));
 const pj=[];for(let i4=0;i4<=80;i4++){const xm=Rg*i4/80;const ym=xm*Math.tan(al2)-gg*xm*xm/(2*v0*v0*Math.cos(al2)*Math.cos(al2));if(ym<-0.02)break;pj.push([ox2+xm*kk,oy2-ym*kk])}
-inner=L(ox2-26,oy2,404,oy2)+AH(404,oy2,0)
+const xA=ox2+Rg*kk,yA=oy2;
+inner='<rect x="0" y="0" width="430" height="300" fill="none"/>'
++L(ox2,oy2,408,oy2)+AH(408,oy2,0)+L(ox2,oy2,ox2,32)+AH(ox2,32,-Math.PI/2)
 +'<polyline points="'+pj.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ")+'" fill="none" stroke="'+S+'" stroke-width="2.6"/>'
 +DOT(ox2,oy2)+T(ox2-14,oy2+18,"O","middle",14)
++T(402,oy2+18,"x","middle",13)+T(ox2+14,40,"y","middle",13)
 +L(ox2,oy2,ox2+62*Math.cos(al2),oy2-62*Math.sin(al2))+AH(ox2+62*Math.cos(al2),oy2-62*Math.sin(al2),-al2)
-+T(ox2+72*Math.cos(al2),oy2-72*Math.sin(al2),SL(g("v","v0")),"start",16);
++T(ox2+74*Math.cos(al2),oy2-74*Math.sin(al2),SL(g("v","v0")),"start",16)
++T(ox2+40*Math.cos(al2),oy2-40*Math.sin(al2)+16,"\u03b1","middle",13)
++DSH(ox2+Rg/2*kk,oy2,ox2+Rg/2*kk,oy2-Hh*kk)
++DOT(ox2+Rg/2*kk,oy2-Hh*kk)+T(ox2+Rg/2*kk+10,oy2-Hh*kk+4,"S","start",13)
++CAPh(ox2,yA)+CAPh(xA,yA)+L(ox2,yA+16,xA,yA+16)
++T((ox2+xA)/2,yA+32,g("range","port\u00e9e"),"middle",11);
 }
 else if(name=="levels"){
 vb="0 0 360 300";
@@ -1203,31 +1233,57 @@ if(tr){const q=tr.split(/[>\u2192-]+/).map(x=>x.trim());const a=st.find(x=>x.n==
 if(a&&b){const xa2=178;inner+=L(xa2,Y(a.v),xa2,Y(b.v))+(b.v>a.v?AH(xa2,Y(b.v),-Math.PI/2):AH(xa2,Y(b.v),Math.PI/2));const lb=g("lbl","");if(lb)inner+=T(xa2+10,(Y(a.v)+Y(b.v))/2,figEsc(lb),"start",14)}}
 }
 else if(name=="daniel"){
-vb="0 0 440 300";
-const bk=x=>L(x,152,x,258)+L(x,258,x+142,258)+L(x+142,152,x+142,258);
-inner=bk(40)+bk(258)
-+L(40,172,182,172)+L(258,172,400,172)
-+'<rect x="100" y="98" width="13" height="118" fill="#fff" stroke="'+S+'" stroke-width="2.2"/>'
-+'<rect x="306" y="98" width="13" height="118" fill="#fff" stroke="'+S+'" stroke-width="2.2"/>'
-+L(106,98,106,58)+L(106,58,196,58)+L(224,58,312,58)+L(312,58,312,98)
-+CIR(210,58,15)+T(210,63,"V","middle",14)
-+'<path d="M 142 176 L 142 132 Q 142 122 152 122 L 268 122 Q 278 122 278 132 L 278 176" fill="none" stroke="'+S+'" stroke-width="2.2"/>'
-+T(106,88,"Zn","middle",16)+T(312,88,"Cu","middle",16)
-+T(152,208,"Zn2+","middle",14)+T(330,208,"Cu2+","middle",14)
-+T(210,112,figEsc(g("bridge","pont salin")),"middle",13)
-+T(200,250,figEsc(g("l1","")),"middle",12)+T(360,250,figEsc(g("l2","")),"middle",12);
+vb="0 0 470 330";
+const nm=String(g("case","")).toLowerCase();
+const dnl=/daniell?/.test(nm)||/zn.*cu|cu.*zn/.test(nm);
+let m1=g("m1",""),m2=g("m2",""),s1=g("s1",""),s2=g("s2","");
+if(dnl){if(!m1)m1="Zn";if(!m2)m2="Cu";if(!s1)s1="Zn2+";if(!s2)s2="Cu2+"}
+if(!m1)m1="M1";if(!m2)m2="M2";if(!s1)s1="solution 1";if(!s2)s2="solution 2";
+const SUP=(x,y,txt,an,fs)=>{const m=String(txt).match(/^(.*?)(\d*[+\u2212-])$/);const bs=m?m[1]:String(txt),ch=m?m[2]:"";
+return '<text x="'+x+'" y="'+y+'" font-family="Georgia,serif" font-style="italic" font-size="'+fs+'" fill="'+S+'" text-anchor="'+(an||"middle")+'">'+figEsc(bs)+(ch?'<tspan dy="-6" font-size="'+(fs*0.7).toFixed(1)+'">'+figEsc(ch)+'</tspan>':'')+'</text>'};
+inner='<rect x="0" y="0" width="470" height="330" fill="none"/>'
++'<path d="M 44 158 L 44 286 L 178 286 L 178 158" fill="none" stroke="'+S+'" stroke-width="2.4"/>'
++'<path d="M 292 158 L 292 286 L 426 286 L 426 158" fill="none" stroke="'+S+'" stroke-width="2.4"/>'
++'<rect x="46" y="186" width="130" height="98" fill="#E8F1FB" stroke="none"/>'
++'<rect x="294" y="186" width="130" height="98" fill="#FDECE0" stroke="none"/>'
++'<rect x="96" y="96" width="15" height="150" fill="#E2E8F0" stroke="'+S+'" stroke-width="2.2"/>'
++'<rect x="312" y="96" width="15" height="150" fill="#FDE3C8" stroke="'+S+'" stroke-width="2.2"/>'
++L(103,96,103,54)+L(103,54,214,54)+L(256,54,319,54)+L(319,54,319,96)
++CIR(235,54,17)+T(235,60,"V","middle",14)
++'<path d="M 128 214 L 128 130 Q 128 120 138 120 L 340 120 Q 350 120 350 130 L 350 214" fill="none" stroke="'+S+'" stroke-width="2.2"/>'
++T(239,110,figEsc(g("bridge","pont salin")),"middle",12)
++SUP(103,86,figEsc(m1),"middle",16)+SUP(319,86,figEsc(m2),"middle",16)
++SUP(112,266,s1,"middle",14)+SUP(369,266,s2,"middle",14);
+if(dnl){inner+='<path d="M 120 54 L 198 54" stroke="'+S+'" stroke-width="3.4"/><path d="M 200 54 L 185 47.5 L 185 60.5 Z" fill="'+S+'"/>'+T(160,42,"e\u207b","middle",12)+T(84,108,"\u2212","middle",15)+T(336,108,"+","middle",15)+T(235,316,"pile Daniell","middle",11)}
+inner+='<rect x="42" y="286" width="140" height="6" fill="#F1F5F9" stroke="'+S+'" stroke-width="1.2"/>'
++'<rect x="290" y="286" width="140" height="6" fill="#F1F5F9" stroke="'+S+'" stroke-width="1.2"/>';
 }
 else if(name=="titration"){
-vb="0 0 400 330";
-let ticks="";for(let y=70;y<=160;y+=15){ticks+=L(196,y,204,y)}
-inner=L(86,44,86,300)+L(56,300,150,300)+L(86,96,186,96)
-+'<rect x="186" y="58" width="20" height="112" fill="#fff" stroke="'+S+'" stroke-width="2.2"/>'+ticks
-+CIR(196,180,7)+L(196,187,196,196)
-+L(150,214,150,282)+L(150,282,246,282)+L(246,214,246,282)
-+L(150,228,246,228)
-+T(256,74,figEsc(g("t1","solution titrante")),"start",12)
-+T(256,246,figEsc(g("t2","solution titr\u00e9e")),"start",12)
-+T(140,150,figEsc(g("t3","burette gradu\u00e9e")),"middle",12);
+vb="0 0 460 412";
+let ticks="";for(let y=76;y<=236;y+=12){const lg=((y-76)%60==0)?12:7;ticks+=L(198,y,198+lg,y)}
+inner='<rect x="0" y="0" width="460" height="412" fill="none"/>'
++'<rect x="40" y="374" width="330" height="14" rx="4" fill="#F1F5F9" stroke="'+S+'" stroke-width="2.2"/>'
++L(66,60,66,374)
++'<rect x="60" y="126" width="16" height="10" rx="2" fill="#fff" stroke="'+S+'" stroke-width="2"/>'
++L(76,131,192,131)
++'<rect x="196" y="60" width="24" height="180" rx="3" fill="#fff" stroke="'+S+'" stroke-width="2.2"/>'
++ticks
++L(196,60,196,50)+L(220,60,220,50)+L(196,50,220,50)
++'<path d="M 196 240 L 220 240 L 214 252 L 202 252 Z" fill="#fff" stroke="'+S+'" stroke-width="2.2"/>'
++L(208,252,208,266)+'<circle cx="208" cy="272" r="3.4" fill="'+S+'"/>'
++L(220,240,234,240)+'<circle cx="238" cy="240" r="6" fill="#fff" stroke="'+S+'" stroke-width="2"/>'
++'<rect x="168" y="300" width="82" height="74" fill="#fff" stroke="'+S+'" stroke-width="2.2"/>'
++L(163,300,168,300)+L(250,300,255,300)
++'<rect x="170" y="322" width="78" height="50" fill="#EAF2FB" stroke="none"/>'
++L(168,322,250,322)
++'<rect x="186" y="360" width="44" height="6" rx="3" fill="#fff" stroke="'+S+'" stroke-width="1.4"/>'
++DOT(208,340)+L(212,340,258,332)
++T(186,104,figEsc(g("t3","burette gradu\u00e9e")),"end",12)
++T(186,120,figEsc(g("t1","solution titrante")),"end",12)
++T(262,326,figEsc(g("t4","\u00e9quivalence")),"start",12)
++T(262,342,figEsc(g("t5","virage de l'indicateur")),"start",11)
++T(256,292,figEsc(g("t2","solution titr\u00e9e")),"start",12)
++T(258,404,figEsc(g("t6","agitateur magn\u00e9tique")),"start",11);
 }
 else if(name=="reflux"){
 vb="0 0 340 340";
@@ -1244,11 +1300,168 @@ inner='<rect x="108" y="300" width="120" height="16" fill="#fff" stroke="'+S+'" 
 }
 
 else if(name=="points"){
+vb="0 0 470 240";
+const n0=parseInt(g("n","0"),10);const st0=parseInt(g("start","0"),10);
+const cnt=n0>0?Math.min(n0,12):9;
+const tl=parseFloat(g("tilt","0"))||0;
+const th=tl*Math.PI/180,ca=Math.cos(th),sa=Math.sin(th),cx0=234,y0=126;
+const xa=46,xb=tl?330:404;
+const P=(x,yy)=>{const dx=x-cx0,dy=yy-y0;return [cx0+dx*ca-dy*sa,y0+dx*sa+dy*ca]};
+let strip="";
+const pa=P(xa,y0),pb=P(xb,y0);
+const ang=Math.atan2(pb[1]-pa[1],pb[0]-pa[0]);
+strip+=L(pa[0].toFixed(1),pa[1].toFixed(1),pb[0].toFixed(1),pb[1].toFixed(1))+AH(pb[0].toFixed(1),pb[1].toFixed(1),ang);
+for(let i=0;i<cnt;i++){const x=cnt>1?xa+i*((xb-xa)/(cnt-1)):xa;
+const p=P(x,y0),pm=P(x,y0-20),pt=P(x,y0+30);
+strip+=DOT(p[0].toFixed(1),p[1].toFixed(1))+T(pm[0].toFixed(1),pm[1].toFixed(1),SL("M"+(st0+i)),"middle",13)+T(pt[0].toFixed(1),pt[1].toFixed(1),SL("t"+(st0+i)),"middle",11)}
+inner=strip+T(235,222,figEsc(g("legend","positions successives du mobile")),"middle",11);
+}
+else if(name=="ropet"){
+vb="0 0 440 250";
+const rows=[62,126,190];let inner2="";
+rows.forEach(function(y,i){
+let pts=[];const c=118+i*82;
+for(let x=40;x<=396;x+=4){const amp=17*Math.exp(-Math.pow((x-c)/44,2));pts.push(x+","+(y-amp).toFixed(1))}
+inner2+='<polyline points="'+pts.join(" ")+'" fill="none" stroke="'+S+'" stroke-width="2.2" stroke-linecap="round"/>';
+inner2+=L(40,y,396,y)+T(410,y+4,SL("t"+(i+1)),"start",12);
+if(i===0)inner2+=AH(392,y,0);
+});
+inner2+=T(220,232,figEsc(g("legend","la perturbation avance le long de la corde")),"middle",11);
+inner=inner2;
+}
+else if(name=="wavetypes"){
+vb="0 0 440 250";
+let inner2="";let pts=[];
+for(let x=40;x<=396;x+=4){pts.push(x+","+(72-22*Math.sin((x-40)/34)).toFixed(1))}
+inner2+='<polyline points="'+pts.join(" ")+'" fill="none" stroke="'+S+'" stroke-width="2.4" stroke-linecap="round"/>';
+inner2+=DSH(40,72,396,72)+T(24,76,"1","middle",13);
+let xx=46;
+while(xx<396){const sp=9+7*Math.sin(xx/26);inner2+=L(xx,150,xx,194);xx+=Math.max(4.5,sp)}
+inner2+=T(24,176,"2","middle",13);
+inner2+=T(220,232,figEsc(g("legend","1 : onde transversale — 2 : onde longitudinale")),"middle",11);
+inner=inner2;
+}
+else if(name=="wavelength"){
+vb="0 0 440 230";
+const A=34,P=112;let pts=[];
+for(let x=40;x<=400;x+=3){pts.push(x+","+(104-A*Math.sin((x-40)*2*Math.PI/P)).toFixed(1))}
+let inner2='<polyline points="'+pts.join(" ")+'" fill="none" stroke="'+S+'" stroke-width="2.4" stroke-linecap="round"/>';
+inner2+=DSH(40,104,404,104);
+const lx=40,ly=170;
+inner2+=L(lx,ly,lx+P,ly)+L(lx,ly-6,lx,ly+6)+L(lx+P,ly-6,lx+P,ly+6)+T(lx+P/2,ly-9,figEsc(g("lam","\u03bb")),"middle",15);
+const ax=40+P/4;
+inner2+=L(ax,104,ax,104-A)+AH(ax,104-A-2,-Math.PI/2)+T(ax+9,104-A-6,figEsc(g("amp","A")),"start",13);
+inner2+=T(220,214,figEsc(g("legend","longueur d’onde \u03bb et amplitude A")),"middle",11);
+inner=inner2;
+}
+else if(name=="sourcedelay"){
 vb="0 0 440 190";
-const n0=parseInt(g("n","0"),10);const cnt=n0>1?Math.min(n0,12):9;
-inner=L(38,110,402,110)+AH(406,110,0);
-for(let i=0;i<cnt;i++){const x=38+i*(364/(cnt-1));inner+=DOT(x,110)+T(x,92,SL("M"+i),"middle",13)+T(x,140,SL("t"+i),"middle",11)}
-inner+=T(220,170,figEsc(g("legend","positions successives du mobile")),"middle",11);
+let inner2=CIR(70,92,9)+T(70,70,"S","middle",15)+CIR(358,92,9)+T(358,70,"M","middle",15);
+inner2+=DSH(79,92,349,92)+T(214,84,figEsc(g("d","d")),"middle",15);
+inner2+=L(212,124,318,124)+AH(322,124,0);
+inner2+=T(276,146,figEsc(g("tau","\u03c4 = d / v")),"middle",14);
+inner2+=T(220,172,figEsc(g("legend","retard du point M par rapport à la source S")),"middle",11);
+inner=inner2;
+}
+else if(name=="oscillo"){
+vb="0 0 470 300";
+const DW=26,DH=26,COLS=12,ROWS=7;
+const gx=76,gy=44,W=COLS*DW,H=ROWS*DH;
+let g3='<rect x="'+gx+'" y="'+gy+'" width="'+W+'" height="'+H+'" fill="#fff" stroke="'+S+'" stroke-width="2.6"/>';
+for(let i=1;i<COLS;i++)g3+=L(gx+i*DW,gy,gx+i*DW,gy+H);
+for(let j=1;j<ROWS;j++)g3+=L(gx,gy+j*DH,gx+W,gy+j*DH);
+const per=Math.max(1.5,Math.min(8,parseFloat(g("per","4"))||4));
+const amp=DH*1.7,mid=gy+H/2;
+let tp=[];
+for(let x=0;x<=W;x+=2){tp.push((gx+x)+","+(mid-amp*Math.sin(x/(per*DW)*2*Math.PI)).toFixed(1))}
+g3+='<polyline points="'+tp.join(" ")+'" fill="none" stroke="'+S+'" stroke-width="2.6"/>';
+const x1=gx+per*DW*0.25,x2=x1+per*DW,yb=gy+H+18;
+g3+=L(x1,yb,x2,yb)+L(x1,yb-6,x1,yb+6)+L(x2,yb-6,x2,yb+6)+T((x1+x2)/2,yb+20,"T","middle",16);
+if(g("src","1")!=="0"){g3+=CIR(gx-36,mid-34,9)+T(gx-36,mid-52,figEsc(g("mic","micro")),"middle",11);g3+=L(gx-27,mid-34,gx,mid-34)}
+g3+=T(gx+W/2,gy-14,figEsc("balayage : "+g("sweep","0,5 ms/div")),"middle",12);
+inner=g3;
+}
+else if(name=="prism"){
+vb="0 0 470 300";
+const A=[214,62],B=[122,236],C=[306,236];
+const tri='<polygon points="'+A.join(",")+' '+B.join(",")+' '+C.join(",")+'" fill="#fff" stroke="'+S+'" stroke-width="2.6"/>';
+const E=[168,149],F=[262,149];
+let g4=tri;
+g4+=L(36,149,E[0],E[1])+AH(E[0]-6,E[1],0);
+g4+=L(E[0],E[1],F[0],F[1]);
+const COL=["#7C3AED","#4F46E5","#0EA5E9","#16A34A","#EAB308","#F97316","#DC2626"];
+COL.forEach(function(c,i){
+const ey=110+i*13;
+g4+='<line x1="'+F[0]+'" y1="'+F[1]+'" x2="424" y2="'+ey+'" stroke="'+c+'" stroke-width="2.6" stroke-linecap="round"/>'});
+g4+=T(30,132,figEsc(g("inc","lumière blanche")),"start",11);
+g4+=T(418,104,"violet","start",11)+T(418,196,"rouge","start",11)+'<circle cx="464" cy="150" r="0.6" fill="none"/>';
+g4+=T(A[0],A[1]-12,"A","middle",13)+T(B[0]-10,B[1]+14,"B","middle",13)+T(C[0]+10,C[1]+14,"C","middle",13);
+if(g("n",""))g4+=T(214,196,figEsc("n = "+g("n","")),"middle",12);
+if(g("dev",""))g4+=T(300,268,figEsc("D = "+g("dev","")),"middle",12);
+inner=g4;
+}
+else if(name=="diffraction"){
+vb="0 0 470 290";
+const bx=206,yt=26,yb=264,gy1=112,gy2=168,cx=bx,cy=(gy1+gy2)/2;
+let g5="";
+for(let x=34;x<bx-24;x+=36){g5+=L(x,yt+16,x,yb-16)}
+g5+=L(bx,yt,bx,gy1)+L(bx,gy2,bx,yb);
+for(let k=1;k<=5;k++){const r=26*k;let pp=[];
+for(let ad=-72;ad<=72;ad+=6){const a=ad*Math.PI/180;pp.push((cx+r*Math.cos(a)).toFixed(1)+","+(cy+r*Math.sin(a)).toFixed(1))}
+g5+='<polyline points="'+pp.join(" ")+'" fill="none" stroke="'+S+'" stroke-width="2.2"/>'}
+g5+=L(bx+14,gy1,bx+14,gy2)+L(bx+9,gy1,bx+19,gy1)+L(bx+9,gy2,bx+19,gy2);
+g5+=T(bx+26,cy+5,"a","start",15);
+g5+=T(90,20,figEsc(g("lam","")),"middle",12);
+if(g("cond",""))g5+=T(235,282,figEsc(g("cond","")),"middle",11);
+inner=g5;
+}
+else if(name=="diffscreen"){
+vb="0 0 470 300";
+let g6='<rect x="28" y="138" width="46" height="22" fill="none" stroke="'+S+'" stroke-width="2.4"/>';
+g6+=T(51,132,"laser","middle",11);
+g6+=L(74,149,190,149)+AH(186,149,0);
+g6+=L(190,54,190,124)+L(190,174,190,244);
+g6+=T(196,120,"a","start",13);
+g6+='<rect x="398" y="36" width="9" height="228" fill="none" stroke="'+S+'" stroke-width="2.4"/>';
+g6+=T(402,26,"écran","middle",11);
+const cy2=150;
+g6+='<rect x="386" y="'+(cy2-30)+'" width="11" height="60" fill="'+S+'"/>';
+[[-46,-38],[-60,-52]].forEach(function(q){g6+='<rect x="388" y="'+(cy2+q[0])+'" width="9" height="'+(q[1]-q[0])+'" fill="'+S+'"/>'});
+[[38,46],[52,60]].forEach(function(q){g6+='<rect x="388" y="'+(cy2+q[0])+'" width="9" height="'+(q[1]-q[0])+'" fill="'+S+'"/>'});
+g6+=L(428,cy2-30,428,cy2+30)+L(424,cy2-30,432,cy2-30)+L(424,cy2+30,432,cy2+30);
+g6+=T(436,cy2+5,"L","start",15);
+g6+=L(190,272,398,272)+L(190,266,190,278)+L(398,266,398,278)+T(294,266,"D","middle",14);
+if(g("lam",""))g6+=T(150,236,figEsc("\u03bb = "+g("lam","")),"middle",12);
+inner=g6;
+}
+else if(name=="segre"){
+vb="0 0 470 300";
+const ox=64,oy=254,W2=380,H2=214;
+let g7=L(ox,oy,ox+W2,oy)+AH(ox+W2+8,oy,0)+L(ox,oy,ox,oy-H2)+AH(ox,oy-H2-8,-Math.PI/2);
+g7+=T(ox+W2+16,oy+16,"Z","middle",14)+T(ox-14,oy-H2-14,"N","middle",14);
+g7+=T(ox-4,oy+16,"0","middle",11);
+const belt=[[70,236],[130,208],[190,176],[250,142],[310,108],[360,84]];
+let b1=[],b2=[];
+belt.forEach(function(q){b1.push(q[0]+","+(q[1]-9));b2.push(q[0]+","+(q[1]+9))});
+g7+='<polygon points="'+b1.concat(b2.slice().reverse()).join(" ")+'" fill="#E2E8F0" stroke="none"/>';
+g7+='<polyline points="'+b1.join(" ")+'" fill="none" stroke="'+S+'" stroke-width="1.4"/>';
+g7+='<polyline points="'+b2.join(" ")+'" fill="none" stroke="'+S+'" stroke-width="1.4"/>';
+g7+=T(150,148,"\u03b2\u207b","middle",15)+T(214,236,"\u03b2\u207a","middle",15);
+g7+=T(392,120,"\u03b1","middle",15);
+g7+=T(236,290,figEsc(g("legend","ceinture de stabilité : noyaux stables")),"middle",11);
+inner=g7;
+}
+else if(name=="energychain"){
+vb="0 0 470 250";
+const bx=[26,178,330],by=64,bw=104,bh=52;
+let g8="";
+const nm=[g("a","source"),g("b","convertisseur"),g("c","énergie utile")];
+bx.forEach(function(x,i){g8+='<rect x="'+x+'" y="'+by+'" width="'+bw+'" height="'+bh+'" rx="6" fill="none" stroke="'+S+'" stroke-width="2.4"/>';
+g8+=T(x+bw/2,by+bh/2+5,figEsc(nm[i]),"middle",12);
+if(i<2)g8+=L(x+bw+4,by+bh/2,x+bw+42,by+bh/2)+AH(x+bw+46,by+bh/2,0);
+g8+=L(x+bw/2,by+bh+2,x+bw/2,by+bh+44)+AH(x+bw/2,by+bh+48,Math.PI/2);
+g8+=T(x+bw/2+8,by+bh+40,figEsc(g("loss","pertes")),"start",11)});
+inner=g8;
 }
 else if(name=="spheres2"){
 vb="0 0 440 240";
@@ -1299,22 +1512,313 @@ inner=CIR(210,130,100)+CIR(300,130,42)+DSH(210,130,300,130)
 +T(238,112,figEsc(g("op","OO'")),"middle",11)
 +T(220,282,figEsc(g("legend","rondelle évidée")),"middle",11);
 }
+else if(name=="phcurve"){
+vb="0 0 440 320";
+const V0=parseFloat(g("v0","20"))||20,CA=parseFloat(g("ca","0.1"))||0.1,CB=parseFloat(g("cb","0.1"))||0.1;
+const weak=/faible|acetique|ch3cooh|ethano/i.test(String(g("acid","fort")).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""));
+const Ka=parseFloat(g("ka","0.000018"))||0.000018,Kw=1e-14;
+let VE=CA*V0/CB;if(!(VE>0))VE=20;
+const VMAX=Math.max(2*VE,VE+5);
+const phAt=function(V){
+const vol=(V0+V)/1000,nA=CA*V0/1000,nB=CB*V/1000;
+if(!weak){const d=nA-nB;if(Math.abs(d)<1e-13)return 7;if(d>0)return -Math.log10(d/vol);return 14+Math.log10(-d/vol)}
+const Ct=nA/vol,Na=nB/vol,f=function(h){return Na+h-Kw/h-Ct*Ka/(Ka+h)};
+let lo=1e-15,hi=1;
+if(f(lo)>0)return -Math.log10(lo);
+for(let i=0;i<90;i++){const mid=Math.sqrt(lo*hi);if(f(mid)>0)hi=mid;else lo=mid}
+return -Math.log10(Math.sqrt(lo*hi))};
+const PX0=74,PY0=272,PX1=402,PY1=44;
+const X=v=>PX0+v/VMAX*(PX1-PX0),Y=p=>PY0-Math.max(0,Math.min(14,p))/14*(PY0-PY1);
+let pts=[];for(let i=0;i<=260;i++){const V=VMAX*i/260;pts.push(X(V).toFixed(1)+","+Y(phAt(V)).toFixed(1))}
+let tk="";for(let p=0;p<=14;p+=1){if(p%2)continue;tk+=L(PX0-5,Y(p),PX0,Y(p))+T(PX0-9,Y(p)+4,String(p),"end",10)}
+for(let v=0;v<=VMAX;v+=5){tk+=L(X(v),PY0,X(v),PY0+5)+T(X(v),PY0+17,String(v),"middle",10)}
+const XE=X(VE);
+inner='<rect x="0" y="0" width="440" height="320" fill="none"/>'
++L(PX0,PY0,PX0,PY1-6)+AH(PX0,PY1-6,-Math.PI/2)+L(PX0,PY0,PX1+6,PY0)+AH(PX1+6,PY0,0)
++tk+T(PX0-6,PY1-14,"pH","middle",12)+T(PX1,PY0+32,"V (mL)","end",12)
++'<polyline points="'+pts.join(" ")+'" fill="none" stroke="'+S+'" stroke-width="2.6"/>'
++DSH(XE,PY0,XE,Y(7))+DOT(XE,Y(7))
++T(XE+8,Y(7)-10,"\u00e9quivalence","start",11)
++T(XE+8,Y(7)+4,(pr.v0!==undefined||pr.ca!==undefined||pr.cb!==undefined)?("V = "+VE.toFixed(1)+" mL"):"","start",11)
++T(PX0+22,PY1-14,weak?"acide faible":"acide fort","start",11);
+}
+else if(name=="condcurve"){
+vb="0 0 440 320";
+const V0=parseFloat(g("v0","20"))||20,CA=parseFloat(g("ca","0.1"))||0.1,CB=parseFloat(g("cb","0.1"))||0.1;
+let VE=CA*V0/CB;if(!(VE>0))VE=20;
+const VMAX=Math.max(2*VE,VE+5);
+const sig=function(V){
+const nA=CA*V0,nB=CB*V,nH=Math.max(0,nA-nB),nOH=Math.max(0,nB-nA);
+const S=nH*350+nOH*199+nB*50+nA*76;
+return S/(V0+V)*1000/1000};
+let smax=0;for(let i=0;i<=40;i++){const s=sig(VMAX*i/40);if(s>smax)smax=s}
+const TOP=Math.ceil(smax/10)*10||50;
+const PX0=80,PY0=272,PX1=402,PY1=44;
+const X=v=>PX0+v/VMAX*(PX1-PX0),Y=s=>PY0-Math.max(0,Math.min(TOP,s))/TOP*(PY0-PY1);
+let pts=[];for(let i=0;i<=200;i++){const V=VMAX*i/200;pts.push(X(V).toFixed(1)+","+Y(sig(V)).toFixed(1))}
+let tk="";for(let s=0;s<=TOP;s+=TOP/5){tk+=L(PX0-5,Y(s),PX0,Y(s))+T(PX0-9,Y(s)+4,String(Math.round(s)),"end",10)}
+for(let v=0;v<=VMAX;v+=5){tk+=L(X(v),PY0,X(v),PY0+5)+T(X(v),PY0+17,String(v),"middle",10)}
+const XE=X(VE),SE=sig(VE);
+inner='<rect x="0" y="0" width="440" height="320" fill="none"/>'
++L(PX0,PY0,PX0,PY1-6)+AH(PX0,PY1-6,-Math.PI/2)+L(PX0,PY0,PX1+6,PY0)+AH(PX1+6,PY0,0)
++tk+T(PX0-10,PY1-12,"\u03c3 (mS/cm)","end",11)+T(PX1,PY0+32,"V (mL)","end",12)
++'<polyline points="'+pts.join(" ")+'" fill="none" stroke="'+S+'" stroke-width="2.6"/>'
++DSH(XE,PY0,XE,SE)+DOT(XE,SE)
++T(XE+8,SE-24,"minimum","start",11)
++T(XE+8,SE-10,"\u00e9quivalence","start",11)
++T(XE+8,SE+4,(pr.v0!==undefined||pr.ca!==undefined||pr.cb!==undefined)?("V = "+VE.toFixed(1)+" mL"):"","start",11);
+}
+else if(name=="filtration"){
+vb="0 0 440 360";
+inner='<rect x="0" y="0" width="440" height="360" fill="none"/>'
++'<polygon points="168,96 268,96 228,168 228,200 208,200 208,168" fill="#FFFFFF" stroke="'+S+'" stroke-width="2.4"/>'
++'<path d="M 182 98 Q 202 92 218 98 Q 236 104 254 98 L 220 162 Z" fill="#F8FAFC" stroke="'+S+'" stroke-width="1.6"/>'
++'<polygon points="192,126 244,126 220,162" fill="#E8F1FB" stroke="none"/>'
++'<circle cx="218" cy="212" r="3.2" fill="'+S+'"/><circle cx="218" cy="224" r="3.2" fill="'+S+'"/>'
++L(212,240,212,262)+L(228,240,228,262)
++'<polygon points="166,326 274,326 234,262 206,262" fill="#FFFFFF" stroke="'+S+'" stroke-width="2.4"/>'
++'<polygon points="182,318 258,318 230,270 210,270" fill="#E8F1FB" stroke="none"/>'
++L(190,132,200,132)
++T(282,102,figEsc(g("t1","entonnoir")),"start",12)
++T(282,118,figEsc(g("t2","papier filtre")),"start",12)
++T(282,300,figEsc(g("t4","filtrat")),"start",12)
++T(150,136,figEsc(g("t3","r\u00e9sidu")),"end",12);
+}
+else if(name=="decantation"){
+vb="0 0 520 340";
+inner='<rect x="0" y="0" width="520" height="340" fill="none"/>'
++'<rect x="150" y="130" width="140" height="152" fill="#FFFFFF" stroke="'+S+'" stroke-width="2.4"/>'
++'<rect x="152" y="150" width="136" height="44" fill="#FEF3C7" stroke="none"/>'
++'<rect x="152" y="194" width="136" height="86" fill="#DBEAFE" stroke="none"/>'
++L(150,150,290,150)+L(150,194,290,194)
++'<rect x="152" y="270" width="136" height="10" fill="#E2E8F0" stroke="none"/>'
++'<circle cx="172" cy="276" r="2.6" fill="#64748B"/><circle cx="196" cy="278" r="2.2" fill="#64748B"/><circle cx="220" cy="275" r="2.8" fill="#64748B"/><circle cx="250" cy="278" r="2.4" fill="#64748B"/><circle cx="272" cy="276" r="2.6" fill="#64748B"/>'
++'<rect x="384" y="208" width="104" height="74" fill="#FFFFFF" stroke="'+S+'" stroke-width="2.4"/>'
++'<rect x="386" y="222" width="100" height="58" fill="#FEF3C7" stroke="none"/>'
++'<path d="M 292 140 Q 344 140 378 202" fill="none" stroke="'+S+'" stroke-width="2.2"/>'+AH(378,202,Math.atan2(62,34))
++L(146,172,116,172)+L(146,238,116,238)+L(146,276,116,276)
++T(112,176,figEsc(g("t1","phase sup\u00e9rieure")),"end",11)
++T(112,242,figEsc(g("t2","phase inf\u00e9rieure")),"end",11)
++T(112,280,figEsc(g("t3","d\u00e9p\u00f4t solide")),"end",11)
++T(436,302,figEsc(g("t4","phase r\u00e9cup\u00e9r\u00e9e")),"middle",11)
++T(344,124,figEsc(g("t5","on d\u00e9cante")),"middle",11);
+}
+else if(name=="distillation"){
+vb="0 0 470 360";
+inner='<rect x="0" y="0" width="470" height="360" fill="none"/>'
++'<circle cx="150" cy="272" r="42" fill="#FFFFFF" stroke="'+S+'" stroke-width="2.4"/>'
++'<path d="M 111.6 288 A 42 42 0 0 0 188.4 288 Z" fill="#E8F1FB" stroke="none"/>'
++L(112,288,188,288)
++'<rect x="140" y="176" width="20" height="58" fill="#FFFFFF" stroke="'+S+'" stroke-width="2.2"/>'
++'<rect x="160" y="170" width="102" height="16" fill="#FFFFFF" stroke="'+S+'" stroke-width="2.2"/>'
++'<rect x="262" y="156" width="130" height="44" rx="8" fill="#FFFFFF" stroke="'+S+'" stroke-width="2.2"/>'
++'<rect x="262" y="171" width="130" height="14" fill="#E8F1FB" stroke="'+S+'" stroke-width="1.2"/>'
++L(262,200,248,216)+AH(248,216,Math.atan2(16,-14))
++L(392,156,406,140)+AH(406,140,Math.atan2(-16,14))
++L(392,178,410,178)+L(410,178,410,236)
++'<rect x="398" y="236" width="8" height="16" fill="#FFFFFF" stroke="'+S+'" stroke-width="1.6"/>'
++'<polygon points="374,306 444,306 422,252 398,252" fill="#FFFFFF" stroke="'+S+'" stroke-width="2.4"/>'
++'<polygon points="386,298 432,298 416,262 402,262" fill="#E8F1FB" stroke="none"/>'
++'<rect x="146" y="120" width="8" height="110" fill="#FFFFFF" stroke="'+S+'" stroke-width="1.6"/>'
++'<circle cx="150" cy="230" r="5.5" fill="'+S+'"/>'
++'<rect x="96" y="318" width="110" height="12" rx="3" fill="#F1F5F9" stroke="'+S+'" stroke-width="2"/>'
++T(150,346,figEsc(g("t1","chauffage")),"middle",12)
++T(96,262,figEsc(g("t2","ballon")),"end",12)
++T(326,150,figEsc(g("t3","r\u00e9frig\u00e9rant")),"middle",12)
++T(236,224,figEsc(g("t4","eau")),"end",11)
++T(414,138,figEsc(g("t4","eau")),"start",11)
++T(408,322,figEsc(g("t5","distillat")),"middle",12)
++T(136,116,figEsc(g("t6","thermom\u00e8tre")),"end",12);
+}
+else if(name=="extraction"){
+vb="0 0 430 340";
+inner='<rect x="0" y="0" width="430" height="340" fill="none"/>'
++'<polygon points="196,84 216,84 212,96 200,96" fill="#FFFFFF" stroke="'+S+'" stroke-width="2"/>'
++'<polygon points="176,96 236,96 212,196 212,214 200,214 200,196" fill="#FFFFFF" stroke="'+S+'" stroke-width="2.4"/>'
++'<polygon points="181,120 231,120 215,168 197,168" fill="#FEF3C7" stroke="none"/>'
++'<polygon points="197,168 215,168 211,194 201,194" fill="#DBEAFE" stroke="none"/>'
++L(176,120,236,120)+L(196,168,216,168)
++'<rect x="200" y="214" width="12" height="12" fill="#FFFFFF" stroke="'+S+'" stroke-width="1.6"/>'
++L(212,220,230,220)+'<circle cx="234" cy="220" r="6" fill="#FFFFFF" stroke="'+S+'" stroke-width="2"/>'
++'<circle cx="206" cy="236" r="3.2" fill="'+S+'"/><circle cx="206" cy="248" r="3.2" fill="'+S+'"/>'
++'<rect x="100" y="326" width="250" height="12" rx="3" fill="#F1F5F9" stroke="'+S+'" stroke-width="2"/>'
++L(140,60,140,326)+L(140,96,176,96)
++'<rect x="176" y="262" width="72" height="64" fill="#FFFFFF" stroke="'+S+'" stroke-width="2.4"/>'
++'<rect x="178" y="286" width="68" height="38" fill="#FEF3C7" stroke="none"/>'
++T(250,110,figEsc(g("t1","ampoule \u00e0 d\u00e9canter")),"start",12)
++L(246,138,234,138)+T(250,142,figEsc(g("t2","phase organique")),"start",11)
++L(246,186,216,186)+T(250,190,figEsc(g("t3","phase aqueuse")),"start",11)
++L(240,220,244,220)+T(248,224,figEsc(g("t4","robinet")),"start",11)
++T(252,296,figEsc(g("t5","phase r\u00e9cup\u00e9r\u00e9e")),"start",11);
+}
+else if(name=="chromato"){
+vb="0 0 410 340";
+inner='<rect x="0" y="0" width="410" height="340" fill="none"/>'
++'<rect x="150" y="60" width="90" height="250" fill="#FFFFFF" stroke="'+S+'" stroke-width="2.4"/>'
++'<rect x="152" y="250" width="86" height="58" fill="#E8F1FB" stroke="none"/>'
++DSH(152,246,238,246)+DSH(152,96,238,96)
++'<ellipse cx="176" cy="246" rx="5" ry="2.5" fill="#94A3B8"/><ellipse cx="196" cy="246" rx="5" ry="2.5" fill="#94A3B8"/><ellipse cx="216" cy="246" rx="5" ry="2.5" fill="#94A3B8"/>'
++'<ellipse cx="176" cy="202" rx="6" ry="5" fill="#7C3AED"/><ellipse cx="196" cy="160" rx="6" ry="5" fill="#DC2626"/><ellipse cx="216" cy="128" rx="6" ry="5" fill="#0891B2"/>'
++L(126,240,126,112)+AH(126,112,-Math.PI/2)
++T(246,100,figEsc(g("t1","front du solvant")),"start",11)
++T(246,250,figEsc(g("t2","ligne de d\u00e9p\u00f4t")),"start",11)
++T(246,168,figEsc(g("t3","esp\u00e8ces s\u00e9par\u00e9es")),"start",11)
++T(118,180,figEsc(g("t4","migration")),"end",11)
++T(195,330,figEsc(g("t5","\u00e9luant")),"middle",11);
+}
+else if(name=="shadow"){
+vb="0 0 560 300";
+const ext=/etendue|non\s*ponctuelle|penombr/i.test(String(g("src","point")).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""));
+inner='<rect x="0" y="0" width="560" height="300" fill="none"/>'
++L(430,40,430,262)+'<rect x="426" y="40" width="8" height="222" fill="#F1F5F9" stroke="'+S+'" stroke-width="1.6"/>'
++'<rect x="226" y="120" width="9" height="60" fill="#334155" stroke="'+S+'" stroke-width="1.6"/>'
++T(430,32,figEsc(g("screen","\u00e9cran")),"middle",12)
++T(230,110,figEsc(g("obst","objet opaque")),"middle",12);
+if(!ext){
+inner+='<polygon points="234,120 430,82 430,218 234,180" fill="#E2E8F0" stroke="none"/>'
++'<rect x="428" y="82" width="5" height="136" fill="#334155"/>'
++L(74,150,430,82)+L(74,150,430,218)
++'<circle cx="64" cy="150" r="11" fill="#FFF7ED" stroke="'+S+'" stroke-width="2.2"/>'
++'<circle cx="64" cy="150" r="3.4" fill="'+S+'"/>'
++T(64,126,"S","middle",15)+T(442,152,figEsc(g("umbra","ombre")),"start",12);
+}else{
+inner+='<polygon points="234,120 430,68 430,232 234,180" fill="#F1F5F9" stroke="none"/>'
++'<polygon points="234,120 430,101 430,199 234,180" fill="#CBD5E1" stroke="none"/>'
++'<rect x="428" y="101" width="5" height="98" fill="#334155"/>'
++'<rect x="428" y="68" width="5" height="33" fill="#CBD5E1"/><rect x="428" y="199" width="5" height="33" fill="#CBD5E1"/>'
++L(67,136,430,68)+L(67,136,430,232)+L(67,164,430,101)+L(67,164,430,199)
++'<rect x="58" y="136" width="18" height="28" rx="3" fill="#FFF7ED" stroke="'+S+'" stroke-width="2.2"/>'
++T(67,124,"S","middle",15)
++T(442,152,figEsc(g("umbra","ombre")),"start",12)
++T(442,88,figEsc(g("pen","p\u00e9nombre")),"start",11)
++T(442,216,figEsc(g("pen","p\u00e9nombre")),"start",11);
+}
+}
+else if(name=="periodic"){
+vb="0 0 1020 700";
+const COL={c:"#E88C8C",e:"#F0A85A",d:"#8FB8E8",p:"#A99BD8",m:"#4FBFA8",n:"#A8D96B",h:"#EDD85A",g:"#E58FD0",l:"#CDB8A8",a:"#A8917E"};
+const FN={c:"alcalins",e:"alcalino-terreux",d:"m\u00e9taux de transition",p:"autres m\u00e9taux",m:"m\u00e9tallo\u00efdes",n:"non-m\u00e9taux",h:"halog\u00e8nes",g:"gaz nobles",l:"lanthanides",a:"actinides"};
+const CW=50,CH=48,PX=53,PY=53,X0=48,Y0=88;
+const TX=(x,y,s,fs,fill,an,w)=>'<text x="'+x+'" y="'+y+'" font-family="Arial,Helvetica,sans-serif" font-size="'+fs+'"'+(w?' font-weight="'+w+'"':'')+' fill="'+(fill||S)+'" text-anchor="'+(an||"middle")+'">'+s+'</text>';
+const RY=y=>y<=7?Y0+(y-1)*PY:Y0+7*PY+36+(y-9)*PY;
+const E=String(PTD).split(";").map(function(x){const a=x.split(",");return{z:+a[0],s:a[1],x:+a[2],y:+a[3],f:a[4]}});
+let t='<rect x="0" y="0" width="1020" height="700" fill="none"/>';
+for(let c=1;c<=18;c++)t+=TX(X0+(c-1)*PX+CW/2,70,String(c),12,"#475569");
+for(let p=1;p<=7;p++)t+=TX(X0-16,RY(p)+CH/2+4.5,String(p),12,"#475569");
+const BR=(a,b,lbl)=>{const xa=X0+(a-1)*PX,xb=X0+(b-1)*PX+CW;return L(xa,44,xb,44)+TX((xa+xb)/2,36,lbl,13,"#475569","middle","700")};
+t+=BR(1,2,"s")+BR(3,12,"d")+BR(13,18,"p");
+t+=L(X0-42,RY(9),X0-42,RY(10)+CH)+TX(X0-34,RY(9)+CH/2+5,"f",13,"#475569","middle","700");
+[[6,"57-71"],[7,"89-103"]].forEach(function(q){const x=X0+2*PX,y=RY(q[0]);
+t+='<rect x="'+x+'" y="'+y+'" width="'+CW+'" height="'+CH+'" rx="4" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="4 3"/>'+TX(x+CW/2,y+CH/2+4,q[1],10,"#64748B")});
+E.forEach(function(e){const x=X0+(e.x-1)*PX,y=RY(e.y);
+t+='<rect x="'+x+'" y="'+y+'" width="'+CW+'" height="'+CH+'" rx="4" fill="'+COL[e.f]+'" stroke="#334155" stroke-width="1"/>'+TX(x+6,y+13,String(e.z),9.5,"#334155","start")+TX(x+CW/2,y+31,e.s,17,"#0F172A","middle","700")});
+const fams=["c","e","d","p","m","n","h","g","l","a"];
+const ly=RY(10)+CH+34;
+fams.forEach(function(f,i){const col=i%5,row=Math.floor(i/5);const lx=X0+col*196,y=ly+row*22;
+t+='<rect x="'+lx+'" y="'+(y-11)+'" width="14" height="14" rx="3" fill="'+COL[f]+'" stroke="#334155" stroke-width="1"/>'+TX(lx+20,y+1,FN[f],12,"#334155","start")});
+inner=t;
+}
+else if(name=="freefall"){
+vb="0 0 360 400";
+const n0=Math.max(3,Math.min(6,parseInt(g("n","5"),10)||5));
+const k=13,y0=54,yG=330;
+let pts=[];for(let i=0;i<n0;i++)pts.push(y0+k*i*i);
+if(pts[pts.length-1]>yG-26){const sc=(yG-26-y0)/(pts[pts.length-1]-y0);pts=pts.map(function(y){return y0+(y-y0)*sc})}
+let balls="",vecs="",labs="";
+pts.forEach(function(y,i){balls+='<circle cx="150" cy="'+y.toFixed(1)+'" r="8" fill="#DBEAFE" stroke="'+S+'" stroke-width="2"/>';
+if(i)vecs+=L(170,y.toFixed(1),170,(y+12*i).toFixed(1))+AH(170,(y+12*i).toFixed(1),Math.PI/2);
+labs+=T(132,y.toFixed(1)+4,SL("t"+i),"end",12)});
+inner='<rect x="0" y="0" width="360" height="400" fill="none"/>'
++L(150,y0-10,150,yG+18)+AH(150,yG+18,Math.PI/2)
++L(56,yG+18,138,yG+18)+L(162,yG+18,300,yG+18)
++DSH(104,y0,104,yG+18)+CAPv(104,y0)+CAPv(104,yG+18)
++balls+vecs+labs
++T(150,yG+36,"z","middle",13)
++T(162,y0-8,"O","start",12)
++T(92,(y0+yG)/2,SL(g("h","h")),"end",14)
++T(180,y0+58,"v","start",13)
++T(230,384,figEsc(g("t0","positions \u00e0 intervalles de temps \u00e9gaux")),"middle",10);
+}
+else if(name=="glassware"){
+vb="0 0 1150 330";
+const yB=280,LY=112;
+const tick=(x1,x2,y)=>L(x1,y,x2,y);
+let g1='<rect x="0" y="0" width="1150" height="330" fill="none"/>';
+const LB=(x,s)=>T(x,LY,figEsc(s),"middle",13);
+g1+='<rect x="52" y="190" width="56" height="90" fill="#FFFFFF" stroke="'+S+'" stroke-width="2.4"/>'
++L(52,190,44,182)+L(108,190,114,184)
++tick(58,68,214)+tick(58,68,232)+tick(58,74,250)+LB(80,"b\u00e9cher");
+g1+='<polygon points="166,280 234,280 210,208 190,208" fill="#FFFFFF" stroke="'+S+'" stroke-width="2.4"/>'
++'<rect x="190" y="176" width="20" height="32" fill="#FFFFFF" stroke="'+S+'" stroke-width="2.4"/>'
++L(190,176,186,170)+L(210,176,214,170)+tick(196,204,244)+LB(200,"erlenmeyer");
+g1+='<rect x="306" y="146" width="28" height="124" fill="#FFFFFF" stroke="'+S+'" stroke-width="2.4"/>'
++'<polygon points="298,280 342,280 338,270 302,270" fill="#FFFFFF" stroke="'+S+'" stroke-width="2.2"/>';
+for(let y=158;y<=258;y+=10)g1+=tick(308,(y-158)%50===0?322:315,y);
+g1+=LB(320,"\u00e9prouvette gradu\u00e9e");
+g1+='<rect x="426" y="136" width="28" height="116" fill="#FFFFFF" stroke="'+S+'" stroke-width="2.4"/>'
++L(424,136,456,136)
++'<polygon points="426,252 454,252 448,264 432,264" fill="#FFFFFF" stroke="'+S+'" stroke-width="2.2"/>'
++L(440,264,440,280)+L(454,258,462,258)+'<circle cx="466" cy="258" r="6" fill="#FFFFFF" stroke="'+S+'" stroke-width="2"/>';
+for(let y=146;y<=246;y+=10)g1+=tick(428,(y-146)%50===0?442:435,y);
+g1+=LB(440,"burette gradu\u00e9e");
+g1+='<rect x="554" y="140" width="12" height="48" fill="#FFFFFF" stroke="'+S+'" stroke-width="2.2"/>'
++'<ellipse cx="560" cy="206" rx="15" ry="20" fill="#FFFFFF" stroke="'+S+'" stroke-width="2.2"/>'
++'<rect x="554" y="226" width="12" height="36" fill="#FFFFFF" stroke="'+S+'" stroke-width="2.2"/>'
++'<polygon points="554,262 566,262 562,280 558,280" fill="#FFFFFF" stroke="'+S+'" stroke-width="2"/>'
++tick(546,574,158)+LB(560,"pipette jaug\u00e9e");
+g1+='<polygon points="644,280 716,280 694,222 666,222" fill="#FFFFFF" stroke="'+S+'" stroke-width="2.4"/>'
++'<rect x="672" y="170" width="16" height="52" fill="#FFFFFF" stroke="'+S+'" stroke-width="2.4"/>'
++L(668,170,692,170)+tick(664,696,186)+LB(680,"fiole jaug\u00e9e");
+g1+='<circle cx="800" cy="246" r="32" fill="#FFFFFF" stroke="'+S+'" stroke-width="2.4"/>'
++'<rect x="792" y="176" width="16" height="40" fill="#FFFFFF" stroke="'+S+'" stroke-width="2.4"/>'
++L(788,176,812,176)+LB(800,"ballon");
+g1+='<path d="M 888 266 Q 920 292 952 266" fill="#FFFFFF" stroke="'+S+'" stroke-width="2.4"/>'
++'<path d="M 888 266 Q 920 254 952 266" fill="none" stroke="'+S+'" stroke-width="1.4"/>'+LB(920,"verre de montre");
+g1+='<polygon points="1010,190 1070,190 1044,244 1044,262 1036,262 1036,244" fill="#FFFFFF" stroke="'+S+'" stroke-width="2.4"/>'
++L(1006,190,1074,190)+LB(1040,"entonnoir");
+inner=g1;
+}
 else return"";
 const VB=svgTight(inner,vb);const vp=String(VB).trim().split(/[\s,]+/).map(Number);
 const vw=vp[2]>0?vp[2]:400,vh=vp[3]>0?vp[3]:300;
-return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${VB}" width="400" height="${Math.round(400*vh/vw)}">${inner}</svg>`}
+const wide=(name=="periodic"||name=="glassware")?' data-wide="1"':"";const wpx=wide?1000:400;
+return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${VB}" width="${wpx}" height="${Math.round(wpx*vh/vw)}"${wide}>${inner}</svg>`}
 function figFromSpec(s){const ls=String(s).split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
 const nm=(ls.shift()||"").toLowerCase().replace(/[\u00e8\u00e9]/g,"e");const pr={};
 for(const l of ls){const m=l.match(/^([A-Za-z0-9]+)\s*:\s*(.+)$/);if(m)pr[m[1]]=m[2].trim()}
 if(pr.base){const bp=Object.assign({},pr);delete bp.base;figCustomPut(nm,{base:String(pr.base).toLowerCase(),params:bp})}
 return figBuild(nm,pr)||""}
-function figLibFor(d){const t=String(d||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');const R=[[/plan\s*inclin|incline/,'inclined',{angle:'30'}],
+function figLibFor(d){const t=String(d||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');const R=[[/positions?\s*successives|chronophotograph|enregistre(?:ment)?\s+(?:des\s+)?positions/,'points',{}],
+[/verrerie|mat[e\u00e9]riel\s*(?:de\s*laboratoire|chimique)|b[e\u00e9]cher|erlenmeyer|[e\u00e9]prouvette\s*gradu|pipette|fiole\s*jaug|verre\s*de\s*montre/,'glassware',{}],
+[/chute\s*libre|en\s*chute|tombe\s+d'un\s+corps/,'freefall',{}],
+[/tableau\s*p[e\u00e9]riodique|classification\s*p[e\u00e9]riodique|mendele/,'periodic',{}],
+[/chromatograph/,'chromato',{}],
+[/filtration|filtrat|papier\s*filtre|entonnoir/,'filtration',{}],
+[/extraction|ampoule\s*[a\u00e0]\s*d[e\u00e9]cant/,'extraction',{}],
+[/d[e\u00e9]cantation|d[e\u00e9]cant/,'decantation',{}],
+[/distillation|r[e\u00e9]frig[e\u00e9]rant|condenseur/,'distillation',{}],
+[/conductivit/,'condcurve',{}],
+[/courbe\s*(?:de\s*)?ph|ph\s*=\s*f|dosage\s*ph/,'phcurve',{}],
+[/dosage|titrage/,'titration',{}],
+[/pile|daniell?/,'daniel',{}],
+[/propagation\s*rectiligne|\bombre\b|p[e\u00e9]nombre|objet\s*opaque/,'shadow',{src:'point'}],
+[/plan\s*inclin|incline/,'inclined',{angle:'30'}],
 [/rondelle|disque\s*(?:\w+\s*)?(?:evide|troue|perce)|\(evide\)|evidement/,'dischole',{}],
 [/trap[e\u00e8]z/,'trapezoid',{}],
 [/carr[e\u00e9]\s*(?:principal|retir|evid|enlev)|plaque.*carr/,'squarecut',{}],
 [/quatre\s*sph|4\s*sph|rectangle.*sph|sph.*rectangle/,'rect4',{}],
 [/deux\s*sph|2\s*sph|sph[e\u00e8]res?\s*\(A\)/,'spheres2',{radii:figRadii(t)}],
 [/positions?\s*successives|enregistrement|chronophotograph|points?\s*M\s*0|M0\s*[.\u2026]/,'points',{}],
+[/laser|franges?|tache\s+centrale|figure\s+de\s+diffraction/,'diffscreen',{}],
+[/diffraction|fente\s+(?:fine|de\s+largeur)|ouverture\s+de\s+largeur/,'diffraction',{}],
+[/cha[iî]ne\s+[eé]nerg[eé]tique|bilan\s+[eé]nerg[eé]tique|convertisseur/,'energychain',{}],
+[/segr[eé]|ceinture\s+de\s+stabilit|noyau.*stabilit|\u03b2\u207b/,'segre',{}],
+[/prisme|dispersion|spectre|radiation.*(?:prisme|couleur)/,'prism',{}],
+[/oscilloscope|oscillo|balayage|microphone.*(?:oscillo|tension)/,'oscillo',{}],
+[/transversale.*longitudinale|longitudinale.*transversale/,'wavetypes',{}],
+[/longueur\s*d.?onde|\blambda\b|onde\s+p[eé]riodique/,'wavelength',{}],
+[/retard|\btau\b\s*=\s*d|distance\s+d\s*(?:=|entre).*vitesse|source\s+S.*point\s+M/,'sourcedelay',{}],
+[/trois\s+instants|instants?\s+t\s*_?\{?1|perturbation.*corde|corde.*perturbation|propag/,'ropet',{}],
 [/pendul/,'pendulum',{}],[/ressort/,'spring',{}],[/projectil|tir\b|chute libre/,'projectile',{}],[/circuit|serie|serie/,'circuit',{}],[/niveaux?\s*d.?energie|transition/,'levels',{}],[/pile|daniel/,'daniel',{}],[/dosage|titrage/,'titration',{}],[/reflux|chauffage/,'reflux',{}],[/courbe|graphe|graphique/,'graph',{}]];for(const r of R){if(r[0].test(t))return [r[1],r[2]]}return null}
 function figRadii(t){const m=[...String(t||"").matchAll(/r\s*_?\s*\d?\s*=\s*(\d+(?:[.,]\d+)?)/g)].map(function(x){return x[1].replace(",",".")});
 return (m.length>1&&new Set(m).size>1)?"diff":"equal"}
@@ -1347,21 +1851,35 @@ FIGSTAT.miss++;missed.push(figPlain(String(d).trim()));return '\n\n'});
 if(!missed.length)return out;
 const uniq=missed.filter(function(x,i){return missed.indexOf(x)===i});
 return '[FIGMISS: '+uniq.join(' ; ')+']\n\n'+out}
-function ensureFigs(md){const L=String(md==null?"":md).split("\n");const out=[];let blk=[];
+const isHead=l=>{const t=String(l).trim().replace(/^[^\p{L}\p{N}\s]+\s*/u,"");return /^(?:#{1,6}\s|\*\*)/.test(l)||/^(?:partie|exercice|activit[e\u00e9]|rappel|donn[e\u00e9]es|remarque|but|conclusion|doc|document|exp[e\u00e9]rience|protocole|manipulation|bilan|s[e\u00e9]rie|travail|application|question)\b/i.test(t)||/^[A-Z\u00c0-\u00dd][\w\u00e0-\u00ff\u2019' -]{0,40}\s*:/.test(t)};
+const isItem=l=>/^\s*(?:\d{1,2}(?:[.)]|\.\d{1,2})|[^\p{L}\p{N}\s])\s/u.test(l);
+function mdBlk(md){const A=[];String(md==null?"":md).split("\n").forEach(function(l){const m=l.match(/^(\s*\*\*[^*]+\*\*)\s+(\S.*)$/);if(m){A.push(m[1]);A.push("");A.push(m[2])}else A.push(l)});const o=[];for(let i=0;i<A.length;i++){const l=A[i];if(l.trim().startsWith("|")){o.push(l);continue}if(l.trim()&&o.length&&o[o.length-1].trim()&&((isHead(l)||isItem(l))||isHead(o[o.length-1])))o.push("");o.push(l)}return o.join("\n")}
+function ensureFigs(md){const seg=t=>t.replace(/([^\n])([ \t]+)(\d{1,2}\.\d{1,2})[ \t]+(?=[A-Z\u00c0-\u00dd])/g,"$1\n$3 ").replace(/([^\n*])([ \t]+)(\*{0,2}(?:Exercice|Activit[e\u00e9])[ \t]*\d+\*{0,2}[ \t]*:?|\*{0,2}(?:Rappel|Donn[e\u00e9]es|But|Remarque|Conclusion|Bilan)[ \t]*:)/g,"$1\n\n$3").replace(/([^\n*])([ \t]+)(\*{0,2}Partie[ \t]*(?:\d+|[IVX]+)[ \t]*:)/g,"$1\n\n$3");
+const L=seg(String(md==null?"":md)).split("\n");const out=[];let blk=[];const used={};
 const flush=function(){if(!blk.length)return;let b=blk.join("\n");
 const has=/```(?:svg|fig)\b|<svg\b|\[Figure\s*:|\[FIGIMG:|\[XIMG\s*\d+\]/i.test(b);
 const asks=/sch[eé]ma|repr[eé]senter\s+(?:les\s+)?forces|figure\s*(?:ci-dessous|suivante|\d)|sur\s+le\s+sch[eé]ma|dessin/i;
-const GEOM={inclined:1,dischole:1,trapezoid:1,squarecut:1,rect4:1,spheres2:1};
-if(!has){const lib=figLibFor(b);if(lib&&(asks.test(b)||GEOM[lib[0]])){const pr=Object.assign({},lib[1],figCtx(b,Math.min(b.length,600)));const svg=figBuild(lib[0],pr);if(svg){const rows=b.split("\n");let at=rows.findIndex(function(x){return asks.test(x)});if(at<0)at=rows.length-1;rows.splice(at+1,0,"",svg,"");b=rows.join("\n")}}}
-out.push(b);blk=[]};
-for(const l of L){if(/^#{1,4}\s*Exercice\s*0?\d/i.test(l))flush();blk.push(l)}flush();
-return out.join("\n")}
+const GEOM={inclined:1,dischole:1,trapezoid:1,squarecut:1,rect4:1,spheres2:1,points:1,ropet:1,wavetypes:1,wavelength:1,sourcedelay:1,oscillo:1,prism:1,diffraction:1,diffscreen:1,segre:1,energychain:1,filtration:1,decantation:1,distillation:1,extraction:1,chromato:1,phcurve:1,condcurve:1,shadow:1,glassware:1,freefall:1,pendulum:1,projectile:1,daniel:1};
+const POS=/positions?\s*successives|chronophotograph|enregistre(?:ment)?\s+(?:des\s+)?positions|vitesses?\s+instantan/i;
+if(!has){let lib=figLibFor(b);if(POS.test(b))lib=["points",{}];
+if(lib&&(asks.test(b)||GEOM[lib[0]]||lib[0]=="points")){
+const pr=Object.assign({},lib[1],figCtx(b,Math.min(b.length,600)));
+if(lib[0]=="points"){const ms=[...b.matchAll(/M\s*_?\{?\s*(\d+)\s*\}?/g)].map(function(x){return +x[1]});
+if(ms.length){pr.n=String(Math.max.apply(null,ms));pr.start=String(Math.min.apply(null,ms))}
+if(/inclin/i.test(b))pr.tilt="20";}
+if(lib[0]=="spheres2"&&!pr.legend)pr.legend=/rigid|solidaire|tige|reli[eé]es/i.test(b)?"deux sphères liées rigidement":"deux sphères de centres G1 et G2";
+const fk=lib[0]+"|"+(pr.tilt||"")+"|"+(pr.legend||"")+"|"+(pr.radii||"")+"|"+(pr.start||"")+"|"+(pr.n||"");
+if(!used[fk]){const svg=figBuild(lib[0],pr);if(!svg){used[fk]=1;const rr=b.split("\n");let aa=rr.findIndex(function(x){return asks.test(x)||POS.test(x)});if(aa<0)aa=rr.length-1;while(aa+1<rr.length&&rr[aa+1].trim()!=="")aa++;rr.splice(aa+1,0,"","[FIGMISS: sch\u00e9ma non reproduit]","");b=rr.join("\n")}if(svg){used[fk]=1;const rows=b.split("\n");let at=rows.findIndex(function(x){const r=figLibFor(x);return r&&r[0]===lib[0]&&x.trim().length>12});if(at<0)at=rows.findIndex(function(x){return asks.test(x)||POS.test(x)});if(at<0)at=rows.length-1;while(at+1<rows.length&&rows[at+1].trim()!==""&&!/^\s*\d{1,2}[.)]\s/.test(rows[at+1]))at++;rows.splice(at+1,0,"",svg,"");b=rows.join("\n")}}}}
+const _pf=/(?:figure|sch[e\u00e9]ma)\s*(?:ci-(?:contre|dessous|dessus)|suivante)|voir\s+(?:la\s+)?figure/i.test(b);if(!/<svg/i.test(b)&&_pf&&!/non reproduit/i.test(b)){b=b.replace(/\s+$/,"")+"\n\n*[Figure non reproduite]*"}out.push(b);blk=[]};
+for(const l of L){if(/^#{1,4}\s*Exercice\s*0?\d/i.test(l)||/^\s*(?:#{1,4}\s*)?(?:\*\*)?\s*Partie\s*(?:\d+|[IVX]+)\b/i.test(l))flush();blk.push(l)}flush();
+const res=[];for(let i2=0;i2<out.length;i2++){const ln=out[i2];if(ln.trim()&&res.length&&res[res.length-1].trim()&&(isHead(ln)||isItem(ln))&&!isItem(res[res.length-1]))res.push("");res.push(ln)}
+return res.join("\n")}
 function figExtract(md){const figs=[];const out=String(md).replace(/```(svg|fig)[ \t]*([^\n]*)\r?\n([\s\S]*?)```/g,(m,k,info,s)=>{figs.push(k=="fig"?figFromSpec((info||"").trim()+"\n"+s):s);return "\n\n[FIG"+(figs.length-1)+"]\n\n"});
 const out2=out.replace(/<svg[\s\S]*?<\/svg>/gi,s=>{figs.push(s);return "\n\n[FIG"+(figs.length-1)+"]\n\n"});
 return{md:out2,figs}}
 function figHtml(s){const c=cleanSvg(s);
 const draw=c&&/<(path|line|circle|rect|polygon|polyline|ellipse|text|image)\b/i.test(c);
-return draw?`<figure class="fig">${c}</figure>`:'<p class="figmiss"><i>[Figure : le schéma n’a pas pu être généré]</i></p>'}
+return draw?`<figure class="fig${/data-wide/.test(c)?" wide":""}">${c}</figure>`:'<p class="figmiss"><i>[Figure : le schéma n’a pas pu être généré]</i></p>'}
 function parseJson(t){const m=t.match(/\{[\s\S]*\}/);if(!m)return null;try{return JSON.parse(m[0])}catch(e){return null}}
 const NIVCOL={"Collège":"#047857","Lycée":"#1D4ED8","Supérieur":"#B45309","Professionnel":"#6D28D9"};
 function mindSvgOld(d){const W=1240,H=860,cx=W/2,cy=H/2,B=d.branches||[];
@@ -1512,7 +2030,7 @@ return new Blob([...out,...cd,end],{type:"application/vnd.openxmlformats-officed
 function runs(s){return mathSplit(s).map(p=>p.m!==undefined?nRuns(tparse(p.m),{b:1,f:1}):esc(p.x).split(/(\*\*.+?\*\*|==.+?==)/).map(x=>x.startsWith("**")&&x.endsWith("**")&&x.length>4?`<w:r><w:rPr><w:b/>${window.__dk&&window.__dk!="fiche"?'<w:color w:val="0B3A8A"/>':""}</w:rPr><w:t xml:space="preserve">${x.slice(2,-2)}</w:t></w:r>`:x.startsWith("==")&&x.endsWith("==")&&x.length>4?`<w:r><w:rPr><w:highlight w:val="yellow"/><w:b/></w:rPr><w:t xml:space="preserve">${x.slice(2,-2)}</w:t></w:r>`:x?`<w:r><w:t xml:space="preserve">${x.replace(/\*\*/g,"").replace(/^=+|==+$/g,"")}</w:t></w:r>`:"").join("")).join("")}
 const KCOL={fiche:"1D4ED8",resume:"0E7490",resfig:"4D7C0F",mindmap:"6D28D9",schema:"047857",tp:"B45309",exos:"BE123C",eval:"15803D",serie:"9A3412",exloc:"111827",bacserie:"9D174D",bacexam:"0F172A"};
 const LCOL={fiche:"EDF4FE",resume:"EBFBFD",resfig:"F4FBE7",mindmap:"F5F4FE",schema:"EDFBF6",tp:"FEF6E9",exos:"FFF2F4",eval:"EFFCF3",serie:"FFF4EB",exloc:"F3F4F6",bacserie:"FDF2F8",bacexam:"F1F5F9"};
-function docxBlob(title,md,dl,kind,figs){window.__dk=kind;figs=figs||[];const RTL=dl=="ar";const P=(x,st)=>{let r=runs(x);if(RTL)r=r.replace(/<\/w:rPr>/g,"<w:rtl/></w:rPr>").replace(/<w:r><w:t /g,"<w:r><w:rPr><w:rtl/></w:rPr><w:t ");return `<w:p>${st||RTL?`<w:pPr>${st?`<w:pStyle w:val="${st}"/>`:""}${RTL?"<w:bidi/>":""}</w:pPr>`:""}${r}</w:p>`};
+function docxBlob(title,md,dl,kind,figs){window.__dk=kind;figs=figs||[];md=figPipe(md);const RTL=dl=="ar";const P=(x,st)=>{let r=runs(x);if(RTL)r=r.replace(/<\/w:rPr>/g,"<w:rtl/></w:rPr>").replace(/<w:r><w:t /g,"<w:r><w:rPr><w:rtl/></w:rPr><w:t ");return `<w:p>${st||RTL?`<w:pPr>${st?`<w:pStyle w:val="${st}"/>`:""}${RTL?"<w:bidi/>":""}</w:pPr>`:""}${r}</w:p>`};
 const F=figExtract(md);const bl=parseMd(normMd(F.md.replace(/\[FIG(\d+)\]/g,(m,n)=>"\n\n[[WFIG:"+n+"]]\n\n").replace(/\[FIGIMG:[\w-]+\]/g,"[Figure manuscrite insérée — visible dans l'application et le PDF]")));
 const EMU=9525,MAXW=15*360000;
 const imgP=(f,i)=>{let cx=Math.round(f.w/2*EMU),cy=Math.round(f.h/2*EMU);if(cx>MAXW){const r=MAXW/cx;cx=Math.round(cx*r);cy=Math.round(cy*r)}
@@ -1765,9 +2283,9 @@ let k=0,mm;CH_R2.lastIndex=0;while((mm=CH_R2.exec(s))){if(mm.index>k)o.push({x:s
 if(k<s.length)o.push({x:s.slice(k)})}}
 function mathSplit(s){const o=[];for(const p of mathSplit0(s)){if(p.m!==undefined){const t=chemTex(p.m);if(!p.d&&t.length>34&&/\\mathrm/.test(t)&&/ (?:\+|\\rightarrow|\\rightleftharpoons|\\Rightarrow) /.test(t)){t.split(/( (?:\+|\\rightarrow|\\rightleftharpoons|\\Rightarrow) )/).forEach((q,i)=>{if(i%2){const op=q.trim();o.push({x:op=="+"?" + ":op=="\\rightarrow"?" → ":op=="\\rightleftharpoons"?" ⇌ ":" ⇒ "})}else if(q.trim())o.push({m:q.trim(),d:false})})}else o.push({m:t,d:p.d})}else chPlain(p.x,o)}return o}
 function fitEqs(){try{document.querySelectorAll(".fbox").forEach(function(b){b.style.zoom="";var host=b.closest(".paper")||b.parentElement||document.body;var avail=host.clientWidth-26;if(avail<90)return;var ow=b.style.width,om=b.style.maxWidth;b.style.width="max-content";b.style.maxWidth="none";var nat=b.getBoundingClientRect().width;b.style.width=ow;b.style.maxWidth=om;if(!(nat>0))return;var target=avail-24;if(target<60)target=60;var r=target/nat;if(r>0.999)return;if(r<0.45)r=0.45;b.style.zoom=String(Math.round(r*1000)/1000)})}catch(e){}}
-function reorderDonnees(md){try{var parts=String(md||"").split(/\n[ \t]*\n/);if(parts.length<3)return md;var isEx=function(x){return /^\s*(#{1,6}\s*)?(\*\*)?\s*(Exercice|Activit[\u00e9e]|Partie|Probl[\u00e8e]me)\b/i.test(x)};var isHead=function(x){return /^\s*(#{1,6}\s|\*\*)/.test(x)&&x.length<200};var isDon=function(x){return /^\s*(#{1,6}\s*)?(\*\*)?\s*Donn[\u00e9e]es\b/i.test(x)&&x.replace(/\s+/g,"").length<40};var isList=function(x){return /^\s*([-*+]\s|\d+[.)]\s|\|)/.test(x)};var isProse=function(x){return !isDon(x)&&!isList(x)&&!/^\s*(\$\$|```|#{1,6}\s)/.test(x)&&x.replace(/\s+/g,"").length>40};var out=parts.slice(),i=0,guard=0;while(i<out.length&&guard++<400){if(!isDon(out[i])||!(i===0||isEx(out[i-1])||isHead(out[i-1]))){i++;continue}var n=i+1;while(n<out.length&&isList(out[n]))n++;if(n>=out.length||!isProse(out[n])){i++;continue}var blk=out.splice(i,n-i);blk[0]=String(blk[0]).replace(/^\s+/,"");var j=i;while(j<out.length&&!isEx(out[j]))j++;var pos=(j>i)?j:out.length;out.splice.apply(out,[pos,0].concat(blk));i=pos+blk.length+1}return out.join("\n\n")}catch(e){return md}}function repairTables(md){try{var blocks=String(md||"").split(/\n[ \t]*\n/);for(var i=0;i<blocks.length;i++){var lines=blocks[i].split("\n").filter(function(x){return String(x).trim()!==""});if(lines.length<3)continue;if(!lines.every(function(l){return /^\s*([-*+]|\d+[.)])\s+/.test(l)}))continue;var out=[],run=[],label="";var flush=function(){if(run.length>=3){var hdr=["| "+(label||"Élément")+" | Masse molaire |","| --- | --- |"];run.forEach(function(r){hdr.push("| "+r[0]+" | "+r[1]+" |")});out.push("");out.push(hdr.join("\n"));out.push("")}else{run.forEach(function(r){out.push(r[2])})}run=[]};for(var k2=0;k2<lines.length;k2++){var raw=lines[k2],t=raw.replace(/^\s*([-*+]|\d+[.)])\s+/,"");var m=t.match(/^(.{2,40}?)\s*:\s*([^\s:]{1,14})\s+(.*)$/),ok=false,sym="",val="";if(m){var mm=m[3].trim().replace(/^\$+/,"").match(/M_?\{?\s*([A-Za-z]+)\s*\}?\s*=\s*([\s\S]+)$/);if(mm){ok=true;if(!label)label=m[1].replace(/[*_]/g,"").trim();sym=m[2].replace(/\$/g,"").trim();val=mm[2].trim().replace(/^\$+/,"").replace(/\$+$/,"").trim();if(val.indexOf("\\")>=0)val="$"+val+"$"}}if(ok)run.push([sym,val,raw]);else{flush();out.push(raw)}}flush();blocks[i]=out.join("\n").replace(/\n{3,}/g,"\n\n")}return blocks.join("\n\n")}catch(e){return md}}
-const SYMMAP={61:"\u03b1","62":"\u03b2","63":"\u03b3","64":"\u03b4","65":"\u03b5","66":"\u03c6","67":"\u03b7","68":"\u03b9","6a":"\u03c6","6b":"\u03ba","6c":"\u03bb","6d":"\u03bc","6e":"\u03bd","70":"\u03c0","71":"\u03b8","72":"\u03c1","73":"\u03c3","74":"\u03c4","75":"\u03c5","77":"\u03c9","78":"\u03be","79":"\u03c8","7a":"\u03b6","44":"\u0394","46":"\u03a6","47":"\u0393","51":"\u0398","4c":"\u039b","50":"\u03a0","53":"\u03a3","57":"\u03a9","b4":"\u00d7","b9":"\u2260","a3":"\u2264","b3":"\u2265","b1":"\u00b1","ae":"\u2192","b0":"\u00b0","d7":"\u22c5","bc":"\u2026","2d":"-","b7":"\u00b7","a5":"\u221e","f6":"\u221a","e5":"\u2211","f2":"\u222b"};
-function symFix(c){const k=c.charCodeAt(0).toString(16).slice(-2);return SYMMAP[k]!==undefined?SYMMAP[k]:""}
+function reorderDonnees(md){try{var parts=String(md||"").split(/\n[ \t]*\n/);if(parts.length<3)return md;var isEx=function(x){return /^\s*(#{1,6}\s*)?(\*\*)?\s*(Exercice|Activit[\u00e9e]|Partie|Probl[\u00e8e]me)\b/i.test(x)};var isHead=function(x){return /^\s*(#{1,6}\s|\*\*)/.test(x)&&x.length<200};var isDon=function(x){return /^\s*(#{1,6}\s*)?(\*\*)?\s*Donn[\u00e9e]es\b/i.test(x)&&(x.replace(/\s+/g,"").length<40||/\n\s*[-*+]\s/.test(x))};var isList=function(x){return /^\s*([-*+]\s|\d+[.)]\s|\|)/.test(x)};var isProse=function(x){return !isDon(x)&&!isList(x)&&!/^\s*(\$\$|```|#{1,6}\s)/.test(x)&&x.replace(/\s+/g,"").length>40};var out=parts.slice(),i=0,guard=0;while(i<out.length&&guard++<400){if(!isDon(out[i])||!(i===0||isEx(out[i-1])||isHead(out[i-1]))){i++;continue}var n=i+1;while(n<out.length&&isList(out[n]))n++;if(n>=out.length||!isProse(out[n])){i++;continue}var blk=out.splice(i,n-i);blk[0]=String(blk[0]).replace(/^\s+/,"");var j=i;while(j<out.length&&!isEx(out[j]))j++;var pos=(j>i)?j:out.length;out.splice.apply(out,[pos,0].concat(blk));i=pos+blk.length+1}return out.join("\n\n")}catch(e){return md}}function repairTables(md){try{var blocks=String(md||"").split(/\n[ \t]*\n/);for(var i=0;i<blocks.length;i++){var lines=blocks[i].split("\n").filter(function(x){return String(x).trim()!==""});if(lines.length<3)continue;if(!lines.every(function(l){return /^\s*([-*+]|\d+[.)])\s+/.test(l)}))continue;var out=[],run=[],label="";var flush=function(){if(run.length>=3){var hdr=["| "+(label||"Élément")+" | Masse molaire |","| --- | --- |"];run.forEach(function(r){hdr.push("| "+r[0]+" | "+r[1]+" |")});out.push("");out.push(hdr.join("\n"));out.push("")}else{run.forEach(function(r){out.push(r[2])})}run=[]};for(var k2=0;k2<lines.length;k2++){var raw=lines[k2],t=raw.replace(/^\s*([-*+]|\d+[.)])\s+/,"");var m=t.match(/^(.{2,40}?)\s*:\s*([^\s:]{1,14})\s+(.*)$/),ok=false,sym="",val="";if(m){var mm=m[3].trim().replace(/^\$+/,"").match(/M_?\{?\s*([A-Za-z]+)\s*\}?\s*=\s*([\s\S]+)$/);if(mm){ok=true;if(!label)label=m[1].replace(/[*_]/g,"").trim();sym=m[2].replace(/\$/g,"").trim();val=mm[2].trim().replace(/^\$+/,"").replace(/\$+$/,"").trim();if(val.indexOf("\\")>=0)val="$"+val+"$"}}if(ok)run.push([sym,val,raw]);else{flush();out.push(raw)}}flush();blocks[i]=out.join("\n").replace(/\n{3,}/g,"\n\n")}return blocks.join("\n\n")}catch(e){return md}}
+const SYMMAP={"2d":"-","3d":"=","41":"\u0391","42":"\u0392","43":"\u03a7","44":"\u0394","45":"\u0395","46":"\u03a6","47":"\u0393","48":"\u0397","49":"\u0399","4a":"\u03d1","4b":"\u039a","4c":"\u039b","4d":"\u039c","4e":"\u039d","4f":"\u039f","50":"\u03a0","51":"\u0398","52":"\u03a1","53":"\u03a3","54":"\u03a4","55":"\u03a5","56":"\u03c2","57":"\u03a9","58":"\u039e","59":"\u03a8","5a":"\u0396","61":"\u03b1","62":"\u03b2","63":"\u03c7","64":"\u03b4","65":"\u03b5","66":"\u03c6","67":"\u03b3","68":"\u03b7","69":"\u03b9","6a":"\u03d5","6b":"\u03ba","6c":"\u03bb","6d":"\u03bc","6e":"\u03bd","6f":"\u03bf","70":"\u03c0","71":"\u03b8","72":"\u03c1","73":"\u03c3","74":"\u03c4","75":"\u03c5","76":"\u03d6","77":"\u03c9","78":"\u03be","79":"\u03c8","7a":"\u03b6","a3":"\u2264","a5":"\u221e","ae":"\u2192","b0":"\u00b0","b1":"\u00b1","b3":"\u2265","b4":"\u00d7","b7":"\u00b7","b9":"\u2260","bc":"\u2026","d7":"\u22c5","e5":"\u2211","f2":"\u222b","f6":"\u221a"};
+function symFix(c){const k=c.charCodeAt(0).toString(16).slice(-2);return SYMMAP[k]!==undefined?SYMMAP[k]:"\u25FB"}
 const KWHITE={frac:1,dfrac:1,vec:1,overrightarrow:1,text:1,mathrm:1,mathit:1,mathbf:1,cdot:1,times:1,pm:1,sqrt:1,overline:1,underline:1,left:1,right:1,alpha:1,beta:1,gamma:1,delta:1,Delta:1,epsilon:1,varepsilon:1,theta:1,lambda:1,mu:1,nu:1,pi:1,rho:1,sigma:1,tau:1,phi:1,varphi:1,omega:1,Omega:1,Sigma:1,Phi:1,Lambda:1,Gamma:1,Theta:1,eta:1,zeta:1,xi:1,quad:1,qquad:1,space:1,circ:1,degree:1,approx:1,neq:1,leq:1,geq:1,sim:1,rightarrow:1,Rightarrow:1,in:1,sum:1,int:1,partial:1,nabla:1,ell:1,perp:1,parallel:1,angle:1,prime:1,ast:1,star:1,ldots:1,cdots:1,pm:1,mp:1};
 function mathRepair(m){
 const dd=m.slice(0,2)=="$$"?"$$":"$";const inner=m.slice(dd.length,m.length-dd.length);
@@ -1785,21 +2303,83 @@ for(const c of cms){if(!KWHITE[c.slice(1)]){MATHKEEP.push(inner);return m}}
 return dd+x+dd}
 let MATHKEEP=[];
 function outMath(s,fn){const parts=String(s==null?"":s).split(/(\$\$[^$]*\$\$|\$[^$]*\$)/);return parts.map(function(p,i){return (i%2)?p:fn(p)}).join("")}
-function deTexOut(s){const parts=String(s==null?"":s).split(/(\$\$[^$]*\$\$|\$[^$]*\$)/);
-return parts.map(function(p,i){return (i%2)?mathRepair(p):deTex(p)}).join("")}
+function deTexOut(s){const parts=String(s==null?"":s).split(/(\$\$[^$]*\$\$|\$[^$]*\$)/);const M=[];
+const t=parts.map(function(p,i2){if(i2%2){M.push(mathRepair(p));return "\uE000"+(M.length-1)+"\uE001"}return p}).join("");
+return deTex(t).replace(/\uE000(\d+)\uE001/g,function(a,k){return M[+k]})}
+function donSplit(s){
+const toks=String(s).split(/\s+/);const out=[];let cur=[];
+for(let i=0;i<toks.length;i++){
+const tk=toks[i];
+if(cur.length&&/=/.test(cur.join(" "))&&/^[\p{L}][\p{L}0-9_\u2019'\-]{0,14}$/u.test(tk)&&/^=/.test(toks[i+1]||"")){out.push(cur.join(" "));cur=[]}
+cur.push(tk)}
+if(cur.length)out.push(cur.join(" "));
+return out}
+function donFix(md){
+const L=String(md||"").split("\n");const out=[];let body="";
+for(let i=0;i<L.length;i++){
+const l=L[i],t=l.trim();
+if(/^(?:#{1,4}\s*|\*\*\s*)Exercice/i.test(l))body="";
+const m=t.match(/^(?:On donne|Donn[eé]es)\s*:\s*(.*)$/i);
+if(!m){out.push(l);body+=" "+t;continue}
+let pay=m[1].trim();let items=[];
+if(pay){pay.split(/\s*;\s*/).forEach(function(p){donSplit(p).forEach(function(q){items.push(q)})})}
+while(i+1<L.length){const nx=L[i+1],nt=nx.trim();
+if(!nt)break;
+if(/^\s*[\u2022\u25AA\u25CF\u25A0\-]\s+/.test(nx)){items.push(nt.replace(/^[\u2022\u25AA\u25CF\u25A0\-]\s+/,""));i++;continue}
+if(/^[^#\n]{2,40}\s*=\s*\S/.test(nt)&&!/^#{1,4}\s/.test(nt)){items.push(nt);i++;continue}
+break}
+items=items.map(function(x){return x.replace(/\s{2,}/g," ").replace(/\s*:\s*=/g," = ").replace(/\s*=\s*/g," = ").trim()}).filter(Boolean);
+items=items.filter(function(x){
+const nx=x.replace(/\s+/g," ").trim();if(nx.length<4)return true;
+return body.replace(/\s+/g," ").indexOf(nx.slice(0,Math.min(24,nx.length)))<0});
+if(!items.length)continue;
+out.push("Données :");
+items.forEach(function(x){out.push("- "+x)});
+out.push("");body+=" "+items.join(" ");
+}
+return out.join("\n")}
+function t2fix(x){return x}
+function textFlow(md){
+const L=String(md==null?"":md).split("\n");
+const isHead=l=>{const t=String(l).trim().replace(/^[^\p{L}\p{N}\s]+\s*/u,"");return /^(?:#{1,6}\s|\*\*)/.test(l)||/^(?:partie|exercice|activit[e\u00e9]|rappel|donn[e\u00e9]es|remarque|but|conclusion|doc|document|exp[e\u00e9]rience|protocole|manipulation|bilan|s[e\u00e9]rie|travail|application|question)\b/i.test(t)||/^[A-Z\u00c0-\u00dd][\w\u00e0-\u00ff\u2019' -]{0,40}\s*:/.test(t)};
+const isItem=l=>/^\s*(?:\d{1,2}(?:[.)]|\.\d{1,2})|[^\p{L}\p{N}\s])\s/u.test(l);
+const endsP=l=>/[.:;!?]$/.test(String(l).trim());
+const lab=l=>{const t=String(l).trim();if(!t)return false;
+if(/[=<>+\/\\,;]|\bet\b/i.test(t))return false;
+const n=t.replace(/\b([A-Za-z]{1,3})\s+(\d{1,2})\b/g,"$1$2");
+const w=n.split(/\s+/);if(w.length<2||w.length>6)return false;
+return w.every(function(x){return /^[A-Za-z]{1,3}\d{1,2}$/.test(x)})};
+const out=[];let pi=-1;
+for(let i=0;i<L.length;i++){
+ let l=L[i];const tr=l.trim();
+ if(!tr){let nx=-1;for(let z=i+1;z<L.length;z++){if(String(L[z]).trim()){nx=z;break}}if(nx>0&&pi>=0&&out[pi].trim()&&!endsP(out[pi])&&/^[a-z\u00e0-\u00ff\u2019(]/.test(String(L[nx]).trim()))continue;out.push(l);continue}
+ if(lab(tr))continue;
+ l=l.replace(/(\s{3,})([A-Za-z]{1,3}\d{1,2}(?:\s{2,}[A-Za-z]{1,3}\d{1,2})+)\s*$/,"").replace(/\s+$/,"");
+ for(let q=0;q<4;q++){const m2=l.match(/^(.*\S)\s+([A-Za-z]{1,3}\d{1,2})\s*$/);if(!m2)break;if(m2[1].indexOf(m2[2])<0)break;l=m2[1]}
+ const tr2=l.trim();if(!tr2)continue;
+ const lowStart=/^[a-z\u00e0-\u00ff\u2019(]/.test(tr2);
+ const cont=(lowStart||tr2.length<=45)&&!isItem(tr2)&&!isHead(tr2)&&!/^\s*\|/.test(tr2)&&!/^\s*\|/.test(String(out[pi]||""));
+ if(cont&&pi>=0&&!endsP(out[pi])&&!isHead(out[pi])){out[pi]=out[pi].replace(/\s+$/,"")+" "+tr2;continue}
+ out.push(l);pi=out.length-1}
+return out.join("\n")}
 function txtFix(md){let t=String(md==null?"":md);
 t=t.split("\n").filter(function(l){
 if(/adrarphysic|chtoukaphysique|prof\.jenkalrachid/i.test(l))return false;
+// identity rows: a header row naming a person or institution other than the one in Settings is always dropped, values or no values.
+if(/^[ \t]*(?:lyc[eé]e|prof|mati[eè]re|d[eé]l[eé]gation|acad[eé]mie|direction|[eé]tablissement|site|gmail|e-?mail|t[eé]l[eé]phone|t[eé]l|ann[eé]e[ \t]*scolaire)[ \t]*:?[ \t]*$/i.test(l))return false;
 return !/^[ \t]*(?:prof\s*:|mati[eè]re\s*:|lyc[eé]e\s*:|d[eé]l[eé]gation\s*:|ann[eé]e\s*scolaire|site\s*:|gmail\s*:|e-?mail\s*:|t[eé]l\s*:)/i.test(l)}).join("\n");
+t=t.replace(/(\d),(\d)/g,"$1,\u2060$2");
+t=t.replace(/([^\n])\s+(?:_\{[A-Za-z0-9]{1,2}\}){1,3}[ \t]*$/gm,"$1");
 t=t.replace(/&nbsp;/gi," ").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&#8217;|&rsquo;/g,"\u2019").replace(/&#(\d+);/g,function(m,n){return String.fromCharCode(+n)}).replace(/&amp;/g,"&");
 t=t.replace(/\bforces?\s+sans\s+fortement\b/gi,"forces sans frottement").replace(/\bfortement\b/gi,function(m){return "frottement"});
 t=t.replace(/\bParie\b/g,"Partie").replace(/\bun\s+r\s+r[eé]f[eé]rentiel\b/gi,"un référentiel");
 t=t.replace(/^(\s*)(\d{1,2})\.\s+(\d{1,2})\s+/gm,"$1$2.$3 ");
+t=t.replace(/([^\n]*?)\s+(?:[A-Za-z]\d[ \t]+){3,}[A-Za-z]\d[ \t]*$/gm,"$1");
 t=t.split("\n").map(function(l){const s2=l.trim();
-if(/^\[?\s*(?:Figure|Sch[eé]ma|Graphique)\s*:/i.test(s2))return "\n"+s2+"\n";
+if(/^\[?\s*(?:Figure|Sch[e]ma|Graphique)\s*:/i.test(s2))return "\n"+s2+"\n";
 return l}).join("\n").replace(/\n{3,}/g,"\n\n");
 t=deTexOut(t);
-t=t.replace(/(^|[\s(\[{])([dDlLnNsScCjJqQ])[ \t]+(?=[aeiouy\u00e0\u00e2\u00e4\u00e9\u00e8\u00ea\u00eb\u00ee\u00ef\u00f4\u00f6\u00fb\u00f9\u00fc\u00eeh])/gu,"$1$2\u2019");
+t=t.replace(/(^|[\s(\[{])([dDlLnNsScCjJqQ])[ \t]+(?!et\b)(?=[aeiouy\u00e0\u00e2\u00e4\u00e9\u00e8\u00ea\u00eb\u00ee\u00ef\u00f4\u00f6\u00fb\u00f9\u00fc\u00eeh])/gu,"$1$2\u2019");
 t=t.replace(/([dDlLnNsSmMtTcCjJqQ])\s+[\u2019']\s+(?=[\p{L}])/gu,"$1\u2019");
 t=t.replace(/([dDlLnNsSmMtTcCjJqQ])[\u2019']\s+(?=[\p{L}])/gu,"$1\u2019");
 t=t.replace(/(masse|rayon|distance|vitesse|dur[ée]e|angle|force|poids|longueur|hauteur)\s+([a-zA-Z])\b(?!\$)/g,function(m,w,l){return /^[dlnstcjqDLNSTCJQ]$/.test(l)?m:w+" $"+l+"$"});
@@ -1807,26 +2387,36 @@ t=t.replace(/\\\(([\s\S]*?)\\\)/g,function(m,x){return "$"+x+"$"});
 t=t.replace(/\\\[([\s\S]*?)\\\]/g,function(m,x){return "$$"+x+"$$"});
 t=outMath(t,function(p){return p.replace(/\{,\}/g,",").replace(/\{\}/g,"").replace(/([^\^_\\])\{([^{}]*)\}/g,"$1$2")});
 t=t.split("\n").map(function(l){const n=(l.match(/(^|[^\\])\$/g)||[]).length;if(n%2===0)return l;const i=l.lastIndexOf("$");return i<0?l:l.slice(0,i)+l.slice(i+1)}).join("\n");
-t=t.replace(/[\uf061-\uf0ff]/g,function(c){const M=SYMMAP;
-const k=c.charCodeAt(0).toString(16).slice(-2);return M[k]!==undefined?M[k]:""});
-t=t.replace(/[\u2300-\u23FF\u25A0-\u27BF\u2B00-\u2BFF\uE000-\uF8FF\uFFF0-\uFFFF]/g,function(c){return /^[\u25A0-\u25FF\u2756\u2757]$/.test(c)?"\u2022":""});
+t=t.replace(/[\uf000-\uf0ff]/g,function(c,off,all){const code=c.charCodeAt(0),k=(code&255).toString(16).padStart(2,"0");
+const pre=all.slice(Math.max(0,off-3),off),post=all.slice(off+1,off+3);
+if([0xf076,0xf0fc,0xf0a7,0xf06c,0xf06e,0xf0d8].includes(code)&&(off===0||/[ \t\n]$/.test(pre))&&/^[ \t]/.test(post))return "\u2022";
+const m=SYMMAP[k];if(m!==undefined)return m;return "\u25FB"});
+t=t.replace(/[\u20d1\u20d6\u20d7\u20e8]+/g,"\u2192");
+t=t.replace(/^([ \t]*)[\uE000-\uF8FF](?=[ \t])/gm,"$1\u25AA");
+t=t.replace(/[\u2300-\u23FF\u25A0-\u27BF\u2B00-\u2BFF\uE000-\uF8FF\uFFF0-\uFFFF]/g,function(c){if(/^[\u25A0-\u25FF\u2756\u2757]$/.test(c))return "\u2022";if(/^[\u2300-\u23FF\u2B00-\u2BFF\uE000-\uF8FF]$/.test(c))return "\u25FB";return ""});
 t=t.replace(/^[\u2022\-\u2013]\s*(\d{1,2}(?:\.\d{1,2})?\s+[A-Z\u00c0-\u00dd])/gm,"$1");
 t=t.replace(/(^|[\s(\u00ab"])(Qu|qu|Jusqu|jusqu|Lorsqu|lorsqu|Puisqu|puisqu|Quoiqu|quoiqu)\s*[\u2019']\s*/g,"$1$2\u2019");
 t=t.replace(/[\u2756\u2757\u2758\u2736\u2737\u25C6\u25C7\u25AA\u25AB\u2023\u2043\u25CF\u25CB\u25A0\u25A1\u2B50\u273F\u2740\u27A4\u27A2\u25B8\u25BA\u27A1\u2709]/g,"\u2022");
 t=t.replace(/(^|[^A-Za-z\u00c0-\u00ff])[eé]pissure(s?)\b/gi,function(m,a,b){return a+"épaisseur"+(b||"")});
-t=t.replace(/([^\n])\s+(\d{1,2})\.\s+(?=[A-Z\u00c9\u00c0\u00c2\u00ca\u00ce\u00d4\u00db\u00c7])/g,"$1\n$2. ");
+t=t.replace(/([^\n#])\s+(\d{1,2})\.\s+(?=[A-Z\u00c9\u00c0\u00c2\u00ca\u00ce\u00d4\u00db\u00c7])/g,"$1\n$2. ");
 t=t.replace(/^[ \t]*\d{1,2}[.)]?[ \t]+(?=Partie\s*(?:\d+|[IVX]+)\s*:)/gm,"");
+t=t.replace(/[ \t]{2,}([\u25AA\u25CF\u25A0\u2022]?[ \t]*Partie\s*(?:\d+|[IVX]+)\s*:)/g,"\n$1");
 t=t.replace(/([A-Za-z0-9])'(?![\p{L}])/gu,function(m,c){return c+"\u2032"});
 t=t.replace(/([A-Za-z\u00c0-\u00ff])\s*[-\u2212]\s*([123])(?![\d,])(?!\.\d)/g,function(m,u,d){return u+"\u207b"+(d=="1"?"\u00b9":d=="2"?"\u00b2":"\u00b3")});
-t=t.replace(/\b(cm|dm|mm|km|kg|mL|m|g|L)([23])(?![\d,.\u00b2\u00b3])/g,function(m,u,d){return u+(d=="2"?"\u00b2":"\u00b3")});
-t=t.split("\n").map(function(l){const m=l.match(/^(?:[\u2022\-\u2013]\s*|\d{1,2}[.)]\s*)?(Partie\s*(?:\d+|[IVX]+)\s*:\s*)([^\n]*)$/i);
+t=t.replace(/\b(cm|dm|mm|km|kg|mL|cl)([23])(?![\d,.\u00b2\u00b3])/g,function(m,u,d){return u+(d=="2"?"\u00b2":"\u00b3")});
+t=t.split("\n").map(function(l){const m=l.match(/^[ \t]*(?:[\u2022\-\u2013\u25aa\u25cf]\s*|\d{1,2}[.)]\s*)?(Partie\s*(?:\d+|[IVX]+)\s*:\s*)([^\n]*)$/i);
 if(!m)return l;const rest=m[2]||"";const mm=rest.match(/^(\S.{0,40}?)\s+((?:Un|Une|Le|La|Les|On|Dans|Pour|Soit|Deux|Trois|Quatre|Calculer|D\u00e9terminer|Montrer|En|Au|Aux|Lorsqu|Quand|Il)\b[^\n]{20,})$/);
 if(mm)return "**"+m[1].trim()+" "+mm[1].trim()+"**\n\n"+mm[2];
 return "**"+m[1].trim()+" "+rest.trim()+"**"}).join("\n");
-return t}
+t=(function(md){const L=md.split("\n"),idx=[],nums=[];
+L.forEach(function(l,i){const m=l.match(/^[ \t]*\*{0,2}[ \t]*(Exercice|Activit[e\u00e9])[ \t]*0?(\d+)/i);if(m){idx.push([i,m]);nums.push(+m[2])}});
+if(nums.length<2)return md;let bad=false;for(let i=1;i<nums.length;i++)if(nums[i]<=nums[i-1])bad=true;
+if(!bad)return md;let k=0;idx.forEach(function(pp){k++;const l=L[pp[0]];L[pp[0]]=l.replace(/(Exercice|Activit[e\u00e9])[ \t]*0?\d+/i,"$1 "+k)});return L.join("\n")})(t);
+return donFix(t)}
 
 function srcClean(txt){
 let t=String(txt==null?"":txt).replace(/\r/g,"");
+t=t.replace(/^([ \t]*)[\uf000-\uf8ff](?=[ \t])/gm,"$1\u25AA");
 t=t.replace(/[\uf000-\uf8ff]/g,symFix);
 const drop=/^\s*(prof\s*:|mati[eè]re\s*:|lyc[eé]e\s*:|d[eé]l[eé]gation\s*:|ann[eé]e\s*scolaire|site\s*:|gmail\s*:|www\.|https?:|\d+\s*\/\s*\d+\s*$)/i;
 t=t.split("\n").filter(function(l){return !drop.test(l)&&!/adrarphysic|chtoukaphysique|prof\.jenkalrachid/i.test(l)}).join("\n");
@@ -1835,7 +2425,7 @@ t=t.replace(/\bforces?\s+sans\s+fortement\b/gi,"forces sans frottement");
 t=t.replace(/\bParie\b/g,"Partie");
 t=t.replace(/\bun\s+r\s+r[eé]f[eé]rentiel\b/gi,"un référentiel");
 t=t.replace(/(^|[^A-Za-z\u00c0-\u00ff])[eé]pissure(s?)\b/gi,function(m,a,b){return a+"épaisseur"+(b||"")});
-t=t.replace(/([^\n])\s+(\d{1,2})\.\s+(?=[A-Z\u00c9\u00c0\u00c2\u00ca\u00ce\u00d4\u00db\u00c7])/g,"$1\n$2. ");
+t=t.replace(/([^\n#])\s+(\d{1,2})\.\s+(?=[A-Z\u00c9\u00c0\u00c2\u00ca\u00ce\u00d4\u00db\u00c7])/g,"$1\n$2. ");
 t=t.replace(/^[ \t]*\d{1,2}[.)]?[ \t]+(?=Partie\s*(?:\d+|[IVX]+)\s*:)/gm,"");
 t=t.replace(/^(\s*)(\d{1,2})\.\s+(\d{1,2})\s+/gm,"$1$2.$3 ");
 t=t.replace(/[ \t]{2,}/g," ").replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n");
@@ -1847,7 +2437,7 @@ if(m){cur={n:+m[1],title:(m[2]||"").replace(/\s+$/,""),body:[]};out.push(cur);co
 if(cur)cur.body.push(l)}
 return out.map(function(e){return {n:e.n,title:e.title,body:e.body.join("\n").replace(/^\s*\n/,"").replace(/\s+$/,"")}})}
 function srcToMd(blocks){
-const isNew=function(l){return /^\s*(?:\d{1,2}(?:\.\d{1,2})?[.)]?\s+\S|Partie\s*(?:\d+|[IVX]+)|Exercice\s*\d|Donn[eé]es\s*:|On donne|Rappel|Remarque|[•\-\u2013])/.test(l)};
+const isNew=function(l){return /^\s*(?:\d{1,2}(?:\.\d{1,2})?[.)]?\s+\S|Partie\s*(?:\d+|[IVX]+)|Exercice\s*\d|Donn[eé]es\s*:|On donne|Rappel|Remarque|[•\-\u2013\u25AA\u25CF\u25A0])/.test(l)};
 let out=[];
 for(const b of blocks){
 out.push("## Exercice "+b.n+(b.title?" : "+b.title:""));
@@ -1909,9 +2499,10 @@ const GR={alpha:"\u03b1",beta:"\u03b2",gamma:"\u03b3",delta:"\u03b4",Delta:"\u03
 t=t.replace(/\\(alpha|beta|gamma|delta|Delta|epsilon|varepsilon|theta|lambda|mu|nu|pi|rho|sigma|tau|phi|varphi|chi|psi|omega|Omega|Sigma|Phi|Lambda|Gamma|Theta|eta|zeta|xi)\b/g,function(m,g){return GR[g]||m});
 t=t.replace(/\\[,;:! ]/g," ");
 t=t.replace(/\\frac\s*([A-Za-z0-9])(?![A-Za-z0-9])/g,"$1");
-t=t.replace(/\\[A-Za-z]+/g,"");
+t=t.replace(/\\([A-Za-z]+)/g,function(m,c){return KWHITE[c]?"":m});
 t=t.replace(/\\([{}%&#_$])/g,"$1");
 t=t.replace(/[ \t]{2,}/g," ");
+t=t2fix(textFlow(t));
 return t}
 async function srcRepairOne(i,cfg){
 const st=SRC.stat[i];if(!st)return;if(st.state=="clean")return;
@@ -1928,6 +2519,17 @@ last=why;
 user="Texte à compléter, tel quel :\n\n"+st.body+"\n\nTa réponse précédente a changé le texte : "+why+".\nRends de nouveau le MÊME texte, en ne touchant qu'aux symboles manquants ("+(st.miss.join(" ; ")||"symboles")+"). Ne change aucun mot, aucun nombre, aucun ordre."
 }
 st.state="failed";st.note=last}
+async function repairMdModel(md,cfg){
+const sys="Tu restaures uniquement les symboles absents d'un texte de physique déjà rédigé. Rends EXACTEMENT le même texte, mot pour mot, avec la même ponctuation, les mêmes nombres, les mêmes unités et le même ordre. Tu n'as le droit que d'écrire les symboles qui manquent (lettres des vecteurs, α, ρ, λ, θ, ≠, =, ≤, ≥) et de compléter une formule coupée quand le contexte la donne. Interdit : reformuler, corriger le style, ajouter ou retirer une phrase, changer un nombre, ajouter des données. Tu gardes les titres, les listes et les lignes vides du texte reçu.";
+let user="Texte à compléter, tel quel :\n\n"+md+"\n\nRends le texte complet, sans commentaire, sans titre ajouté.\n\nRÈGLE ABSOLUE : réponds en TEXTE SIMPLE, jamais en LaTeX. Écris kg, m/s, N, cm3, P, R, v1, (S1), m/V, 0,8 g/cm3. Aucune barre oblique inverse, aucune commande (\\vec, \\text, \\ce, \\frac, \\cdotp). Pour une grandeur vectorielle, écris la lettre suivie du caractère flèche (P⃗), jamais \\vec{P}.";
+for(let a=0;a<2;a++){
+let out="";try{out=await callAI(cfg,sys,user)}catch(e){return {ok:false,err:e.message}}
+out=String(out||"").trim().replace(/^```[a-z]*\n?/i,"").replace(/```$/,"").trim();
+out=txtFix(out);
+const dg=diffGate(md,out);
+if(dg.ok)return {ok:true,md:out};
+user="Texte à compléter, tel quel :\n\n"+md+"\n\nTa réponse précédente a changé le texte"+(dg.lost.length?" (mots perdus : "+dg.lost.join(", ")+")":"")+". Rends de nouveau le MÊME texte, en ne touchant qu'aux symboles manquants. Ne change aucun mot, aucun nombre, aucun ordre."}
+return {ok:false,err:"le modèle a modifié le texte, réparation refusée"}}
 async function srcRepairAll(){
 const cfg=gemCfg();let k=0;
 for(let i=0;i<SRC.stat.length;i++){if(SRC.stat[i].state=="todo"){await srcRepairOne(i,cfg);k++}}
@@ -1957,7 +2559,7 @@ if(!st.length){toast("Aucun exercice reconnu dans ce texte.");return}
 toast(sc?("Lecture : "+st.length+" exercices, aucun contrôle automatique possible"):("Analyse : "+st.length+" exercices, "+st.filter(function(x){return x.state=="clean"}).length+" intacts"));
 if(!sc){try{await srcRepairAll()}catch(e){toast("Réparation : "+e.message)}}
 const md=srcToDoc();
-const d={id:"src"+Date.now().toString(36),kind:"serie",md:md,title:(fm.lesson||"Énoncé"),dl:fm.dl||"fr",level:fm.level||"",stream:fm.stream||"",ts:Date.now()};
+const d={id:"src"+Date.now().toString(36),kind:"serie",md:md,title:(fm.lesson||"Énoncé"),dl:fm.dl||"fr",level:fm.level||"",stream:fm.stream||"",ts:Date.now()};d.eqc=(fm.eqc&&fm.eqc.length)?fm.eqc:null;
 d.srcStat=SRC.stat;d.srcAck=false;d.srcOrigin=sc?"scan":"src";
 if(sc){const pg=(window.HWRPG||[]).filter(function(x){return x&&x.text});
 d.srcPages=[];for(let i=0;i<pg.length&&i<10;i++){d.srcPages.push({img:await shrinkUrl(pg[i].img,620,0.62),text:String(pg[i].text).slice(0,4000)})}}
@@ -2008,7 +2610,7 @@ const marks=(t.match(/[~•]/g)||[]).length;
 if(marks>=2){const parts=t.split(/\s*[~•·]\s*/).map(function(x){return x.trim()}).filter(Boolean);
 if(parts.length>=2&&parts.slice(1).some(function(x){return x.length>2})){const head=parts[0],items=parts.slice(1);return (head?head+"\n\n":"")+items.map(function(x){return "- "+x}).join("\n")}}
 return t}).join("\n")}
-function normMd(md){md=String(md).replace(/(^|[\s(\[{])((?:[\u20D0-\u20FF][ \t]*)+)/g,"$1");md=String(md).replace(/^[ \t]*(\d+)[.)][ \t]+(\d+)(?=[ \t])/gm,"$1.$2");md=String(md).replace(/^[ \t]*(\d+\.\d+[ \t])/gm,"\n\n$1");return md.replace(/^[ \t]*\$\$[ \t]*\r?\n([\s\S]*?)\n[ \t]*\$\$[ \t]*$/gm,(a,b)=>"$$"+b.replace(/\n/g," ")+"$$").replace(/^[ \t]*\\\[[ \t]*\r?\n([\s\S]*?)\n[ \t]*\\\][ \t]*$/gm,(a,b)=>"$$"+b.replace(/\n/g," ")+"$$")}
+function normMd(md){md=String(md).replace(/([\p{L}\p{N}])(?:[\u20D0-\u20FF][ \t]*)+/gu,"$1");md=String(md).replace(/^[ \t]*(\d+)[.)][ \t]+(\d+)(?=[ \t])/gm,"$1.$2");md=String(md).replace(/^[ \t]*(\d+\.\d+[ \t])/gm,"\n\n$1");return md.replace(/^[ \t]*\$\$[ \t]*\r?\n([\s\S]*?)\n[ \t]*\$\$[ \t]*$/gm,(a,b)=>"$$"+b.replace(/\n/g," ")+"$$").replace(/^[ \t]*\\\[[ \t]*\r?\n([\s\S]*?)\n[ \t]*\\\][ \t]*$/gm,(a,b)=>"$$"+b.replace(/\n/g," ")+"$$")}
 function cleanMd(md,kind,title,dl){let t=String(md).replace(/\r/g,"").trim();
 const __fn=[];t=t.replace(/```[^\n]*\n[\s\S]*?```/g,m=>{__fn.push(m);return "\u0001F"+(__fn.length-1)+"\u0001"});
 t=t.replace(/<svg[\s\S]*?<\/svg>/gi,m=>"\n\n```svg\n"+m.trim()+"\n```\n\n");
@@ -2315,6 +2917,152 @@ if(py!==null&&y!==null&&Math.abs(y-py)>2){out.push(line);line=""}
 line+=(line&&!/\s$/.test(line)&&!/^\s/.test(it.str)?" ":"")+it.str;py=y}
 if(line)out.push(line);out.push("")}
 return {text:out.join("\n").replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim(),pages:doc.numPages}}
+// ---- equation objects lost by the text layer: crop them from the rendered page ----
+let EQMAP=[];let EQERR=[];
+function eqImgHtml(c){const fs=(c&&c.fs)||10;const K=1.37;const he=Math.max(0.35,Math.min(5,K*((c&&c.h)||fs)/fs));const _bb=Math.max(-0.25,Math.min(0.02,(((c&&c.b)||0)/fs)));const off=_bb+0.055;const we=he*((c&&c.ar)||1);
+return '<img class="eqi" alt="" src="'+((c&&c.u)||"")+'" style="height:'+he.toFixed(3)+'em;width:'+we.toFixed(3)+'em;max-width:none;display:inline-block;vertical-align:'+off.toFixed(3)+'em">'}
+function pdfEqScanLine(ctx,cv,vp,ln,S){
+ const items=ln.items.slice().sort(function(a,b){return a.x-b.x});
+ if(!items.length)return [];
+ const fs=Math.max.apply(null,items.map(function(i){return i.h}))||10;
+ if(S&&fs<0.72*S)return [];
+ const base=ln.y;
+ const top=base+0.95*fs, bot=base-0.30*fs;
+ const last=items[items.length-1];
+ const x0=items[0].x-1, xEnd=last.x+(last.w||0);
+ const limit=Math.min(vp.viewBox[2]-6,xEnd+320);
+ if(limit<=x0)return [];
+ const P0=vp.convertToViewportPoint(x0,top),P1=vp.convertToViewportPoint(limit,bot);
+ const px0=Math.max(0,Math.floor(Math.min(P0[0],P1[0]))),px1=Math.min(cv.width,Math.ceil(Math.max(P0[0],P1[0])));
+ const py0=Math.max(0,Math.floor(Math.min(P0[1],P1[1]))),py1=Math.min(cv.height,Math.ceil(Math.max(P0[1],P1[1])));
+ if(px1-px0<4||py1-py0<3)return [];
+ let d;try{d=ctx.getImageData(px0,py0,px1-px0,py1-py0).data}catch(e){return []}
+ const w=px1-px0,h=py1-py0,colInk=new Uint8Array(w),colMin=new Int16Array(w).fill(-1),colMax=new Int16Array(w).fill(-1);
+ for(let yy=0;yy<h;yy++){for(let xx=0;xx<w;xx++){const k=(yy*w+xx)*4;
+  if((d[k]+d[k+1]+d[k+2])/3<205){colInk[xx]=1;if(colMin[xx]<0)colMin[xx]=yy;colMax[xx]=yy}}}
+ // covered columns = text runs from the layer
+ const cov=new Uint8Array(w),covA=new Uint8Array(w),covO=new Uint8Array(w);
+ const _isArr=/^[\s\u2190-\u21FF\u27F0-\u27FF\u20D0-\u20FF\uFE00-\uFE0F]+$/;
+ for(const it of items){const _a=_isArr.test(String(it.s||""));const a=vp.convertToViewportPoint(it.x,top)[0],b=vp.convertToViewportPoint(it.x+(it.w||0),top)[0];
+  const a0=Math.max(0,Math.floor(Math.min(a,b)-px0-2)),b0=Math.min(w,Math.ceil(Math.max(a,b)-px0+2));
+  for(let i=a0;i<b0;i++){cov[i]=1;if(_a)covA[i]=1;else covO[i]=1}}
+ const _blk=function(i){if(!cov[i])return false;if(covA[i]&&!covO[i]&&colMax[i]>0.35*h)return false;return true};
+ const runs=[];let i=0;
+ while(i<w){ if(_blk(i)||!colInk[i]){i++;continue}
+  let j=i;while(j<w&&!_blk(j)&&colInk[j])j++;
+  runs.push([i,j]);i=j}
+ const out=[];
+ for(let _k=0;_k<runs.length;_k++){
+  const r=runs[_k];
+  let [a,b]=r; if(b-a<2)continue;
+  let xA=vp.convertToPdfPoint(px0+a,py0)[0], xB=vp.convertToPdfPoint(px0+b,py0)[0];
+  let _nI=b+1;while(_nI<w&&!colInk[_nI])_nI++;
+  let _pI=a-1;while(_pI>=0&&!colInk[_pI])_pI--;
+  const _pE=(_pI>=0)?vp.convertToPdfPoint(px0+_pI+1,py0)[0]:-1e9;
+  const _nS=(_nI<w)?vp.convertToPdfPoint(px0+_nI,py0)[0]:1e9;
+  if(xB-xA<1.1)continue;
+  let yA=1e9,yB=-1e9,ink=0;
+  for(let xx=a;xx<b;xx++){if(colMin[xx]<0)continue;ink+=(colMax[xx]-colMin[xx]+1);if(colMin[xx]<yA)yA=colMin[xx];if(colMax[xx]>yB)yB=colMax[xx]}
+  if(ink<8)continue;
+  const pTop=vp.convertToPdfPoint(px0+a,py0+yA)[1], pBot=vp.convertToPdfPoint(px0+a,py0+yB+1)[1];
+  const ch=pTop-pBot;
+  const itemsN=items.filter(function(q){return !_isArr.test(String(q.s||""))});
+  let pi=-1;for(let q=0;q<itemsN.length;q++){if(itemsN[q].x+(itemsN[q].w||0)<=xA+0.05)pi=q}
+  const gL=xA-(pi>=0?itemsN[pi].x+(itemsN[pi].w||0):xA);
+  const gR=((pi+1<itemsN.length)?itemsN[pi+1].x:xA)-xB;
+  const lastS=(pi===itemsN.length-1)?String(itemsN[pi].s).slice(-1):"";
+  const trail=/[=+\u2212\u00d7\u00f7:\u2192]/.test(lastS);
+  const hOK=(ch>=0.30*fs&&ch<=1.9*fs);
+  const wOK=(xB-xA>=1.8&&xB-xA<=5*fs);
+  const isoOK=(gL>=0.3&&gR>=0.3&&gL<=25&&gR<=25&&(gL+gR)>=4&&(gL>=4||gR>=4));
+  const trOK=(gR<0&&trail&&gL<=40&&ch<=3.2*fs&&xB-xA<=10*fs);
+  let arrCov=false;for(let q=a;q<b;q++){if(covA[q]&&!covO[q]){arrCov=true;break}}
+  const trOK2=(gR<0&&!trail&&arrCov&&gL>=3&&gL<=10&&ch>=0.6*fs&&ch<=1.6*fs&&(xB-xA)>=3&&(xB-xA)<=1.2*fs);
+  if(window.EQDIAG3)window.EQDIAG3.push({w:+(xB-xA).toFixed(2),h:+ch.toFixed(2),fs:+fs.toFixed(1),gl:+gL.toFixed(2),gr:+gR.toFixed(2),iso:isoOK,tr:trOK,hOK:hOK,wOK:wOK,y:+base.toFixed(1),pv:pi>=0?items[pi].s.slice(-7):"^",nx:(pi+1<items.length)?items[pi+1].s.slice(0,7):"$"});
+  if(!(wOK&&hOK&&(isoOK||trOK||trOK2)))continue;
+  if(ch<2.2||ch>6*fs)continue;
+  {const pad=0.28*fs;const padL=Math.min(pad,Math.max(0,(Math.min(xA,xB)-_pE)/2)),padR=Math.min(pad,Math.max(0,(_nS-Math.max(xA,xB))/2));let eA=Math.min(xA,xB)-padL,eB=Math.max(xA,xB)+padR;const ab=[];
+   for(const it of items){if(it._abs)continue;const i0=it.x,i1=it.x+(it.w||0);
+    if((i1-i0)<0.35*fs&&i0>=eA-1&&i1<=eB+1)ab.push(it)}
+   for(const it of ab){if(it.x<eA)eA=it.x;if(it.x+(it.w||0)>eB)eB=it.x+(it.w||0)}
+   const a2=Math.max(0,Math.floor(vp.convertToViewportPoint(eA,top)[0]-px0)),b2=Math.min(w,Math.ceil(vp.convertToViewportPoint(eB,top)[0]-px0));
+   if(b2-a2<2)continue;
+   a=a2;b=b2;xA=eA;xB=eB;
+   for(const it of ab)it._abs=1;}
+  out.push({x:Math.min(xA,xB),w:Math.abs(xB-xA),h:ch,b:pBot-base,fs:fs,px:[px0+a-1,py0+yA-1,(b-a)+2,(yB-yA)+3]});
+ }
+ if(window.EQDIAG2)window.EQDIAG2.push([px0,px1,py0,py1,w,h,runs.length,out.length,colInk.reduce(function(a,b){return a+b},0)]);
+ return out}
+async function pdfTextCrops(buf){await needJs("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js","pdfjsLib");
+if(!pdfjsLib.GlobalWorkerOptions.workerSrc)pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+const doc=await pdfjsLib.getDocument({data:buf}).promise;const out=[],crops=[];
+for(let p=1;p<=doc.numPages;p++){const pg=await doc.getPage(p);const tc=await pg.getTextContent();
+const lines=[];
+for(const it of tc.items){if(it.str===undefined||it.str.trim()==="")continue;
+ const x=it.transform[4],y=it.transform[5],hh=it.height||10;let ln=null,bd=1e9;
+ const tol=Math.max(3,0.8*Math.max(hh,10));
+ for(const L of lines){const d=Math.abs(L.y-y);if(d<=tol&&d<bd){bd=d;ln=L}}
+ if(!ln){ln={y:y,items:[]};lines.push(ln)}
+ ln.items.push({s:it.str,x:x,y:y,w:it.width||0,h:hh})}
+for(const L of lines){let bm=L.items[0];for(const q of L.items){if((q.w||0)>(bm.w||0))bm=q}L.y=bm.y}
+lines.sort(function(a,b){return b.y-a.y});
+const S=2.6,vp=pg.getViewport({scale:S});
+const _hs=lines.map(function(L){return Math.max.apply(null,L.items.map(function(i){return i.h}))||0}).filter(function(x){return x>0}).sort(function(a,b){return a-b});
+const medFs=_hs.length?_hs[Math.floor(_hs.length/2)]:10;
+let cv=null,ctx=null;
+for(const ln of lines){
+ let cuts=[];let tokens=[];
+ try{
+  if(!cv){cv=document.createElement("canvas");cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);
+   ctx=cv.getContext("2d",{willReadFrequently:true});ctx.fillStyle="#fff";ctx.fillRect(0,0,cv.width,cv.height);
+   try{await pg.render({canvasContext:ctx,viewport:vp}).promise}catch(re){EQERR.push("render:"+String(re&&re.message||re));cv=null;ctx=null;continue}}
+  cuts=pdfEqScanLine(ctx,cv,vp,ln,medFs);
+  if(cuts.length>1){cuts.sort(function(p,q){return p.x-q.x});const kp=[];for(const c of cuts){const lp=kp[kp.length-1];if(lp&&c.x<lp.x+(lp.w||0)*0.7)continue;kp.push(c)}cuts=kp}
+  if(window.EQDIAG){let _c=0;try{const _d=ctx.getImageData(0,0,cv.width,cv.height).data;for(let _k=0;_k<_d.length;_k+=4000){if(_d[_k]<205)_c++}}catch(_e){}window.EQDIAG.push([Math.round(ln.y),cuts.length,_c])}
+ }catch(e){EQERR.push("scan:"+String(e&&e.message||e));if(!cv){}cuts=[]}
+ for(const c of cuts){
+  try{const cw=Math.max(1,Math.round(c.px[2])),chh=Math.max(1,Math.round(c.px[3]));
+   const c2=document.createElement("canvas");c2.width=cw;c2.height=chh;
+   const g2=c2.getContext("2d",{willReadFrequently:true});g2.drawImage(cv,c.px[0],c.px[1],cw,chh,0,0,cw,chh);
+   let tx=0,ty=0,tw=cw,th=chh,bb=0;
+   try{const d=g2.getImageData(0,0,cw,chh).data;let x0=cw,y0=chh,x1=-1,y1=-1;
+    for(let yy=0;yy<chh;yy++){for(let xx=0;xx<cw;xx++){const k=(yy*cw+xx)*4;
+     if(d[k]<236||d[k+1]<236||d[k+2]<236){if(xx<x0)x0=xx;if(xx>x1)x1=xx;if(yy<y0)y0=yy;if(yy>y1)y1=yy}}}
+    if(x1>=x0&&y1>=y0&&(x1-x0+1)>=2&&(y1-y0+1)>=2){tx=x0;ty=y0;tw=x1-x0+1;th=y1-y0+1;bb=chh-(y1+1)}}catch(e){}
+   const c3=document.createElement("canvas");c3.width=tw;c3.height=th;
+   c3.getContext("2d").drawImage(c2,tx,ty,tw,th,0,0,tw,th);
+   const ptPer=c.h/chh;
+   const _nh=Math.max(1,c.h*(th/chh)),_nb=c.b+bb*ptPer,_ar=tw/th;
+   const _flatHigh=(_ar>2.0&&_nh<0.7*(c.fs||10))||_nb>0.45*(c.fs||10);
+   if(_flatHigh){if(window.EQDIAG)window.EQDIAG.push(["dropArrow",Math.round(c.x),_ar]);continue}
+   crops.push({u:c3.toDataURL("image/png"),h:_nh,b:_nb,fs:c.fs,ar:_ar});
+   tokens.push({x:c.x,i:crops.length-1});
+  }catch(e){}}
+ const all=ln.items.slice().sort(function(a,b){return a.x-b.x});
+ const _fs=Math.max.apply(null,all.map(function(i){return i.h}))||10;
+ let cut=all.length;
+ for(let i=1;i<all.length;i++){const g=all[i].x-(all[i-1].x+(all[i-1].w||0));
+  if(g>18){const rest=all.slice(i);
+   if(rest.length<=8&&rest.every(function(q){return String(q.s).trim().length<=4})){cut=i;break}}}
+ const items=all.slice(0,cut);
+ const _arrRe=/^[\s\u2190-\u21FF\u27F0-\u27FF\u20D0-\u20FF\uFE00-\uFE0F]+$/;
+ const items2=items.filter(function(q){return !(_arrRe.test(String(q.s))&&tokens.some(function(t){return Math.abs(t.x-q.x)<1.2*_fs}))});
+ const lastX=items.length?(items[items.length-1].x+(items[items.length-1].w||0)):0;
+ const toks=tokens.filter(function(t){return t.x<=lastX+12*_fs});
+ let line="",ti=0,prev=null;
+ for(const it of items2){
+  if(it._abs)continue;
+  while(ti<toks.length&&toks[ti].x<it.x){const _g=it.x-(prev?(prev.x+(prev.w||0)):it.x);if(line&&!/[\s]$/.test(line)&&_g>0.1*_fs)line+=" ";line+="\u27E6eq"+toks[ti].i+"\u27E7";ti++}
+  const gap=prev?(it.x-(prev.x+(prev.w||0))):0;
+  let str=it.s;const dy=it.y-ln.y;
+  if(/[0-9A-Za-z\u00C0-\u024F]/.test(str)&&dy>0.28*_fs)str="^{"+str+"}";
+  else if(/[0-9A-Za-z\u00C0-\u024F]/.test(str)&&dy<-0.28*_fs)str="_{"+str+"}";
+  line+=((line&&!/\s$/.test(line)&&!/^\s/.test(str)&&!/^[.,;:!?)\]]/.test(str)&&gap>0.12*_fs)?" ":"")+str;prev=it}
+ while(ti<toks.length){const _g2=(prev&&toks[ti])?(toks[ti].x-(prev.x+(prev.w||0))):0;if(line&&!/[\s]$/.test(line)&&_g2>0.1*_fs)line+=" ";line+="\u27E6eq"+toks[ti].i+"\u27E7";ti++}
+ out.push(line)}
+out.push("")}
+return {text:out.join("\n").replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim(),pages:doc.numPages,crops:crops}}
+
 async function ui_paste_pdf(inp){const f=inp.files&&inp.files[0];inp.value="";if(!f)return;
 const keep=el("s_keep")&&el("s_keep").checked;
 const label=(fm.lesson||f.name.replace(/\.[^.]+$/,"")).replace(/[\u0600-\u06FF]+/g,"").trim();
@@ -2328,7 +3076,8 @@ const blob=await pdfFrameImages([f],label,sm);await dl(blob,outName)}catch(ie){i
 if((cfg.order||[]).some(p=>p=="gemini"&&cfg.provs[p]&&cfg.provs[p].on&&cfg.provs[p].key)){toast(t("pst_img_ai"));try{await ui_hwr({files:[f],value:""})}catch(e2){}}}return}
 const buf=await f.arrayBuffer();
 if(keep){toast(t("pst_pdf_scan"));const blob=await pdfFrame(buf.slice(0),label);await dl(blob,outName);return}
-const r=await pdfTextFrom(buf.slice(0));
+const r=await pdfTextCrops(buf.slice(0));
+fm.eqc=(r.crops&&r.crops.length)?r.crops:null;
 if(r.text.length<20){
 if(!keep&&(cfg.order||[]).some(p=>cfg.provs[p]&&cfg.provs[p].on&&cfg.provs[p].key)){
 try{const files=await pdfPagesToImages(buf.slice(0),10);
@@ -2787,7 +3536,7 @@ const okA=Math.abs(c.total-20)<0.001&&!c.bad.length,okB=!a||(Math.abs(a.total-20
 const det=(x)=>x.rows.map(r=>"Ex"+r.ex+" "+String(r.sum).replace(".",",")+(r.tot!=null&&Math.abs(r.sum-r.tot)>0.001?"/" + String(r.tot).replace(".",","):"")).join(" · ")+" = "+String(x.total).replace(".",",")+"/20";
 const bg=okA&&okB?"#E7F6EC":"#FFF4C2",bd=okA&&okB?"#8CC9A0":"#C9A227";
 return `<span style="display:inline-block;background:${bg};border:1px solid ${bd};border-radius:8px;padding:4px 9px;font-size:12px;margin:6px 0">${ar?"سلم التنقيط":"Barème"} : ${det(c)}${a?" · "+(ar?"نسخة مكيّفة":"adapté")+" : "+det(a):""}</span>`}
-function docHtml(d){if(d.kind=="mindmap"){const j=parseJson(d.md);return j?mindSvg(j):"<p>"+esc(d.md)+"</p>"}
+function docHtml(d){EQMAP=(d&&d.eqc)||[];if(d.kind=="mindmap"){const j=parseJson(d.md);return j?mindSvg(j):"<p>"+esc(d.md)+"</p>"}
 if(d.kind=="schema"){return cleanSvg(d.md)||("<p>"+esc(d.md)+"</p>")}
 const md=d.kind=="serie"?d.md.replace(/\n={3,}CORRECTION={3,}\n/,"\n"):(d.kind=="exloc"?exlocParts(d).ex.replace(/^(\d+)\)\s+/gm,"**$1)** "):d.md);
 return mdHtml(withHdr({...d,md}))}
@@ -3165,23 +3914,25 @@ try{const AV=(cl.clientWidth||680)-28;for(const b of Array.from(cl.querySelector
 const SC=2,cv=await html2canvas(cl,{scale:SC,backgroundColor:"#ffffff",width:680,windowWidth:680});
 const H=cl.getBoundingClientRect().height,top0=cl.getBoundingClientRect().top;
 const tops=[];cl.querySelectorAll("h1,h2,h3,h4,p,li,tr,svg,.mthd").forEach(e=>{tops.push(e.getBoundingClientRect().top-top0)});
-const heads=[];cl.querySelectorAll("h1,h2,h3,h4,.dhead,.qnum").forEach(e=>heads.push(e.getBoundingClientRect().bottom-top0));
+const heads=[];cl.querySelectorAll("h1,h2,h3,h4,.dhead").forEach(e=>heads.push(e.getBoundingClientRect().bottom-top0));
 const r1=[];cl.querySelectorAll("tr").forEach(e=>{if(e.rowIndex==1)r1.push(e.getBoundingClientRect().top-top0)});
 const noCut=[];cl.querySelectorAll("figure,img,.fbox").forEach(e=>{const r=e.getBoundingClientRect();noCut.push([r.top-top0,r.bottom-top0])});
 const cand=tops.filter(t=>t>8&&!heads.some(b=>t-b>-2&&t-b<60)&&!r1.some(x=>Math.abs(x-t)<2)&&!noCut.some(r=>t>r[0]+1&&t<r[1]-1)).sort((a,b)=>a-b);
 
 const lines=[];{const wk=document.createTreeWalker(cl,NodeFilter.SHOW_TEXT);let n;while(n=wk.nextNode()){if(!n.nodeValue.trim())continue;const rg=document.createRange();rg.selectNodeContents(n);for(const r of rg.getClientRects()){if(r.height>1){const q=r.height*0.3;lines.push([r.top-top0+q,r.bottom-top0-q,r.top-top0])}}}}
 cl.querySelectorAll("tr,svg,img,.mthd,.mth,.katex").forEach(e=>{const r=e.getBoundingClientRect();lines.push([r.top-top0,r.bottom-top0])});
-const fixEnd=(e,pos)=>{for(let k=0;k<400;k++){let m=null;for(const L of lines){if(L[0]<e-0.5&&L[1]>e+0.5&&L[0]>pos+4){const T=L[2]!==undefined?L[2]:L[0];if(m===null||T<m)m=T}}if(m===null)break;e=m}
-const hb=heads.filter(b=>b<=e+1&&e-b<60&&b>pos+20);if(hb.length){const hs=[];cl.querySelectorAll("h1,h2,h3,h4,.dhead,.qnum").forEach(x=>{const r=x.getBoundingClientRect();if(Math.abs(r.bottom-top0-hb[hb.length-1])<1)hs.push(r.top-top0)});if(hs.length&&hs[0]>pos+20)e=hs[0]}
+const fixEnd=(e,pos)=>{const e0=e;for(let k=0;k<400;k++){if(e0-e>90)break;let m=null;for(const L of lines){if(L[0]<e-0.5&&L[1]>e+0.5&&L[0]>pos+4){const T=L[2]!==undefined?L[2]:L[0];if(m===null||T<m)m=T}}if(m===null)break;e=m}
+const hb=heads.filter(b=>b<=e+1&&e-b<60&&b>pos+20);if(hb.length){const hs=[];cl.querySelectorAll("h1,h2,h3,h4,.dhead").forEach(x=>{const r=x.getBoundingClientRect();if(Math.abs(r.bottom-top0-hb[hb.length-1])<1)hs.push(r.top-top0)});if(hs.length&&hs[0]>pos+20)e=hs[0]}
 return e};
 const jsPDF=window.jspdf.jsPDF,pdf=new jsPDF("p","mm","a4");
 const MX=15,MY=15,CW=180,CH=267,pxPerMm=680/CW,pageCss=CH*pxPerMm;
 const pages=[];let pos=0;
+const listG=[];cl.querySelectorAll("ol").forEach(function(oe){const r=oe.getBoundingClientRect();const n=oe.querySelectorAll("li").length;if(n&&n<=6)listG.push([r.top-top0,r.bottom-top0])});
 while(pos<H-1){const lim=pos+pageCss;let end=lim;
 if(H<=lim)end=H;else{const ok=cand.filter(t=>t>pos+pageCss*0.45&&t<=lim);if(ok.length)end=ok[ok.length-1]}
 if(end<H-1){const e2=fixEnd(end,pos);if(e2>pos+pageCss*0.3)end=e2}
 const nc=noCut.find(r=>end>r[0]+1&&end<r[1]-1);if(nc&&nc[0]-pos>pageCss*0.2)end=nc[0]-1;
+const lg=listG.find(r=>end>r[0]+1&&end<r[1]-1);if(lg&&lg[0]-pos>pageCss*0.1)end=lg[0]-1;
 pages.push([pos,end]);pos=end}
 for(let n2=1;n2<pages.length;n2++){const st=pages[n2][0];let hit=null;for(const L2 of lines){if(L2[0]<st-0.5&&L2[1]>st+0.5){hit=(L2[2]!==undefined?L2[2]:L2[0]);break}}if(hit!==null&&hit>pages[n2-1][0]+20&&hit<pages[n2][1]){pages[n2-1][1]=hit;pages[n2][0]=hit}}
 const RY=cv.height/H;
@@ -3195,13 +3946,24 @@ return pdf.output("blob")}finally{host.remove()}}
 async function pdfOut(blob,d,out){if(out&&out.share)return shareBlob(blob,fname(d)+".pdf",d.title,out.text);return dl(blob,fname(d)+".pdf")}
 async function ui_pdf(id,tmp,frame,out){const d0=tmp||DB.find(x=>x.id==id);if(!d0)return;const d=d0.kind=="exloc"?{...d0,md:exlocParts(d0).ex}:d0;
 if(!(out&&out.force)){
-let iss=mdGuard(d.md,{n:(d.srcStat||[]).length||0});
-if(d.srcStat&&d.srcAck)iss=iss.filter(function(x){return x.k!="trunc"});
+const NG=(d.srcStat||[]).length||0;
+const gNow=function(){let a=mdGuard(d.md,{n:NG});if(d.srcStat&&d.srcAck)a=a.filter(function(x){return x.k!="trunc"});return a};
+const keep=function(){const st=DB.find(x=>x.id==d.id);if(st){st.md=d.md;try{store.set("docs",DB)}catch(e){}}};
+let iss=gNow();
+if(iss.length){const fx=txtFix(d.md);if(fx!==d.md){d.md=fx;keep();iss=gNow()}}
 if(iss.length){
-ui_guard(iss,function(){ui_pdf(id,tmp,frame,Object.assign({},out||{},{force:true}))},function(){
-d.md=txtFix(d.md);const st=DB.find(x=>x.id==d.id);if(st){st.md=d.md;try{store.set("docs",DB)}catch(e){}}
-const left=mdGuard(txtFix(d.md),{n:(d.srcStat||[]).length||0});
-if(left.length)ui_pdf(id,tmp,frame,undefined);else ui_pdf(null,d,frame,Object.assign({},out||{},{force:true}))});
+const cfg0=(typeof gemCfg=="function")?gemCfg():null;
+if(cfg0&&cfg0.key){toast("Réparation des symboles…");
+const r0=await repairMdModel(d.md,cfg0);
+if(r0&&r0.ok){d.md=r0.md;keep();iss=gNow()}}}
+if(iss.length){
+ui_guard(iss,function(){ui_pdf(id,tmp,frame,Object.assign({},out||{},{force:true}))},async function(){
+const cfg=(typeof gemCfg=="function")?gemCfg():null;
+if(!cfg||!cfg.key){toast("Aucune clé API : réparation par le modèle impossible. Vous pouvez exporter quand même.");return}
+toast("Réparation par le modèle…");
+const r=await repairMdModel(d.md,cfg);
+if(r&&r.ok){d.md=r.md;keep()}else if(r&&r.err){toast("Réparation impossible : "+r.err)}
+ui_pdf(id,tmp,frame,undefined)});
 return}}
 if(d.junk&&!(out&&out.share)&&!confirm(t("junk_block")))return;
 if(!NAT()&&!(out&&out.share)){window.print();return}
@@ -3224,7 +3986,7 @@ return}
 try{await pdfOut(await docPdfBlob(d,frame),d,out)}catch(e){toast("PDF : "+(e&&e.message||e))}}
 async function ui_docx(id){const d0=DB.find(x=>x.id==id);if(!d0)return;const d=d0.kind=="exloc"?{...d0,md:exlocParts(d0).ex}:d0;
 if(d.junk&&!confirm(t("junk_block")))return;
-const md=withHdr(d);let figs=[];try{const F=figExtract(md);for(const sv of F.figs){try{figs.push(await svgStrToPng(sv,2))}catch(e){figs.push(null)}}}catch(e){}
+const md=figPipe(withHdr(d));let figs=[];try{const F=figExtract(md);for(const sv of F.figs){try{figs.push(await svgStrToPng(sv,2))}catch(e){figs.push(null)}}}catch(e){}
 dl(docxBlob(d.title,md,d.dl,d.kind,figs),fname(d)+".docx")}
 function corCheck(co,ex){const src=String(co||"");const issues=[];if(!src.trim())return issues;
 const parts=src.split(/\n(?=#{1,3}\s*)/);let cur=null;
@@ -3288,7 +4050,10 @@ await ui_pdf(null,serieDoc(d,"co"),true);return}
 const dd=serieDoc(d,part);
 if(fx=="pdf")ui_pdf(null,dd,true);else dl(docxBlob(dd.title,withHdr(dd),dd.dl,dd.kind),fname(dd)+".docx")}
 function mdGuard(md,opt){const out=[];const L=String(md||"").split(/\r?\n/);
-function add(k,m){if(!out.some(function(x){return x.m==m}))out.push({k:k,m:m})}
+function snip(x){x=String(x||"").replace(/\s+/g," ").trim();if(x.length<=110)return x;
+const c=x.slice(0,110);const sp=c.lastIndexOf(" ");return (sp>60?c.slice(0,sp):c)+"…"}
+function add(k,m){if(ex>0&&k!="count"&&k!="latex"&&k!="glyph")m="Exercice "+ex+" — "+m;
+if(!out.some(function(x){return x.m==m}))out.push({k:k,m:m})}
 let heads=0,ex=0,seen={};
 for(let i=0;i<L.length;i++){const l=L[i],t=l.trim();
 if(/^#{1,4}\s*Exercice/i.test(l)){heads++;ex++;seen={}}
@@ -3296,40 +4061,43 @@ const noMath=l.replace(/\$\$[^$]*\$\$/g,"").replace(/\$[^$]*\$/g,"");
 const cm=noMath.match(/\\[a-zA-Z]+|\\[^a-zA-Z0-9\s]/);
 if(cm)add("latex","Commande LaTeX visible dans le texte : "+cm[0]);
 const dol=(l.match(/\$/g)||[]).length;
-if(dol%2)add("dollar","Formule non fermée (un seul signe $) : "+t.slice(0,70));
-if(/\{\s*\}|\{[A-Za-z0-9]+\}/.test(noMath))add("brace","Accolades LaTeX restées dans le texte : "+t.slice(0,70));
-if(/[\uf000-\uf8ff\ufffd\u25a1]/.test(l))add("glyph","Caractère non affichable : "+t.slice(0,70));
+if(dol%2)add("dollar","Formule non fermée (un seul signe $) : "+snip(t));
+if(/\{\s*\}|\{[A-Za-z0-9]+\}/.test(noMath))add("brace","Accolades LaTeX restées dans le texte : "+snip(t));
+if(/[\uf000-\uf8ff\ufffd\u25a1]/.test(l))add("glyph","Caractère non affichable : "+snip(t));
 const maths=String(l).match(/\$\$[^$]*\$\$|\$[^$]*\$/g)||[];
 for(const ms of maths){const cs=ms.match(/\\[A-Za-z]+/g)||[];for(const c of cs){if(!KWHITE[c.slice(1)]){add("latex","Commande LaTeX inconnue, formule laissée intacte : "+c);break}}}
 const glued=l.match(/\\(?:text|mathrm|mathit|mathbf|ce|vec|overrightarrow|frac|dfrac)\s*[A-Za-z0-9(]/);
 if(glued)add("latex","Commande LaTeX collée (sans accolades) : "+glued[0]);
-if(/^[-*]\s*\d+[.)]\s/.test(t))add("bullet","Question numérotée mise en puce : "+t.slice(0,70));
-if(/(^|[\s(\[{,;:])(?:[\u20D0-\u20FF][ \t]*){1,}/.test(l))add("vec","Flèche de vecteur sans lettre : "+t.slice(0,70));
-if(/[+\u00d7\u00b7-]\s*=|= *[+\u00d7\u00b7]/.test(t.replace(/\$[^$]*\$/g,"$")))add("formula","Formule incomplète : il manque les termes (vecteurs, valeurs) : "+t.slice(0,70));
+if(/^[-*]\s*\d+[.)]\s/.test(t))add("bullet","Question numérotée mise en puce : "+snip(t));
+if(/(^|[\s(\[{,;:])(?:[\u20D0-\u20FF][ \t]*){1,}/.test(l))add("vec","Flèche de vecteur sans lettre : "+snip(t));
+if(/[+\u00d7\u00b7-]\s*=|= *[+\u00d7\u00b7]/.test(t.replace(/\$[^$]*\$/g,"$")))add("formula","Formule incomplète : il manque les termes (vecteurs, valeurs) : "+snip(t));
 const QTY=/(masse volumique|masse|volume|rayon|distance|dur[ée]e|vitesse|force|poids|longueur|hauteur|intensit[ée]|pression|temp[ée]rature|densit[ée]|charge|tension|surface|aire|p[ée]riode|fr[ée]quence)\b\s*((?:de\s+|d[\u2019']\s*|du\s+|des\s+|en\s+|est\s+|vaut\s*|:\s*|=\s*|\s)*)(kg|mg|cm3|m3|dm3|mL|mol|km\/h|m\/s|N\/kg|Pa|ms|min|cm|mm|km)\b/gi;
 for(const qm of (t.matchAll(QTY)||[])){if(/\d/.test(qm[2]))continue;if(qm[2].replace(/(?:de|du|des|en|est|vaut|d[\u2019'])\s*/gi,"").trim()!=="")continue;add("qty","Grandeur sans valeur : « "+qm[0].trim()+" »");}
-if(/=\s*$/.test(t)||/[=(]\s*$/.test(t))add("trunc","Formule ou parenthèse coupée en fin de ligne : "+t.slice(0,70));
-if(/Partie\s*\d+[A-Za-z\u00c0-\u00ff]/.test(l))add("part","Titre de partie collé au texte : "+t.slice(0,70));
-if(/[A-Za-z\u00c0-\u00ff] '[A-Za-z\u00c0-\u00ff]/.test(l))add("apos","Apostrophe séparée par une espace : "+t.slice(0,70));
+if(/=\s*$/.test(t)||/[=(]\s*$/.test(t))add("trunc","Formule ou parenthèse coupée en fin de ligne : "+snip(t));
+if(/Partie\s*\d+[A-Za-z\u00c0-\u00ff]/.test(l))add("part","Titre de partie collé au texte : "+snip(t));
+if(/[A-Za-z\u00c0-\u00ff] '[A-Za-z\u00c0-\u00ff]/.test(l))add("apos","Apostrophe séparée par une espace : "+snip(t));
 if(ex&&t.length>=30&&t.charAt(0)!="#"){const k=t.toLowerCase().replace(/\s+/g," ");
-if(seen[k])add("dup","Même donnée imprimée deux fois dans l'exercice "+ex+" : "+t.slice(0,70));seen[k]=1}}
+if(seen[k])add("dup","Même donnée imprimée deux fois dans l'exercice "+ex+" : "+snip(t));seen[k]=1}}
 if(opt&&opt.n&&heads&&heads!=opt.n)add("count","Le document a "+heads+" exercice(s), l'énoncé en a "+opt.n);
 return out}
 function ui_guard(iss,onGo,onFix){
-const rows=iss.map(function(x){return "<div style=\"margin:6px 0;padding:7px 10px;border-left:4px solid #b45309;background:rgba(0,0,0,.03);border-radius:8px;font-size:13px\">"+esc(x.m)+"</div>"}).join("");
+const ph=function(x){return String(x).replace(/[\u20D0-\u20FF]/g,"\u25FB")};
+const hard=iss.some(function(x){return x.k=="vec"||x.k=="qty"||x.k=="formula"});
+const noKey=!(typeof gemCfg=="function"&&gemCfg()&&gemCfg().key);
+const ACT={vec:"Réparer avec le modèle remet les lettres des vecteurs ; sinon corrigez cette ligne dans le document.",qty:"Réparer avec le modèle complète la valeur ; sinon saisissez-la dans le document.",formula:"Réparer avec le modèle complète la formule ; sinon corrigez cette ligne.",latex:"Réparer avec le modèle remet la formule en texte simple ; sinon corrigez cette ligne.",glyph:"Réparer avec le modèle remplace le caractère illisible ; sinon corrigez cette ligne.",dollar:"Fermer le signe $ de la formule.",brace:"Enlever les accolades LaTeX restées dans le texte.",trunc:"Terminer la formule coupée.",bullet:"Remettre la question numérotée en ligne, pas en puce.",part:"Séparer le titre de partie du texte qui le suit.",apos:"Coller l'apostrophe au mot.",dup:"Supprimer la ligne répétée.",count:"Vérifier que tous les exercices de l'énoncé sont présents."};
+const rows=iss.map(function(x){const a=ACT[x.k];return "<div style=\"margin:6px 0;padding:7px 10px;border-left:4px solid #b45309;background:rgba(0,0,0,.03);border-radius:8px;font-size:13px\"><div>"+esc(ph(x.m))+"</div>"+(a?"<div style=\"font-size:12px;color:#64748b;margin-top:3px\">→ "+esc(a)+"</div>":"")+"</div>"}).join("");
 const w=document.createElement("div");w.style.cssText="position:fixed;inset:0;background:rgba(6,17,31,.6);z-index:121;display:grid;place-items:center;padding:18px";
 const b=document.createElement("div");b.style.cssText="background:var(--sf);color:var(--tx);border-radius:16px;padding:20px;max-width:620px;width:100%;box-shadow:var(--sh);max-height:88vh;overflow:auto";
 b.innerHTML="<div style=\"font-weight:700;font-size:17px;margin-bottom:4px\">Contrôle du document avant export</div>"+
-"<p class=\"mu\" style=\"margin-top:0\">Le texte ci-dessous ne doit pas partir tel quel. Corrigez automatiquement, ou exportez en connaissance de cause.</p>"+
+"<p class=\"mu\" style=\"margin-top:0\">"+(noKey?"Réparation par le modèle indisponible (pas de clé ou hors ligne) : l'export contiendra encore les défauts listés. ":"")+(hard?"La réparation automatique n'a pas suffi : il manque encore des symboles ou des valeurs (les \u25FB en marquent la place). Vous pouvez réparer avec le modèle, ou exporter quand même.":"Le texte ci-dessous n'est pas parfait. Vous pouvez réparer avec le modèle, ou exporter quand même.")+"</p>"+
 rows+
 "<div style=\"display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px\">"+
 "<button class=\"btn sec sm\" data-x=\"0\">Annuler</button>"+
-"<button class=\"btn sec sm\" data-x=\"2\">Corriger automatiquement</button>"+
-"<button class=\"btn sm\" data-x=\"1\" style=\"background:#b45309\">Exporter quand même</button></div>";
+"<button class=\"btn sec sm\" data-x=\"2\">Réparer avec le modèle</button><button class=\"btn sm\" data-x=\"1\" style=\"background:#b45309\">Exporter quand même</button></div>";
 w.appendChild(b);document.body.appendChild(w);
 b.querySelector('[data-x="0"]').onclick=function(){w.remove()};
 b.querySelector('[data-x="1"]').onclick=function(){w.remove();if(onGo)onGo()};
-b.querySelector('[data-x="2"]').onclick=function(){w.remove();if(onFix)onFix()}}
+const fx=b.querySelector('[data-x="2"]');if(fx)fx.onclick=function(){w.remove();if(onFix)onFix()}}
 function ui_part_dl(id,part,fx){const d=DB.find(x=>x.id==id);if(!d)return;const sp=exlocParts(d),ar=d.dl=="ar";
 if(part=="ad"&&!sp.ad)return;
 const lab=ar?"نسخة مكيّفة (QCM)":"Version adaptée (QCM)";
@@ -3530,7 +4298,7 @@ if(isM(tk))buf+=tk+" ";else{flush();out+=tk+" "}}
 flush();return out.trim()}
 function vidPlain(s){return String(s||"").replace(/\$\$[\s\S]*?\$\$|\$[^$]*\$/g," formule ").replace(/==|\*\*|`|>/g,"").replace(/\[FIG\d+\]/g,"").replace(/\[FIGIMG:[\w-]+\]/g,"").replace(/[#]/g,"").replace(/\s+/g," ").trim()}
 function vidScenesTP(d){
-const F=figExtract(d.md),B=parseMd(normMd(F.md));
+const F=figExtract(figPipe(d.md)),B=parseMd(normMd(F.md));
 const scenes=[{type:"title",h:d.title,sub:DN(d.kind,"fr")+(d.level?" · "+LV(d.level):""),lines:[],motion:"zoom",dur:4}];
 const nm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 let cur=null,curK="";
@@ -3573,7 +4341,7 @@ return out.slice(0,14)}
 function vidScenesDet(d){
 if(d.kind=="tp")return vidScenesTP(d);
 if((d.kind=="serie"||d.kind=="exos"||d.kind=="eval")&&/===CORRECTION===/.test(d.md))return vidScenesCor(d);
-const F=figExtract(d.md),B=parseMd(normMd(F.md));
+const F=figExtract(figPipe(d.md)),B=parseMd(normMd(F.md));
 const scenes=[{type:"title",h:d.title,sub:DN(d.kind,"fr")+(d.level?" · "+LV(d.level):"")+(d.stream?" · "+d.stream:""),lines:[],motion:"zoom",dur:4}];
 let cur=null;const flush=()=>{if(cur&&cur.lines.length)scenes.push(cur);cur=null};
 for(const b of B){
@@ -3839,7 +4607,7 @@ await ensureKatex();
 VID={d,i:0,playing:true,voice:store.get("vid_voice",1),tts:0,scenes:null,src:"det",audio:null,timer:0,acache:{}};
 vidRender();vidMsg(t("vid_prep"));
 if(window.speechSynthesis){try{speechSynthesis.getVoices()}catch(e){}}
-const F=figExtract(d.md),names=[...d.md.matchAll(/```fig[ \t]+([A-Za-z0-9_-]+)/g)].map(m=>m[1]);
+const F=figExtract(figPipe(d.md)),names=[...d.md.matchAll(/```fig[ \t]+([A-Za-z0-9_-]+)/g)].map(m=>m[1]);
 let scenes=null;
 if((d.kind=="resume"||d.kind=="resfig"||d.kind=="fiche")&&(cfg.order||[]).some(p=>cfg.provs[p]&&cfg.provs[p].on&&cfg.provs[p].key)){
 try{const j=await vidCallAI(d,names);scenes=vidNorm(j,F,names);if(scenes)VID.src="ai"}catch(e){}}
