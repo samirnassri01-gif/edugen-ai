@@ -911,9 +911,18 @@ async function egFigScanDoc(buf){
           }
         }
         c.above=null;
-        for(var q3=0;q3<lines.length;q3++){if(lines[q3].y>=c.topPt)c.above=q3}
+        var _lastLong=null,_lastAny=null;
+        for(var q3=0;q3<lines.length;q3++){
+          var Lb=lines[q3];
+          if(Lb.y<c.topPt)continue;
+          _lastAny=q3;
+          var lenb=0;for(var q5=0;q5<Lb.items.length;q5++)lenb+=String(Lb.items[q5].s).length;
+          /* on préfère la dernière phrase au-dessus, pas une étiquette (1)(2) posée dans la figure */
+          if(lenb>=20)_lastLong=q3;
+        }
+        c.above=(_lastLong!=null?_lastLong:_lastAny);
         var d=words.join(" ").slice(0,140);
-        if(!d&&c.above!=null){
+        if(d.length<15&&c.above!=null){
           var La=lines[c.above],sa="";
           for(var q4=0;q4<La.items.length;q4++)sa+=La.items[q4].s;
           d=sa.replace(/\s+/g," ").trim().slice(0,110);
@@ -1003,7 +1012,12 @@ if(typeof pdfTextCrops==="function"){
       var letters=txt.replace(/[^0-9A-Za-z\u00C0-\u024F]/g,"").length;
       if(r&&r.pages>0&&letters<40){
         window.__egScanPdf=1;
-        try{alert("Ce PDF n'a pas de couche texte (document scanné).\nL'import ne peut pas en extraire le texte : utilisez un PDF texte, ou passez le scan par un OCR avant l'import.")}catch(e){}
+        var hasKey=false;
+        try{hasKey=!!(typeof gemCfg==="function"&&gemCfg()&&gemCfg().key)}catch(e){}
+        if(!hasKey){
+          /* sans clé, aucune reconnaissance possible : le dire au lieu de rendre un import vide */
+          try{alert("Ce PDF n'a pas de couche texte (document scanné).\nSans clé d'IA, l'import ne peut pas en extraire le texte : utilisez un PDF texte, ou passez le scan par un OCR avant l'import.")}catch(e){}
+        }
       }
       r.text=txt;
       try{window.__egImportText=txt;window.__egImport=1;window.__egImportModel=null;window.__egImportModels=[];window.__egPlaceholderMiss=[]}catch(e){}
