@@ -46,13 +46,14 @@ jobs:
           echo "OK: ${f[0]} -> www/index.html"
 
       - name: Install dependencies
-        run: npm install @capacitor/core@^6 @capacitor/cli@^6 @capacitor/android@^6 @capacitor/filesystem@^6 @capacitor/share@^6 jspdf html2canvas
+        run: npm install @capacitor/core@^6 @capacitor/cli@^6 @capacitor/android@^6 @capacitor/filesystem@^6 @capacitor/share@^6 jspdf html2canvas pptxgenjs@3.12.0
 
       - name: Add Android platform
         run: |
           set -e
           cp node_modules/jspdf/dist/jspdf.umd.min.js www/
           cp node_modules/html2canvas/dist/html2canvas.min.js www/
+          cp node_modules/pptxgenjs/dist/pptxgen.bundle.js www/
           npx cap add android
 
       - name: Generate app icons
