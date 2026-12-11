@@ -140,7 +140,15 @@ if(typeof normMd==="function"){
   var _normMdG=normMd;
   normMd=function(md){
     var t=_normMdG.apply(this,arguments);
-    try{return egAnswerGuard(t)}catch(e){return t}
+    try{t=egAnswerGuard(t)}catch(e){}
+    /* aucune ligne ne commence par : , ou ; — on recolle au terme qui précède */
+    try{t=String(t).split("\n").reduce(function(acc,ln){
+      if(/^[ \t]*[:;,·]/.test(ln)&&acc.length){
+        acc[acc.length-1]=acc[acc.length-1].replace(/[ \t]+$/,"")+ln.replace(/^[ \t]+/," ");
+      }else acc.push(ln);
+      return acc;
+    },[]).join("\n")}catch(e){}
+    return t;
   };
 }
 
@@ -460,6 +468,7 @@ try{
     "figure.fig svg{max-width:118mm !important;width:118mm !important;height:auto !important;max-height:none !important}",
     ".figsm{max-width:118mm !important;margin:0 auto}",
     ".ql,.qlist>li{break-inside:avoid !important;page-break-inside:avoid !important}",
+    "table{break-inside:avoid !important;page-break-inside:avoid !important}",
     ".paper p.ql{break-inside:avoid !important}",
     ".figsm img,.figsm svg{max-width:100%;height:auto}",
     ".figsm svg{max-width:100%;height:auto}",
@@ -472,6 +481,21 @@ try{
   ].join("\n");
   document.head.appendChild(st);
 }catch(e){}
+if(typeof mdHtml==="function"){
+  var _mdHtmlFig=mdHtml;
+  mdHtml=function(md){
+    var h=_mdHtmlFig.apply(this,arguments);
+    try{
+      var box=document.createElement("div");box.innerHTML=h;
+      Array.prototype.forEach.call(box.querySelectorAll("figure"),function(f){
+        var pv=f.previousElementSibling;
+        if(!pv||pv.tagName!=="P"){f.parentNode.removeChild(f)}
+      });
+      h=box.innerHTML;
+    }catch(e){}
+    return h;
+  };
+}
 if(typeof mdHtml==="function"){
   var _mdHtml=mdHtml;
   mdHtml=function(md){
@@ -547,6 +571,20 @@ if(typeof svgToImg==="function"){
   };
 }
 
+/* ---------- 5d. tenir sur une page quand le contenu le permet ---------- */
+function egMeasureH(d){
+  var host=document.createElement("div");
+  host.style.cssText="position:absolute;left:-10000px;top:0;width:680px;background:#fff";
+  var cl=document.createElement("div");
+  cl.className="paper pk-"+(d.kind||"serie");
+  try{cl.innerHTML=docHtml(d)}catch(e){host.remove();return 0}
+  cl.removeAttribute("id");
+  cl.style.cssText="width:680px;padding:0;border:0;box-shadow:none;border-radius:0;margin:0;background:#fff";
+  host.appendChild(cl);document.body.appendChild(host);
+  var H=cl.getBoundingClientRect().height;
+  host.remove();
+  return H||0;
+}
 /* ---------- 6. contrôle avant export ---------- */
 if(typeof mdGuard==="function"){
   var _mdGuard=mdGuard;
