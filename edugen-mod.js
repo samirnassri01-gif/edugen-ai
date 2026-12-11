@@ -261,7 +261,7 @@ function anNormBeat(b){
   const arr=(Array.isArray(f.arrows)?f.arrows:["P","R"]).filter(a=>["P","R","RN","f"].includes(a));
   const p=b.panel||{};
   return {
-    caption:cap2.slice(0,160),narration:nar.slice(0,400),
+    caption:cap2.slice(0,400),narration:nar.slice(0,400),
     figure:{kind,want,angle:anNum(f.angle,15,5,60),marks:Math.round(anNum(f.marks,6,0,8)),
       s:anNum(f.s,0.1,0,1),s2:anNum(f.s2===undefined?f.s:f.s2,0.1,0,1),
       arrows:arr,alpha:f.alpha!==false,arrowP:anNum(f.arrowP,140,100,170)},
@@ -280,6 +280,14 @@ function anParse(d){
   if(sb&&Array.isArray(sb.beats))beats=sb.beats.map(anNormBeat).filter(Boolean);
   if(beats.length<2)beats=anBeatsFromMd(d);
   beats=beats.slice(0,8);
+  /* aucun dispositif reconnu : on le déduit du texte du document, sinon la figure resterait vide */
+  try{
+    if(beats.length&&beats.every(x=>!x.figure||x.figure.kind==="none")){
+      const txt=String((sb&&sb.title)||"")+" "+String(d.title||"")+" "+String(d.md||"").slice(0,1500);
+      const k=/courbe\s+ph|ph\s*=\s*f/i.test(txt)?"phcurve":(/dosage|titrage|burette|ph-?m[eè]tre|acide|base|b[eé]cher/i.test(txt)?"titration":(/plan\s+inclin|pente/i.test(txt)?"incline":(/table\s+horizont/i.test(txt)?"table":"none")));
+      if(k!=="none")beats.forEach(x=>{x.figure.kind=k;x.figure.want=k});
+    }
+  }catch(e){}
   for(const b of beats){const w=anWords(b.narration||b.caption);b.dur=Math.max(3,Math.min(16,Math.round((w/AN_WPS+0.9)*10)/10))}
   let total=beats.reduce((a,b)=>a+b.dur,0);
   if(total>AN_MAX){const k=AN_MAX/total;for(const b of beats)b.dur=Math.max(2.5,b.dur*k);total=beats.reduce((a,b)=>a+b.dur,0)}
@@ -633,11 +641,21 @@ function anFrame(ctx,t,SB){
   anDrawPanel(ctx,b.panel,st);
   /* légende */
   ctx.strokeStyle=ANC.rule;ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(70,628);ctx.lineTo(1210,628);ctx.stroke();
-  ctx.fillStyle=ANC.ink;ctx.font="bold 26px "+AN_F;ctx.textAlign="left";
+  ctx.fillStyle=ANC.ink;ctx.textAlign="left";
   const capTxt=String(b.caption||"").trim()||anCaption(b.narration||"");
-  const lines=anWrap(ctx,capTxt,1140,3);
-  const y0=lines.length>=3?638:672;
-  lines.forEach((ln,i)=>ctx.fillText(ln,70,y0+i*34));
+  let fs=26,lines=[],lh=0,y0=0;
+  for(;fs>=13;fs-=1){
+    ctx.font="bold "+fs+"px "+AN_F;
+    lines=anWrap(ctx,capTxt,1140,40);
+    lh=Math.round(fs*1.26);
+    y0=628+fs+6;
+    if(y0+(lines.length-1)*lh<=H-8)break;
+  }
+  if(y0+(lines.length-1)*lh>H-8){                 /* cas extrême : on garde ce qui tient, coupé sur un mot */
+    const n=Math.max(1,Math.floor((H-8-y0)/lh)+1);
+    lines=anWrap(ctx,capTxt,1140,n);
+  }
+  lines.forEach((ln,i)=>ctx.fillText(ln,70,y0+i*lh));
   ctx.restore();
 }
 
