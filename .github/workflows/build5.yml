@@ -95,25 +95,68 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
-      - name: Build APK
+      - name: Prepare release signing
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
         run: |
+          set -e
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "Pas de cle de release : signature debug."
+            exit 0
+          fi
+          printf '%s' "$KEYSTORE_B64" | base64 -d > android/app/release.jks
+          test -s android/app/release.jks
+          cat >> android/app/build.gradle <<'GRADLE'
+
+          android {
+              signingConfigs {
+                  release {
+                      storeFile file("release.jks")
+                      storePassword System.getenv("KS_PASS")
+                      keyAlias "edugen"
+                      keyPassword System.getenv("KEY_PASS")
+                  }
+              }
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.release
+                  }
+              }
+          }
+          GRADLE
+          echo "Cle de release en place."
+
+      - name: Build APK
+        env:
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.KEY_ALIAS_PASSWORD }}
+        run: |
+          set -e
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          if [ -n "$KS_PASS" ] && [ -f app/release.jks ]; then
+            ./gradlew assembleRelease
+            cp app/build/outputs/apk/release/app-release.apk ../out.apk
+            echo "APK signe avec la cle de release."
+          else
+            ./gradlew assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk ../out.apk
+            echo "APK signe en debug."
+          fi
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: EduGen-AI-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: out.apk
 
       - name: Publish APK to release (builds)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete builds --yes --cleanup-tag 2>/dev/null || true
-          gh release create builds android/app/build/outputs/apk/debug/app-debug.apk \
+          gh release create builds out.apk \
             --title "EduGen AI - builds" \
-            --notes "APK debug, construit automatiquement depuis main."
-          sha256sum android/app/build/outputs/apk/debug/app-debug.apk
-          stat -c%s android/app/build/outputs/apk/debug/app-debug.apk
+            --notes "APK signe, construit automatiquement depuis main."
+          sha256sum out.apk
+          stat -c%s out.apk
