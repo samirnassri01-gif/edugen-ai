@@ -3,6 +3,9 @@ name: Build Android APK
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -106,3 +109,14 @@ jobs:
         with:
           name: EduGen-AI-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Publish APK to release (builds)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete builds --yes --cleanup-tag 2>/dev/null || true
+          gh release create builds android/app/build/outputs/apk/debug/app-debug.apk \
+            --title "EduGen AI - builds" \
+            --notes "APK debug, construit automatiquement depuis main."
+          sha256sum android/app/build/outputs/apk/debug/app-debug.apk
+          stat -c%s android/app/build/outputs/apk/debug/app-debug.apk
