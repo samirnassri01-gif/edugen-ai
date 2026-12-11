@@ -81,11 +81,22 @@ if(typeof parseMd==="function"){
   };
 }
 
+/* ---------- 2b. questions numérotées écrites en ligne ---------- */
+function splitQ(t){
+  var parts=String(t==null?"":t).split(/(\$\$[\s\S]*?\$\$|\$[^$\n]*\$)/);
+  for(var i=0;i<parts.length;i++){
+    if(i%2)continue;
+    parts[i]=parts[i].replace(/([.!?:;\u2026]|\))[ \t]+(\d+-\d+(?:-\d+)*-)[ \t]*/g,"$1\n\n$2 ")
+                   .replace(/([.!?:\u2026]|\))[ \t]+(\d+-)[ \t]*(?=[A-Z\u00c0-\u00dd«"])/g,"$1\n\n$2 ");
+  }
+  return parts.join("");
+}
+
 /* ---------- 3. formules d'affichage et puces ---------- */
 if(typeof normMd==="function"){
   var _normMd=normMd;
   normMd=function(md){
-    var t=_normMd(md);
+    var t=_normMd(splitQ(md));
     t=t.replace(/^([ \t]*\$\$[^\n]*\$\$)[ \t]*\n(?=[^\s$\n])/gm,"$1\n\n");
     t=t.replace(/([^\n•])[ \t]*•[ \t]*(?=\S)/g,"$1\n• ");
     t=t.replace(/^([ \t]*(?:Rappel|Donn[eé]es|But|Remarque|Conclusion|Bilan)[ \t]*:)[ \t]*$/gm,"$1");
@@ -135,19 +146,81 @@ function figCyl3d(pr){
   s+='</svg>';
   return s;
 }
+function figTitrage(pr){
+  var S='#0F172A',W=420,H=350;
+  var L=function(x1,y1,x2,y2,w,d){return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+S+'" stroke-width="'+(w||2)+'" stroke-linecap="round"'+(d?' stroke-dasharray="'+d+'"':'')+'/>'};
+  var T=function(x,y,txt,a,z,it){return '<text x="'+x+'" y="'+y+'" font-family="Georgia,\'Times New Roman\',serif" font-size="'+(z||14)+'" font-style="'+(it===false?'normal':'italic')+'" fill="'+S+'" text-anchor="'+(a||"middle")+'">'+txt+'</text>'};
+  var s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'">';
+  /* burette */
+  s+='<rect x="112" y="16" width="34" height="176" fill="#fff" stroke="'+S+'" stroke-width="2.2"/>';
+  s+='<rect x="116" y="66" width="26" height="122" fill="#DCE9F7" stroke="none"/>';
+  s+=L(112,66,146,66,1.6);
+  for(var i=0;i<8;i++){var gy=30+i*19;s+=L(112,gy,112+(i%2?7:12),gy,1);}
+  s+=L(129,192,129,206,2.2);
+  s+='<circle cx="129" cy="212" r="8" fill="#fff" stroke="'+S+'" stroke-width="2.2"/>';
+  s+=L(119,212,139,212,2.6);
+  s+=L(129,222,129,232,2.2)+'<circle cx="129" cy="237" r="3" fill="'+S+'"/>';
+  s+=T(158,48,"burette",'start',14);
+  /* bécher */
+  s+='<path d="M88 250 L88 312 L214 312 L214 250" fill="none" stroke="'+S+'" stroke-width="2.4"/>';
+  s+='<rect x="90" y="278" width="122" height="32" fill="#DCE9F7" stroke="none"/>';
+  s+=L(90,278,212,278,1.6);
+  /* agitateur magnétique */
+  s+='<rect x="80" y="316" width="142" height="14" rx="4" fill="#fff" stroke="'+S+'" stroke-width="2"/>';
+  s+=T(151,346,"bécher + agitateur",'middle',13);
+  /* pH-mètre et sonde */
+  s+='<rect x="272" y="58" width="128" height="74" rx="5" fill="#fff" stroke="'+S+'" stroke-width="2.2"/>';
+  s+=T(336,84,"pH-mètre",'middle',13,false);
+  s+=T(336,118,"pH 7,8",'middle',20);
+  s+='<path d="M292 132 L292 294 L196 294 L196 286" fill="none" stroke="'+S+'" stroke-width="2"/>';
+  s+='<circle cx="196" cy="283" r="3.4" fill="'+S+'"/>';
+  s+=T(250,282,"sonde",'end',13);
+  s+='</svg>';
+  return s;
+}
+function figPhCurve(pr){
+  var S='#0F172A',W=420,H=330;
+  var L=function(x1,y1,x2,y2,w,d){return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+S+'" stroke-width="'+(w||1.8)+'" stroke-linecap="round"'+(d?' stroke-dasharray="'+d+'"':'')+'/>'};
+  var T=function(x,y,txt,a,z){return '<text x="'+x+'" y="'+y+'" font-family="Georgia,\'Times New Roman\',serif" font-size="'+(z||14)+'" fill="'+S+'" text-anchor="'+(a||"middle")+'">'+txt+'</text>'};
+  var ax=66,ay=272,w=290,h=206,Ve=0.6,SG=0.12;
+  var ph=function(v){return 7+5.6*Math.tanh((v-Ve)/SG)};
+  var X=function(v){return ax+v*w},Y=function(p){return ay-(Math.max(0,Math.min(14,p))/14)*h};
+  var s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'">';
+  s+=L(ax,ay-h,ax,ay,1.8)+L(ax,ay,ax+w,ay,1.8);
+  s+=T(ax-10,ay-h+6,"pH",'end',14);
+  s+='<text x="'+(ax+w-4)+'" y="'+(ay+22)+'" font-family="Georgia,serif" font-style="italic" font-size="15" fill="'+S+'" text-anchor="end">V<tspan font-size="11" dy="4">B</tspan></text>';
+  s+=T(ax+w+6,ay+26,"(mL)",'start',12);
+  var d='',i,v,px,py;
+  for(i=0;i<=140;i++){v=i/140;px=X(v);py=Y(ph(v));d+=(i?'L':'M')+px.toFixed(1)+' '+py.toFixed(1)+' ';}
+  s+='<path d="'+d+'" fill="none" stroke="'+S+'" stroke-width="2.8"/>';
+  for(var j=0;j<2;j++){
+    var v0=Ve+(j?1.6*SG:-1.6*SG),p0=ph(v0),th=Math.tanh((v0-Ve)/SG),sl=(5.6/SG)*(1-th*th);
+    var vA=v0-0.10,vB=v0+0.10;
+    s+=L(X(vA),Y(p0+sl*(vA-v0)),X(vB),Y(p0+sl*(vB-v0)),1.5,'6 5');
+  }
+  s+=L(X(Ve),ay,X(Ve),Y(7),1.5,'5 5')+L(ax,Y(7),X(Ve),Y(7),1.5,'5 5');
+  s+='<circle cx="'+X(Ve)+'" cy="'+Y(7)+'" r="4.4" fill="'+S+'"/>';
+  s+='<text x="'+(X(Ve)-9)+'" y="'+(ay+22)+'" font-family="Georgia,serif" font-style="italic" font-size="15" fill="'+S+'" text-anchor="end">V<tspan font-size="11" dy="4">E</tspan></text>';
+  s+='</svg>';
+  return s;
+}
 if(typeof figBuild==="function"){
   var _figBuild=figBuild;
   figBuild=function(name,pr){
     if(name==="cyl3d")return figCyl3d(pr||{});
+    if(name==="titrage")return figTitrage(pr||{});
+    if(name==="phcurve")return figPhCurve(pr||{});
     return _figBuild(name,pr);
   };
 }
 if(typeof figLibFor==="function"){
   var _figLibFor=figLibFor;
   figLibFor=function(t){
+    var s=String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+    if(/montage|dispositif|titrage|burette|ph-?metre/.test(s))return ["titrage",{}];
+    if(/courbe|variations?\s+du\s+ph|ph\s+en\s+fonction/.test(s)&&/\bph\b/.test(s))return ["phcurve",{}];
     var r=_figLibFor(t);
     if(r)return r;
-    var s=String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
     if(/cylindre/.test(s))return ["cyl3d",{}];
     return null;
   };
@@ -179,7 +252,8 @@ function figEnsure(md){
         svg=figBuild(lib[0],pr);
       }
     }catch(e){}
-    if(svg&&/<svg/i.test(svg)){/* la figure est déjà posée par ensureFigs */}
+    if(svg&&/<svg/i.test(svg)&&(svg.match(/<(path|line|circle|rect|text)\b/g)||[]).length>=4){/* figure déjà posée */}
+    else if(svg&&/<svg/i.test(svg)){parts[i]=stripRef(b)}
     else parts[i]=stripRef(b);
   }
   return parts.join("\n\n");
@@ -194,8 +268,8 @@ function ensureFigs2(md){
       .replace(/([^\n#*])([ \t]+)(\*{0,2}Partie[ \t]*(?:\d+|[IVX]+)[ \t]*:)/g,"$1\n\n$3");
   };
   var L=seg(md).split("\n"),out=[],blk=[],used={};
-  var asks=/sch[e\u00e9]ma|repr[e\u00e9]senter\s+(?:les\s+)?forces|figure\s*(?:ci-(?:dessous|contre|dessus)|suivante|\d)|sur\s+le\s+sch[e\u00e9]ma|dessin/i;
-  var GEOM={inclined:1,dischole:1,trapezoid:1,squarecut:1,rect4:1,spheres2:1,points:1,ropet:1,wavetypes:1,wavelength:1,sourcedelay:1,oscillo:1,prism:1,diffraction:1,diffscreen:1,segre:1,energychain:1,filtration:1,decantation:1,distillation:1,extraction:1,chromato:1,phcurve:1,condcurve:1,shadow:1,glassware:1,freefall:1,pendulum:1,projectile:1,daniel:1};
+  var asks=/sch[e\u00e9]ma|repr[e\u00e9]senter\s+(?:les\s+)?forces|figure\s*(?:ci-(?:dessous|contre|dessus)|suivante|\d)|sur\s+le\s+sch[e\u00e9]ma|dessin|montage|dispositif|titrage/i;
+  var GEOM={titrage:1,dischole:1,trapezoid:1,squarecut:1,rect4:1,spheres2:1,points:1,ropet:1,wavetypes:1,wavelength:1,sourcedelay:1,oscillo:1,prism:1,diffraction:1,diffscreen:1,segre:1,energychain:1,filtration:1,decantation:1,distillation:1,extraction:1,chromato:1,phcurve:1,condcurve:1,shadow:1,glassware:1,freefall:1,pendulum:1,projectile:1,daniel:1};
   var POS=/positions?\s*successives|chronophotograph|enregistre(?:ment)?\s+(?:des\s+)?positions|vitesses?\s+instantan/i;
   var flush=function(){
     if(!blk.length)return;
@@ -216,6 +290,7 @@ function ensureFigs2(md){
         var fk=lib[0]+"|"+(pr.tilt||"")+"|"+(pr.legend||"")+"|"+(pr.radii||"")+"|"+(pr.start||"")+"|"+(pr.n||"");
         if(!used[fk]){
           var svg=figBuild(lib[0],pr);
+          if(svg&&(String(svg).match(/<(path|line|circle|rect|text)\b/g)||[]).length<4)svg=null;
           if(!svg){
             used[fk]=1;
             var rr=b.split("\n");
@@ -275,12 +350,14 @@ try{
     "p{margin:4px 0 !important}",
     ".ctxbox{background:#F1F5F9;border:1px solid #CBD5E1;border-radius:8px;padding:6px 11px;margin:6px 0 8px}",
     ".ctxbox p{margin:0}",
-    "figure.fig svg{max-width:70mm !important;height:auto !important;width:auto !important}",
-    ".figsm{max-width:70mm !important;margin:0 auto}",
+    "figure.fig svg{max-width:96mm !important;height:auto !important;width:auto !important}",
+    ".figsm{max-width:96mm !important;margin:0 auto}",
     ".figsm img,.figsm svg{max-width:100%;height:auto}",
     ".figsm svg{max-width:100%;height:auto}",
     "figure.fig{margin:8px 0}",
-    ".qlist{counter-reset:q;list-style:none;padding-left:26px;margin:6px 0}",
+    ".qlist{counter-reset:q;list-style:none;padding-left:42px;margin:6px 0}",
+    ".ql{position:relative;padding-left:62px;margin:5px 0}",
+    ".ql .qn{position:absolute;left:0;top:0;text-decoration:underline;font-weight:600}",
     ".qlist>li{position:relative;counter-increment:q}",
     ".qlist>li::before{content:counter(q) \"-\";position:absolute;left:-26px;width:22px;text-align:right;text-decoration:underline;font-weight:600}"
   ].join("\n");
@@ -294,6 +371,7 @@ if(typeof mdHtml==="function"){
       h=String(h).replace(/(<h2[^>]*>[\s\S]*?<\/h2>\s*)(<p>[\s\S]*?<\/p>)/g,function(m,a,b){
         return a+'<div class="ctxbox">'+b+'</div>';
       }).replace(/<ol>/g,'<ul class="qlist">').replace(/<\/ol>/g,'</ul>');
+      h=h.replace(/<p>(\d+(?:-\d+)*-)\s+/g,'<p class="ql"><span class="qn">$1</span>');
       h=h.replace(/(<h1[^>]*>[\s\S]*?<\/h1>\s*)<p>((?:(?!<\/p>)[\s\S])*?)<\/p>/g,function(m,a,txt){
         var plain=String(txt).replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim();
         if(/^(?:\d\s*(?:ère|eme|ème|er)?\s*)?(?:Bac|Tronc\s+Commun|1ère|2ème)/i.test(plain)&&/(·|\||-|Sciences|Physique|SVT|PC\b)/i.test(plain))return a;
