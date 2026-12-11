@@ -242,28 +242,28 @@ function egTitration(){
     var Ka=egNum(d,/K\s*_?\s*A\s*=\s*([\d.,]+)(?:\s*e\s*(-?\d+))?/i);
     if(Ka>0&&Ka<1)pKa=-Math.log10(Ka);
   }
-  return {CA:CA,VA:VA,CB:CB,VE:CA*VA/CB,pKa:pKa};
+  var o={CA:CA,VA:VA,CB:CB,VE:CA*VA/CB,pKa:pKa};try{o.pHE=egPH(o,o.VE)}catch(e){o.pHE=7}return o;
 }
 function egPH(t,V){
-  var Vt=t.VA+V, nA=t.CA*t.VA, nB=t.CB*V, pKa=t.pKa;
-  if(!(Vt>0))return 7;
-  if(pKa===null||pKa===undefined){
-    if(nA>nB){var ca=(nA-nB)/Vt;return -Math.log10(Math.max(ca,1e-12))}
-    if(nB>nA){var cb=(nB-nA)/Vt;return 14+Math.log10(Math.max(cb,1e-12))}
+  /* équilibre exact : acide faible + base forte, bilan de charge résolu par dichotomie.
+     Une seule expression pour tout le dosage : pas de raccord entre branches, donc pas de
+     point parasite au voisinage de V = 0. */
+  var Kw=1e-14, v=Math.max(0,V), vt=t.VA+v;
+  if(!(vt>0))return 7;
+  var Ct=t.CA*t.VA/vt, Cb=t.CB*v/vt;
+  if(t.pKa===null||t.pKa===undefined){
+    if(Ct>Cb){return -Math.log10(Math.max(Ct-Cb,1e-12))}
+    if(Cb>Ct){return 14+Math.log10(Math.max(Cb-Ct,1e-12))}
     return 7;
   }
-  if(V<=0)return 0.5*(pKa-Math.log10(t.CA));
-  if(nB<nA-1e-12){
-    var HA=(nA-nB)/Vt, A=nB/Vt;
-    return pKa+Math.log10(Math.max(A,1e-12)/Math.max(HA,1e-12));
-  }
-  if(Math.abs(nB-nA)<=1e-12){
-    var Cs=nA/Vt;
-    return 7+0.5*(pKa+Math.log10(Math.max(Cs,1e-12)));
-  }
-  var OH=(nB-nA)/Vt;
-  return 14+Math.log10(Math.max(OH,1e-12));
+  var Ka=Math.pow(10,-t.pKa);
+  var f=function(pH){var H=Math.pow(10,-pH);var A=Ct*Ka/(Ka+H);return A+Kw/H-Cb-H;};
+  var lo=0,hi=14,mid;
+  for(var i=0;i<80;i++){mid=(lo+hi)/2;if(f(mid)<0)lo=mid;else hi=mid}
+  return (lo+hi)/2;
 }
+function egPHE(t){return t?egPH(t,t.VE):7}
+window.__egPH=egPH;
 window.__egTitration=egTitration;
 function anFRp(x){return (Math.round(x*10)/10).toFixed(1).replace(".",",")}
 function figPhCurve(pr){
