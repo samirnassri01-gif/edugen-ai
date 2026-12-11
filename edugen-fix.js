@@ -1,0 +1,323 @@
+/* ===== EduGen AI — correctifs du pipeline de texte (2026-12-11) =====
+   Chargé après le script principal de l'application.
+   1) mhchem chargé en local (KaTeX est déjà embarqué) : \ce et \pu hors ligne
+   2) lignes composées uniquement de # supprimées (nettoyage et rendu)
+   3) ligne vide après une formule d'affichage ; puces "•" recollées
+   4) titres et étiquettes : plus de coupure qui laisse "##" tout seul ;
+      une puce de données ne colle plus la définition suivante
+   5) figures : "ci-contre" reconnu, cylindre composite ajouté, référence
+      orpheline retirée quand aucune figure ne peut être produite
+   6) contrôle avant export : plus de bouton de réparation inutilisable sans clé
+*/
+(function(){
+"use strict";
+if(typeof parseMd==="undefined")return;
+
+/* ---------- 1. mhchem en local ---------- */
+var MH_PATH="katex/contrib/mhchem.min.js";
+function mhReady(){
+  try{katex.renderToString("\\ce{H2O}",{throwOnError:true});return true}catch(e){return false}
+}
+function mhLoad(){
+  if(window.__mhchemOK)return Promise.resolve(true);
+  if(!window.katex)return Promise.resolve(false);
+  if(window.__mhchemLoading)return new Promise(function(r){window.__mhchemQueue.push(r)});
+  window.__mhchemLoading=1;window.__mhchemQueue=[];
+  return new Promise(function(res){
+    window.__mhchemQueue.push(res);
+    var done=function(ok){
+      window.__mhchemOK=ok;window.__mhchemLoading=0;
+      var q=window.__mhchemQueue||[];window.__mhchemQueue=[];
+      q.forEach(function(f){try{f(ok)}catch(e){}});
+    };
+    var s=document.createElement("script");
+    s.src=MH_PATH;
+    s.onload=function(){done(mhReady())};
+    s.onerror=function(){done(false)};
+    document.head.appendChild(s);
+  });
+}
+if(typeof ensureKatex==="function"){
+  var _ensureKatex=ensureKatex;
+  ensureKatex=async function(){
+    var ok=false;
+    try{ok=await _ensureKatex.apply(this,arguments)}catch(e){ok=false}
+    try{await mhLoad()}catch(e){}
+    return ok;
+  };
+}
+try{mhLoad()}catch(e){}
+
+/* ---------- 1b. \ce et \pu ne sont plus convertis en \text ---------- */
+if(typeof deTexOut==="function"){
+  var _deTexOut=deTexOut;
+  deTexOut=function(s){
+    var store=[];
+    var t=String(s==null?"":s).replace(/\\(ce|pu)\s*\{([^{}]*)\}/g,function(m,k,b){
+      store.push("\\"+k+"{"+b+"}");
+      return "\uE010"+(store.length-1)+"\uE011";
+    });
+    var r=_deTexOut(t);
+    return r.replace(/\uE010(\d+)\uE011/g,function(m,i){return store[+i]||""});
+  };
+}
+
+/* ---------- 2. lignes "#" seules ---------- */
+function dropHashLines(t){
+  return String(t==null?"":t)
+    .replace(/[ \t]+#{1,6}[ \t]*$/gm,"")
+    .replace(/^[ \t]*#{1,6}[ \t]*$/gm,"");
+}
+if(typeof cleanMd==="function"){
+  var _cleanMd=cleanMd;
+  cleanMd=function(md,kind,title,dl){return _cleanMd(dropHashLines(md),kind,title,dl)};
+}
+if(typeof parseMd==="function"){
+  var _parseMd=parseMd;
+  parseMd=function(md){
+    return _parseMd(dropHashLines(md)).filter(function(b){
+      return !(b&&b.t==="p"&&/^\s*#{1,6}\s*$/.test(String(b.x||"")));
+    });
+  };
+}
+
+/* ---------- 3. formules d'affichage et puces ---------- */
+if(typeof normMd==="function"){
+  var _normMd=normMd;
+  normMd=function(md){
+    var t=_normMd(md);
+    t=t.replace(/^([ \t]*\$\$[^\n]*\$\$)[ \t]*\n(?=[^\s$\n])/gm,"$1\n\n");
+    t=t.replace(/([^\n•])[ \t]*•[ \t]*(?=\S)/g,"$1\n• ");
+    t=t.replace(/^([ \t]*(?:Rappel|Donn[eé]es|But|Remarque|Conclusion|Bilan)[ \t]*:)[ \t]*$/gm,"$1");
+    return t;
+  };
+}
+
+/* ---------- 4. une puce ne colle pas la suite ---------- */
+if(typeof mdBlk==="function"){
+  var _mdBlk=mdBlk;
+  mdBlk=function(md){
+    var t=_mdBlk.apply(this,arguments);
+    var L=String(t==null?"":t).split("\n"),o=[];
+    var isIt=function(x){return /^\s*(?:[-*•]|\d+[.)])\s+/.test(x)};
+    for(var i=0;i<L.length;i++){
+      o.push(L[i]);
+      if(isIt(L[i])){
+        var j=i+1;
+        while(j<L.length&&!L[j].trim())j++;
+        if(j<L.length&&!isIt(L[j]))o.push("");
+      }
+    }
+    return o.join("\n");
+  };
+}
+
+/* ---------- 5. figures ---------- */
+function figCyl3d(pr){
+  pr=pr||{};
+  var S='#0F172A', W=300,H=196;
+  var cx=150, rx=74, ry=21, top=52, mid=110, bot=158;
+  var L=function(x1,y1,x2,y2){return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+S+'" stroke-width="2.2" stroke-linecap="round"/>'};
+  var T=function(x,y,s,a,z){return '<text x="'+x+'" y="'+y+'" font-family="Georgia,\'Times New Roman\',serif" font-style="italic" font-size="'+(z||18)+'" fill="'+S+'" text-anchor="'+(a||"middle")+'">'+s+'</text>'};
+  var s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'">';
+  s+='<path d="M'+(cx-rx)+' '+top+' L'+(cx-rx)+' '+bot+' A'+rx+' '+ry+' 0 0 0 '+(cx+rx)+' '+bot+' L'+(cx+rx)+' '+top+'" fill="none" stroke="'+S+'" stroke-width="2.2"/>';
+  s+='<ellipse cx="'+cx+'" cy="'+top+'" rx="'+rx+'" ry="'+ry+'" fill="#fff" stroke="'+S+'" stroke-width="2.2"/>';
+  s+='<path d="M'+(cx-rx)+' '+mid+' A'+rx+' '+ry+' 0 0 0 '+(cx+rx)+' '+mid+'" fill="none" stroke="'+S+'" stroke-width="2" stroke-dasharray="7 5"/>';
+  s+='<path d="M'+(cx-rx)+' '+bot+' A'+rx+' '+ry+' 0 0 0 '+(cx+rx)+' '+bot+'" fill="none" stroke="'+S+'" stroke-width="2.2" stroke-dasharray="7 5"/>';
+  s+=L(cx,top,cx+rx,top)+T(cx+rx/2,top-8,"R");
+  s+=L(cx-rx,mid,cx-rx,top)+T(cx-rx-14,(top+mid)/2+6,"h",'end');
+  s+=L(cx-rx,mid,cx-rx,bot)+T(cx-rx-14,(mid+bot)/2+6,"h",'end');
+  s+=L(cx,bot,cx+26,bot)+L(cx,bot-4,cx,bot+4)+L(cx+26,bot-4,cx+26,bot+4);
+  s+='<circle cx="'+cx+'" cy="'+(top+mid)/2+'" r="2.6" fill="'+S+'"/>';
+  s+=T(cx+12,(top+mid)/2+6,"G",'start');
+  s+='</svg>';
+  return s;
+}
+if(typeof figBuild==="function"){
+  var _figBuild=figBuild;
+  figBuild=function(name,pr){
+    if(name==="cyl3d")return figCyl3d(pr||{});
+    return _figBuild(name,pr);
+  };
+}
+if(typeof figLibFor==="function"){
+  var _figLibFor=figLibFor;
+  figLibFor=function(t){
+    var r=_figLibFor(t);
+    if(r)return r;
+    var s=String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+    if(/cylindre/.test(s))return ["cyl3d",{}];
+    return null;
+  };
+}
+
+var REF=/figure\s*(?:ci-(?:contre|dessous|dessus|apr[eè]s|jointes?)|suivante|\d+)|sur\s+(?:le\s+|la\s+)?(?:sch[eé]ma|figure)|sch[eé]ma\s*ci-(?:contre|dessous)|d['’]apr[eè]s\s+(?:le\s+)?(?:sch[eé]ma|figure)/i;
+var HASFIG=/```svg|```fig|\[FIG\d+\]|\[FIGIMG:|\[XIMG|<svg/i;
+function stripRef(txt){
+  var t=String(txt);
+  t=t.replace(/[ \t]*,?[ \t]*(?:comme\s+)?(?:l['’]\s*)?indiqu[eé]e?\s+sur\s+(?:la\s+|le\s+)?(?:figure|sch[eé]ma)\s*ci-(?:contre|dessous|apr[eè]s)/gi,"");
+  t=t.replace(/[ \t]*,?[ \t]*comme\s+(?:le\s+montre|indiqu[eé]\s+sur)\s+(?:la\s+|le\s+)?(?:figure|sch[eé]ma)\s*ci-(?:contre|dessous|apr[eè]s)/gi,"");
+  t=t.replace(/[ \t]*,?[ \t]*dont\s+les\s+dimensions\s+sont\s+indiqu[eé]es\s+sur\s+(?:la\s+|le\s+)?(?:figure|sch[eé]ma)\s*ci-(?:contre|dessous|apr[eè]s)/gi,"");
+  t=t.replace(/[ \t]*\((?:voir\s+)?(?:la\s+|le\s+)?(?:figure|sch[eé]ma)\s*ci-(?:contre|dessous|apr[eè]s)\)/gi,"");
+  t=t.replace(/[ \t]*,?[ \t]*sur\s+(?:la\s+|le\s+)?(?:figure|sch[eé]ma)\s*ci-(?:contre|dessous|apr[eè]s)/gi,"");
+  t=t.replace(/[ \t]*,?[ \t]*(?:voir\s+)?(?:la\s+|le\s+)?(?:figure|sch[eé]ma)\s*ci-(?:contre|dessous|apr[eè]s)\.?/gi,"");
+  t=t.replace(/[ \t]*\[FIGMISS[^\]]*\]/gi,"");
+  return t.replace(/[ \t]{2,}/g," ").replace(/[ \t]+([.,;:])/g,"$1").replace(/\s+$/,"");
+}
+function figEnsure(md){
+  var parts=String(md).split(/\n{2,}/);
+  for(var i=0;i<parts.length;i++){
+    var b=parts[i];
+    if(!REF.test(b)||HASFIG.test(b))continue;
+    var svg=null;
+    try{
+      var lib=figLibFor(b);
+      if(lib){
+        var pr=Object.assign({},lib[1]||{},(typeof figCtx==="function"?figCtx(b,Math.min(b.length,600)):{}));
+        svg=figBuild(lib[0],pr);
+      }
+    }catch(e){}
+    if(svg&&/<svg/i.test(svg)){/* la figure est déjà posée par ensureFigs */}
+    else parts[i]=stripRef(b);
+  }
+  return parts.join("\n\n");
+}
+
+/* ensureFigs réécrit : seg ne coupe plus un titre, "ci-contre" est reconnu */
+function ensureFigs2(md){
+  var seg=function(t){
+    return String(t==null?"":t)
+      .replace(/([^\n])([ \t]+)(\d{1,2}\.\d{1,2})[ \t]+(?=[A-Z\u00c0-\u00dd])/g,"$1\n$3 ")
+      .replace(/([^\n#*])([ \t]+)(\*{0,2}(?:Exercice|Activit[e\u00e9])[ \t]*\d+\*{0,2}[ \t]*:?)/g,"$1\n\n$3")
+      .replace(/([^\n#*])([ \t]+)(\*{0,2}Partie[ \t]*(?:\d+|[IVX]+)[ \t]*:)/g,"$1\n\n$3");
+  };
+  var L=seg(md).split("\n"),out=[],blk=[],used={};
+  var asks=/sch[e\u00e9]ma|repr[e\u00e9]senter\s+(?:les\s+)?forces|figure\s*(?:ci-(?:dessous|contre|dessus)|suivante|\d)|sur\s+le\s+sch[e\u00e9]ma|dessin/i;
+  var GEOM={inclined:1,dischole:1,trapezoid:1,squarecut:1,rect4:1,spheres2:1,points:1,ropet:1,wavetypes:1,wavelength:1,sourcedelay:1,oscillo:1,prism:1,diffraction:1,diffscreen:1,segre:1,energychain:1,filtration:1,decantation:1,distillation:1,extraction:1,chromato:1,phcurve:1,condcurve:1,shadow:1,glassware:1,freefall:1,pendulum:1,projectile:1,daniel:1};
+  var POS=/positions?\s*successives|chronophotograph|enregistre(?:ment)?\s+(?:des\s+)?positions|vitesses?\s+instantan/i;
+  var flush=function(){
+    if(!blk.length)return;
+    var b=blk.join("\n");
+    var has=/```(?:svg|fig)\b|<svg\b|\[Figure\s*:|\[FIGIMG:|\[XIMG\s*\d+\]/i.test(b);
+    if(!has){
+      var lib=figLibFor(b);
+      if(POS.test(b))lib=["points",{}];
+      if(lib&&(asks.test(b)||GEOM[lib[0]]||lib[0]=="points")){
+        var pr=Object.assign({},lib[1],figCtx(b,Math.min(b.length,600)));
+        if(lib[0]=="points"){
+          var ms=[];var mm;var rx=/M\s*_?\{?\s*(\d+)\s*\}?/g;
+          while((mm=rx.exec(b)))ms.push(+mm[1]);
+          if(ms.length){pr.n=String(Math.max.apply(null,ms));pr.start=String(Math.min.apply(null,ms))}
+          if(/inclin/i.test(b))pr.tilt="20";
+        }
+        if(lib[0]=="spheres2"&&!pr.legend)pr.legend=/rigid|solidaire|tige|reli[e\u00e9]es/i.test(b)?"deux sph\u00e8res li\u00e9es rigidement":"deux sph\u00e8res de centres G1 et G2";
+        var fk=lib[0]+"|"+(pr.tilt||"")+"|"+(pr.legend||"")+"|"+(pr.radii||"")+"|"+(pr.start||"")+"|"+(pr.n||"");
+        if(!used[fk]){
+          var svg=figBuild(lib[0],pr);
+          if(!svg){
+            used[fk]=1;
+            var rr=b.split("\n");
+            var aa=rr.findIndex(function(x){return asks.test(x)||POS.test(x)});
+            if(aa<0)aa=rr.length-1;
+            while(aa+1<rr.length&&rr[aa+1].trim()!=="")aa++;
+            rr.splice(aa+1,0,"","[FIGMISS: sch\u00e9ma non reproduit]","");
+            b=rr.join("\n");
+          }
+          if(svg){
+            used[fk]=1;
+            var rows=b.split("\n");
+            var at=rows.findIndex(function(x){var r=figLibFor(x);return r&&r[0]===lib[0]&&x.trim().length>12});
+            if(at<0)at=rows.findIndex(function(x){return asks.test(x)||POS.test(x)});
+            if(at<0)at=rows.length-1;
+            while(at+1<rows.length&&rows[at+1].trim()!==""&&!/^\s*\d{1,2}[.)]\s/.test(rows[at+1]))at++;
+            rows.splice(at+1,0,"",svg,"");
+            b=rows.join("\n");
+          }
+        }
+      }
+    }
+    var pf=/(?:figure|sch[e\u00e9]ma)\s*(?:ci-(?:contre|dessous|dessus)|suivante)|voir\s+(?:la\s+)?figure/i.test(b);
+    if(!/<svg/i.test(b)&&pf&&!/non reproduit/i.test(b)){b=b.replace(/\s+$/,"")+"\n\n*[Figure non reproduite]*"}
+    out.push(b);blk=[];
+  };
+  for(var i=0;i<L.length;i++){
+    var l=L[i];
+    if(/^#{1,4}\s*Exercice\s*0?\d/i.test(l)||/^\s*(?:#{1,4}\s*)?(?:\*\*)?\s*Partie\s*(?:\d+|[IVX]+)\b/i.test(l))flush();
+    blk.push(l);
+  }
+  flush();
+  var res=[];
+  for(var i2=0;i2<out.length;i2++){
+    var ln=out[i2];
+    if(ln.trim()&&res.length&&res[res.length-1].trim()&&(isHead(ln)||isItem(ln))&&!isItem(res[res.length-1]))res.push("");
+    res.push(ln);
+  }
+  return res.join("\n");
+}
+if(typeof ensureFigs==="function"){
+  ensureFigs=function(md){
+    var t;
+    try{t=ensureFigs2(md)}catch(e){t=md}
+    try{t=figEnsure(t)}catch(e){}
+    return t;
+  };
+}
+
+/* ---------- 5b. mise en page : encadré de contexte, questions soulignées ---------- */
+try{
+  var st=document.createElement("style");
+  st.id="edugen-fix-css";
+  st.textContent=[
+    ".ctxbox{background:#F1F5F9;border:1px solid #CBD5E1;border-radius:8px;padding:8px 12px;margin:8px 0 10px}",
+    ".ctxbox p{margin:0}",
+    "ol.qlist{counter-reset:q;list-style:none;padding-left:26px;margin:6px 0}",
+    "ol.qlist>li{position:relative;counter-increment:q}",
+    "ol.qlist>li::before{content:counter(q) \"-\";position:absolute;left:-26px;width:22px;text-align:right;text-decoration:underline;font-weight:600}"
+  ].join("\n");
+  document.head.appendChild(st);
+}catch(e){}
+if(typeof mdHtml==="function"){
+  var _mdHtml=mdHtml;
+  mdHtml=function(md){
+    var h=_mdHtml.apply(this,arguments);
+    try{
+      h=String(h).replace(/(<h2[^>]*>[\s\S]*?<\/h2>\s*)(<p>[\s\S]*?<\/p>)/g,function(m,a,b){
+        return a+'<div class="ctxbox">'+b+'</div>';
+      }).replace(/<ol>/g,'<ol class="qlist">');
+    }catch(e){}
+    return h;
+  };
+}
+
+/* ---------- 6. contrôle avant export ---------- */
+if(typeof mdGuard==="function"){
+  var _mdGuard=mdGuard;
+  mdGuard=function(md,opt){
+    var a=_mdGuard.apply(this,arguments)||[];
+    if(!window.__mhchemOK)return a;
+    return a.filter(function(x){
+      return !(x&&x.k==="latex"&&/: *\\(?:ce|pu)\b/.test(String(x.m||"")));
+    });
+  };
+}
+if(typeof ui_guard==="function"){
+  var _ui_guard=ui_guard;
+  ui_guard=function(iss,onGo,onFix){
+    var noKey=true;
+    try{noKey=!(typeof gemCfg==="function"&&gemCfg()&&gemCfg().key)}catch(e){}
+    var captured=null,ap=document.body.appendChild;
+    if(noKey){document.body.appendChild=function(n){captured=n;return ap.apply(document.body,arguments)}}
+    var r;
+    try{r=_ui_guard.apply(this,arguments)}finally{if(noKey)document.body.appendChild=ap}
+    if(noKey&&captured&&captured.querySelector){
+      var fx=captured.querySelector('[data-x="2"]');
+      if(fx&&fx.parentNode)fx.parentNode.removeChild(fx);
+      var go=captured.querySelector('[data-x="1"]');
+      if(go)go.textContent="Exporter";
+      var p=captured.querySelector("p");
+      if(p)p.textContent="Les points ci-dessous restent \u00e0 corriger. Vous pouvez modifier le document, ou exporter tel quel.";
+    }
+    return r;
+  };
+}
+})();
