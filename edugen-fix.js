@@ -104,6 +104,38 @@ if(typeof normMd==="function"){
   };
 }
 
+/* ---------- 3b. garde : ne jamais imprimer la réponse cherchée ---------- */
+function egSymRe(sym){
+  return sym.replace(/_/g,"\\s*_?\\s*");
+}
+function egAnswerGuard(md){
+  var t=String(md==null?"":md);
+  try{window.__egDocRaw=t}catch(e){}
+  var want=[];
+  if(/volume\s+[eé]quivalent|\bV\s*_?\s*E\b/i.test(t))want.push("V_E");
+  if(/\bC\s*_?\s*B\b/.test(t))want.push("C_B");
+  if(/p\s*K\s*_?\s*A\b/i.test(t))want.push("pK_A");
+  if(/p\s*K\s*_?\s*A\b/i.test(t)||/\bK\s*_?\s*A\b/.test(t))want.push("K_A");
+  if(!want.length)return t;
+  want.forEach(function(sym){
+    var S=egSymRe(sym);
+    t=t.replace(new RegExp("\\$[^$\\n]*?"+S+"\\s*=[^$\\n]*?\\$[ \\t]*,?[ \\t]*","g"),"");
+    t=t.replace(new RegExp("(^|[,\\u00a0;]\\s*)"+S+"\\s*=[^,;\\n]*","g"),"$1");
+  });
+  t=t.replace(/\$\s*\$/g,"");
+  t=t.replace(/[ \t]+([,.;])/g,"$1");
+  t=t.replace(/,\s*\./g,".");
+  t=t.replace(/(Donn[eé]es|On donne|Rappel)[ \t]*:[ \t]*[,.;]+[ \t]*$/gm,"$1 :");
+  return t;
+}
+if(typeof normMd==="function"){
+  var _normMdG=normMd;
+  normMd=function(md){
+    var t=_normMdG.apply(this,arguments);
+    try{return egAnswerGuard(t)}catch(e){return t}
+  };
+}
+
 /* ---------- 4. une puce ne colle pas la suite ---------- */
 if(typeof mdBlk==="function"){
   var _mdBlk=mdBlk;
@@ -150,7 +182,7 @@ function figTitrage(pr){
   var S='#0F172A',W=500,H=410;
   var L=function(x1,y1,x2,y2,w,d){return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+S+'" stroke-width="'+(w||2)+'" stroke-linecap="round"'+(d?' stroke-dasharray="'+d+'"':'')+'/>'};
   var T=function(x,y,txt,a,z,it){return '<text x="'+x+'" y="'+y+'" font-family="Georgia,\'Times New Roman\',serif" font-size="'+(z||14)+'" font-style="'+(it===false?'normal':'italic')+'" fill="'+S+'" text-anchor="'+(a||"middle")+'">'+txt+'</text>'};
-  var s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'">';
+  var s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" style="width:96mm;max-width:100%;height:auto;max-height:none;display:block;margin:0 auto">';
   /* burette */
   s+='<rect x="112" y="16" width="34" height="176" fill="#fff" stroke="'+S+'" stroke-width="2.2"/>';
   s+='<rect x="116" y="66" width="26" height="122" fill="#DCE9F7" stroke="none"/>';
@@ -171,7 +203,7 @@ function figTitrage(pr){
   /* pH-mètre et sonde */
   s+='<rect x="272" y="58" width="128" height="74" rx="5" fill="#fff" stroke="'+S+'" stroke-width="2.2"/>';
   s+=T(336,84,"pH-mètre",'middle',13,false);
-  s+=T(336,118,"pH 7,8",'middle',20);
+  s+=L(302,104,370,104,1.6)+L(302,118,370,118,1.6);   /* écran du pH-mètre : aucune valeur affichée */
   s+='<path d="M292 132 L292 294 L196 294 L196 286" fill="none" stroke="'+S+'" stroke-width="2"/>';
   s+='<circle cx="196" cy="283" r="3.4" fill="'+S+'"/>';
   s+=T(250,282,"sonde",'end',13);
@@ -199,7 +231,7 @@ function egNum(txt,re){
 }
 function egTitration(){
   var d="";
-  try{d=egNorm(window.__egDoc||"")}catch(e){}
+  try{d=egNorm(window.__egDocRaw||window.__egDoc||"")}catch(e){}
   var CA=egNum(d,/C\s*_?\s*A\s*=\s*([\d.,]+)(?:\s*e\s*(-?\d+))?/i);
   var VA=egNum(d,/V\s*_?\s*A\s*=\s*([\d.,]+)[^0-9]{0,14}mL/i);
   var CB=egNum(d,/C\s*_?\s*B\s*=\s*([\d.,]+)(?:\s*e\s*(-?\d+))?/i);
@@ -235,27 +267,24 @@ function egPH(t,V){
 window.__egTitration=egTitration;
 function anFRp(x){return (Math.round(x*10)/10).toFixed(1).replace(".",",")}
 function figPhCurve(pr){
-  var S='#0F172A',W=540,H=400;
+  var S='#0F172A',W=460,H=360;
   var L=function(x1,y1,x2,y2,w,d){return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+S+'" stroke-width="'+(w||1.8)+'" stroke-linecap="round"'+(d?' stroke-dasharray="'+d+'"':'')+'/>'};
   var T=function(x,y,txt,a,z){return '<text x="'+x+'" y="'+y+'" font-family="Georgia,\'Times New Roman\',serif" font-size="'+(z||14)+'" fill="'+S+'" text-anchor="'+(a||"middle")+'">'+txt+'</text>'};
   var t=egTitration();
-  var ax=84,ay=330,w=400,h=280;
+  var ax=50,ay=300,w=396,h=256;
   var VE=t?t.VE:12, vmax=t?Math.round(VE*1.6*10)/10:20;
   var X=function(v){return ax+(v/vmax)*w}, Y=function(p){return ay-(Math.max(0,Math.min(14,p))/14)*h};
-  var s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'">';
+  var s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" style="width:132mm;max-width:100%;height:auto;max-height:none;display:block;margin:0 auto">';
   s+=L(ax,ay-h,ax,ay,1.8)+L(ax,ay,ax+w,ay,1.8);
-  s+=T(ax-10,ay-h+6,"pH",'end',14);
-  s+='<text x="'+(ax+w+8)+'" y="'+(ay+6)+'" font-family="Georgia,serif" font-style="italic" font-size="15" fill="'+S+'" text-anchor="start">V<tspan font-size="11" dy="4">B</tspan></text>';
-  s+=T(ax+w+8,ay+22,"(mL)",'start',11);
+  s+=T(ax-12,ay-h-8,"pH",'end',14);
   var d='',i,v,px,py,first=true;
-  for(i=0;i<=200;i++){
-    v=vmax*i/200;
+  for(i=0;i<=240;i++){
+    v=vmax*i/240;
     px=X(v);
     py=t?Y(egPH(t,v)):Y(7+5.6*Math.tanh((v/vmax-0.6)/0.12));
     d+=(first?'M':'L')+px.toFixed(1)+' '+py.toFixed(1)+' ';first=false;
   }
   s+='<path d="'+d+'" fill="none" stroke="'+S+'" stroke-width="2.8"/>';
-  /* graduations en volume */
   for(var t2=0;t2<=4;t2++){
     var vv=vmax*t2/4;
     s+=L(X(vv),ay,X(vv),ay+5,1.4);
@@ -265,6 +294,8 @@ function figPhCurve(pr){
     s+=L(ax-5,Y(p2),ax,Y(p2),1.2);
     s+=T(ax-10,Y(p2)+5,String(p2),'end',12);
   }
+  /* étiquette de l'axe des volumes, centrée sous les graduations */
+  s+='<text x="'+(ax+w/2)+'" y="'+(ay+46)+'" font-family="Georgia,serif" font-style="italic" font-size="15" fill="'+S+'" text-anchor="middle">V<tspan font-size="11" dy="4">B</tspan><tspan font-size="13" font-style="normal" dy="-4"> (mL)</tspan></text>';
   s+='</svg>';
   return s;
 }
@@ -415,8 +446,10 @@ try{
     "p{margin:4px 0 !important}",
     ".ctxbox{background:#F1F5F9;border:1px solid #CBD5E1;border-radius:8px;padding:6px 11px;margin:6px 0 8px}",
     ".ctxbox p{margin:0}",
-    "figure.fig svg{max-width:132mm !important;height:auto !important;width:auto !important}",
-    ".figsm{max-width:132mm !important;margin:0 auto}",
+    "figure.fig svg{max-width:118mm !important;width:118mm !important;height:auto !important;max-height:none !important}",
+    ".figsm{max-width:118mm !important;margin:0 auto}",
+    ".ql,.qlist>li{break-inside:avoid !important;page-break-inside:avoid !important}",
+    ".paper p.ql{break-inside:avoid !important}",
     ".figsm img,.figsm svg{max-width:100%;height:auto}",
     ".figsm svg{max-width:100%;height:auto}",
     "figure.fig{margin:8px 0}",
@@ -481,6 +514,25 @@ if(typeof figMapPlaceholders==="function"){
       });
     }catch(e){}
     return t;
+  };
+}
+
+/* ---------- 5c. taille des figures dans l'export PDF ---------- */
+if(typeof svgToImg==="function"){
+  var _svgToImg=svgToImg;
+  svgToImg=async function(svg,sc0){
+    var img=await _svgToImg(svg,sc0);
+    try{
+      var w=String((svg.style&&svg.style.width)||"").trim();
+      if(!w)w=String(svg.getAttribute("data-w")||"").trim();
+      if(w){
+        img.style.width=w;
+        img.style.maxWidth="100%";
+        img.style.maxHeight="none";
+        img.style.height="auto";
+      }
+    }catch(e){}
+    return img;
   };
 }
 
