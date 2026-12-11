@@ -279,6 +279,9 @@ function figPhCurve(pr){
   var L=function(x1,y1,x2,y2,w,d){return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+S+'" stroke-width="'+(w||1.8)+'" stroke-linecap="round"'+(d?' stroke-dasharray="'+d+'"':'')+'/>'};
   var T=function(x,y,txt,a,z){return '<text x="'+x+'" y="'+y+'" font-family="Georgia,\'Times New Roman\',serif" font-size="'+(z||14)+'" fill="'+S+'" text-anchor="'+(a||"middle")+'">'+txt+'</text>'};
   var t=egTitration();
+  /* sans données dans le texte (leçon), on garde la forme d'un acide faible :
+     mêmes constantes internes que le modèle, aucun nombre imprimé sur la figure. */
+  if(!t)t={CA:1e-2,VA:20,CB:2.5e-2,VE:8,pKa:3.75,pHE:7.81};
   var ax=50,ay=300,w=396,h=256;
   var VE=t?t.VE:12, vmax=t?Math.round(VE*1.6*10)/10:20;
   var X=function(v){return ax+(v/vmax)*w}, Y=function(p){return ay-(Math.max(0,Math.min(14,p))/14)*h};
@@ -289,7 +292,7 @@ function figPhCurve(pr){
   for(i=0;i<=240;i++){
     v=vmax*i/240;
     px=X(v);
-    py=t?Y(egPH(t,v)):Y(7+5.6*Math.tanh((v/vmax-0.6)/0.12));
+    py=Y(egPH(t,v));
     d+=(first?'M':'L')+px.toFixed(1)+' '+py.toFixed(1)+' ';first=false;
   }
   s+='<path d="'+d+'" fill="none" stroke="'+S+'" stroke-width="2.8"/>';
