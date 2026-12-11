@@ -715,27 +715,67 @@ if(typeof needJs==="function"){
     });
   };
 }
-/* (b) import reproductible : température 0 et un seul modèle pour toute la durée d'un import */
-window.__egImport=0;window.__egImportModel=null;window.__egImportModels=[];
+/* (b) import reproductible : température 0, un seul modèle, placeholders contrôlés */
+window.__egImport=0;window.__egImportModel=null;window.__egImportModels=[];window.__egImportText="";
+window.__egImportLog=[];window.__egPlaceholderMiss=[];
+function egProbe(t){
+  var s=String(t||"").replace(/\s+/g," ").trim();
+  if(s.length<40)return null;
+  var cut=s.slice(0,Math.min(80,s.length));
+  return cut.replace(/["\\]/g,"").slice(0,60);
+}
+function egTokens(t){
+  var out=[],re=/\u27E6(eq\d+|fig\d+)/g,m;
+  while((m=re.exec(String(t||""))))out.push(m[1]);
+  return out.filter(function(v,i,a){return a.indexOf(v)===i});
+}
+window.__egTokens=egTokens;
 if(typeof httpPost==="function"){
   var _httpPost=httpPost;
   httpPost=function(url,headers,body){
+    var isImport=false;
     try{
-      if(window.__egImport&&body&&typeof body==="object"){
-        if(Object.prototype.hasOwnProperty.call(body,"temperature"))body.temperature=0;
-        if(body.generationConfig&&Object.prototype.hasOwnProperty.call(body.generationConfig,"temperature"))body.generationConfig.temperature=0;
-        var mdl=(body.model&&String(body.model))||null;
-        if(!mdl){
-          var m=/models\/([^:\/]+)/.exec(String(url||""));
-          if(m)mdl=decodeURIComponent(m[1]);
-        }
-        if(mdl){
-          if(window.__egImportModels.indexOf(mdl)<0)window.__egImportModels.push(mdl);
-          if(!window.__egImportModel)window.__egImportModel=mdl;
-        }
+      var probe=egProbe(window.__egImportText);
+      if(probe&&body){
+        var ser="";
+        try{ser=JSON.stringify(body)}catch(e){ser=""}
+        if(ser&&ser.replace(/\\"/g,'"').indexOf(probe)>=0)isImport=true;
       }
     }catch(e){}
-    return _httpPost.apply(this,arguments);
+    if(isImport){
+      try{
+        if(body&&typeof body==="object"){
+          if(Object.prototype.hasOwnProperty.call(body,"temperature"))body.temperature=0;
+          if(body.generationConfig&&Object.prototype.hasOwnProperty.call(body.generationConfig,"temperature"))body.generationConfig.temperature=0;
+          var mdl=(body.model&&String(body.model))||null;
+          if(!mdl){var m=/models\/([^:\/]+)/.exec(String(url||""));if(m)mdl=decodeURIComponent(m[1])}
+          if(mdl){
+            if(window.__egImportModels.indexOf(mdl)<0)window.__egImportModels.push(mdl);
+            if(!window.__egImportModel)window.__egImportModel=mdl;
+          }
+          window.__egImportLog.push({model:mdl||"",temperature:body.temperature,
+            genTemp:(body.generationConfig||{}).temperature});
+        }
+      }catch(e){}
+    }
+    var pr=_httpPost.apply(this,arguments);
+    if(isImport&&pr&&typeof pr.then==="function"){
+      try{
+        pr.then(function(res){
+          try{
+            var txt=typeof res==="string"?res:JSON.stringify(res);
+            var miss=egTokens(window.__egImportText).filter(function(t){
+              return txt.indexOf("\u27E6"+t)<0;
+            });
+            if(miss.length){
+              window.__egPlaceholderMiss=miss;
+              try{if(typeof toast==="function")toast("Import : "+miss.length+" repère(s) de figure perdus par le modèle. Vérifiez le document avant d'exporter.")}catch(e){}
+            }
+          }catch(e){}
+        });
+      }catch(e){}
+    }
+    return pr;
   };
 }
 /* (c) un seuil de détection qui rate laisse une trace exploitable : page + valeur mesurée */
@@ -743,56 +783,157 @@ window.__egEqMiss=[];
 try{
   if(!window.EQERR)window.EQERR=[];
 }catch(e){}
-/* ---------- 5g. figures du PDF source : découpées, jamais redessinées ---------- */
-function egFigBelow(ctx,cv,vp,ln,medFs){
-  try{
-    var sc=vp.scale||1;
-    /* y de la ligne en pixels canvas */
-    var yPx=null;
-    try{var t=vp.transform;yPx=cv.height-(ln.y*sc)}catch(e){}
-    if(yPx===null||!isFinite(yPx))return null;
-    var top=Math.max(0,Math.round(yPx+0.35*medFs*sc));
-    var lim=Math.min(cv.height-2,Math.round(top+0.55*cv.height));
-    var x0=Math.max(0,Math.round(0.04*cv.width)),x1=Math.min(cv.width,Math.round(0.98*cv.width));
-    var data=null;
-    try{data=ctx.getImageData(x0,top,x1-x0,Math.max(1,lim-top)).data}catch(e){return null}
-    var W=x1-x0;
-    var rows=[];
-    for(var y=0;y<lim-top;y++){
-      var c=0;
-      for(var x=0;x<W;x+=2){var k=(y*W+x)*4;if(data[k]<200||data[k+1]<200||data[k+2]<200)c++}
-      rows.push(c/(W/2));
-    }
-    /* première bande d'encre significative, qui s'arrête sur du blanc */
-    var i=0;while(i<rows.length&&rows[i]<0.004)i++;
-    if(i>=rows.length)return null;
-    var start=i,blank=0,end=-1;
-    for(var j=i;j<rows.length;j++){
-      if(rows[j]<0.004){blank++;if(blank>=12){end=j-blank;break}}
-      else blank=0;
-    }
-    if(end<0)end=rows.length-1;
-    var hPx=end-start+1;
-    if(hPx<0.09*cv.height)return null;              /* trop petit : c'est une ligne de texte ou un symbole */
-    if(hPx>0.62*cv.height)return null;              /* pleine page : ce n'est pas une figure */
-    /* bbox horizontale de l'encre dans la bande */
-    var bx0=W,bx1=-1;
-    for(var yy=start;yy<=end;yy++){
-      for(var xx=0;xx<W;xx+=2){
-        var kk=(yy*W+xx)*4;
-        if(data[kk]<200||data[kk+1]<200||data[kk+2]<200){if(xx<bx0)bx0=xx;if(xx>bx1)bx1=xx}
-      }
-    }
-    if(bx1<=bx0)return null;
-    var pad=6;
-    var px0=Math.max(0,x0+bx0-pad),py0=Math.max(0,top+start-pad);
-    var pw=Math.min(cv.width-px0,(bx1-bx0)+2*pad),ph=Math.min(cv.height-py0,hPx+2*pad);
-    if(pw<40||ph<40)return null;
-    /* b = 0 : l'image n'est pas alignée sur la ligne de base, elle forme son propre bloc */
-    return {px:[px0,py0,pw,ph],x:px0/sc,w:pw/sc,h:ph/sc,b:0,fs:medFs,ch:ph,fig:1,pg:(window.__egPdfPage||0),vph:cv.height,vpw:cv.width,sc:sc};
-  }catch(e){return null}
+/* ---------- 5g. figures du PDF source : régions découpées, jamais redessinées ---------- */
+/* Les lignes de texte sont connues par la couche texte : on les masque, et tout ce qui reste
+   d'encre par bandes est une figure. Le classement ne dépend donc pas d'un seuil de hauteur. */
+function egFigLines(tc){
+  var lines=[];
+  for(var i=0;i<tc.items.length;i++){
+    var it=tc.items[i];
+    if(it.str===undefined||String(it.str).trim()==="")continue;
+    var x=it.transform[4],y=it.transform[5],hh=it.height||10,ln=null,bd=1e9;
+    var tol=Math.max(3,0.8*Math.max(hh,10));
+    for(var j=0;j<lines.length;j++){var d=Math.abs(lines[j].y-y);if(d<=tol&&d<bd){bd=d;ln=lines[j]}}
+    if(!ln){ln={y:y,items:[]};lines.push(ln)}
+    ln.items.push({s:it.str,x:x,y:y,w:it.width||0,h:hh});
+  }
+  for(var k=0;k<lines.length;k++){
+    var L=lines[k],bm=L.items[0];
+    for(var q=0;q<L.items.length;q++){if((L.items[q].w||0)>(bm.w||0))bm=L.items[q]}
+    L.y=bm.y;L.x0=1e9;L.x1=-1e9;
+    for(var q2=0;q2<L.items.length;q2++){var a=L.items[q2];if(a.x<L.x0)L.x0=a.x;if(a.x+a.w>L.x1)L.x1=a.x+a.w}
+  }
+  lines.sort(function(a,b){return b.y-a.y});
+  return lines;
 }
-window.__egFigBelow=egFigBelow;
+function egFigPageRegions(ctx,cv,vp,lines,medFs,pg){
+  var out=[];
+  try{
+    var W=cv.width,H=cv.height,sc=vp.scale||1;
+    var img=ctx.getImageData(0,0,W,H).data;
+    /* lignes de texte → intervalles de lignes de pixels à masquer */
+    var mask=new Uint8Array(H),lh=Math.max(6,Math.round(1.15*medFs*sc));
+    for(var i=0;i<lines.length;i++){
+      var L=lines[i];
+      var yb=cv.height-L.y*sc;                 /* baseline en px (y pdf vers le haut) */
+      var t=Math.max(0,Math.round(yb-0.92*lh)),b2=Math.min(H-1,Math.round(yb+0.30*lh));
+      for(var y=t;y<=b2;y++)mask[y]=1;
+    }
+    var rn=new Uint8Array(H),rx0=new Int32Array(H),rx1=new Int32Array(H),rbl=new Uint8Array(H);
+    for(var y3=0;y3<H;y3++){
+      if(mask[y3]){rn[y3]=0;continue}
+      var n=0,x0=-1,x1=-1,bl=0,base=y3*W;
+      var xl=Math.round(0.012*W),xr=Math.round(0.988*W);   /* les filets de bordure ne tiennent pas une bande en vie */
+      for(var x=xl;x<xr;x+=2){
+        var k4=(base+x)*4;
+        if(img[k4]<200||img[k4+1]<200||img[k4+2]<200){
+          n++;if(x0<0)x0=x;x1=x;
+          if(img[k4+2]>img[k4]+60&&img[k4+2]>img[k4+1]+60)bl++;   /* bleu saturé : filigrane */
+        }
+      }
+      rn[y3]=n;rx0[y3]=x0;rx1[y3]=x1;rbl[y3]=bl;
+    }
+    var gap=Math.max(3,Math.round(0.22*medFs*sc));
+    var bands=[],yy=0;
+    while(yy<H){
+      while(yy<H&&rn[yy]<2)yy++;
+      if(yy>=H)break;
+      var s0=yy,last=yy,blank=0;yy++;
+      while(yy<H){
+        if(rn[yy]>=2){last=yy;blank=0;yy++}
+        else{blank++;if(blank>gap)break;yy++}
+      }
+      var bx0=W,bx1=-1;
+      for(var y4=s0;y4<=last;y4++){if(rn[y4]>=2){if(rx0[y4]>=0&&rx0[y4]<bx0)bx0=rx0[y4];if(rx1[y4]>bx1)bx1=rx1[y4]}}
+      if(bx1>bx0)bands.push({s:s0,e:last,x0:bx0,x1:bx1});
+    }
+    try{window.__egLastRn=Array.prototype.slice.call(rn,-70);window.__egLastH=H;window.__egLastBands=bands.map(function(b){return [b.s,b.e]})}catch(e){}
+    var pad=4;
+    for(var m=0;m<bands.length;m++){
+      var r=bands[m],rw=r.x1-r.x0;
+      /* recadrage : on s'arrête à la dernière ligne pleine largeur (bordure du cadre),
+         pour ne pas embarquer un filigrane posé sous la figure */
+      /* on retire les lignes du bas dominées par du texte bleu (filigrane) */
+      while(r.e>r.s&&rbl[r.e]>0&&rbl[r.e]*2>=rn[r.e])r.e--;
+      var cut=r.e,lowLim=r.s+Math.floor((r.e-r.s)*0.45);
+      for(var yt=r.e-3;yt>lowLim;yt--){
+        if(rn[yt]<2&&rn[yt+1]<2&&rn[yt+2]<2&&rn[yt+3]<2){cut=yt+1;break}
+      }
+      r.e=cut;
+      var rh=r.e-r.s+1;
+      if(rh<2.2*medFs*sc)continue;             /* moins de deux lignes : résidu, pas une figure */
+      if(rw<0.12*W)continue;
+      if(rh>0.9*H)continue;
+      var px0=Math.max(0,r.x0-pad),py0=Math.max(0,r.s-pad);
+      var pw=Math.min(W-px0,rw+2*pad),ph=Math.min(H-py0,rh+pad);
+      if(pw<40||ph<40)continue;
+      out.push({px:[px0,py0,pw,ph],x:px0/sc,w:pw/sc,h:ph/sc,b:0,fs:medFs,ch:ph,fig:1,
+                pg:pg,vph:H,vpw:W,sc:sc,top:py0,bot:py0+ph,
+                topPt:(H-py0)/sc,botPt:(H-(py0+ph))/sc});
+    }
+  }catch(e){}
+  return out;
+}
+window.__egFigPageRegions=egFigPageRegions;
+window.__egFigLines=egFigLines;
+window.__egFigLog=[];window.__egVer="v9-margin";
+/* balayage complet : un rendu par page, indépendant de la boucle de l'application */
+async function egFigScanDoc(buf){
+  var res={pages:[],crops:[]};
+  try{
+    if(!window.pdfjsLib)return res;
+    var doc=await window.pdfjsLib.getDocument({data:buf}).promise;
+    for(var p=1;p<=doc.numPages;p++){
+      var page=await doc.getPage(p);
+      var tc=await page.getTextContent();
+      var lines=egFigLines(tc);
+      var hs=[];for(var i=0;i<lines.length;i++)for(var j=0;j<lines[i].items.length;j++){var hh=lines[i].items[j].h;if(hh>0)hs.push(hh)}
+      hs.sort(function(a,b){return a-b});
+      var medFs=hs.length?hs[Math.floor(hs.length/2)]:10;
+      var S=2.8,vp=page.getViewport({scale:S});
+      var cv=document.createElement("canvas");cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);
+      var ctx=cv.getContext("2d",{willReadFrequently:true});
+      ctx.fillStyle="#fff";ctx.fillRect(0,0,cv.width,cv.height);
+      try{await page.render({canvasContext:ctx,viewport:vp}).promise}catch(re){window.__egFigLog.push({page:p,regions:0,err:String(re&&re.message||re)});continue}
+      var regs=egFigPageRegions(ctx,cv,vp,lines,medFs,p);
+      /* description : les mots réellement présents dans le rectangle */
+      for(var k=0;k<regs.length;k++){
+        var c=regs[k],seen={},words=[];
+        for(var q=0;q<lines.length;q++){
+          var L=lines[q];
+          if(L.y>c.topPt||L.y<c.botPt)continue;
+          for(var q2=0;q2<L.items.length;q2++){
+            var it2=L.items[q2],ix=it2.x;
+            if(ix<c.x-2||ix>c.x+c.w+2)continue;
+            var w=String(it2.s).trim();
+            if(!w||seen[w])continue;seen[w]=1;words.push(w);
+            if(words.join(" ").length>110)break;
+          }
+        }
+        c.above=null;
+        for(var q3=0;q3<lines.length;q3++){if(lines[q3].y>=c.topPt)c.above=q3}
+        var d=words.join(" ").slice(0,140);
+        if(!d&&c.above!=null){
+          var La=lines[c.above],sa="";
+          for(var q4=0;q4<La.items.length;q4++)sa+=La.items[q4].s;
+          d=sa.replace(/\s+/g," ").trim().slice(0,110);
+        }
+        c.desc=d;
+        /* image de la région, à la résolution du rendu (2,8 x 72 = 202 dpi) */
+        try{
+          var c3=document.createElement("canvas");c3.width=Math.round(c.px[2]);c3.height=Math.round(c.px[3]);
+          c3.getContext("2d").drawImage(cv,c.px[0],c.px[1],c3.width,c3.height,0,0,c3.width,c3.height);
+          c.u=c3.toDataURL("image/png");
+          c.ar=c3.width/c3.height;
+        }catch(e){}
+      }
+      res.pages.push({page:p,lines:lines,regions:regs});
+      window.__egFigLog.push({page:p,regions:regs.length,
+        sizes:regs.map(function(x){return [Math.round(x.w),Math.round(x.h)]})});
+    }
+  }catch(e){window.__egFigLog.push({page:0,regions:0,err:String(e&&e.message||e)})}
+  return res;
+}
 /* 5h. après l'extraction : description de chaque figure + PDF scanné signalé */
 function egFigDesc(buf,crops){
   return (async function(){
@@ -824,27 +965,48 @@ function egFigDesc(buf,crops){
 if(typeof pdfTextCrops==="function"){
   var _ptc=pdfTextCrops;
   pdfTextCrops=async function(buf){
+    var myBuf=(buf&&typeof buf.slice==="function")?buf.slice(0):buf;   /* pdf.js détache le tampon */
     var r=await _ptc.apply(this,arguments);
     try{
       var txt=String((r&&r.text)||"");
-      var cr=(r&&r.crops)||[];
-      var figs=cr.filter(function(c){return c&&c.fig});
-      if(figs.length){try{await egFigDesc(buf,cr)}catch(e){}}
-      for(var i=0;i<cr.length;i++){
-        var c=cr[i];if(!c||!c.fig)continue;
-        var tok="\u27E6eq"+i+"\u27E7";
-        if(txt.indexOf(tok)<0)continue;
-        var d=String(c.desc||"").replace(/[\u27E6\u27E7\[\]\r\n]+/g," ").replace(/\s+/g," ").trim();
-        if(!d)d="figure page "+(c.pg||"");
-        txt=txt.replace(tok,tok+"\u27E6fig"+i+":"+d+"\u27E7");
+      if(!r.crops)r.crops=[];
+      var scan=null;
+      try{scan=await egFigScanDoc(myBuf)}catch(e){}
+      var orphan=0;
+      if(scan&&scan.pages){
+        for(var p=0;p<scan.pages.length;p++){
+          var pgd=scan.pages[p];
+          for(var k=0;k<pgd.regions.length;k++){
+            var reg=pgd.regions[k];
+            var n=r.crops.length;
+            r.crops.push({u:reg.u,h:reg.h,b:0,fs:reg.fs,ar:reg.ar,desc:reg.desc,pg:reg.pg,fig:1,dpi:Math.round(reg.px[3]/reg.h*72)});
+            var d=String(reg.desc||"").replace(/[\u27E6\u27E7\[\]\r\n]+/g," ").replace(/\s+/g," ").trim();
+            if(!d)d="figure page "+reg.pg;
+            var ins="\u27E6eq"+n+"\u27E7\u27E6fig"+n+":"+d+"\u27E7";
+            var at=-1;
+            if(reg.above!=null&&pgd.lines[reg.above]){
+              var L=pgd.lines[reg.above],str="";
+              for(var q=0;q<L.items.length;q++)str+=L.items[q].s;
+              str=str.trim();
+              var probe=str.slice(0,24);
+              if(probe){
+                var f=txt.indexOf(probe);
+                if(f>=0){var nl=txt.indexOf("\n",f);at=(nl>=0?nl:txt.length)}
+              }
+            }
+            if(at>=0){txt=txt.slice(0,at)+ins+txt.slice(at)}
+            else{txt+="\n"+ins;orphan++}
+          }
+        }
       }
-      /* PDF sans couche texte : le dire, au lieu de rendre un import vide */
+      if(orphan)window.__egFigLog.push({page:0,orphan:orphan});
       var letters=txt.replace(/[^0-9A-Za-z\u00C0-\u024F]/g,"").length;
       if(r&&r.pages>0&&letters<40){
         window.__egScanPdf=1;
         try{alert("Ce PDF n'a pas de couche texte (document scanné).\nL'import ne peut pas en extraire le texte : utilisez un PDF texte, ou passez le scan par un OCR avant l'import.")}catch(e){}
       }
       r.text=txt;
+      try{window.__egImportText=txt;window.__egImport=1;window.__egImportModel=null;window.__egImportModels=[];window.__egPlaceholderMiss=[]}catch(e){}
     }catch(e){}
     return r;
   };
@@ -855,18 +1017,6 @@ if(typeof inl==="function"){
   inl=function(s){
     s=String(s).replace(/\u27E6fig\d+:[^\u27E7]*\u27E7/g,"");
     return _inl.call(this,s);
-  };
-}
-
-if(typeof pdfEqScanLine==="function"){
-  var _eqScan=pdfEqScanLine;
-  pdfEqScanLine=function(ctx,cv,vp,ln,medFs){
-    var cuts=_eqScan.apply(this,arguments)||[];
-    try{
-      var f=egFigBelow(ctx,cv,vp,ln,medFs);
-      if(f)cuts=cuts.concat([f]);
-    }catch(e){}
-    return cuts;
   };
 }
 /* ---------- 6. contrôle avant export ---------- */
