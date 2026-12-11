@@ -1,0 +1,633 @@
+/* ===== EduGen AI — Diaporama PPT (look A) ===== */
+const PPTC={
+  bg:"0D1525", panel:"162238", pedge:"283A58", ink:"EAF1FA", muted:"98A8C0",
+  accent:"3FC1CE", accent2:"70DEE8", amber:"F0A24A", rule:"2E3E5A", plane:"96A8C2"
+};
+const PPT_FONT="Arial";
+const PPT_W=13.333, PPT_H=7.5;
+
+/* inline markdown -> runs for pptxgenjs */
+function pptRuns(txt,base){
+  const out=[];
+  const s=String(txt==null?"":txt);
+  const re=/(\*\*[^*]+\*\*|==[^=]+==|`[^`]+`|\$[^$]+\$)/g;
+  let i=0,m;
+  while((m=re.exec(s))){
+    if(m.index>i)out.push({text:s.slice(i,m.index),options:Object.assign({},base)});
+    const tk=m[0];
+    if(tk.startsWith("**"))out.push({text:tk.slice(2,-2),options:Object.assign({},base,{bold:true})});
+    else if(tk.startsWith("=="))out.push({text:tk.slice(2,-2),options:Object.assign({},base,{color:PPTC.accent,bold:true})});
+    else if(tk.startsWith("`"))out.push({text:tk.slice(1,-1),options:Object.assign({},base,{fontFace:"Courier New"})});
+    else out.push({text:tk.replace(/^\$|\$$/g,"").replace(/\\[a-zA-Z]+\{?/g,"").replace(/[{}]/g,""),options:Object.assign({},base,{italic:true})});
+    i=m.index+tk.length;
+  }
+  if(i<s.length)out.push({text:s.slice(i),options:Object.assign({},base)});
+  return out.length?out:[{text:" ",options:Object.assign({},base)}];
+}
+function pptClean(x){
+  let t=String(x==null?"":x);
+  t=t.replace(/\$\$?/g,"");
+  t=t.replace(/\\cdot/g,"·").replace(/\\times/g,"×").replace(/\\div/g,"÷")
+     .replace(/\\approx/g,"≈").replace(/\\neq/g,"≠").replace(/\\leq/g,"≤").replace(/\\geq/g,"≥")
+     .replace(/\\alpha/g,"α").replace(/\\beta/g,"β").replace(/\\theta/g,"θ").replace(/\\tau/g,"τ")
+     .replace(/\\Delta/g,"Δ").replace(/\\pi/g,"π").replace(/\\mu/g,"μ").replace(/\\Omega/g,"Ω")
+     .replace(/\\varphi/g,"φ").replace(/\\sin/g,"sin").replace(/\\cos/g,"cos").replace(/\\tan/g,"tan")
+     .replace(/\\text\{([^{}]*)\}/g,"$1").replace(/\\mathrm\{([^{}]*)\}/g,"$1");
+  t=t.replace(/\^\{?2\}?/g,"²").replace(/\^\{?3\}?/g,"³").replace(/\^\{?(-?\d+)\}?/g,"^$1");
+  t=t.replace(/_\{([^{}]*)\}/g,"$1").replace(/_([A-Za-z0-9])/g,"$1");
+  t=t.replace(/\\[a-zA-Z]+/g,"").replace(/[{}]/g,"");
+  t=t.replace(/\*\*|==|`/g,"").replace(/\[FIG\d+\]/g,"").replace(/\[FIGIMG:[\w-]+\]/g,"");
+  return t.replace(/\s{2,}/g," ").trim();
+}
+
+/* markdown -> slide models (parseur propre au diaporama) */
+function pptBlocks(md){
+  const L=String(md||"").replace(/\r/g,"").split("\n");
+  const B=[];let i=0;
+  while(i<L.length){
+    const l=L[i];
+    if(!l.trim()){i++;continue}
+    let m=l.match(/^(#{1,6})[ \t]+(.*)/);
+    if(m){B.push({t:"h",l:m[1].length,x:m[2]});i++;continue}
+    if(l.trim().startsWith("|")){
+      const rows=[];
+      while(i<L.length&&L[i].trim().startsWith("|")){
+        const cells=L[i].trim().replace(/^\||\|$/g,"").split("|").map(c=>c.trim());
+        if(!cells.every(c=>/^:?-{2,}:?$/.test(c)))rows.push(cells);
+        i++;
+      }
+      if(rows.length)B.push({t:"tb",r:rows});
+      continue;
+    }
+    if(/^\s*([-*•]|\d+[.)])\s+/.test(l)){
+      const it=[];const ord=/^\s*\d/.test(l);
+      while(i<L.length){
+        const isIt=ord?/^\s*\d+[.)]\s+/.test(L[i]):/^\s*[-*•]\s+/.test(L[i]);
+        if(isIt){it.push(L[i].replace(/^\s*([-*•]|\d+[.)])\s+/,""));i++;continue}
+        if(!L[i].trim()&&i+1<L.length&&(ord?/^\s*\d+[.)]\s+/.test(L[i+1]):/^\s*[-*•]\s+/.test(L[i+1]))){i++;continue}
+        break;
+      }
+      B.push({t:"l",it});continue;
+    }
+    if(/^\s*>/.test(l)){const q=[];while(i<L.length&&/^\s*>/.test(L[i])){q.push(L[i].replace(/^\s*>\s?/,""));i++}B.push({t:"q",x:q.join(" ")});continue}
+    const p=[];
+    while(i<L.length&&L[i].trim()&&!/^(#{1,6}[ \t]|\s*\||\s*([-*•]|\d+[.)])\s+|\s*>)/.test(L[i])){p.push(L[i]);i++}
+    if(p.length)B.push({t:"p",x:p.join(" ")});
+  }
+  return B;
+}
+function pptSlides(d){
+  const md=String(d.md||"");
+  let body=md,figs=[];
+  try{const F=figExtract(md);body=F.md||md;figs=(F.figs||[])}catch(e){}
+  const B=pptBlocks(body);
+  const slides=[];
+  let cur=null,pendingImg=null,leadImg=null;
+  const mk=t=>({type:"content",title:pptClean(t||""),bullets:[],paras:[],items:[],table:null,formula:null,img:null});
+  const push=()=>{
+    if(pendingImg&&cur&&cur.title&&!cur.img&&cur.bullets.length<4){cur.img=pendingImg;pendingImg=null}
+    if(cur&&(cur.title||cur.bullets.length||cur.paras.length||cur.table||cur.formula||cur.img))slides.push(cur);
+    cur=null};
+  for(const b of B){
+    if(b.t=="h"){
+      if(b.l==1)continue;
+      push();cur=mk(b.x);continue;
+    }
+    if(!cur)cur=mk("");
+    if(b.t=="l"){
+      for(const it of b.it){
+        const c=pptClean(it);
+        if(!c||/^[-–—·*|_\s]+$/.test(c))continue;
+        if(cur.bullets.length<8){cur.bullets.push(it);cur.items.push({b:it})}
+      }
+      continue;
+    }
+    if(b.t=="tb"){
+      const rows=b.r.map(r=>r.map(c=>pptClean(c)));
+      if(!cur.table)cur.table=rows; else cur.table=cur.table.concat(rows.slice(cur.table[0]&&rows[0]&&rows[0].join("|")===cur.table[0].join("|")?1:0));
+      continue;
+    }
+    if(b.t=="q"){const q="« "+pptClean(b.x)+" »";cur.paras.push(q);cur.items.push({p:q});continue}
+    if(b.t=="p"){
+      const t0=String(b.x||"").trim();
+      const fm=t0.match(/^\[FIG(\d+)\]$/);
+      if(fm){const svg=figs[+fm[1]];if(svg){
+        if(!cur.title&&!cur.bullets.length&&!cur.paras.length)leadImg=svg;
+        else if(cur.title&&!cur.img&&cur.bullets.length<4)cur.img=svg;
+        else pendingImg=svg}continue}
+      if(/^\$\$[\s\S]+\$\$$/.test(t0)){cur.formula=pptClean(t0);continue}
+      const c=pptClean(t0);
+      if(!c||/^[-–—·*|_\s]+$/.test(c))continue;
+      cur.paras.push(t0);cur.items.push({p:t0});
+      continue;
+    }
+  }
+  push();
+  const out=[];
+  for(const sl of slides){
+    if(sl.table&&sl.table.length>9){
+      const head=sl.table[0],body2=sl.table.slice(1);
+      for(let k=0;k<body2.length;k+=8)out.push(Object.assign({},sl,{title:sl.title+(k?" (suite)":""),table:[head].concat(body2.slice(k,k+8))}));
+    }else out.push(sl);
+  }
+  if(leadImg)out.unshift({type:"content",title:"Schéma",bullets:[],paras:[],items:[],table:null,formula:null,img:leadImg});
+  if(pendingImg)out.push({type:"content",title:pptClean(d.title||"Schéma"),bullets:[],paras:[],items:[],table:null,formula:null,img:pendingImg});
+  return out.slice(0,16);
+}
+
+/* svg -> png data url (for embedding) */
+function pptSvgPng(svg){
+  return new Promise(res=>{
+    try{
+      const s=String(svg||"");
+      if(!s)return res(null);
+      const vb=(s.match(/viewBox\s*=\s*["']([^"']+)["']/i)||[])[1]||"0 0 800 520";
+      const p=vb.trim().split(/[\s,]+/).map(Number);
+      const vw=p[2]||800, vh=p[3]||520;
+      const k=2, w=Math.min(1600,Math.round(vw*k)), h=Math.round(w*vh/vw);
+      const img=new Image();
+      img.onload=()=>{try{const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.fillStyle="#ffffff";x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);res(c.toDataURL("image/png"))}catch(e){res(null)}};
+      img.onerror=()=>res(null);
+      img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s);
+    }catch(e){res(null)}
+  });
+}
+
+async function pptBuild(d){
+  if(typeof PptxGenJS==="undefined")throw new Error("pptxgenjs absent");
+  const pptx=new PptxGenJS();
+  pptx.defineLayout({name:"EG16x9",width:PPT_W,height:PPT_H});
+  pptx.layout="EG16x9";
+  pptx.author="EduGen AI";pptx.company="EduGen AI";pptx.title=String(d.title||"");
+  const kick=(DN(d.kind,"fr")||"Document").toUpperCase()+(d.level?" · "+LV(d.level):"")+(d.stream?" · "+d.stream:"");
+  const foot=(s,n)=>{s.addText(String(PROF||""),{x:0.9,y:6.95,w:7,h:0.3,fontSize:10,color:PPTC.muted,fontFace:PPT_FONT});
+    s.addText(String(n),{x:11.9,y:6.95,w:0.6,h:0.3,fontSize:10,color:PPTC.muted,fontFace:PPT_FONT,align:"right"})};
+
+  /* cover */
+  let s=pptx.addSlide();
+  s.background={color:PPTC.bg};
+  s.addText(kick,{x:0.9,y:0.75,w:11.5,h:0.35,fontSize:13,bold:true,color:PPTC.accent,fontFace:PPT_FONT,charSpacing:1});
+  s.addText(pptClean(d.title||""),{x:0.9,y:1.45,w:11.5,h:2.1,fontSize:42,bold:true,color:PPTC.ink,fontFace:PPT_FONT,valign:"top"});
+  s.addShape(pptx.ShapeType.rect,{x:0.9,y:3.75,w:1.7,h:0.07,fill:{color:PPTC.accent},line:{color:PPTC.accent,width:0}});
+  s.addText(pptClean(DN(d.kind,"fr")||"")+(d.stream?" — "+d.stream:""),{x:0.9,y:4.0,w:11.5,h:0.5,fontSize:18,color:PPTC.muted,fontFace:PPT_FONT});
+  foot(s,1);
+
+  const slides=pptSlides(d);
+  let n=1;
+  for(const sl of slides){
+    n++;
+    s=pptx.addSlide();
+    s.background={color:PPTC.bg};
+    s.addText(kick,{x:0.9,y:0.55,w:11.5,h:0.3,fontSize:11,bold:true,color:PPTC.accent,fontFace:PPT_FONT,charSpacing:1});
+    s.addText(sl.title||"",{x:0.9,y:0.92,w:11.6,h:0.9,fontSize:30,bold:true,color:PPTC.ink,fontFace:PPT_FONT,valign:"top"});
+    s.addShape(pptx.ShapeType.line,{x:0.9,y:1.86,w:11.5,h:0,line:{color:PPTC.rule,width:1}});
+
+    if(sl.img){
+      const png=await pptSvgPng(sl.img);
+      s.addShape(pptx.ShapeType.rect,{x:0.9,y:2.0,w:11.5,h:4.7,fill:{color:PPTC.panel},line:{color:PPTC.pedge,width:1}});
+      if(png){
+        s.addShape(pptx.ShapeType.rect,{x:1.35,y:2.25,w:10.6,h:4.2,fill:{color:"FFFFFF"},line:{color:"FFFFFF",width:0}});
+        s.addImage({data:png,x:1.5,y:2.35,w:10.3,h:4.0,sizing:{type:"contain",w:10.3,h:4.0}});
+      }
+      if(sl.paras.length)s.addText(pptRuns(sl.paras.join(" "),{fontSize:13,color:PPTC.muted}),{x:0.9,y:6.72,w:11.5,h:0.3,fontFace:PPT_FONT});
+      foot(s,n);continue;
+    }
+    if(sl.table){
+      s.addShape(pptx.ShapeType.rect,{x:0.9,y:2.0,w:11.5,h:4.6,fill:{color:PPTC.panel},line:{color:PPTC.pedge,width:1}});
+      const rows=sl.table.map((r,i)=>r.map(c=>({text:c,options:{
+        fill:{color:i===0?PPTC.pedge:PPTC.panel},color:PPTC.ink,bold:i===0,fontSize:13,fontFace:PPT_FONT,valign:"top"
+      }})));
+      s.addTable(rows,{x:1.05,y:2.15,w:11.2,fontSize:13,fontFace:PPT_FONT,color:PPTC.ink,border:{type:"solid",color:PPTC.rule,pt:1}});
+      foot(s,n);continue;
+    }
+    if(sl.formula){
+      s.addShape(pptx.ShapeType.rect,{x:0.9,y:2.05,w:11.5,h:1.9,fill:{color:PPTC.panel},line:{color:PPTC.pedge,width:1}});
+      s.addShape(pptx.ShapeType.rect,{x:0.9,y:2.05,w:0.08,h:1.9,fill:{color:PPTC.accent},line:{color:PPTC.accent,width:0}});
+      s.addText(sl.formula,{x:1.2,y:2.3,w:10.9,h:1.4,fontSize:34,bold:true,color:PPTC.ink,fontFace:PPT_FONT,align:"center",valign:"middle"});
+    }
+    const items=[];
+    const seq=(sl.items&&sl.items.length)?sl.items:sl.bullets.map(b=>({b})).concat(sl.paras.map(p=>({p})));
+    for(const it of seq){
+      if(it.b)items.push({text:pptClean(it.b),options:{bullet:{code:"25CF"},breakLine:true}});
+      else items.push({text:pptClean(it.p),options:{breakLine:true}});
+    }
+    if(items.length){
+      const top=sl.formula?4.15:2.05, hgt=sl.formula?2.5:4.55;
+      s.addText(items,{x:0.95,y:top,w:11.4,h:hgt,fontSize:sl.bullets.length>6?15:17,color:PPTC.ink,fontFace:PPT_FONT,valign:"top",lineSpacingMultiple:1.15,paraSpaceAfter:6});
+    }
+    foot(s,n);
+  }
+  const blob=await pptx.write({outputType:"blob"});
+  return blob;
+}
+async function ui_ppt(id){
+  const d=DB.find(x=>x.id==id);if(!d)return;
+  try{toast("PPT…");const b=await pptBuild(d);
+    const nm=(String(d.title||"Diaporama").replace(/[\\/:*?"<>|]/g,"-").slice(0,80)||"Diaporama")+".pptx";
+    await dl(b,nm);
+  }catch(e){toast("PPT : "+(e&&e.message||e))}
+}
+
+/* ===== EduGen AI — Expérience animée (look A) ===== */
+const AN_W=1280,AN_H=720;
+const ANC={bg:"#0D1525",panel:"#162238",pedge:"#283A58",ink:"#EAF1FA",muted:"#98A8C0",
+  accent:"#3FC1CE",accent2:"#70DEE8",amber:"#F0A24A",rule:"#2E3E5A",plane:"#96A8C2",
+  base:"#4A5C7A",dot:"#70829C",blockf:"#1E2D48"};
+const AN_F='Nunito, "DejaVu Sans", Arial, sans-serif';
+const AN_WPS=1.7;            /* débit de la voix (mots/s) mesuré sur les vidéos validées */
+const AN_MAX=75;             /* plafond de durée (s) : enregistrement temps réel sur téléphone */
+
+function anNum(x,dv,lo,hi){const n=parseFloat(String(x).replace(",","."));if(!isFinite(n))return dv;return Math.max(lo,Math.min(hi,n))}
+function anWords(s){return String(s||"").trim().split(/\s+/).filter(Boolean).length}
+
+function anNormBeat(b){
+  if(!b||typeof b!=="object")return null;
+  const cap=pptClean(b.caption||b.cap||"");
+  const nar=pptClean(b.narration||b.nar||"");
+  if(!cap&&!nar)return null;
+  const f=b.figure||b.fig||{};
+  const kind=["incline","table","none"].includes(f.kind)?f.kind:"none";
+  const arr=(Array.isArray(f.arrows)?f.arrows:["P","R"]).filter(a=>["P","R","RN","f"].includes(a));
+  const p=b.panel||{};
+  return {
+    caption:cap.slice(0,160),narration:nar.slice(0,400),
+    figure:{kind,angle:anNum(f.angle,15,5,60),marks:Math.round(anNum(f.marks,6,0,8)),
+      s:anNum(f.s,0.1,0,1),s2:anNum(f.s2===undefined?f.s:f.s2,0.1,0,1),
+      arrows:arr,alpha:f.alpha!==false,arrowP:anNum(f.arrowP,140,100,170)},
+    panel:{speed:p.speed===null?"":String(p.speed||"").slice(0,24),
+      sum:p.sum===null?"":String(p.sum||"").slice(0,24),
+      vals:(Array.isArray(p.vals)?p.vals:[]).map(v=>pptClean(v)).filter(Boolean).slice(0,4)},
+    dur:0
+  };
+}
+function anParse(d){
+  const md=String(d.md||"");
+  let sb=null;
+  const m=md.match(/```anim[ \t]*\r?\n([\s\S]*?)```/);
+  if(m){try{sb=JSON.parse(m[1].trim())}catch(e){try{sb=parseJson(m[1])}catch(e2){sb=null}}}
+  let beats=[];
+  if(sb&&Array.isArray(sb.beats))beats=sb.beats.map(anNormBeat).filter(Boolean);
+  if(beats.length<2)beats=anBeatsFromMd(d);
+  beats=beats.slice(0,8);
+  for(const b of beats){const w=anWords(b.narration||b.caption);b.dur=Math.max(3,Math.min(16,Math.round((w/AN_WPS+0.9)*10)/10))}
+  let total=beats.reduce((a,b)=>a+b.dur,0);
+  if(total>AN_MAX){const k=AN_MAX/total;for(const b of beats)b.dur=Math.max(2.5,b.dur*k);total=beats.reduce((a,b)=>a+b.dur,0)}
+  return {title:pptClean((sb&&sb.title)||d.title||""),kicker:(sb&&sb.kicker)||("PHYSIQUE-CHIMIE · "+LV(d.level||"")),
+    beats,total:Math.round(total*10)/10};
+}
+function anBeatsFromMd(d){
+  const B=parseMd(normMd(String(d.md||"")));
+  const out=[];let cur=null;
+  const kindOf=t=>/plan\s+inclin|pente|descend/i.test(t)?"incline":/table\s+horizont|horizontal/i.test(t)?"table":"none";
+  for(const b of B){
+    if(b.t=="h"&&b.l>=2){if(cur)out.push(cur);cur={caption:pptClean(b.x),narration:"",figure:{kind:kindOf(b.x),angle:15,marks:6,s:0.15,s2:0.15,arrows:["P","R"],alpha:true,arrowP:150},panel:{speed:"",sum:"",vals:[]}};continue}
+    if(!cur)continue;
+    if(b.t=="p"){const t0=pptClean(b.x);if(t0)cur.narration=(cur.narration?cur.narration+" ":"")+t0}
+    else if(b.t=="l"){for(const it of b.it){cur.narration=(cur.narration?cur.narration+" ":"")+pptClean(it);if(cur.panel.vals.length<4&&/=/.test(it))cur.panel.vals.push(pptClean(it))}}
+  }
+  if(cur)out.push(cur);
+  return out.filter(x=>x.caption).slice(0,8);
+}
+
+/* ---------- dessin ---------- */
+function anWrap(ctx,txt,maxW,maxLines){
+  const words=String(txt||"").split(/\s+/).filter(Boolean);
+  const lines=[];let cur="";
+  for(const w of words){
+    const t=cur?cur+" "+w:w;
+    if(!cur||ctx.measureText(t).width<=maxW)cur=t;
+    else{lines.push(cur);cur=w}
+  }
+  if(cur)lines.push(cur);
+  if(lines.length>maxLines){const keep=lines.slice(0,maxLines);keep[maxLines-1]=keep[maxLines-1].replace(/\s+\S*$/,"")+"…";return keep}
+  return lines;
+}
+function anArrow(ctx,bx,by,tx,ty,color,w,head){
+  ctx.strokeStyle=color;ctx.lineWidth=w;ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(tx,ty);ctx.stroke();
+  const a=Math.atan2(ty-by,tx-bx);
+  for(const sg of [1,-1]){
+    const a2=a+Math.PI+sg*22*Math.PI/180;
+    ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(tx+head*Math.cos(a2),ty+head*Math.sin(a2));ctx.stroke();
+  }
+}
+function anDrawFigure(ctx,f,prog){
+  const x0=200,y0=468;
+  if(f.kind==="none")return;
+  const LP=Math.max(100,Math.min(170,f.arrowP||140));
+  const rad=16;
+  if(f.kind==="incline"){
+    const a=f.angle*Math.PI/180,LEN=540;
+    const fx=x0,fy=y0;
+    const ex=fx+LEN*Math.cos(a),ey=fy-LEN*Math.sin(a);
+    ctx.strokeStyle=ANC.plane;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(fx,fy);ctx.lineTo(ex,ey);ctx.stroke();
+    ctx.strokeStyle=ANC.base;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(fx-40,fy);ctx.lineTo(ex+30,fy);ctx.stroke();
+    if(f.alpha){
+      ctx.strokeStyle=ANC.accent;ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(fx,fy,44,-a,0);ctx.stroke();
+      ctx.fillStyle=ANC.accent;ctx.font="bold 26px "+AN_F;ctx.textAlign="left";ctx.textBaseline="alphabetic";
+      ctx.fillText("α",fx+50,fy-16);
+    }
+    const N=[-Math.sin(a),-Math.cos(a)],U=[Math.cos(a),-Math.sin(a)];
+    const pt=dist=>[fx+dist*Math.cos(a),fy-dist*Math.sin(a)];   /* dist depuis le pied du plan */
+    /* repères : M0 en haut du plan, Mn vers le pied */
+    if(f.marks>0){
+      for(let n=0;n<=f.marks;n++){
+        const q=pt(LEN*(0.04+0.96*(1-n/Math.max(1,f.marks))));
+        const mx=q[0]+rad*N[0],my=q[1]+rad*N[1];
+        ctx.fillStyle=ANC.dot;ctx.beginPath();ctx.arc(mx,my,3.4,0,7);ctx.fill();
+        ctx.fillStyle=ANC.muted;ctx.font="bold 17px "+AN_F;ctx.textAlign="center";
+        ctx.fillText("M"+n,mx,my-22);
+      }
+    }
+    const s=f.s+(f.s2-f.s)*prog;                       /* s : 0 = haut, 1 = pied */
+    const p=pt(LEN*(1-s)),cx=p[0]+rad*N[0],cy=p[1]+rad*N[1];
+    ctx.fillStyle=ANC.blockf;ctx.strokeStyle=ANC.ink;ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(cx,cy,rad,0,7);ctx.fill();ctx.stroke();
+    ctx.fillStyle=ANC.ink;ctx.beginPath();ctx.arc(cx,cy,4,0,7);ctx.fill();
+    ctx.fillStyle=ANC.ink;ctx.font="bold 18px "+AN_F;ctx.textAlign="left";ctx.fillText("(M)",cx+24,cy+24);
+    const LR=LP*Math.cos(a),LF=LP*Math.sin(a);
+    if(f.arrows.includes("P")){
+      anArrow(ctx,cx,cy,cx,cy+LP,ANC.ink,5,20);
+      ctx.fillStyle=ANC.ink;ctx.font="bold 26px "+AN_F;ctx.textAlign="left";ctx.fillText("P",cx+16,cy+LP-14);
+    }
+    if(f.arrows.includes("R")){
+      anArrow(ctx,cx,cy,cx,cy-LP,ANC.accent,5,20);
+      ctx.fillStyle=ANC.accent;ctx.font="bold 26px "+AN_F;ctx.textAlign="left";ctx.fillText("R",cx+16,cy-LP+30);
+    }
+    if(f.arrows.includes("RN")){
+      anArrow(ctx,cx,cy,cx+LR*N[0],cy+LR*N[1],ANC.accent2,5,18);
+      ctx.fillStyle=ANC.accent2;ctx.font="bold 26px "+AN_F;ctx.textAlign="left";ctx.fillText("RN",cx+LR*N[0]-26,cy+LR*N[1]-16);
+    }
+    if(f.arrows.includes("f")){
+      anArrow(ctx,cx,cy,cx-LF*U[0],cy-LF*U[1],ANC.amber,4,12);
+      ctx.fillStyle=ANC.amber;ctx.font="bold 20px "+AN_F;ctx.textAlign="right";ctx.fillText("f",cx-LF*U[0]-14,cy-LF*U[1]-14);
+    }
+    return;
+  }
+  if(f.kind==="table"){
+    ctx.strokeStyle=ANC.plane;ctx.lineWidth=4;
+    ctx.beginPath();ctx.moveTo(x0-90,y0);ctx.lineTo(x0+680,y0);ctx.stroke();
+    if(f.marks>0){
+      for(let n=0;n<=f.marks;n++){
+        const mx=x0-60+(680)*n/Math.max(1,f.marks),my=y0-rad;
+        ctx.fillStyle=ANC.dot;ctx.beginPath();ctx.arc(mx,my,3.4,0,7);ctx.fill();
+        ctx.fillStyle=ANC.muted;ctx.font="bold 17px "+AN_F;ctx.textAlign="center";ctx.fillText("M"+n,mx,my-22);
+      }
+    }
+    const s=f.s+(f.s2-f.s)*prog;
+    const cx=x0-60+680*s,cy=y0-rad;
+    ctx.fillStyle=ANC.blockf;ctx.strokeStyle=ANC.ink;ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(cx,cy,rad,0,7);ctx.fill();ctx.stroke();
+    ctx.fillStyle=ANC.ink;ctx.beginPath();ctx.arc(cx,cy,4,0,7);ctx.fill();
+    ctx.fillStyle=ANC.ink;ctx.font="bold 18px "+AN_F;ctx.textAlign="left";ctx.fillText("(M)",cx+24,cy+24);
+    if(f.arrows.includes("P")){anArrow(ctx,cx,cy,cx,cy+LP,ANC.ink,5,20);ctx.fillStyle=ANC.ink;ctx.font="bold 26px "+AN_F;ctx.textAlign="left";ctx.fillText("P",cx+16,cy+LP-14)}
+    if(f.arrows.includes("R")){anArrow(ctx,cx,cy,cx,cy-LP,ANC.accent,5,20);ctx.fillStyle=ANC.accent;ctx.font="bold 26px "+AN_F;ctx.textAlign="left";ctx.fillText("R",cx+16,cy-LP+30)}
+  }
+}
+function anDrawPanel(ctx,p){
+  const x=960;
+  let y=186;
+  ctx.textAlign="left";
+  if(p.speed){
+    ctx.fillStyle=ANC.muted;ctx.font="bold 15px "+AN_F;ctx.fillText("VITESSE",x,y);
+    ctx.fillStyle=ANC.ink;ctx.font="bold 28px "+AN_F;ctx.fillText("v",x,y+30);
+    ctx.fillStyle=ANC.rule;ctx.fillRect(x+50,y+16,118,14);
+    const k=p.speed==="constante"?0.75:p.speed==="augmente"?1:0.45;
+    ctx.fillStyle=ANC.accent;ctx.fillRect(x+50,y+16,118*k,14);
+    ctx.fillStyle=ANC.muted;ctx.font="16px "+AN_F;ctx.fillText(p.speed,x,y+62);
+    y+=96;
+  }
+  if(p.sum){
+    ctx.strokeStyle=ANC.rule;ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(x,y-16);ctx.lineTo(x+240,y-16);ctx.stroke();
+    ctx.fillStyle=ANC.muted;ctx.font="bold 15px "+AN_F;ctx.fillText("SOMME DES FORCES",x,y+2);
+    const bad=/≠|!=/.test(p.sum);
+    ctx.fillStyle=bad?ANC.amber:ANC.ink;ctx.font="bold 38px "+AN_F;ctx.fillText(p.sum,x,y+44);
+    y+=86;
+  }
+  if(p.vals&&p.vals.length){
+    ctx.strokeStyle=ANC.rule;ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(x,y-16);ctx.lineTo(x+240,y-16);ctx.stroke();
+    ctx.fillStyle=ANC.muted;ctx.font="bold 15px "+AN_F;ctx.fillText("VALEURS",x,y+2);
+    ctx.fillStyle=ANC.ink;ctx.font="20px "+AN_F;
+    p.vals.forEach((v,i)=>ctx.fillText(v,x,y+32+i*26));
+  }
+}
+function anFrame(ctx,t,SB){
+  const W=AN_W,H=AN_H;
+  ctx.save();
+  ctx.fillStyle=ANC.bg;ctx.fillRect(0,0,W,H);
+  /* bandeau */
+  ctx.textAlign="left";ctx.textBaseline="alphabetic";
+  ctx.fillStyle=ANC.accent;ctx.font="bold 16px "+AN_F;ctx.fillText(SB.kicker,70,64);
+  ctx.fillStyle=ANC.ink;ctx.font="bold 31px "+AN_F;ctx.fillText(SB.title,70,112);
+  ctx.strokeStyle=ANC.rule;ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(70,132);ctx.lineTo(1210,132);ctx.stroke();
+  /* panneau figure */
+  ctx.fillStyle=ANC.panel;ctx.fillRect(56,146,884,466);
+  ctx.strokeStyle=ANC.pedge;ctx.lineWidth=1.5;ctx.strokeRect(56,146,884,466);
+  /* beat courant */
+  let acc=0,b=SB.beats[0],bt=0;
+  for(const x of SB.beats){if(t<acc+x.dur){b=x;bt=t-acc;break}acc+=x.dur;b=x;bt=x.dur}
+  const prog=Math.max(0,Math.min(1,bt/Math.max(0.001,b.dur)));
+  ctx.save();ctx.beginPath();ctx.rect(56,146,884,466);ctx.clip();
+  anDrawFigure(ctx,b.figure,prog);
+  ctx.restore();
+  anDrawPanel(ctx,b.panel);
+  /* légende */
+  ctx.strokeStyle=ANC.rule;ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(70,628);ctx.lineTo(1210,628);ctx.stroke();
+  ctx.fillStyle=ANC.ink;ctx.font="bold 26px "+AN_F;ctx.textAlign="left";
+  const lines=anWrap(ctx,b.caption,1140,3);
+  const y0=lines.length>=3?638:672;
+  lines.forEach((ln,i)=>ctx.fillText(ln,70,y0+i*34));
+  ctx.restore();
+}
+
+/* ===== EduGen AI — enregistrement de l'expérience animée ===== */
+function anL(fr,ar){return (typeof L8!=="undefined"&&L8==="ar")?ar:fr}
+
+function anMime(hasAudio){
+  const c=hasAudio
+    ?['video/mp4;codecs="avc1.42E01E,mp4a.40.2"','video/mp4;codecs="avc1.4D401E,mp4a.40.2"','video/webm;codecs="h264,opus"','video/webm;codecs="vp9,opus"','video/webm;codecs="vp8,opus"','video/webm']
+    :['video/mp4;codecs="avc1.42E01E"','video/mp4;codecs="avc1.4D401E"','video/webm;codecs="h264"','video/webm;codecs="vp9"','video/webm'];
+  for(const m of c){try{if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m))return m}catch(e){}}
+  return "";
+}
+async function anRecord(d,onStep){
+  const SB=anParse(d);
+  if(!SB.beats.length)throw new Error(anL("Aucun contenu à animer","لا يوجد محتوى للتحريك"));
+  if(!window.MediaRecorder||!document.createElement("canvas").captureStream)
+    throw new Error(anL("Enregistrement vidéo non pris en charge sur cet appareil.","تسجيل الفيديو غير مدعوم على هذا الجهاز."));
+  const cv=document.createElement("canvas");cv.width=AN_W;cv.height=AN_H;
+  const ctx=cv.getContext("2d");
+  anFrame(ctx,0,SB);
+
+  /* voix : préparation avant l'enregistrement (aucune attente pendant la capture) */
+  let actx=null,dest=null,bufs=[];
+  const hasTTS=(cfg&&cfg.order||[]).some(p=>cfg.provs[p]&&cfg.provs[p].on&&cfg.provs[p].key);
+  if(hasTTS){
+    try{
+      actx=new (window.AudioContext||window.webkitAudioContext)();
+      dest=actx.createMediaStreamDestination();
+      for(let i=0;i<SB.beats.length;i++){
+        const b=SB.beats[i];
+        if(onStep)onStep(anL("Préparation de la voix ","تحضير الصوت ")+(i+1)+"/"+SB.beats.length);
+        try{
+          const r=await vidTtsFetch(b.narration||b.caption);
+          const bin=atob(r.data||"");const u8=new Uint8Array(bin.length);
+          for(let k=0;k<bin.length;k++)u8[k]=bin.charCodeAt(k);
+          const bytes=r.wav?u8:pcmWav(r.data,24000);
+          const ab=await actx.decodeAudioData(bytes.buffer.slice(0));
+          bufs.push({i,ab});
+        }catch(e){bufs.push({i,ab:null})}
+      }
+    }catch(e){actx=null;dest=null;bufs=[]}
+  }
+  const stream=cv.captureStream(25);
+  if(dest){const tr=dest.stream.getAudioTracks()[0];if(tr)stream.addTrack(tr)}
+  const mime=anMime(!!dest);
+  const rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:4000000}:undefined);
+  const chunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  const stopped=new Promise(r=>{rec.onstop=r});
+  rec.start(200);
+
+  /* audio planifié à partir de maintenant */
+  let acc=0.2;
+  if(dest&&actx){
+    for(const b of SB.beats){
+      const hit=bufs.find(x=>x.i===SB.beats.indexOf(b));
+      if(hit&&hit.ab){
+        const src=actx.createBufferSource();src.buffer=hit.ab;src.connect(dest);
+        try{src.start(actx.currentTime+acc)}catch(e){}
+      }
+      acc+=b.dur;
+    }
+  }
+  if(onStep)onStep(anL("Enregistrement ","جارٍ التسجيل ")+SB.total.toFixed(1)+" s");
+
+  const t0=performance.now(),total=SB.total;
+  await new Promise(res=>{
+    const step=()=>{
+      const t=(performance.now()-t0)/1000;
+      anFrame(ctx,Math.min(t,total-0.001),SB);
+      if(t>=total)return res();
+      setTimeout(step,40);
+    };
+    step();
+  });
+  rec.stop();
+  await stopped;
+  try{if(actx)actx.close()}catch(e){}
+  const blob=new Blob(chunks,{type:(mime||"video/webm").split(";")[0]});
+  let isMp4=false;
+  try{const h=new Uint8Array(await blob.slice(0,12).arrayBuffer());isMp4=(h[4]===0x66&&h[5]===0x74&&h[6]===0x79&&h[7]===0x70)}catch(e){isMp4=/mp4/i.test(mime||"")}
+  const ext=isMp4?"mp4":"webm";
+  return {blob,ext,SB};
+}
+async function ui_anim(id){
+  const d=DB.find(x=>x.id==id);if(!d)return;
+  let SB;
+  try{SB=anParse(d)}catch(e){return toast("Anim : "+(e&&e.message||e))}
+  const old=el("anov");if(old)old.remove();
+  const o=document.createElement("div");o.id="anov";o.className="vidov";o.style.alignItems="center";
+  o.innerHTML=`<div class="card" style="max-width:1000px;width:96%;max-height:94%;overflow:auto">
+  <div class="cardh">${ic("play",18)} ${anL("Expérience animée","تجربة متحركة")}</div>
+  <canvas id="ancv" width="${AN_W}" height="${AN_H}" style="width:100%;height:auto;border-radius:12px;display:block;background:#0D1525"></canvas>
+  <p class="mu" id="anstep" style="margin:8px 0 0;font-size:13px">${anL("Durée","المدة")} : ${SB.total.toFixed(1)} s · ${SB.beats.length} ${anL("scènes","مشاهد")}</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+  <button class="btn sm" id="anrec">${ic("download",16)} ${anL("Enregistrer la vidéo","تسجيل الفيديو")}</button>
+  <button class="btn sec sm" id="anpp">${ic("pause",16)} ${anL("Pause","توقف")}</button>
+  <button class="btn ghost sm" id="anno">${t("cancel")}</button></div></div>`;
+  document.body.appendChild(o);
+  const cv=el("ancv"),ctx=cv.getContext("2d");
+  let playing=true,t0=performance.now(),raf=0;
+  const loop=()=>{
+    if(!playing)return;
+    const t=((performance.now()-t0)/1000)%Math.max(0.1,SB.total);
+    anFrame(ctx,t,SB);
+    raf=requestAnimationFrame(loop);
+  };
+  anFrame(ctx,0,SB);loop();
+  const close=()=>{playing=false;try{cancelAnimationFrame(raf)}catch(e){}o.remove()};
+  el("anno").onclick=close;
+  el("anpp").onclick=()=>{playing=!playing;if(playing){t0=performance.now();loop()}el("anpp").innerHTML=ic(playing?"pause":"play",16)+" "+(playing?anL("Pause","توقف"):anL("Lecture","تشغيل"))};
+  el("anrec").onclick=async ev=>{
+    const b=ev.currentTarget;b.disabled=true;playing=false;try{cancelAnimationFrame(raf)}catch(e){}
+    const st=el("anstep");
+    try{
+      const r=await anRecord(d,m=>{if(st)st.textContent=m});
+      const nm=(String(d.title||"Experience").replace(/[\\/:*?"<>|]/g,"-").slice(0,70)||"Experience")+"."+r.ext;
+      await dl(r.blob,nm);
+      if(st)st.textContent=anL("Vidéo enregistrée : ","تم تسجيل الفيديو: ")+r.SB.total.toFixed(1)+" s";
+    }catch(e){toast("Anim : "+(e&&e.message||e));if(st)st.textContent="…"}
+    b.disabled=false;playing=true;t0=performance.now();loop();
+  };
+}
+
+/* ===== EduGen AI — nouveaux types : Diaporama (PPT) et Expérience animée ===== */
+(function(){
+if(typeof DOCS==="undefined")return;
+
+DOCS.ppt={n:"Diaporama (PPT)",na:"عرض تقديمي (PPT)",ic:"list",p:`Génère un DIAPORAMA prêt à projeter en classe (PowerPoint), pour des élèves marocains, sur la leçon demandée. Le document est un PLAN DE DIAPOSITIVES : chaque titre de niveau 2 (##) est UNE diapositive, et rien ne doit dépasser ce qui tient sur une diapositive.
+Structure exacte, dans cet ordre, sans autre section :
+# Diaporama : <titre de la leçon>
+## Objectifs : 3 à 4 puces courtes (ce que l'élève saura faire à la fin).
+## Prérequis : 3 puces courtes.
+## Mise en situation : 2 phrases maximum, puis une question.
+## <une diapositive par notion importante> : 3 à 5 puces, 12 mots maximum par puce ; la relation physique seule sur sa ligne en $$...$$ quand elle existe.
+## Exemple chiffré : 4 à 5 puces (données, relation, calcul, résultat avec unité).
+## À retenir : 3 à 5 puces, le mot clé en **gras** au début de chaque puce.
+## Exercice : un énoncé de 2 phrases maximum, puis 2 questions numérotées.
+Règles : 8 à 12 diapositives au total ; jamais de titre de niveau 3 ; jamais de tableau de plus de 4 colonnes ni de plus de 5 lignes ; pas de bloc de code ; pas de SVG ; formules en LaTeX ; reste strictement dans le programme du niveau indiqué.`};
+
+DOCS.anim={n:"Expérience animée",na:"تجربة متحركة",ic:"play",p:`Génère une EXPÉRIENCE ANIMÉE (courte vidéo pédagogique, image + voix off) sur la leçon demandée, pour des élèves marocains. La vidéo montre UN dispositif ou UNE expérience de la leçon (mobile, forces, positions) et la voix raconte ce que l'image montre au même moment.
+Structure exacte :
+# Expérience animée : <titre de la leçon>
+## Ce que montre la vidéo : 2 à 4 puces courtes (le dispositif, les grandeurs mesurées, la conclusion).
+Puis UN SEUL bloc de code dont le contenu est un JSON strict, sans commentaire et sans texte autour, de cette forme exacte :
+{"title":"<titre court>","kicker":"PHYSIQUE-CHIMIE · <niveau>","beats":[{"caption":"<légende affichée en bas, 110 caractères maximum>","narration":"<phrase dite par la voix, 15 à 30 mots, ton de professeur>","figure":{"kind":"incline","angle":15,"marks":6,"s":0.1,"s2":0.55,"arrows":["P","R"],"alpha":true},"panel":{"speed":"constante","sum":"ΣF = 0","vals":["P = 5,0 N","R = 5,0 N"]}}]}
+Règles du JSON :
+- 3 à 6 beats ; chaque beat a une caption, une narration, une figure et un panneau.
+- "kind" vaut "incline" (plan incliné), "table" (table horizontale) ou "none" (pas de figure).
+- "angle" en degrés (0 pour une table horizontale) ; "marks" = nombre de repères, 0 à 8 ; "s" et "s2" = position du mobile entre 0 (haut ou gauche) et 1 (bas ou droite) au début et à la fin du beat.
+- "arrows" est un sous-ensemble de ["P","R","RN","f"] : P = poids vers le bas, R = réaction, RN = réaction normale perpendiculaire au plan, f = frottement le long du plan.
+- "panel.speed" vaut "constante", "augmente" ou "diminue" ; "panel.sum" vaut "ΣF = 0" ou "ΣF ≠ 0" ; "panel.vals" contient 0 à 4 lignes de valeurs avec leurs unités, écrites exactement comme dans la leçon.
+Physique : ne montre que des forces qui existent réellement dans la situation décrite ; aucune force inventée ; les valeurs numériques doivent être cohérentes entre la légende, la voix et le panneau. La narration décrit ce que l'image montre, sans lire la légende mot pour mot et sans épeler un symbole.`};
+
+/* --- page document : boutons PPT / anim --- */
+const _pgDoc=pgDoc;
+pgDoc=function(){
+  let h=_pgDoc();
+  if(typeof h!=="string"||!h)return h;
+  const d=DB.find(x=>x.id==CUR);
+  if(!d)return h;
+  const ppt=`<button class="btn sec sm" onclick="ui_ppt('${d.id}')">${ic("download",16)} PPT</button>`;
+  const anim=d.kind==="anim"?`<button class="btn sm" onclick="ui_anim('${d.id}')">${ic("play",16)} ${anL("Lire l'expérience","تشغيل التجربة")}</button>`:"";
+  const anchor=`<button class="btn sec sm" onclick="ui_shr('${d.id}','pdf')">`;
+  if(h.indexOf(anchor)<0)return h;
+  return h.replace(anchor,ppt+anim+anchor);
+};
+
+/* --- rendu du document anim : pas de JSON brut à l'écran --- */
+const _docHtml=docHtml;
+docHtml=function(d){
+  try{
+    if(d&&d.kind==="anim"&&/```anim/.test(String(d.md||""))){
+      const md=String(d.md).replace(/```anim[ \t]*\r?\n[\s\S]*?```/g,"");
+      const clean=Object.assign({},d,{md:md.trim()||"# "+String(d.title||"")});
+      let SB=null;try{SB=anParse(d)}catch(e){}
+      let card="";
+      if(SB&&SB.beats.length){
+        card=`<div class="card noprint" style="margin:12px 0"><div class="cardh">${ic("play",18)} ${anL("Déroulé de l'animation","تسلسل التحريك")} · ${SB.total.toFixed(1)} s</div>`+
+          SB.beats.map((b,i)=>`<div class="sec"><span class="badge">${i+1}</span><span style="flex:1">${esc(b.caption||"")}<br><span class="mu" style="font-size:12px">${esc(b.narration||"")}</span></span></div>`).join("")+
+          `<div class="toolbar" style="margin-top:8px"><button class="btn sm" onclick="ui_anim('${d.id}')">${ic("play",16)} ${anL("Lire l'expérience","تشغيل التجربة")}</button></div></div>`;
+      }
+      return card+_docHtml(clean);
+    }
+  }catch(e){}
+  return _docHtml(d);
+};
+
+try{render()}catch(e){}
+})();
+
+
+window.ui_ppt=ui_ppt;window.ui_anim=ui_anim;window.pptBuild=pptBuild;window.anParse=anParse;window.anFrame=anFrame;window.anRecord=anRecord;
