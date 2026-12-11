@@ -111,22 +111,30 @@ function egSymRe(sym){
 function egAnswerGuard(md){
   var t=String(md==null?"":md);
   try{window.__egDocRaw=t}catch(e){}
+  /* la garde ne s'applique qu'aux documents qui posent des questions numérotées,
+     et seulement à la ligne des données : une leçon qui énonce une relation garde son texte. */
+  if(!/\b\d+-\d+/.test(t))return t;
   var want=[];
   if(/volume\s+[eé]quivalent|\bV\s*_?\s*E\b/i.test(t))want.push("V_E");
   if(/\bC\s*_?\s*B\b/.test(t))want.push("C_B");
   if(/p\s*K\s*_?\s*A\b/i.test(t))want.push("pK_A");
   if(/p\s*K\s*_?\s*A\b/i.test(t)||/\bK\s*_?\s*A\b/.test(t))want.push("K_A");
   if(!want.length)return t;
-  want.forEach(function(sym){
-    var S=egSymRe(sym);
-    t=t.replace(new RegExp("\\$[^$\\n]*?"+S+"\\s*=[^$\\n]*?\\$[ \\t]*,?[ \\t]*","g"),"");
-    t=t.replace(new RegExp("(^|[,\\u00a0;]\\s*)"+S+"\\s*=[^,;\\n]*","g"),"$1");
-  });
-  t=t.replace(/\$\s*\$/g,"");
-  t=t.replace(/[ \t]+([,.;])/g,"$1");
-  t=t.replace(/,\s*\./g,".");
-  t=t.replace(/(Donn[eé]es|On donne|Rappel)[ \t]*:[ \t]*[,.;]+[ \t]*$/gm,"$1 :");
-  return t;
+  var DON=/^\s*(?:\*\*)?\s*(Donn[eé]es|On donne|Rappel|Given|Data)\b/i;
+  var lines=t.split("\n"),out=[],i,ln;
+  for(i=0;i<lines.length;i++){
+    ln=lines[i];
+    if(!DON.test(ln)){out.push(ln);continue}
+    want.forEach(function(sym){
+      var S=egSymRe(sym);
+      ln=ln.replace(new RegExp("\\$[^$\\n]*?"+S+"\\s*=[^$\\n]*?\\$[ \\t]*,?[ \\t]*","g"),"");
+      ln=ln.replace(new RegExp("(^|[,\\u00a0;]\\s*)"+S+"\\s*=[^,;\\n]*","g"),"$1");
+    });
+    ln=ln.replace(/\$\s*\$/g,"").replace(/[ \t]+([,.;])/g,"$1").replace(/,\s*\./g,".")
+         .replace(/(Donn[eé]es|On donne|Rappel)[ \t]*:[ \t]*[,.;]+[ \t]*$/i,"$1 :");
+    out.push(ln);
+  }
+  return out.join("\n");
 }
 if(typeof normMd==="function"){
   var _normMdG=normMd;
