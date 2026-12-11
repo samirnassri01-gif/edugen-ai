@@ -83,11 +83,15 @@ if(typeof parseMd==="function"){
 
 /* ---------- 2b. questions numérotées écrites en ligne ---------- */
 function splitQ(t){
-  var parts=String(t==null?"":t).split(/(\$\$[\s\S]*?\$\$|\$[^$\n]*\$)/);
+  /* les modèles insèrent des espaces insécables : elles cassaient toute découpe */
+  var parts=String(t==null?"":t).replace(/[\u00a0\u202f]/g," ").split(/(\$\$[\s\S]*?\$\$|\$[^$\n]*\$)/);
   for(var i=0;i<parts.length;i++){
     if(i%2)continue;
     parts[i]=parts[i].replace(/([.!?:;\u2026]|\))[ \t]+(\d+-\d+(?:-\d+)*-)[ \t]*/g,"$1\n\n$2 ")
                    .replace(/([.!?:\u2026]|\))[ \t]+(\d+-)[ \t]*(?=[A-Z\u00c0-\u00dd«"])/g,"$1\n\n$2 ");
+    /* un item numéroté commence une ligne même sans ponctuation devant : "…= 2,9 1-5- Calculer" */
+    parts[i]=parts[i].replace(/([^\n])[ \t]+(\d{1,2}-\d{1,2}(?:-\d{1,2})?-)[ \t]+(?=[A-Z\u00c0-\u00dd«"])/g,"$1\n\n$2 ")
+                   .replace(/^[ \t]+(\d{1,2}-\d{1,2}(?:-\d{1,2})?-)[ \t]+(?=[A-Z\u00c0-\u00dd«"])/,"\n\n$1 ");
   }
   return parts.join("");
 }
@@ -209,6 +213,11 @@ function figTitrage(pr){
   s+=L(119,212,139,212,2.6);
   s+=L(129,222,129,232,2.2)+'<circle cx="129" cy="237" r="3" fill="'+S+'"/>';
   s+=T(158,48,"burette",'start',14);
+  var NUM=false;
+  try{NUM=/num[eé]ro|composant|\(1\)|\b1\)/i.test(String(window.__egDocRaw||""))}catch(e){}
+  var badge=function(cx,cy,n){if(!NUM)return "";
+    return '<circle cx="'+cx+'" cy="'+cy+'" r="13" fill="#fff" stroke="'+S+'" stroke-width="1.8"/>'+
+           '<text x="'+cx+'" y="'+(cy+5)+'" font-family="Georgia,serif" font-size="15" font-weight="bold" fill="'+S+'" text-anchor="middle">'+n+'</text>'};
   /* bécher */
   s+='<path d="M88 250 L88 312 L214 312 L214 250" fill="none" stroke="'+S+'" stroke-width="2.4"/>';
   s+='<rect x="90" y="278" width="122" height="32" fill="#DCE9F7" stroke="none"/>';
@@ -223,6 +232,7 @@ function figTitrage(pr){
   s+='<path d="M292 132 L292 294 L196 294 L196 286" fill="none" stroke="'+S+'" stroke-width="2"/>';
   s+='<circle cx="196" cy="283" r="3.4" fill="'+S+'"/>';
   s+=T(250,282,"sonde",'end',13);
+  s+=badge(100,40,1)+badge(78,300,2)+badge(206,262,3)+badge(120,296,4);
   s+='</svg>';
   return s;
 }
@@ -331,8 +341,8 @@ if(typeof figLibFor==="function"){
   var _figLibFor=figLibFor;
   figLibFor=function(t){
     var s=String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+    if(/courbe|variations?\s+du\s+ph|ph\s+en\s+fonction/.test(s))return ["phcurve",{}];
     if(/montage|dispositif|titrage|burette|ph-?metre/.test(s))return ["titrage",{}];
-    if(/courbe|variations?\s+du\s+ph|ph\s+en\s+fonction/.test(s)&&/\bph\b/.test(s))return ["phcurve",{}];
     var r=_figLibFor(t);
     if(r)return r;
     if(/cylindre/.test(s))return ["cyl3d",{}];
@@ -448,7 +458,7 @@ function ensureFigs2(md){
 if(typeof ensureFigs==="function"){
   ensureFigs=function(md){
     var t;
-    try{window.__egDoc=String(md||"")}catch(e){}
+    try{window.__egDoc=String(md||"");window.__egDocRaw=String(md||"")}catch(e){}
     try{t=ensureFigs2(splitQ(md))}catch(e){t=md}
     try{t=figEnsure(t)}catch(e){}
     return t;
@@ -468,6 +478,7 @@ try{
     "figure.fig svg{max-width:118mm !important;width:118mm !important;height:auto !important;max-height:none !important}",
     ".figsm{max-width:118mm !important;margin:0 auto}",
     ".ql,.qlist>li{break-inside:avoid !important;page-break-inside:avoid !important}",
+    ".figkeep{break-inside:avoid !important;page-break-inside:avoid !important}",
     "table{break-inside:avoid !important;page-break-inside:avoid !important}",
     ".paper p.ql{break-inside:avoid !important}",
     ".figsm img,.figsm svg{max-width:100%;height:auto}",
@@ -489,7 +500,15 @@ if(typeof mdHtml==="function"){
       var box=document.createElement("div");box.innerHTML=h;
       Array.prototype.forEach.call(box.querySelectorAll("figure"),function(f){
         var pv=f.previousElementSibling;
-        if(!pv||pv.tagName!=="P"){f.parentNode.removeChild(f)}
+        if(!pv||pv.tagName!=="P"){f.parentNode.removeChild(f);return}
+        /* le paragraphe qui annonce la figure ("ci-dessous") ne se sépare jamais d'elle */
+        var par=f.parentNode;
+        if(par&&par.className&&/figkeep/.test(par.className))return;
+        try{
+          var w=document.createElement("div");w.className="figkeep";
+          pv.parentNode.insertBefore(w,pv);
+          w.appendChild(pv);w.appendChild(f);
+        }catch(e){}
       });
       h=box.innerHTML;
     }catch(e){}
