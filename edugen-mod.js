@@ -283,8 +283,9 @@ function anParse(d){
   for(const b of beats){const w=anWords(b.narration||b.caption);b.dur=Math.max(3,Math.min(16,Math.round((w/AN_WPS+0.9)*10)/10))}
   let total=beats.reduce((a,b)=>a+b.dur,0);
   if(total>AN_MAX){const k=AN_MAX/total;for(const b of beats)b.dur=Math.max(2.5,b.dur*k);total=beats.reduce((a,b)=>a+b.dur,0)}
+  const fch=(beats.find(b=>b.figure&&(b.figure.kind==="titration"||b.figure.kind==="phcurve"))||{}).figure||null;
   return {title:pptClean((sb&&sb.title)||d.title||""),kicker:(sb&&sb.kicker)||("PHYSIQUE-CHIMIE · "+LV(d.level||"")),
-    beats,total:Math.round(total*10)/10};
+    chem:anChem(sb,fch),beats,total:Math.round(total*10)/10};
 }
 function anBeatsFromMd(d){
   const B=parseMd(normMd(String(d.md||"")));
@@ -453,7 +454,7 @@ function anDrawFigure(ctx,f,prog,st){
     ctx.beginPath();ctx.rect(px,py,pw,ph);ctx.fill();ctx.stroke();
     ctx.fillStyle=ANC.accent;ctx.font="bold 15px "+AN_F;ctx.textAlign="left";
     ctx.fillText("pH-mètre",px+14,py+26);
-    const phv=(st&&st.kind==="titration")?st.pH:(7+4.6*Math.tanh((Math.max(0,Math.min(1,prog))-0.5)/0.18));
+    const phv=(st&&st.pH)?st.pH:7;
     ctx.fillStyle=ANC.ink;ctx.font="bold 40px "+AN_F;ctx.textAlign="center";
     ctx.fillText("pH "+anFR(phv),px+pw/2,py+72);
     ctx.strokeStyle=ANC.plane;ctx.lineWidth=3;
@@ -462,46 +463,45 @@ function anDrawFigure(ctx,f,prog,st){
     return;
   }
   if(f.kind==="phcurve"){
+    const ch=(st&&st.chem)||anChem(null,f);
+    const ve=ch.VE,vmax=1.6*ve;
     const ax=200,ay=560,w=560,h=330;
+    const X=v=>ax+(v/vmax)*w, Y=p=>ay-(Math.max(0,Math.min(14,p))/14)*h;
     ctx.strokeStyle=ANC.base;ctx.lineWidth=2.4;
     ctx.beginPath();ctx.moveTo(ax,ay-h);ctx.lineTo(ax,ay);ctx.lineTo(ax+w,ay);ctx.stroke();
-    ctx.fillStyle=ANC.muted;ctx.font="bold 17px "+AN_F;ctx.textAlign="left";
-    ctx.fillText("V (mL)",ax+w-6,ay+30);
-    ctx.fillText("pH",ax-16,ay-h-14);
+    /* graduations pH (axe vertical) */
     for(let i=0;i<=14;i+=2){
       const gy=ay-(i/14)*h;
       ctx.strokeStyle=ANC.rule;ctx.lineWidth=1;
-      ctx.beginPath();ctx.moveTo(ax-6,gy);ctx.lineTo(ax,gy);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(ax-7,gy);ctx.lineTo(ax,gy);ctx.stroke();
       ctx.fillStyle=ANC.muted;ctx.font="13px "+AN_F;ctx.textAlign="right";
       ctx.fillText(String(i),ax-12,gy+5);
     }
-    const Ve=0.6;
-    const SG=0.12;
-    const phAt=v=>7+5.6*Math.tanh((v-Ve)/SG);
-    const X=v=>ax+v*w, Y=p=>ay-(Math.max(0,Math.min(14,p))/14)*h;
-    ctx.strokeStyle=ANC.accent;ctx.lineWidth=3.4;ctx.beginPath();
-    for(let i=0;i<=160;i++){const v=i/160;const px=X(v),py=Y(phAt(v));i?ctx.lineTo(px,py):ctx.moveTo(px,py)}
-    ctx.stroke();
-    /* tangentes parallèles (méthode des tangentes) */
-    ctx.strokeStyle=ANC.amber;ctx.lineWidth=2;
-    for(const v0 of [Ve-1.6*SG,Ve+1.6*SG]){
-      const p0=phAt(v0);
-      const th=Math.tanh((v0-Ve)/SG);
-      const d=(5.6/SG)*(1-th*th);
-      const vA=v0-0.11,vB=v0+0.11;
-      ctx.beginPath();ctx.moveTo(X(vA),Y(p0+d*(vA-v0)));ctx.lineTo(X(vB),Y(p0+d*(vB-v0)));ctx.stroke();
+    /* graduations V_B (axe horizontal) */
+    for(let k=0;k<=4;k++){
+      const v=vmax*k/4,gx=X(v);
+      ctx.strokeStyle=ANC.rule;ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(gx,ay);ctx.lineTo(gx,ay+7);ctx.stroke();
+      ctx.fillStyle=ANC.muted;ctx.font="13px "+AN_F;ctx.textAlign="center";
+      ctx.fillText(k?anFR(v):"0",gx,ay+24);
     }
-    /* point d'équivalence */
-    const ex=X(Ve),ey=Y(7);
-    ctx.strokeStyle=ANC.accent2;ctx.lineWidth=1.8;ctx.setLineDash([7,5]);
-    ctx.beginPath();ctx.moveTo(ex,ay);ctx.lineTo(ex,ey);ctx.lineTo(ax,ey);ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle=ANC.accent2;ctx.beginPath();ctx.arc(ex,ey,7,0,7);ctx.fill();
-    ctx.fillStyle=ANC.ink;ctx.font="bold 18px "+AN_F;ctx.textAlign="left";
-    ctx.fillText("E (V\u2091, pH\u2091)",ex+14,ey-12);
-    /* point mobile */
-    const vp=(st&&st.kind==="phcurve")?st.g:Math.max(0,Math.min(1,prog));
-    ctx.fillStyle=ANC.amber;ctx.beginPath();ctx.arc(X(vp),Y(phAt(vp)),6,0,7);ctx.fill();
+    /* étiquettes des axes */
+    ctx.fillStyle=ANC.muted;ctx.textAlign="left";
+    ctx.font="bold 17px "+AN_F;const t1="V",t2="B",t3=" (mL)";
+    const lx=ax+w/2-32;
+    ctx.fillText(t1,lx,ay+56);
+    const w1=ctx.measureText(t1).width;
+    ctx.font="bold 12px "+AN_F;ctx.fillText(t2,lx+w1,ay+58);
+    const w2=ctx.measureText(t2).width;
+    ctx.font="bold 17px "+AN_F;ctx.fillText(t3,lx+w1+w2,ay+56);
+    ctx.fillText("pH",ax-16,ay-h-14);
+    /* courbe calculée à partir des données de l'énoncé */
+    ctx.strokeStyle=ANC.accent;ctx.lineWidth=3.4;ctx.beginPath();
+    for(let i=0;i<=320;i++){const v=vmax*i/320;const px=X(v),py=Y(anPH(ch,v));i?ctx.lineTo(px,py):ctx.moveTo(px,py)}
+    ctx.stroke();
+    /* point courant (mesure en direct, aucune valeur d'équivalence affichée) */
+    const vp=(st&&st.chem)?Math.max(0,Math.min(vmax,st.V)):vmax*Math.max(0,Math.min(1,prog));
+    ctx.fillStyle=ANC.amber;ctx.beginPath();ctx.arc(X(vp),Y(anPH(ch,vp)),6,0,7);ctx.fill();
     return;
   }
 }
@@ -526,8 +526,8 @@ function anDrawPanel(ctx,p,st){
     y+=86;
   }
   let vals=(p.vals||[]);
-  if(st&&st.kind==="titration")vals=["V versé = "+anFR(st.V)+" mL","pH mesuré = "+anFR(st.pH),st.label];
-  else if(st&&st.kind==="phcurve")vals=["V_E = 12,0 mL","pH_E = 7,0","point courant : pH "+anFR(st.pH)];
+  if(st&&st.kind==="titration")vals=["V_B versé = "+anFR(st.V)+" mL","pH mesuré = "+anFR(st.pH),st.label];
+  else if(st&&st.kind==="phcurve")vals=["V_B versé = "+anFR(st.V)+" mL","pH mesuré = "+anFR(st.pH),st.label];
   if(vals.length){
     ctx.strokeStyle=ANC.rule;ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(x,y-16);ctx.lineTo(x+240,y-16);ctx.stroke();
     ctx.fillStyle=ANC.muted;ctx.font="bold 15px "+AN_F;ctx.fillText("VALEURS",x,y+2);
@@ -536,20 +536,62 @@ function anDrawPanel(ctx,p,st){
   }
 }
 function anFR(x){return (Math.round(x*10)/10).toFixed(1).replace(".",",")}
+function anChem(SB,f){
+  const pick=k=>{
+    for(const o of [SB||{},f||{}]){
+      if(!o||typeof o!=="object")continue;
+      for(const kk of [k,k.toLowerCase(),k.replace("_","")]){
+        if(!Object.prototype.hasOwnProperty.call(o,kk))continue;
+        const v=o[kk];
+        if(v===undefined||v===null||v==="")continue;
+        const n=parseFloat(String(v).replace(",","."));
+        if(isFinite(n))return n;
+      }
+    }
+    return NaN;
+  };
+  let CA=pick("C_A");if(!isFinite(CA)||CA<=0)CA=1e-2;
+  let VA=pick("V_A");if(!isFinite(VA)||VA<=0)VA=20;
+  let CB=pick("C_B");if(!isFinite(CB)||CB<=0)CB=2.5e-2;
+  let pKa=pick("pK_A");
+  if(!isFinite(pKa)){const Ka=pick("K_A");pKa=(isFinite(Ka)&&Ka>0)?-Math.log10(Ka):3.75}
+  const VE=CA*VA/CB;                     /* volume équivalent, mL */
+  const Cs=CA*VA/(VA+VE);                /* concentration à l'équivalence */
+  return {CA,VA,CB,pKa,VE,Cs};
+}
+function anPH(ch,V){
+  const v=Math.max(0,V);
+  const nA=ch.CA*ch.VA,nB=ch.CB*v,vt=ch.VA+v,d=nA-nB;
+  const cl=x=>Math.max(0,Math.min(14,x));
+  if(Math.abs(d)<=1e-9*nA)return cl(7+0.5*(ch.pKa+Math.log10(Math.max(1e-9,ch.Cs))));
+  if(d>0){
+    const ha=d/vt,a=nB/vt;
+    if(a<=1e-12)return cl(0.5*(ch.pKa-Math.log10(Math.max(1e-12,ha))));
+    return cl(ch.pKa+Math.log10(a/ha));
+  }
+  return cl(14-(-Math.log10(Math.max(1e-12,(-d)/vt))));
+}
+function anRegion(ch,V){
+  if(V<0.45*ch.VE)return "milieu acide";
+  if(V<0.98*ch.VE)return "zone tampon";
+  if(V<=1.02*ch.VE)return "équivalence";
+  return "milieu basique";
+}
 function anState(SB,b,prog){
-  const st={kind:"",g:0,V:0,pH:0,label:""};
+  const st={kind:"",g:0,V:0,pH:0,label:"",chem:null};
+  const ch=(SB&&SB.chem)||anChem(SB,null);
   const titr=SB.beats.filter(x=>x.figure&&x.figure.kind==="titration");
   if(b.figure&&b.figure.kind==="titration"&&titr.length){
     const k=Math.max(0,titr.indexOf(b));
     const g=Math.max(0,Math.min(1,(k+prog)/titr.length));
-    st.kind="titration";st.g=g;st.V=g*20;st.pH=7+4.6*Math.tanh((g-0.5)/0.18);
-    st.label=st.pH<6.9?"milieu acide":(st.pH>7.1?"milieu basique":"équivalence : pH = 7");
+    st.kind="titration";st.g=g;st.chem=ch;st.V=g*1.6*ch.VE;st.pH=anPH(ch,st.V);
+    st.label=anRegion(ch,st.V);
     return st;
   }
   if(b.figure&&b.figure.kind==="phcurve"){
     const g=Math.max(0,Math.min(1,prog));
-    st.kind="phcurve";st.g=g;st.V=g*20;st.pH=7+5.6*Math.tanh((g-0.6)/0.12);
-    st.label="équivalence : V_E = 12,0 mL, pH_E = 7,0";
+    st.kind="phcurve";st.g=g;st.chem=ch;st.V=g*1.6*ch.VE;st.pH=anPH(ch,st.V);
+    st.label=anRegion(ch,st.V);
     return st;
   }
   return st;
@@ -745,10 +787,12 @@ Structure exacte :
 # Expérience animée : <titre de la leçon>
 ## Ce que montre la vidéo : 2 à 4 puces courtes (le dispositif, les grandeurs mesurées, la conclusion).
 Puis UN SEUL bloc de code dont le contenu est un JSON strict, sans commentaire et sans texte autour, de cette forme exacte :
-{"title":"<titre court>","kicker":"PHYSIQUE-CHIMIE · <niveau>","beats":[{"caption":"<légende affichée en bas, 110 caractères maximum>","narration":"<phrase dite par la voix, 15 à 30 mots, ton de professeur>","figure":{"kind":"incline","angle":15,"marks":6,"s":0.1,"s2":0.55,"arrows":["P","R"],"alpha":true},"panel":{"speed":"constante","sum":"ΣF = 0","vals":["P = 5,0 N","R = 5,0 N"]}}]}
+{"title":"<titre court>","kicker":"PHYSIQUE-CHIMIE · <niveau>","C_A":0.010,"V_A":20,"C_B":0.025,"pK_A":3.75,"beats":[{"caption":"<légende affichée en bas, 110 caractères maximum>","narration":"<phrase dite par la voix, 15 à 30 mots, ton de professeur>","figure":{"kind":"titration","angle":15,"marks":6,"s":0.1,"s2":0.55,"arrows":["P","R"],"alpha":true},"panel":{"speed":"constante","sum":"ΣF = 0","vals":["P = 5,0 N","R = 5,0 N"]}}]}
 Règles du JSON :
 - 3 à 6 beats ; chaque beat a une caption, une narration, une figure et un panneau.
-- "kind" vaut "incline" (plan incliné), "table" (table horizontale) ou "none" (pas de figure).
+- "kind" vaut "incline" (plan incliné), "table" (table horizontale), "titration" (dosage : burette, bécher, agitateur, pH-mètre), "phcurve" (courbe pH = f(V_B)) ou "none" (pas de figure).
+- "C_A" (mol/L), "V_A" (mL), "C_B" (mol/L) et "pK_A" (ou "K_A") sont les données du dosage : la courbe et le pH affiché sont CALCULÉS à partir de ces valeurs, jamais recopiés d'une figure. Écris-les exactement comme dans l'énoncé, sans les arrondir.
+- sur une figure "phcurve", ne montre que les axes, les graduations et la courbe : jamais V_E, ni pH_E, ni tangente, ni point d'équivalence, ni construction en pointillés — c'est à l'élève de les trouver.
 - "angle" en degrés (0 pour une table horizontale) ; "marks" = nombre de repères, 0 à 8 ; "s" et "s2" = position du mobile entre 0 (haut ou gauche) et 1 (bas ou droite) au début et à la fin du beat.
 - "arrows" est un sous-ensemble de ["P","R","RN","f"] : P = poids vers le bas, R = réaction, RN = réaction normale perpendiculaire au plan, f = frottement le long du plan.
 - "panel.speed" vaut "constante", "augmente" ou "diminue" ; "panel.sum" vaut "ΣF = 0" ou "ΣF ≠ 0" ; "panel.vals" contient 0 à 4 lignes de valeurs avec leurs unités, écrites exactement comme dans la leçon.
