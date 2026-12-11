@@ -203,15 +203,34 @@ function egTitration(){
   var CA=egNum(d,/C\s*_?\s*A\s*=\s*([\d.,]+)(?:\s*e\s*(-?\d+))?/i);
   var VA=egNum(d,/V\s*_?\s*A\s*=\s*([\d.,]+)[^0-9]{0,14}mL/i);
   var CB=egNum(d,/C\s*_?\s*B\s*=\s*([\d.,]+)(?:\s*e\s*(-?\d+))?/i);
-  if(!(CA>0&&VA>0&&CB>0))return null;
-  return {CA:CA,VA:VA,CB:CB,VE:CA*VA/CB};
+  if(!(CA>0&&VA>0))return null;
+  if(!(CB>0))CB=2.5e-2;   /* valeur interne : jamais imprimée, sert seulement à dessiner */
+  var pKa=egNum(d,/p\s*K\s*_?\s*A\s*=\s*([\d.,]+)/i);
+  if(pKa===null){
+    var Ka=egNum(d,/K\s*_?\s*A\s*=\s*([\d.,]+)(?:\s*e\s*(-?\d+))?/i);
+    if(Ka>0&&Ka<1)pKa=-Math.log10(Ka);
+  }
+  return {CA:CA,VA:VA,CB:CB,VE:CA*VA/CB,pKa:pKa};
 }
 function egPH(t,V){
-  var nA=t.CA*t.VA,nB=t.CB*V,Vt=t.VA+V;
+  var Vt=t.VA+V, nA=t.CA*t.VA, nB=t.CB*V, pKa=t.pKa;
   if(!(Vt>0))return 7;
-  if(nA>nB){var ca=(nA-nB)/Vt;return -Math.log10(Math.max(ca,1e-12))}
-  if(nB>nA){var cb=(nB-nA)/Vt;return 14+Math.log10(Math.max(cb,1e-12))}
-  return 7;
+  if(pKa===null||pKa===undefined){
+    if(nA>nB){var ca=(nA-nB)/Vt;return -Math.log10(Math.max(ca,1e-12))}
+    if(nB>nA){var cb=(nB-nA)/Vt;return 14+Math.log10(Math.max(cb,1e-12))}
+    return 7;
+  }
+  if(V<=0)return 0.5*(pKa-Math.log10(t.CA));
+  if(nB<nA-1e-12){
+    var HA=(nA-nB)/Vt, A=nB/Vt;
+    return pKa+Math.log10(Math.max(A,1e-12)/Math.max(HA,1e-12));
+  }
+  if(Math.abs(nB-nA)<=1e-12){
+    var Cs=nA/Vt;
+    return 7+0.5*(pKa+Math.log10(Math.max(Cs,1e-12)));
+  }
+  var OH=(nB-nA)/Vt;
+  return 14+Math.log10(Math.max(OH,1e-12));
 }
 window.__egTitration=egTitration;
 function anFRp(x){return (Math.round(x*10)/10).toFixed(1).replace(".",",")}
@@ -236,31 +255,15 @@ function figPhCurve(pr){
     d+=(first?'M':'L')+px.toFixed(1)+' '+py.toFixed(1)+' ';first=false;
   }
   s+='<path d="'+d+'" fill="none" stroke="'+S+'" stroke-width="2.8"/>';
-  /* tangentes parallèles autour du saut */
-  var sl=function(v0){
-    var e=vmax*0.004;
-    return ( (t?egPH(t,v0+e):0) - (t?egPH(t,v0-e):0) ) / (2*e);
-  };
-  for(var j2=0;j2<2;j2++){
-    var v0=VE+(j2?0.06:-0.06)*VE;
-    var k2=sl(VE);
-    var vA=v0-0.10*vmax,vB=v0+0.10*vmax;
-    s+=L(X(vA),Y((t?egPH(t,v0):7)+k2*(vA-v0)),X(vB),Y((t?egPH(t,v0):7)+k2*(vB-v0)),1.5,'6 5');
-  }
-  /* point d'équivalence */
-  var pHE=t?egPH(t,VE):7;
-  s+=L(X(VE),ay,X(VE),Y(pHE),1.5,'5 5')+L(ax,Y(pHE),X(VE),Y(pHE),1.5,'5 5');
-  s+='<circle cx="'+X(VE)+'" cy="'+Y(pHE)+'" r="4.4" fill="'+S+'"/>';
-  s+='<text x="'+(X(VE)+7)+'" y="'+(Y(pHE)-10)+'" font-family="Georgia,\'Times New Roman\',serif" font-style="italic" font-size="14" fill="'+S+'" text-anchor="start">E (V_E = '+anFRp(VE)+' mL ; pH_E = '+anFRp(pHE)+')</text>';
   /* graduations en volume */
   for(var t2=0;t2<=4;t2++){
     var vv=vmax*t2/4;
     s+=L(X(vv),ay,X(vv),ay+5,1.4);
-    s+=T(X(vv),ay+19,String(Math.round(vv*10)/10).replace(".",","),'middle',11);
+    s+=T(X(vv),ay+20,String(Math.round(vv*10)/10).replace(".",","),'middle',12);
   }
   for(var p2=0;p2<=14;p2+=2){
     s+=L(ax-5,Y(p2),ax,Y(p2),1.2);
-    s+=T(ax-9,Y(p2)+4,String(p2),'end',11);
+    s+=T(ax-10,Y(p2)+5,String(p2),'end',12);
   }
   s+='</svg>';
   return s;
@@ -412,8 +415,8 @@ try{
     "p{margin:4px 0 !important}",
     ".ctxbox{background:#F1F5F9;border:1px solid #CBD5E1;border-radius:8px;padding:6px 11px;margin:6px 0 8px}",
     ".ctxbox p{margin:0}",
-    "figure.fig svg{max-width:126mm !important;height:auto !important;width:auto !important}",
-    ".figsm{max-width:126mm !important;margin:0 auto}",
+    "figure.fig svg{max-width:132mm !important;height:auto !important;width:auto !important}",
+    ".figsm{max-width:132mm !important;margin:0 auto}",
     ".figsm img,.figsm svg{max-width:100%;height:auto}",
     ".figsm svg{max-width:100%;height:auto}",
     "figure.fig{margin:8px 0}",
