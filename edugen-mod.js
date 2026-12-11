@@ -239,6 +239,14 @@ const AN_MAX=75;             /* plafond de durée (s) : enregistrement temps ré
 
 function anNum(x,dv,lo,hi){const n=parseFloat(String(x).replace(",","."));if(!isFinite(n))return dv;return Math.max(lo,Math.min(hi,n))}
 function anWords(s){return String(s||"").trim().split(/\s+/).filter(Boolean).length}
+function anCaption(t){
+  const s=String(t||"").replace(/\s+/g," ").trim();
+  if(!s)return "";
+  const m=s.match(/^(.{15,110}?[.!?])(\s|$)/);
+  if(m)return m[1];
+  return s.length>110?s.slice(0,107).replace(/\s+\S*$/,"")+"\u2026":s;
+}
+const AN_LABEL=/^(ce que montre|ce qu.il faut|observations?|conclusion|protocole|montage|sch[e\u00e9]ma|mat[e\u00e9]riel|bilan)\b/i;
 
 function anNormBeat(b){
   if(!b||typeof b!=="object")return null;
@@ -246,12 +254,15 @@ function anNormBeat(b){
   const nar=pptClean(b.narration||b.nar||"");
   if(!cap&&!nar)return null;
   const f=b.figure||b.fig||{};
-  const kind=["incline","table","none"].includes(f.kind)?f.kind:"none";
+  const want=String(f.kind||"").trim().toLowerCase();
+  const KIND=["incline","table","titration","phcurve","none"];
+  const kind=KIND.includes(want)?want:"none";
+  const cap2=(!cap||AN_LABEL.test(cap))?(anCaption(nar)||cap):cap;
   const arr=(Array.isArray(f.arrows)?f.arrows:["P","R"]).filter(a=>["P","R","RN","f"].includes(a));
   const p=b.panel||{};
   return {
-    caption:cap.slice(0,160),narration:nar.slice(0,400),
-    figure:{kind,angle:anNum(f.angle,15,5,60),marks:Math.round(anNum(f.marks,6,0,8)),
+    caption:cap2.slice(0,160),narration:nar.slice(0,400),
+    figure:{kind,want,angle:anNum(f.angle,15,5,60),marks:Math.round(anNum(f.marks,6,0,8)),
       s:anNum(f.s,0.1,0,1),s2:anNum(f.s2===undefined?f.s:f.s2,0.1,0,1),
       arrows:arr,alpha:f.alpha!==false,arrowP:anNum(f.arrowP,140,100,170)},
     panel:{speed:p.speed===null?"":String(p.speed||"").slice(0,24),
@@ -278,7 +289,7 @@ function anParse(d){
 function anBeatsFromMd(d){
   const B=parseMd(normMd(String(d.md||"")));
   const out=[];let cur=null;
-  const kindOf=t=>/plan\s+inclin|pente|descend/i.test(t)?"incline":/table\s+horizont|horizontal/i.test(t)?"table":"none";
+  const kindOf=t=>/courbe\s+ph|ph\s*=\s*f|tangente|e?quivalence|point\s+\u00e9quivalent/i.test(t)?"phcurve":/dosage|titrage|burette|phm|ph\s*m|acide|base|b[e\u00e9]cher|agitateur/i.test(t)?"titration":/plan\s+inclin|pente|descend/i.test(t)?"incline":/table\s+horizont|horizontal/i.test(t)?"table":"none";
   for(const b of B){
     if(b.t=="h"&&b.l>=2){if(cur)out.push(cur);cur={caption:pptClean(b.x),narration:"",figure:{kind:kindOf(b.x),angle:15,marks:6,s:0.15,s2:0.15,arrows:["P","R"],alpha:true,arrowP:150},panel:{speed:"",sum:"",vals:[]}};continue}
     if(!cur)continue;
@@ -286,6 +297,10 @@ function anBeatsFromMd(d){
     else if(b.t=="l"){for(const it of b.it){cur.narration=(cur.narration?cur.narration+" ":"")+pptClean(it);if(cur.panel.vals.length<4&&/=/.test(it))cur.panel.vals.push(pptClean(it))}}
   }
   if(cur)out.push(cur);
+  for(const b of out){
+    b.figure.want=b.figure.kind;
+    if((!b.caption||AN_LABEL.test(b.caption))&&b.narration)b.caption=anCaption(b.narration)||b.caption;
+  }
   return out.filter(x=>x.caption).slice(0,8);
 }
 
@@ -384,6 +399,110 @@ function anDrawFigure(ctx,f,prog){
     if(f.arrows.includes("P")){anArrow(ctx,cx,cy,cx,cy+LP,ANC.ink,5,20);ctx.fillStyle=ANC.ink;ctx.font="bold 26px "+AN_F;ctx.textAlign="left";ctx.fillText("P",cx+16,cy+LP-14)}
     if(f.arrows.includes("R")){anArrow(ctx,cx,cy,cx,cy-LP,ANC.accent,5,20);ctx.fillStyle=ANC.accent;ctx.font="bold 26px "+AN_F;ctx.textAlign="left";ctx.fillText("R",cx+16,cy-LP+30)}
   }
+  if(f.kind==="titration"){
+    const bx=380, btop=170, bbot=396, bw=34;
+    ctx.strokeStyle=ANC.plane;ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(bx-bw/2,btop);ctx.lineTo(bx-bw/2,bbot);ctx.moveTo(bx+bw/2,btop);ctx.lineTo(bx+bw/2,bbot);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(bx-bw/2,btop);ctx.lineTo(bx+bw/2,btop);ctx.stroke();
+    ctx.fillStyle=ANC.muted;ctx.font="bold 16px "+AN_F;ctx.textAlign="left";ctx.textBaseline="alphabetic";
+    ctx.fillText("burette",bx+bw/2+14,btop+8);
+    for(let i=0;i<=8;i++){
+      const gy=btop+22+i*26;
+      ctx.strokeStyle=ANC.rule;ctx.lineWidth=1.4;
+      ctx.beginPath();ctx.moveTo(bx-bw/2,gy);ctx.lineTo(bx-bw/2+(i%2?8:14),gy);ctx.stroke();
+    }
+    const lvl=btop+40+(bbot-btop-70)*(1-Math.max(0,Math.min(1,prog)));
+    ctx.fillStyle="rgba(63,193,206,.35)";
+    ctx.fillRect(bx-bw/2+3,lvl,bw-6,Math.max(0,bbot-6-lvl));
+    ctx.strokeStyle=ANC.accent;ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(bx-bw/2+3,lvl);ctx.lineTo(bx+bw/2-3,lvl);ctx.stroke();
+    /* robinet */
+    ctx.strokeStyle=ANC.plane;ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(bx,bbot);ctx.lineTo(bx,bbot+18);ctx.stroke();
+    ctx.fillStyle=ANC.amber;ctx.beginPath();ctx.arc(bx,bbot+10,9,0,7);ctx.fill();
+    ctx.strokeStyle=ANC.amber;ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(bx-14,bbot+10);ctx.lineTo(bx+14,bbot+10);ctx.stroke();
+    /* gouttes */
+    const gph=(prog*3)%1;
+    if(prog>0.02&&prog<0.98){
+      ctx.fillStyle=ANC.accent;
+      for(let d=0;d<3;d++){
+        const gy=bbot+24+((gph+d/3)%1)*(430-(bbot+24));
+        ctx.beginPath();ctx.arc(bx,gy,4.5,0,7);ctx.fill();
+      }
+    }
+    /* bécher */
+    const cx0=290,cw=180,ctop=430,cbot=520;
+    ctx.strokeStyle=ANC.plane;ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(cx0,ctop);ctx.lineTo(cx0,cbot);ctx.lineTo(cx0+cw,cbot);ctx.lineTo(cx0+cw,ctop);ctx.stroke();
+    const blvl=cbot-14-(cbot-ctop-30)*Math.max(0,Math.min(1,prog*0.95));
+    ctx.fillStyle="rgba(63,193,206,.30)";
+    ctx.fillRect(cx0+2,blvl,cw-4,Math.max(0,cbot-2-blvl));
+    ctx.fillStyle=ANC.muted;ctx.font="bold 16px "+AN_F;ctx.textAlign="center";
+    ctx.fillText("solution à doser",cx0+cw/2,ctop-14);
+    /* agitateur magnétique */
+    ctx.fillStyle=ANC.blockf;ctx.strokeStyle=ANC.plane;ctx.lineWidth=2;
+    ctx.beginPath();ctx.roundRect?ctx.roundRect(cx0-16,cbot+30,cw+32,24,6):ctx.rect(cx0-16,cbot+30,cw+32,24);ctx.fill();ctx.stroke();
+    const rot=prog*Math.PI*8;
+    ctx.strokeStyle=ANC.accent2;ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(cx0+cw/2-22*Math.cos(rot),cbot-18);ctx.lineTo(cx0+cw/2+22*Math.cos(rot),cbot-18);ctx.stroke();
+    /* pH-mètre + sonde */
+    const px=610,py=250,pw=200,ph=100;
+    ctx.fillStyle=ANC.blockf;ctx.strokeStyle=ANC.plane;ctx.lineWidth=2;
+    ctx.beginPath();ctx.rect(px,py,pw,ph);ctx.fill();ctx.stroke();
+    ctx.fillStyle=ANC.accent;ctx.font="bold 15px "+AN_F;ctx.textAlign="left";
+    ctx.fillText("pH-mètre",px+14,py+26);
+    const phv=(7*(1-Math.max(0,Math.min(1,prog)))+11.5*Math.max(0,Math.min(1,prog)));
+    ctx.fillStyle=ANC.ink;ctx.font="bold 40px "+AN_F;ctx.textAlign="center";
+    ctx.fillText("pH "+phv.toFixed(1),px+pw/2,py+72);
+    ctx.strokeStyle=ANC.plane;ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(px+20,py+ph);ctx.lineTo(px+20,ctop+30);ctx.lineTo(cx0+cw-24,ctop+30);ctx.lineTo(cx0+cw-24,blvl+16);ctx.stroke();
+    ctx.fillStyle=ANC.accent2;ctx.beginPath();ctx.arc(cx0+cw-24,blvl+16,5,0,7);ctx.fill();
+    return;
+  }
+  if(f.kind==="phcurve"){
+    const ax=200,ay=560,w=560,h=330;
+    ctx.strokeStyle=ANC.base;ctx.lineWidth=2.4;
+    ctx.beginPath();ctx.moveTo(ax,ay-h);ctx.lineTo(ax,ay);ctx.lineTo(ax+w,ay);ctx.stroke();
+    ctx.fillStyle=ANC.muted;ctx.font="bold 17px "+AN_F;ctx.textAlign="left";
+    ctx.fillText("V (mL)",ax+w-6,ay+30);
+    ctx.fillText("pH",ax-16,ay-h-14);
+    for(let i=0;i<=14;i+=2){
+      const gy=ay-(i/14)*h;
+      ctx.strokeStyle=ANC.rule;ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(ax-6,gy);ctx.lineTo(ax,gy);ctx.stroke();
+      ctx.fillStyle=ANC.muted;ctx.font="13px "+AN_F;ctx.textAlign="right";
+      ctx.fillText(String(i),ax-12,gy+5);
+    }
+    const Ve=0.6;
+    const SG=0.12;
+    const phAt=v=>7+5.6*Math.tanh((v-Ve)/SG);
+    const X=v=>ax+v*w, Y=p=>ay-(Math.max(0,Math.min(14,p))/14)*h;
+    ctx.strokeStyle=ANC.accent;ctx.lineWidth=3.4;ctx.beginPath();
+    for(let i=0;i<=160;i++){const v=i/160;const px=X(v),py=Y(phAt(v));i?ctx.lineTo(px,py):ctx.moveTo(px,py)}
+    ctx.stroke();
+    /* tangentes parallèles (méthode des tangentes) */
+    ctx.strokeStyle=ANC.amber;ctx.lineWidth=2;
+    for(const v0 of [Ve-1.6*SG,Ve+1.6*SG]){
+      const p0=phAt(v0);
+      const th=Math.tanh((v0-Ve)/SG);
+      const d=(5.6/SG)*(1-th*th);
+      const vA=v0-0.11,vB=v0+0.11;
+      ctx.beginPath();ctx.moveTo(X(vA),Y(p0+d*(vA-v0)));ctx.lineTo(X(vB),Y(p0+d*(vB-v0)));ctx.stroke();
+    }
+    /* point d'équivalence */
+    const ex=X(Ve),ey=Y(7);
+    ctx.strokeStyle=ANC.accent2;ctx.lineWidth=1.8;ctx.setLineDash([7,5]);
+    ctx.beginPath();ctx.moveTo(ex,ay);ctx.lineTo(ex,ey);ctx.lineTo(ax,ey);ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle=ANC.accent2;ctx.beginPath();ctx.arc(ex,ey,7,0,7);ctx.fill();
+    ctx.fillStyle=ANC.ink;ctx.font="bold 18px "+AN_F;ctx.textAlign="left";
+    ctx.fillText("E (V\u2091, pH\u2091)",ex+14,ey-12);
+    /* point mobile */
+    const vp=Math.max(0,Math.min(1,prog));
+    ctx.fillStyle=ANC.amber;ctx.beginPath();ctx.arc(X(vp),Y(phAt(vp)),6,0,7);ctx.fill();
+    return;
+  }
 }
 function anDrawPanel(ctx,p){
   const x=960;
@@ -435,7 +554,8 @@ function anFrame(ctx,t,SB){
   /* légende */
   ctx.strokeStyle=ANC.rule;ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(70,628);ctx.lineTo(1210,628);ctx.stroke();
   ctx.fillStyle=ANC.ink;ctx.font="bold 26px "+AN_F;ctx.textAlign="left";
-  const lines=anWrap(ctx,b.caption,1140,3);
+  const capTxt=String(b.caption||"").trim()||anCaption(b.narration||"");
+  const lines=anWrap(ctx,capTxt,1140,3);
   const y0=lines.length>=3?638:672;
   lines.forEach((ln,i)=>ctx.fillText(ln,70,y0+i*34));
   ctx.restore();
@@ -456,6 +576,13 @@ async function anRecord(d,onStep){
   if(!SB.beats.length)throw new Error(anL("Aucun contenu à animer","لا يوجد محتوى للتحريك"));
   if(!window.MediaRecorder||!document.createElement("canvas").captureStream)
     throw new Error(anL("Enregistrement vidéo non pris en charge sur cet appareil.","تسجيل الفيديو غير مدعوم على هذا الجهاز."));
+  const drawable=SB.beats.filter(b=>b.figure&&b.figure.kind&&b.figure.kind!=="none");
+  const unknown=SB.beats.filter(b=>b.figure&&b.figure.want&&b.figure.want!=="none"&&b.figure.kind==="none");
+  if(!drawable.length||unknown.length)
+    throw new Error(anL("Cette leçon n'a pas encore d'animation : le schéma demandé ne peut pas être dessiné. Aucune vidéo n'a été enregistrée.",
+                        "لا يوجد تحريك لهذا الدرس: الشكل المطلوب لا يمكن رسمه. لم يتم تسجيل أي فيديو."));
+  if(document.hidden)
+    throw new Error(anL("Gardez l'application ouverte pendant l'enregistrement.","أبقِ التطبيق مفتوحا أثناء التسجيل."));
   const cv=document.createElement("canvas");cv.width=AN_W;cv.height=AN_H;
   const ctx=cv.getContext("2d");
   anFrame(ctx,0,SB);
@@ -481,7 +608,10 @@ async function anRecord(d,onStep){
       }
     }catch(e){actx=null;dest=null;bufs=[]}
   }
-  const stream=cv.captureStream(25);
+  const stream=cv.captureStream(0);
+  const vtrack=stream.getVideoTracks()[0];
+  let wl=null;
+  try{if(navigator.wakeLock&&navigator.wakeLock.request)wl=await navigator.wakeLock.request("screen")}catch(e){}
   if(dest){const tr=dest.stream.getAudioTracks()[0];if(tr)stream.addTrack(tr)}
   const mime=anMime(!!dest);
   const rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:4000000}:undefined);
@@ -504,23 +634,31 @@ async function anRecord(d,onStep){
   if(onStep)onStep(anL("Enregistrement ","جارٍ التسجيل ")+SB.total.toFixed(1)+" s");
 
   const t0=performance.now(),total=SB.total;
+  let frames=0,aborted=false;
   await new Promise(res=>{
     const step=()=>{
+      if(document.hidden){aborted=true;return res()}
       const t=(performance.now()-t0)/1000;
       anFrame(ctx,Math.min(t,total-0.001),SB);
+      try{if(vtrack&&vtrack.requestFrame)vtrack.requestFrame()}catch(e){}
+      frames++;
       if(t>=total)return res();
-      setTimeout(step,40);
+      requestAnimationFrame(step);
     };
     step();
   });
+  try{if(wl&&wl.release)wl.release()}catch(e){}
   rec.stop();
   await stopped;
   try{if(actx)actx.close()}catch(e){}
+  if(aborted)throw new Error(anL("Enregistrement interrompu (application passée en arrière-plan) : aucune vidéo n'a été enregistrée.",
+                                  "توقف التسجيل (خرج التطبيق إلى الخلفية): لم يتم تسجيل أي فيديو."));
+  const fps=frames/Math.max(0.001,total);
   const blob=new Blob(chunks,{type:(mime||"video/webm").split(";")[0]});
   let isMp4=false;
   try{const h=new Uint8Array(await blob.slice(0,12).arrayBuffer());isMp4=(h[4]===0x66&&h[5]===0x74&&h[6]===0x79&&h[7]===0x70)}catch(e){isMp4=/mp4/i.test(mime||"")}
   const ext=isMp4?"mp4":"webm";
-  return {blob,ext,SB};
+  return {blob,ext,SB,fps,frames};
 }
 async function ui_anim(id){
   const d=DB.find(x=>x.id==id);if(!d)return;
@@ -556,7 +694,7 @@ async function ui_anim(id){
       const r=await anRecord(d,m=>{if(st)st.textContent=m});
       const nm=(String(d.title||"Experience").replace(/[\\/:*?"<>|]/g,"-").slice(0,70)||"Experience")+"."+r.ext;
       await dl(r.blob,nm);
-      if(st)st.textContent=anL("Vidéo enregistrée : ","تم تسجيل الفيديو: ")+r.SB.total.toFixed(1)+" s";
+      if(st)st.textContent=anL("Vidéo enregistrée : ","تم تسجيل الفيديو: ")+r.SB.total.toFixed(1)+" s"+(r.fps<12?anL(" · image saccadée ("+r.fps.toFixed(0)+" i/s) : gardez l'application ouverte pendant l'enregistrement"," · "):"");
     }catch(e){toast("Anim : "+(e&&e.message||e));if(st)st.textContent="…"}
     b.disabled=false;playing=true;t0=performance.now();loop();
   };
