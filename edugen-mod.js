@@ -335,6 +335,68 @@ function anArrow(ctx,bx,by,tx,ty,color,w,head){
     ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(tx+head*Math.cos(a2),ty+head*Math.sin(a2));ctx.stroke();
   }
 }
+function anDrawRig(ctx,st,x,y,w,h){
+  const S=ANC.ink;
+  const V=(st&&isFinite(st.V))?st.V:0;
+  const ch=(st&&st.chem)||null;
+  const vmax=ch?1.6*ch.VE:20;
+  const BUR=20;                                   /* burette de 20 mL */
+  const rodX=x+8, baseY=y+h-12;
+  ctx.strokeStyle=ANC.plane;ctx.lineWidth=4;
+  ctx.beginPath();ctx.moveTo(rodX,y+6);ctx.lineTo(rodX,baseY);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(rodX-14,baseY);ctx.lineTo(rodX+w*0.70,baseY);ctx.stroke();
+  const bw=Math.max(18,Math.round(w*0.085));
+  const bx=x+Math.round(w*0.32);
+  const btop=y+Math.round(h*0.05), bbot=y+Math.round(h*0.52);
+  ctx.strokeStyle=S;ctx.lineWidth=2.4;
+  ctx.beginPath();ctx.rect(bx-bw/2,btop,bw,bbot-btop);ctx.stroke();
+  for(let i=0;i<=8;i++){
+    const gy=btop+6+i*((bbot-btop-12)/8);
+    ctx.strokeStyle=ANC.rule;ctx.lineWidth=1.2;
+    ctx.beginPath();ctx.moveTo(bx-bw/2,gy);ctx.lineTo(bx-bw/2+(i%2?7:12),gy);ctx.stroke();
+  }
+  const frac=Math.max(0,Math.min(1,1-V/BUR));     /* à 10 mL sur 20, la colonne est à moitié */
+  const lvl=btop+(bbot-btop)*(1-frac);
+  ctx.fillStyle="rgba(63,193,206,.40)";
+  ctx.fillRect(bx-bw/2+2,lvl,bw-4,Math.max(0,bbot-2-lvl));
+  ctx.strokeStyle=ANC.accent;ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(bx-bw/2+2,lvl);ctx.lineTo(bx+bw/2-2,lvl);ctx.stroke();
+  ctx.strokeStyle=ANC.plane;ctx.lineWidth=3;
+  ctx.beginPath();ctx.moveTo(bx,bbot);ctx.lineTo(bx,bbot+14);ctx.stroke();
+  ctx.fillStyle=ANC.amber;ctx.beginPath();ctx.arc(bx,bbot+8,7,0,7);ctx.fill();
+  ctx.strokeStyle=ANC.amber;ctx.beginPath();ctx.moveTo(bx-11,bbot+8);ctx.lineTo(bx+11,bbot+8);ctx.stroke();
+  const cw=Math.round(w*0.50),cx0=bx-Math.round(cw*0.44);
+  const ctop=y+Math.round(h*0.64),cbot=baseY-2;
+  ctx.strokeStyle=S;ctx.lineWidth=2.6;
+  ctx.beginPath();ctx.moveTo(cx0,ctop);ctx.lineTo(cx0,cbot);ctx.lineTo(cx0+cw,cbot);ctx.lineTo(cx0+cw,ctop);ctx.stroke();
+  const bf=0.18+0.62*Math.max(0,Math.min(1,V/Math.max(0.001,vmax)));
+  const blvl=cbot-(cbot-ctop)*bf;
+  ctx.fillStyle="rgba(63,193,206,.32)";
+  ctx.fillRect(cx0+2,blvl,cw-4,Math.max(0,cbot-2-blvl));
+  const t=(st&&isFinite(st.t))?st.t:0;
+  const tipY=bbot+16;
+  if(V>0.05&&V<vmax*0.999){
+    const ph=(t*1.8)%1;
+    for(let d=0;d<2;d++){
+      const f2=(ph+d*0.5)%1, gy=tipY+f2*(ctop-tipY-4);
+      ctx.fillStyle=ANC.accent;ctx.beginPath();ctx.arc(bx,gy,3.6,0,7);ctx.fill();
+    }
+  }
+  const pw=Math.round(w*0.42),ph2=Math.round(h*0.15);
+  const px=x+w-pw, py=y+Math.round(h*0.08);
+  ctx.fillStyle=ANC.blockf;ctx.strokeStyle=ANC.plane;ctx.lineWidth=2;
+  ctx.beginPath();ctx.rect(px,py,pw,ph2);ctx.fill();ctx.stroke();
+  ctx.fillStyle=ANC.accent;ctx.font="bold 13px "+AN_F;ctx.textAlign="left";
+  ctx.fillText("pH-mètre",px+8,py+16);
+  ctx.fillStyle=ANC.ink;ctx.font="bold 22px "+AN_F;ctx.textAlign="center";
+  ctx.fillText("pH "+(st&&isFinite(st.pH)?anFR(st.pH):"—"),px+pw/2,py+ph2-10);
+  ctx.strokeStyle=ANC.plane;ctx.lineWidth=2.4;
+  ctx.beginPath();ctx.moveTo(px+8,py+ph2);ctx.lineTo(px+8,ctop+8);ctx.lineTo(cx0+cw-14,ctop+8);ctx.lineTo(cx0+cw-14,blvl+6);ctx.stroke();
+  ctx.fillStyle=ANC.accent2;ctx.beginPath();ctx.arc(cx0+cw-14,blvl+6,4,0,7);ctx.fill();
+  ctx.fillStyle=ANC.muted;ctx.font="bold 13px "+AN_F;ctx.textAlign="left";
+  ctx.fillText("burette",bx+bw/2+6,btop+10);
+  ctx.fillText("bécher",cx0+cw+8,cbot-8);
+}
 function anDrawFigure(ctx,f,prog,st){
   const x0=200,y0=468;
   if(f.kind==="none")return;
@@ -473,7 +535,10 @@ function anDrawFigure(ctx,f,prog,st){
   if(f.kind==="phcurve"){
     const ch=(st&&st.chem)||anChem(null,f);
     const ve=ch.VE,vmax=1.6*ve;
-    const ax=200,ay=536,w=560,h=306;
+    /* le montage à gauche, la courbe à droite : les deux lisibles sur un téléphone */
+    const hasRig=!!(st&&st.chem);
+    if(hasRig)anDrawRig(ctx,st,70,158,330,444);
+    const ax=hasRig?470:200,ay=560,w=hasRig?432:560,h=hasRig?330:306;
     const X=v=>ax+(v/vmax)*w, Y=p=>ay-(Math.max(0,Math.min(14,p))/14)*h;
     ctx.strokeStyle=ANC.base;ctx.lineWidth=2.4;
     ctx.beginPath();ctx.moveTo(ax,ay-h);ctx.lineTo(ax,ay);ctx.lineTo(ax+w,ay);ctx.stroke();
@@ -635,6 +700,7 @@ function anFrame(ctx,t,SB){
   for(const x of SB.beats){if(t<acc+x.dur){b=x;bt=t-acc;break}acc+=x.dur;b=x;bt=x.dur}
   const prog=Math.max(0,Math.min(1,bt/Math.max(0.001,b.dur)));
   const st=anState(SB,b,prog);
+  st.t=t;                      /* horloge unique : gouttes, niveaux et point de courbe */
   ctx.save();ctx.beginPath();ctx.rect(56,146,884,466);ctx.clip();
   anDrawFigure(ctx,b.figure,prog,st);
   ctx.restore();
