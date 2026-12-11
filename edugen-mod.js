@@ -465,7 +465,7 @@ function anDrawFigure(ctx,f,prog,st){
   if(f.kind==="phcurve"){
     const ch=(st&&st.chem)||anChem(null,f);
     const ve=ch.VE,vmax=1.6*ve;
-    const ax=200,ay=560,w=560,h=330;
+    const ax=200,ay=536,w=560,h=306;
     const X=v=>ax+(v/vmax)*w, Y=p=>ay-(Math.max(0,Math.min(14,p))/14)*h;
     ctx.strokeStyle=ANC.base;ctx.lineWidth=2.4;
     ctx.beginPath();ctx.moveTo(ax,ay-h);ctx.lineTo(ax,ay);ctx.lineTo(ax+w,ay);ctx.stroke();
@@ -489,11 +489,11 @@ function anDrawFigure(ctx,f,prog,st){
     ctx.fillStyle=ANC.muted;ctx.textAlign="left";
     ctx.font="bold 17px "+AN_F;const t1="V",t2="B",t3=" (mL)";
     const lx=ax+w/2-32;
-    ctx.fillText(t1,lx,ay+56);
+    ctx.fillText(t1,lx,ay+44);
     const w1=ctx.measureText(t1).width;
-    ctx.font="bold 12px "+AN_F;ctx.fillText(t2,lx+w1,ay+58);
+    ctx.font="bold 12px "+AN_F;ctx.fillText(t2,lx+w1,ay+46);
     const w2=ctx.measureText(t2).width;
-    ctx.font="bold 17px "+AN_F;ctx.fillText(t3,lx+w1+w2,ay+56);
+    ctx.font="bold 17px "+AN_F;ctx.fillText(t3,lx+w1+w2,ay+44);
     ctx.fillText("pH",ax-16,ay-h-14);
     /* courbe calculée à partir des données de l'énoncé */
     ctx.strokeStyle=ANC.accent;ctx.lineWidth=3.4;ctx.beginPath();
