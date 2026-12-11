@@ -1033,6 +1033,75 @@ if(typeof inl==="function"){
     return _inl.call(this,s);
   };
 }
+
+/* ---------- 6. remplissage des pages : la coupure suit le texte, pas les blocs ---------- */
+async function egDocPdfBlob(d,frame,imgs){await ensureKatex();await document.fonts.ready;await needJs("jspdf.umd.min.js","jspdf");await needJs("html2canvas.min.js","html2canvas");
+const FR=(frame===false)?false:(!!frame||d.kind=="serie"||d.kind=="bacserie");
+const host=document.createElement("div");host.style.cssText="position:absolute;left:-10000px;top:0;width:680px;background:#fff";
+try{
+const cl=document.createElement("div");cl.className="paper pk-"+d.kind;if(d.dl=="ar")cl.dir="rtl";cl.innerHTML=docHtml(d)
+cl.removeAttribute("id");cl.style.cssText="width:680px;padding:0;border:0;box-shadow:none;border-radius:0;margin:0;background:#fff";
+await figsToImgs(cl);cl.querySelectorAll(".figtog").forEach(e=>e.remove());
+if(imgs)cl.querySelectorAll("p").forEach(pp=>{const m=pp.textContent.trim().match(/^\[XIMG (\d+)\]$/);if(m&&imgs[+m[1]]){const im=document.createElement("img");im.src=imgs[+m[1]];im.style.cssText="width:100%;display:block;margin:8px 0;border:1px solid #e2e8f0";pp.replaceWith(im)}});
+cl.querySelectorAll("table").forEach(x=>{x.style.display="table";x.style.width="100%"});host.appendChild(cl);document.body.appendChild(host);hlWords(cl);await kxToImgs(cl);
+try{const AV=(cl.clientWidth||680)-28;for(const b of Array.from(cl.querySelectorAll(".fbox"))){const kx=b.querySelector(".katex")||b;const nat=Math.ceil(kx.getBoundingClientRect().width);if(nat<=AV-14||AV<80)continue;const W=2600;const wrap=document.createElement("div");wrap.style.cssText="position:fixed;left:-20000px;top:0;width:"+W+"px;background:#fff;padding:10px 14px;box-sizing:content-box;";const cp=b.cloneNode(true);cp.style.width=W+"px";cp.style.maxWidth="none";cp.style.overflow="visible";cp.style.margin="0";cp.style.background="transparent";cp.style.border="0";wrap.appendChild(cp);document.body.appendChild(wrap);const c2=await html2canvas(cp,{scale:2,backgroundColor:null,windowWidth:W+64});wrap.remove();let x0=c2.width,x1=-1,y0=c2.height,y1=-1;const px=c2.getContext("2d").getImageData(0,0,c2.width,c2.height).data;for(let y=0;y<c2.height;y++){for(let x=0;x<c2.width;x++){if(px[(y*c2.width+x)*4+3]>10){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}}if(x1<=x0||y1<=y0){continue}const cw=x1-x0+5,ch=y1-y0+5;const c3=document.createElement("canvas");c3.width=cw;c3.height=ch;c3.getContext("2d").drawImage(c2,-x0,-y0);const im=document.createElement("img");im.src=c3.toDataURL("image/png");im.style.cssText="display:block;margin:8px auto;width:"+Math.round((cw/2)*Math.min(1,(AV-30)/Math.max(1,nat)))+"px;height:auto";kx.replaceWith(im);}}catch(e){}
+const SC=2,cv=await html2canvas(cl,{scale:SC,backgroundColor:"#ffffff",width:680,windowWidth:680});
+const H=cl.getBoundingClientRect().height,top0=cl.getBoundingClientRect().top;
+const tops=[];cl.querySelectorAll("h1,h2,h3,h4,p,li,tr,svg,.mthd").forEach(e=>{tops.push(e.getBoundingClientRect().top-top0)});
+const heads=[];cl.querySelectorAll("h1,h2,h3,h4,.dhead").forEach(e=>heads.push(e.getBoundingClientRect().bottom-top0));
+const r1=[];cl.querySelectorAll("tr").forEach(e=>{if(e.rowIndex==1)r1.push(e.getBoundingClientRect().top-top0)});
+const noCut=[];cl.querySelectorAll("figure,img,.fbox").forEach(e=>{const r=e.getBoundingClientRect();noCut.push([r.top-top0,r.bottom-top0])});
+const cand=tops.filter(t=>t>8&&!heads.some(b=>t-b>-2&&t-b<60)&&!r1.some(x=>Math.abs(x-t)<2)&&!noCut.some(r=>t>r[0]+1&&t<r[1]-1)).sort((a,b)=>a-b);
+
+const lines=[];{const wk=document.createTreeWalker(cl,NodeFilter.SHOW_TEXT);let n;while(n=wk.nextNode()){if(!n.nodeValue.trim())continue;const rg=document.createRange();rg.selectNodeContents(n);for(const r of rg.getClientRects()){if(r.height>1){const q=r.height*0.3;lines.push([r.top-top0+q,r.bottom-top0-q,r.top-top0])}}}}
+cl.querySelectorAll("tr,svg,img,.mthd,.mth,.katex").forEach(e=>{const r=e.getBoundingClientRect();lines.push([r.top-top0,r.bottom-top0])});
+const fixEnd=(e,pos)=>{const e0=e;for(let k=0;k<400;k++){if(e0-e>90)break;let m=null;for(const L of lines){if(L[0]<e-0.5&&L[1]>e+0.5&&L[0]>pos+4){const T=L[2]!==undefined?L[2]:L[0];if(m===null||T<m)m=T}}if(m===null)break;e=m}
+const hb=heads.filter(b=>b<=e+1&&e-b<60&&b>pos+20);if(hb.length){const hs=[];cl.querySelectorAll("h1,h2,h3,h4,.dhead").forEach(x=>{const r=x.getBoundingClientRect();if(Math.abs(r.bottom-top0-hb[hb.length-1])<1)hs.push(r.top-top0)});if(hs.length&&hs[0]>pos+20)e=hs[0]}
+return e};
+const jsPDF=window.jspdf.jsPDF,pdf=new jsPDF("p","mm","a4");
+const MX=15,MY=15,CW=180,CH=267,pxPerMm=680/CW,pageCss=CH*pxPerMm;
+const pages=[];let pos=0;
+const listG=[];cl.querySelectorAll("ol").forEach(function(oe){const r=oe.getBoundingClientRect();const n=oe.querySelectorAll("li").length;if(n&&n<=6)listG.push([r.top-top0,r.bottom-top0])});
+const lineTops=[];for(const L of lines){const t=(L[2]!==undefined?L[2]:L[0]);if(t>0)lineTops.push(t)}
+lineTops.sort(function(a,b){return a-b});
+
+while(pos<H-1){
+ let lim=pos+pageCss,end=lim;
+ if(H<=lim){end=H}
+ else{
+  /* on remplit la page : la coupure tombe sur la derniere ligne de texte qui tient,
+     pas sur le dernier debut de bloc (c'est ce qui laissait un tiers de page vide) */
+  let best=pos;
+  for(let k=0;k<lineTops.length;k++){const t=lineTops[k];if(t>lim)break;if(t>pos+pageCss*0.55)best=t}
+  if(best>pos+pageCss*0.55)end=best;
+  /* une figure a cheval sur la coupure : elle passe entiere a la page suivante */
+  const nc0=noCut.find(function(r){return end>r[0]+1&&end<r[1]-1});
+  if(nc0&&nc0[0]-pos>pageCss*0.2)end=nc0[0]-1;
+  const e2=fixEnd(end,pos);if(e2>pos+pageCss*0.3&&e2<end)end=e2;
+  const lg=listG.find(function(r){return end>r[0]+1&&end<r[1]-1});if(lg&&lg[0]-pos>pageCss*0.1)end=lg[0]-1;
+ }
+ if(end<=pos)end=Math.min(H,pos+pageCss*0.5);
+ pages.push([pos,end]);pos=end}
+for(let n2=1;n2<pages.length;n2++){const st=pages[n2][0];let hit=null;for(const L2 of lines){if(L2[0]<st-0.5&&L2[1]>st+0.5){hit=(L2[2]!==undefined?L2[2]:L2[0]);break}}if(hit!==null&&hit>pages[n2-1][0]+20&&hit<pages[n2][1]){pages[n2-1][1]=hit;pages[n2][0]=hit}}
+const RY=cv.height/H;
+pages.forEach((p,n)=>{const y0=Math.round(p[0]*RY),hh=Math.max(1,Math.min(cv.height-y0,Math.round((p[1]-p[0])*RY)));
+const c=document.createElement("canvas");c.width=cv.width;c.height=hh;const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,hh);g.drawImage(cv,0,y0,cv.width,hh,0,0,cv.width,hh);
+if(n)pdf.addPage();pdf.addImage(c.toDataURL("image/jpeg",0.92),"JPEG",MX,MY,CW,hh/RY/pxPerMm);
+if(FR){pdf.setDrawColor(0,0,0);pdf.setLineWidth(1.9);pdf.rect(7,7,196,283)}
+pdf.setFontSize(8);pdf.setTextColor(120);pdf.text((n+1)+" / "+pages.length,105,294,{align:"center"})});
+
+return pdf.output("blob")}finally{host.remove()}}
+if(typeof docPdfBlob==="function"){
+  var _docPdfBlob=docPdfBlob;
+  docPdfBlob=async function(d,frame,imgs){
+    try{
+      var bl=await egDocPdfBlob(d,frame,imgs);
+      if(bl&&bl.size)return bl;
+    }catch(e){try{console.error("egDocPdfBlob",e&&e.message)}catch(e2){}}
+    return _docPdfBlob.apply(this,arguments);
+  };
+}
+
 /* ---------- 6. contrôle avant export ---------- */
 if(typeof mdGuard==="function"){
   var _mdGuard=mdGuard;
