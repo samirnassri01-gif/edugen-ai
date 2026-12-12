@@ -96,6 +96,116 @@ function splitQ(t){
   return parts.join("");
 }
 
+/* ===== correcteurs partagés par TOUS les types de document =====
+   Un seul endroit pour la consigne de gabarit et pour la notation chimique :
+   les 14 types passent par mdHtml/txtFix, donc une correction ici les couvre tous. */
+window.__egTitleHits=window.__egTitleHits||[];
+const EG_INSTR=/(?:puces?\b|mots?\s+maximum|phrases?\s+maximum|saura\s+faire|données,\s*relation,\s*calcul|\b\d+\s*à\s*\d+\b|\b\d+\s*à\s+(?:pas|des?\b)|\bmaximum\b)/i;
+function egTitleClean(t){
+  let s=String(t==null?"":t).replace(/\s+/g," ").trim();
+  if(!s)return "";
+  if(/^<.*>$/.test(s))return "";
+  if(!EG_INSTR.test(s))return s;
+  let head=s;
+  const c=s.search(/\s*[:：]\s*/);
+  if(c>0)head=s.slice(0,c);
+  else{
+    const m=s.search(/\b\d+\s*à\s*|\b\d+\s+puces?\b|\bun\s+énoncé\b|\b2\s+questions\b/i);
+    if(m>0)head=s.slice(0,m);
+  }
+  head=head.replace(/[\s,;:.\-–—]+$/,"").trim();
+  if(!head||EG_INSTR.test(head)){
+    try{window.__egTitleHits.push(s.slice(0,80))}catch(e){}
+    return "";
+  }
+  return head;
+}
+const EG_SUP={"0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹","+":"⁺","-":"⁻"};
+const EG_SUB={"0":"₀","1":"₁","2":"₂","3":"₃","4":"₄","5":"₅","6":"₆","7":"₇","8":"₈","9":"₉"};
+function egSup(x){return String(x).split("").map(function(c){return EG_SUP[c]||c}).join("")}
+function egSub(x){return String(x).split("").map(function(c){return EG_SUB[c]||c}).join("")}
+/* notation chimique : les segments mathématiques ($...$ et $$...$$) sont laissés intacts */
+function egChem(t){
+  let s=String(t==null?"":t);
+  const keep=[];
+  s=s.replace(/\$\$[\s\S]*?\$\$|\$[^$\n]*\$/g,function(m){keep.push(m);return "\u0000"+(keep.length-1)+"\u0000"});
+  s=s.replace(/\s*(?:-{1,2}&?gt;|-{1,2}>|=>|→)\s*/g," → ");
+  /* un exposant purement numérique devient un exposant Unicode ; « ^{-pH} » reste du LaTeX */
+  s=s.replace(/\^\s*\{?\s*([+-]?[0-9]+)\s*\}?/g,function(m,d){return egSup(d)});
+  s=s.replace(/\^\s*\{?\s*([0-9]*)\s*([+-])\s*\}?(?![\w])/g,function(m,d,sg){return egSup(d)+EG_SUP[sg]});
+  s=s.replace(/(\b[A-Z][a-z]?)([⁰¹²³⁴⁵⁶⁷⁸⁹]*)([+-])(?=\s|\(|\)|$|,|;|\.)/g,function(m,el,d,sg){return el+egSup(d)+EG_SUP[sg]});
+  s=s.replace(/\)([0-9]+)/g,function(m,d){return ")"+egSub(d)});
+  s=s.replace(/([A-Za-z])([0-9]+)(?=[A-Z]|\)|⁻|⁺|$)/g,function(m,el,d){return el+egSub(d)});
+  s=s.replace(/([⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻])\s*:/g,"$1 :");
+  s=s.replace(/\u0000(\d+)\u0000/g,function(m,i){return keep[+i]});
+  return s;
+}
+window.egTitleClean=egTitleClean;window.egChem=egChem;
+/* ===== application des correcteurs partagés aux 14 types, sans toucher index.html =====
+   index.html est un seul gros fichier ; on l'étend par enveloppe, comme pdfTextCrops.
+   mdHtml, txtFix et ui_shr sont des déclarations globales : les réaffecter suffit. */
+(function(){
+  try{
+    if(typeof mdHtml==="function"){
+      const _md=mdHtml;
+      mdHtml=function(md){
+        try{
+          if(typeof egChem==="function")md=egChem(String(md==null?"":md));
+        }catch(e){}
+        let h=_md.call(this,md);
+        /* une consigne de gabarit n'est jamais un titre, quel que soit le type */
+        try{
+          if(typeof egTitleClean==="function"&&typeof h==="string")
+            h=h.replace(/<h([1-4])>([\s\S]*?)<\/h\1>/g,function(m,lv,inner){
+              const plain=inner.replace(/<[^>]+>/g,"");
+              const t=egTitleClean(plain);
+              if(!t)return "";
+              if(t===plain)return m;
+              return "<h"+lv+">"+t.replace(/&/g,"&amp;").replace(/</g,"&lt;")+"</h"+lv+">";
+            });
+        }catch(e){}
+        return h;
+      };
+    }
+  }catch(e){}
+  try{
+    if(typeof ui_shr==="function"){
+      const _shr=ui_shr;
+      ui_shr=function(id,kind){
+        try{
+          const d=(typeof DB!=="undefined")?DB.find(function(x){return x.id==id}):null;
+          if(d&&typeof egAnsLeak==="function"){
+            const leak=egAnsLeak(d.kind,d.md);
+            if(leak){
+              const msg="Ce document contient des réponses et ne peut pas être exporté.\n→ "+leak;
+              try{alert(msg)}catch(e){}
+              return;
+            }
+          }
+        }catch(e){}
+        return _shr.apply(this,arguments);
+      };
+    }
+  }catch(e){}
+})();
+
+/* ===== un exercice ne s'exporte jamais avec ses réponses =====
+   Détection étroite : un marqueur de réponse explicite dans la partie énoncé,
+   ou un corrigé présent sans le séparateur ===CORRECTION===. */
+const EG_ANS_TYPES=/^(exos|serie|eval|bacserie|bacexam)$/;
+function egAnsLeak(kind,md){
+  if(!EG_ANS_TYPES.test(String(kind||"")))return null;
+  const all=String(md||"");
+  const cut=all.indexOf("===CORRECTION===");
+  const q=(cut>=0?all.slice(0,cut):all);
+  const m=q.match(/^[ \t*#]*\*{0,2}(?:R[ée]ponse|Solution|R[ée]sultat|Corrig[ée])\s*(?:\d+\s*)?[:：]/im)
+        ||q.match(/^[ \t]*#{1,3}[ \t]*Corrig[ée]/im)
+        ||q.match(/\bR\s*=\s*[\d,.]+\s*(?:N|J|V|A|Ω|W|mol|g|kg|m\/s|cm)\b/);
+  if(!m)return null;
+  return String(m[0]).replace(/\s+/g," ").slice(0,80);
+}
+window.egAnsLeak=egAnsLeak;
+
 /* ---------- 3. formules d'affichage et puces ---------- */
 if(typeof normMd==="function"){
   var _normMd=normMd;
