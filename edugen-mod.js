@@ -1030,9 +1030,11 @@ async function pptBuild(d){
        plutôt que de rétrécir — un titre qui rapetisse d'une diapo à l'autre ne hiérarchise plus rien. */
     const tfs=32;
     try{
-      if(pptLastLineWords(sl.title,11.6,tfs)>1){
+      const cpl32=Math.max(10,(11.6*72)/(32*0.60));           /* caractères par ligne à 32 pt */
+      const nl=Math.ceil(String(sl.title||"").length/cpl32);
+      if(nl>1){
         window.__egPptWrapped=window.__egPptWrapped||[];
-        window.__egPptWrapped.push(String(sl.title||""));
+        window.__egPptWrapped.push({t:String(sl.title||""),lignes:nl});
       }
     }catch(e){}
     s.addText(sl.title||"",{x:0.9,y:0.92,w:11.6,h:1.05,fontSize:tfs,bold:true,color:PPTC.ink,fontFace:PPT_FONT,valign:"top"});
