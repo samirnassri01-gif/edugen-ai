@@ -2782,6 +2782,8 @@ window.egUpdRefresh=function(){
     if(mine)mine.textContent=st.mine?("build "+st.mine):"—";
     if(pub)pub.textContent=st.published?("build "+st.published):"—";
     if(!st.can){if(btn)btn.style.display="none";note.textContent=egUpdL("Hors application : installe la version publiée depuis la page de téléchargement.","خارج التطبيق: ثبّت النسخة المنشورة من صفحة التحميل.");return}
+    if(st.ready){if(btn)btn.style.display="";note.textContent=egUpdL("Build "+st.published+" téléchargé et vérifié : le bouton ouvre l'écran d'installation d'Android.","تم تحميل الإصدار "+st.published+" والتحقق منه: الزر يفتح شاشة التثبيت في أندرويد.");return}
+    if(st.progress!==null&&st.progress!==undefined&&st.progress>0&&st.progress<1){if(btn)btn.style.display="none";note.textContent=egUpdL("Téléchargement en cours : "+Math.round(st.progress*100)+" %.","جارٍ التحميل: "+Math.round(st.progress*100)+" %.");return}
     if(st.published>st.mine){if(btn)btn.style.display="";note.textContent=egUpdL("Nouvelle version disponible. Le bouton installe le build "+st.published+".","نسخة جديدة متوفرة. الزر يثبّت الإصدار "+st.published+".")}
     else if(st.published&&st.published===st.mine){if(btn)btn.style.display="none";note.textContent=egUpdL("À jour.","محدّث.")}
     else {if(btn)btn.style.display="";note.textContent=egUpdL("La version publiée n'a pas pu être lue (le serveur peut servir une copie ancienne quelques minutes après une publication).","تعذّرت قراءة النسخة المنشورة.")}
@@ -2809,93 +2811,228 @@ try{
 
 /* ===== mise à jour de l'application =====
    Le numéro installé vient de build.json (écrit par le build), le numéro publié de version.json
-   (écrit par le même build, avec l'URL et l'empreinte de l'APK). Rien ne s'installe sans un oui
-   explicite, une empreinte qui ne correspond pas jette le fichier, et l'autorisation Android
-   n'est demandée qu'au moment de la première mise à jour, jamais au lancement. */
+   (écrit par le même build, avec l'URL et l'empreinte de l'APK). La vérification se fait au
+   lancement et au retour dans l'application, au plus une fois toutes les trois heures, sur l'API
+   GitHub (pas de copie en cache). Rien ne s'installe sans un appui explicite : Android exige
+   l'écran du programme d'installation, et sans root ni Play aucun procédé ne le contourne. */
 (function(){
-  var VURL="https://raw.githubusercontent.com/samirnassri01-gif/edugen-ai/main/version.json";
-  var pending=null;                     /* mise à jour acceptée, en attente de l'autorisation */
-  var skipped="";                       /* « plus tard » pour cette session ; rien n'est écrit sur le disque */
-  function tr(fr,ar){try{return anL(fr,ar)}catch(e){return fr}}
-  function plugins(){return (window.Capacitor&&window.Capacitor.Plugins)||{}}
-  function jget(u){return fetch(u,{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
-  function hex(buf){var b=new Uint8Array(buf),s="";for(var i=0;i<b.length;i++)s+=("0"+b[i].toString(16)).slice(-2);return s}
-  function b64bytes(s){var bin=atob(s),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u}
-  function localBuild(){return jget("build.json").then(function(j){return parseInt(j.build,10)||0}).catch(function(){return 0})}
+  var API="https://api.github.com/repos/samirnassri01-gif/edugen-ai/contents/version.json?ref=main";
+  var LINK="https://github.com/samirnassri01-gif/edugen-ai/releases/download/builds/out.apk";
+  var EVERY=3*3600*1000;                 /* au plus une vérification toutes les 3 h */
+  var K_LAST="egupd.last", K_MOB="egupd.mobile";   /* dernière vérification ; réponse « données mobiles » */
+  var st={busy:"",mine:0,pub:0,pct:0,ready:"",v:null,waitPerm:false,err:""};
 
-  /* la page des mises à jour a besoin de lire l'état et de lancer l'installation explicitement */
+  function tr(fr,ar){try{return anL(fr,ar)}catch(e){return fr}}
+  function P(){return (window.Capacitor&&window.Capacitor.Plugins)||{}}
+  function ls(k,d){try{var v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}}
+  function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+  function localBuild(){return fetch("build.json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){return parseInt(j.build,10)||0}).catch(function(){return 0})}
+  /* l'API GitHub n'est pas servie depuis un cache : la version publiée lue ici est celle du dépôt */
+  function remote(){
+    return fetch(API,{cache:"no-store",headers:{"Accept":"application/vnd.github.raw"}}).then(function(r){
+      if(!r.ok)throw new Error("HTTP "+r.status);return r.text();
+    }).then(function(t){return JSON.parse(t)});
+  }
+  function b64bytes(s){var bin=atob(s),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u}
+  function toB64(u){var s="",CH=0x8000;for(var i=0;i<u.length;i+=CH)s+=String.fromCharCode.apply(null,u.subarray(i,i+CH));return btoa(s)}
+  function sha256hex(u){return crypto.subtle.digest("SHA-256",u).then(function(d){
+    var b=new Uint8Array(d),s="";for(var i=0;i<b.length;i++)s+=("0"+b[i].toString(16)).slice(-2);return s})}
+  function fs(){return P().Filesystem}
+  function rm(name){try{return fs().deleteFile({path:name,directory:"CACHE"}).catch(function(){})}catch(e){return Promise.resolve()}}
+
+  /* --- la barre : le seul endroit où il voit ce qui se passe --- */
+  function bar(){
+    var d=document.getElementById("egupdbar");
+    if(d)return d;
+    d=document.createElement("div");
+    d.id="egupdbar";
+    d.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#0B3A8A;color:#fff;padding:10px 14px;font:14px/1.35 system-ui,-apple-system,sans-serif;display:none;box-shadow:0 -2px 12px rgba(0,0,0,.25)";
+    d.innerHTML='<div id="egupd_msg" style="margin-bottom:6px"></div>'
+      +'<div id="egupd_track" style="height:6px;background:rgba(255,255,255,.25);border-radius:3px;overflow:hidden"><i id="egupd_fill" style="display:block;height:100%;width:0;background:#22D3EE"></i></div>'
+      +'<div id="egupd_acts" style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"></div>';
+    document.body.appendChild(d);
+    return d;
+  }
+  function show(msg,pct,acts){
+    var d=bar();
+    d.style.display="block";
+    var m=document.getElementById("egupd_msg");if(m)m.textContent=msg||"";
+    var t=document.getElementById("egupd_track"),f=document.getElementById("egupd_fill");
+    if(typeof pct==="number"&&pct>=0){t.style.display="block";f.style.width=Math.max(2,Math.round(pct*100))+"%"}
+    else {t.style.display="block";f.style.width="30%";f.style.opacity=".6"}
+    var a=document.getElementById("egupd_acts");
+    a.innerHTML="";
+    (acts||[]).forEach(function(x){
+      var b=document.createElement("button");
+      b.textContent=x.t;
+      b.style.cssText="background:"+(x.primary?"#22D3EE":"rgba(255,255,255,.16)")+";color:"+(x.primary?"#06213F":"#fff")+";border:0;border-radius:8px;padding:8px 14px;font:600 14px system-ui;cursor:pointer";
+      b.onclick=x.f;a.appendChild(b);
+    });
+  }
+  function hide(){var d=document.getElementById("egupdbar");if(d)d.style.display="none"}
+
+  /* --- téléchargement : XHR pour la progression, HTTP natif en secours (pas de CORS) --- */
+  function getApk(url,onp){
+    return new Promise(function(res,rej){
+      try{
+        var x=new XMLHttpRequest();
+        x.open("GET",url,true);x.responseType="arraybuffer";
+        x.onprogress=function(e){if(e&&e.lengthComputable&&e.total)onp(e.loaded/e.total)};
+        x.onload=function(){
+          if(x.status>=200&&x.status<300&&x.response&&x.response.byteLength)res(new Uint8Array(x.response));
+          else rej(new Error("HTTP "+x.status));
+        };
+        x.onerror=function(){rej(new Error("réseau"))};
+        x.send();
+      }catch(e){rej(e)}
+    });
+  }
+  function getApkNative(url){
+    return P().CapacitorHttp.get({url:url,responseType:"arraybuffer"}).then(function(r){
+      var d=r&&r.data;if(!d)throw new Error(tr("téléchargement vide","تحميل فارغ"));
+      return b64bytes(d);
+    });
+  }
+
+  function start(v){
+    if(st.busy)return;
+    st.v=v;st.busy="dl";st.pct=0;st.err="";st.ready="";
+    show(tr("Téléchargement du build "+v.build+"…","جارٍ تحميل الإصدار "+v.build+"…"),0,[]);
+    var onp=function(f){st.pct=f;show(tr("Téléchargement du build "+v.build+"…","جارٍ تحميل الإصدار "+v.build+"…"),f,[])};
+    rm("update.tmp.apk").then(function(){return rm("update.apk")})
+    .then(function(){return getApk(v.url,onp).catch(function(){return getApkNative(v.url)})})
+    .then(function(u){
+      if(!u||!u.length)throw new Error(tr("téléchargement vide","تحميل فارغ"));
+      return sha256hex(u).then(function(h){
+        /* l'empreinte est vérifiée AVANT d'écrire : un fichier douteux ne touche jamais le disque */
+        if(String(v.sha256||"").toLowerCase()!==h)throw new Error("hash");
+        return fs().writeFile({path:"update.tmp.apk",data:toB64(u),directory:"CACHE",recursive:true}).then(function(){
+          return fs().stat({path:"update.tmp.apk",directory:"CACHE"}).then(function(s){
+            if(v.size&&s&&s.size&&Number(s.size)!==Number(v.size))throw new Error("taille");
+            return fs().rename({from:"update.tmp.apk",to:"update.apk",directory:"CACHE"});
+          });
+        });
+      });
+    })
+    .then(function(){return fs().getUri({path:"update.apk",directory:"CACHE"}).then(function(r){return r.uri}).catch(function(){return "update.apk"})})
+    .then(function(uri){
+      st.ready=uri;st.busy="";st.pct=1;
+      show(tr("Build "+v.build+" prêt. Il ne reste que l'écran d'installation d'Android.","الإصدار "+v.build+" جاهز. تبقّى فقط شاشة التثبيت في أندرويد."),1,
+        [{t:tr("Installer","تثبيت"),primary:true,f:install},{t:tr("Plus tard","لاحقًا"),f:hide}]);
+    })
+    .catch(function(e){
+      st.busy="";st.err=String((e&&e.message)||e);
+      var m=st.err,msg;
+      if(m==="hash")msg=tr("Le fichier téléchargé ne correspond pas à l'empreinte publiée : il a été jeté, rien n'a été installé.","الملف المحمّل لا يطابق البصمة المنشورة: تم حذفه ولم يُثبّت شيء.");
+      else if(m==="taille")msg=tr("Le téléchargement s'est arrêté avant la fin : le fichier incomplet a été jeté.","توقف التحميل قبل نهايته: تم حذف الملف الناقص.");
+      else msg=tr("Téléchargement impossible ("+m+").","تعذّر التحميل ("+m+").");
+      rm("update.tmp.apk");rm("update.apk");
+      show(msg,-1,[{t:tr("Télécharger depuis le site","التحميل من الموقع"),primary:true,f:openLink},{t:tr("Fermer","إغلاق"),f:hide}]);
+    });
+  }
+
+  function openLink(){try{window.open(LINK,"_system")}catch(e){location.href=LINK}}
+
+  function fire(){
+    var p=P();
+    if(!p.Updater){openLink();return}
+    p.Updater.install({path:st.ready}).then(function(){hide()}).catch(function(e){
+      var m=String((e&&e.message)||e);
+      var msg;
+      if(m==="signer")msg=tr("Cette version n'est pas signée avec la même clé que l'application : Android refuse de l'installer par-dessus. Ne désinstalle rien, tes documents seraient perdus.","هذه النسخة غير موقعة بنفس مفتاح التطبيق: يرفض أندرويد تثبيتها فوقه. لا تحذف التطبيق، ستفقد مستنداتك.");
+      else msg=tr("Android n'a pas ouvert l'écran d'installation ("+m+").","لم يفتح أندرويد شاشة التثبيت ("+m+").");
+      show(msg,-1,[{t:tr("Télécharger depuis le site","التحميل من الموقع"),primary:true,f:openLink},{t:tr("Fermer","إغلاق"),f:hide}]);
+    });
+  }
+
+  /* l'autorisation « installer des applications inconnues » : une phrase, un bouton, une seule fois */
+  function install(){
+    var p=P();
+    if(!st.ready){openLink();return}
+    if(!p.Updater){openLink();return}
+    p.Updater.canInstall().then(function(c){
+      if(c&&c.ok){fire();return}
+      st.waitPerm=true;
+      show(tr("Android demande une autorisation, une seule fois : autorise EduGen à installer ses mises à jour, puis reviens ici.","يطلب أندرويد إذنًا لمرة واحدة: اسمح لتطبيق EduGen بتثبيت تحديثاته ثم عُد إلى هنا."),1,
+        [{t:tr("Autoriser","السماح"),primary:true,f:function(){p.Updater.requestPermission().catch(function(){})}},{t:tr("Plus tard","لاحقًا"),f:function(){st.waitPerm=false;hide()}}]);
+    }).catch(function(){fire()});
+  }
+
+  function netType(){
+    var p=P();
+    if(p.Network&&p.Network.getStatus)return p.Network.getStatus().then(function(s){return (s&&s.connectionType)||"unknown"}).catch(function(){return "unknown"});
+    return Promise.resolve("unknown");
+  }
+  function fmtSize(n){
+    if(!n)return "";
+    if(n<1048576)return Math.max(1,Math.round(n/1024))+" Ko";
+    return (Math.round(n/1048576*10)/10)+" Mo";
+  }
+  function askMobile(v){
+    var sz=fmtSize(v.size);
+    show(tr("Build "+v.build+" disponible. Télécharger "+(sz||"le fichier")+" sur données mobiles ?","الإصدار "+v.build+" متوفر. تحميل "+(sz||"الملف")+" على بيانات الهاتف؟"),-1,
+      [{t:tr("Télécharger","تحميل"),primary:true,f:function(){lsSet(K_MOB,"yes");start(v)}},
+       {t:tr("Non, plus tard","لا، لاحقًا"),f:function(){lsSet(K_MOB,"no");hide()}}]);
+  }
+
+  function checkNow(force){
+    if(st.busy)return Promise.resolve();
+    if(!P().Updater)return Promise.resolve();          /* hors application : le chemin manuel reste */
+    if(!force){
+      var last=parseInt(ls(K_LAST,"0"),10);
+      if(last&&(Date.now()-last)<EVERY)return Promise.resolve();
+    }
+    lsSet(K_LAST,String(Date.now()));
+    return Promise.all([localBuild(),remote()]).then(function(a){
+      var mine=a[0],v=a[1]||{};
+      st.mine=mine;st.pub=parseInt(v.build,10)||0;
+      if(!st.pub||!v.url||!v.sha256)return;
+      if(st.pub<=mine)return;                          /* même build : ni téléchargement ni question */
+      return netType().then(function(t){
+        if(t==="cellular"){
+          var ans=ls(K_MOB,"");
+          if(ans==="no")return;
+          if(ans!=="yes"){askMobile(v);return}
+        }
+        start(v);
+      });
+    }).catch(function(){});
+  }
+
   window.egUpdater={
-    state:function(){return Promise.all([localBuild(),jget(VURL+"?t="+Date.now())]).then(function(a){
-      return {mine:a[0],published:(a[1]&&parseInt(a[1].build,10))||0,version:a[1]||null,can:!!plugins().Updater};
+    state:function(){return Promise.all([localBuild(),remote()]).then(function(a){
+      return {mine:a[0],published:(a[1]&&parseInt(a[1].build,10))||0,version:a[1]||null,can:!!P().Updater,
+              progress:st.busy?st.pct:null,ready:!!st.ready,error:st.err};
     })},
-    install:function(v){if(!v||!v.url)return false;pending=v;askThenDownload();return true},
-    check:function(){check()}
+    install:function(v){
+      if(st.ready){install();return true}
+      if(v&&v.url){start(v);return true}
+      return false;
+    },
+    check:function(){return checkNow(true)},
+    auto:function(){return checkNow(false)}
   };
 
-  function check(){
-    var P=plugins();
-    if(!P.Updater)return;                       /* hors application : le chemin manuel reste */
-    Promise.all([localBuild(),jget(VURL+"?t="+Date.now())]).then(function(a){
-      var mine=a[0],v=a[1];
-      if(!v||!v.build||!v.url||!v.sha256)return;
-      if(parseInt(v.build,10)<=mine)return;
-      if(skipped===String(v.build))return;   /* « plus tard » vaut pour cette session seulement */
-      var msg=tr("Nouvelle version "+v.build+" disponible (installée : "+mine+").\n\nTélécharger et installer maintenant ?\n\n« Plus tard » ne refuse rien : la version reste installable à tout moment depuis Réglages → Mises à jour.",
-                 "نسخة جديدة "+v.build+" متوفرة (المثبتة: "+mine+").\n\nتحميل وتثبيت الآن؟\n\n«لاحقًا» لا تلغي شيئًا: يمكن تثبيت النسخة في أي وقت من الإعدادات ← التحديثات.");
-      if(!confirm(msg)){skipped=String(v.build);return}
-      pending=v;
-      askThenDownload();
-    }).catch(function(){});
-  }
-
-  /* l'autorisation se demande ici, une seule fois, au moment où sa raison est évidente */
-  function askThenDownload(){
-    var P=plugins(),v=pending;
-    P.Updater.canInstall().then(function(c){
-      if(c&&c.ok){download(v);return}
-      var go=confirm(tr("Android demande une autorisation, une seule fois : autoriser EduGen à installer ses mises à jour.\nOuvrir l'écran d'autorisation maintenant ?",
-                        "يطلب أندرويد إذنًا لمرة واحدة: السماح لتطبيق EduGen بتثبيت تحديثاته.\nفتح شاشة الإذن الآن؟"));
-      if(!go)return;
-      P.Updater.requestPermission().catch(function(){});
-    }).catch(function(){download(v)});
-  }
-  /* au retour de l'écran d'autorisation, on revérifie : c'est le seul moment où on le fait */
+  /* au retour de l'écran d'autorisation : on reprend l'installation, c'est le seul moment où on revérifie */
   function onVisible(){
-    if(document.visibilityState!=="visible"||!pending)return;
-    var P=plugins();
-    P.Updater.canInstall().then(function(c){
-      if(c&&c.ok){var v=pending;pending=null;download(v)}
-      else{pending=null;alert(tr("L'autorisation n'est toujours pas accordée : la mise à jour ne peut pas s'installer.\nPour réessayer : Réglages → Mises à jour, bouton Installer.",
-                                 "لم يُمنح الإذن بعد: لا يمكن تثبيت التحديث.\nللمحاولة مرة أخرى: الإعدادات ← التحديثات، زر تثبيت."))}
-    }).catch(function(){});
-  }
-
-  function download(v){
-    var P=plugins();
-    P.CapacitorHttp.get({url:v.url,responseType:"arraybuffer"}).then(function(r){
-      var b64=r&&r.data;
-      if(!b64)throw new Error(tr("téléchargement vide","تحميل فارغ"));
-      return crypto.subtle.digest("SHA-256",b64bytes(b64)).then(function(d){
-        var got=hex(d);
-        if(String(v.sha256).toLowerCase()!==got)throw new Error("hash");
-        return P.Filesystem.writeFile({path:"update.apk",data:b64,directory:"CACHE",recursive:true});
-      });
-    }).then(function(w){
-      return P.Updater.install({path:w.uri});
-    }).catch(function(e){
-      var m=String((e&&e.message)||e);
-      if(m==="hash")alert(tr("Le téléchargement n'a pas pu être vérifié (empreinte différente). Rien n'a été installé : le fichier a été jeté.\nPour réessayer : Réglages → Mises à jour, bouton Installer.",
-                             "تعذّر التحقق من التحميل (بصمة مختلفة). لم يتم تثبيت أي شيء، وتم حذف الملف.\nللمحاولة مرة أخرى: الإعدادات ← التحديثات، زر تثبيت."));
-      else if(m==="signer")alert(tr("Cette version n'est pas signée avec la même clé que l'application : elle ne peut pas s'installer par-dessus. Installation refusée.\nNe désinstallez pas l'application : vos documents seraient perdus. Le bouton Installer de Réglages → Mises à jour ne changera rien tant que le fichier publié n'est pas signé avec la bonne clé.",
-                                    "هذه النسخة غير موقعة بنفس مفتاح التطبيق: لا يمكن تثبيتها فوقه. تم رفض التثبيت.\nلا تحذف التطبيق: ستفقد مستنداتك."));
-      else alert(tr("Mise à jour impossible : "+m+"\nPour réessayer : Réglages → Mises à jour, bouton Installer.",
-                    "تعذّر التحديث: "+m+"\nللمحاولة مرة أخرى: الإعدادات ← التحديثات، زر تثبيت."));
-    });
+    if(document.visibilityState!=="visible")return;
+    if(st.waitPerm){
+      var p=P();
+      p.Updater.canInstall().then(function(c){
+        if(c&&c.ok){st.waitPerm=false;fire()}
+        else show(tr("L'autorisation n'est pas encore accordée : Android ne peut pas installer la mise à jour.","لم يُمنح الإذن بعد: لا يستطيع أندرويد تثبيت التحديث."),-1,
+          [{t:tr("Ouvrir l'autorisation","فتح الإذن"),primary:true,f:function(){p.Updater.requestPermission().catch(function(){})}},{t:tr("Fermer","إغلاق"),f:function(){st.waitPerm=false;hide()}}]);
+      }).catch(function(){});
+      return;
+    }
+    checkNow(false);
   }
 
   function boot(){
     document.addEventListener("visibilitychange",onVisible);
-    setTimeout(check,2500);
+    window.addEventListener("focus",function(){checkNow(false)});
+    rm("update.tmp.apk");                    /* un fichier interrompu ne survit pas au redémarrage */
+    setTimeout(function(){checkNow(false)},2000);
   }
   if(document.readyState==="complete")boot();else window.addEventListener("load",boot);
 })();
