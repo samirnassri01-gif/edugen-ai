@@ -230,7 +230,7 @@ function pptFigChoice(sl){
   /* une diapo d'exercice ne reçoit jamais de figure : elle montrerait la réponse */
   if(/^exercice\b/i.test(String(sl.title||"")))return {kind:null,needs:[],cands:[],why:"diapo d'exercice : une figure donnerait la réponse"};
   /* une diapo d'objectifs, de prérequis ou de synthèse n'est pas une expérience : pas de figure */
-  if(/^(objectifs?|pr[ée]requis|à retenir|a retenir|synth[èe]se|comp[ée]tences)\b/i.test(egNorm(sl.title||"").replace(/^\s+/,""))||/^(objectifs?|pr[ée]requis|à retenir)/i.test(String(sl.title||"")))
+  if(/^(objectifs?|pr[ée]requis|à retenir|a retenir|synth[èe]se|comp[ée]tences|mise en situation)\b/i.test(egNorm(sl.title||"").replace(/^\s+/,""))||/^(objectifs?|pr[ée]requis|à retenir|mise en situation)/i.test(String(sl.title||"")))
     return {kind:null,needs:[],cands:[],why:"diapo de cours (objectifs, prérequis ou synthèse) : pas une expérience"};
 
   /* une suite de diapo ne redessine pas la même figure */
@@ -747,6 +747,15 @@ function pptSlides(d){
     }
     fig.title="Figure "+refNum;
   }
+  /* la mise en situation de la fiche ouvre le diaporama, mot pour mot, si elle existe */
+  {
+    const sit=egSituationFor(d);
+    if(sit){
+      const lines=sit.split(/\n+/).map(function(x){return x.replace(/^\s*[-*•]\s*/,"").trim()}).filter(Boolean);
+      out.unshift({type:"content",title:"Mise en situation",bullets:[],items:[],table:null,formula:null,img:null,
+        paras:lines});
+    }
+  }
   /* figures d'expérience : seulement là où la diapo décrit vraiment une expérience */
   const withFig=[];
   for(const sl of out){
@@ -843,6 +852,42 @@ function egDateFR(){
   }catch(e){}
   const n=new Date();
   return n.getDate()+" "+M[n.getMonth()]+" "+n.getFullYear();
+}
+/* ===== situation-problème : une seule source pour la fiche et le diaporama =====
+   La fiche porte la « Mise en situation » (paragraphe déclenchant + questions). Le diaporama
+   ne la régénère pas : il reprend mot pour mot celle de la fiche de la même leçon, lue dans DB.
+   Pas de fiche pour cette leçon : pas de diapo, plutôt qu'un texte différent de celui de la fiche. */
+function egSituationFor(d){
+  try{
+    const n=function(x){return String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").replace(/\s+/g," ").trim()};
+    const key=n(d&&d.title), lvl=n(d&&d.level);
+    if(!key)return "";
+    const pick=function(list){
+      return (list||[]).filter(function(x){
+        return x&&String(x.kind||"")==="fiche"&&n(x.title)===key&&(!x.level||!lvl||n(x.level)===lvl);
+      });
+    };
+    let cand=[];
+    try{if(typeof DB!=="undefined"&&DB&&DB.length)cand=pick(DB)}catch(e){}
+    if(!cand.length){
+      /* la fiche peut n'être que dans le stockage local : on regarde là aussi */
+      try{
+        for(let i=0;i<localStorage.length;i++){
+          const k=localStorage.key(i);
+          if(!k||k.indexOf("edugen_")!==0)continue;
+          let v=null;try{v=JSON.parse(localStorage.getItem(k))}catch(e){continue}
+          if(!v)continue;
+          if(Object.prototype.toString.call(v)==="[object Array]")cand=cand.concat(pick(v));
+          else if(v&&typeof v==="object"&&String(v.kind||"")==="fiche")cand=cand.concat(pick([v]));
+        }
+      }catch(e){}
+    }
+    if(!cand.length)return "";
+    const md=String(cand[cand.length-1].md||"");
+    const m=/(?:^|\n)#{1,3}\s*Mise en situation\s*\n([\s\S]*?)(?=\n#{1,3}\s|$)/i.exec(md);
+    if(!m)return "";
+    return m[1].trim();
+  }catch(e){return ""}
 }
 async function pptBuild(d){
   if(typeof PptxGenJS==="undefined")throw new Error("pptxgenjs absent");
