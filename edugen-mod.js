@@ -252,14 +252,16 @@ function pptFigChoice(sl){
   const test=/tube a essai|ajout|on verse|hydroxyde de sodium|nitrate d argent|burette|becher|precipite|precipitation/.test(n);
   const ions=[];for(const it of PPT_ION){if(it.re.test(txt)&&!ions.some(function(x){return x.label===it.label}))ions.push(it)}
   /* verrerie et mesure de masse/électricité : bécher, balance, alimentation */
-  if(has("BEC")||has("BAL")||has("ALIM"))
-    return {kind:"prep",ions:[],needs:needs,cands:cands,
-      why:"matériel de paillasse : "+(needs.filter(function(c){return c==="BEC"||c==="BAL"||c==="ALIM"}).map(egName).join(", "))};
   /* montage de mesure de durée : cellules photoélectriques, avec le chronomètre s'il est nommé */
   if(has("CELLULES"))return {kind:(has("CHRONO")?"chrono_cells":"cells"),ions:[],needs:needs,cands:cands,
     why:(has("CHRONO")?"cellules photoélectriques reliées au chronomètre":"cellules photoélectriques")};
   if(test&&ions.length){return {kind:"tubes",ions:ions.slice(0,4),needs:needs,cands:cands,why:"test d'identification : "+ions.map(function(x){return x.label+" ("+x.name+")"}).join(", ")}}
   if(dosage){return {kind:"dosage",ions:[],needs:needs.length?needs:["BUR","BEC","PH_M"],cands:cands,why:"appareil absent des banques : "+(needs.length?needs.map(egName).join(", "):"burette, bêcher, pH-mètre")}}
+  const PREP=["BEC","BAL","ALIM","ERL","FIO_J","EPROUV","PISSETTE","PIP_J","PIP_G","AGIT_V"];
+  const prepNeeds=needs.filter(function(c){return PREP.indexOf(c)>=0});
+  if(prepNeeds.length)
+    return {kind:"prep",ions:[],needs:needs,cands:cands,
+      why:"matériel de paillasse : "+prepNeeds.map(egName).join(", ")};
   if(test&&!ions.length)return {kind:null,needs:needs,cands:cands,why:"décrit un test mais aucun ion nommé : aucune figure plutôt qu'une fausse"};
   if(needs.length)return {kind:null,needs:needs,cands:cands,why:"expérience décrite mais appareil absent des banques : "+needs.map(egName).join(", ")};
   return {kind:null,needs:[],cands:cands,why:"aucune expérience décrite"};
@@ -290,7 +292,8 @@ const PPT_BANK_CHEM={
              '<circle cx="0.13" cy="0.86" r="0.022" fill="'+PPTP.accent+'"/>'}})
 };
 /* étiquettes courtes des pièces, pour les libellés de figure (le journal, lui, garde le nom officiel) */
-const EG_SHORT={BEC:"bécher",BAL:"balance",ALIM:"alimentation"};
+const EG_SHORT={BEC:"bécher",BAL:"balance",ALIM:"alimentation",EPROUV:"éprouvette",PISSETTE:"pissette",
+  PIP_J:"pipette",PIP_G:"pipette",FIO_J:"fiole",ERL:"erlenmeyer",AGIT_V:"agitateur",ENT_C:"entonnoir",VER_M:"verre"};
 const PPT_BANK_CHEM_MORE={
   /* bécher : forme légèrement évasée, bec verseur à gauche, graduations, niveau de liquide.
      États : vide / rempli. Le paramètre moteur est le niveau. */
@@ -347,6 +350,83 @@ const PPT_BANK_CHEM_MORE={
     }})
 };
 Object.assign(PPT_BANK_CHEM,PPT_BANK_CHEM_MORE);
+/* ===== verrerie de chimie, lot 1 : les pièces qui font gagner le plus de leçons =====
+   Éprouvette, pissette, pipette jaugée, fiole jaugée, erlenmeyer, entonnoir, verre de montre,
+   agitateur en verre. Formes et proportions d'après la verrerie de laboratoire courante ;
+   aucune valeur chiffrée sur les pièces (une figure ne donne jamais la réponse). */
+const PPT_BANK_CHEM_GLASS={
+  eprouvette:pptPart({name:"éprouvette graduée",w:0.58,h:2.60,
+    anchors:{mouth:{x:0.29,y:0.02},base:{x:0.29,y:2.58},body:{x:0.29,y:1.40},foot:{x:0.29,y:2.56}},
+    states:{empty:{},filled:{}},
+    draw:function(s,o){
+      const w=(PPT_SW/s).toFixed(4),st=(o&&o.state)||"filled";
+      const l=0.10,r=0.48,top=0.06,bot=2.42;
+      let out='<path d="M '+l+' '+top+' L '+l+' '+bot+' Q '+l+' 2.56 0.20 2.56 L 0.38 2.56 Q '+r+' 2.56 '+r+' '+bot+' L '+r+' '+top+'" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      out+='<path d="M '+l+' '+top+' Q 0.05 0.04 0.02 0.02" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      if(st==="filled")out+='<rect x="'+(l+0.015)+'" y="1.05" width="'+(r-l-0.03)+'" height="'+(2.40-1.05)+'" fill="'+PPTP.blue+'" fill-opacity="0.16" stroke="none"/>';
+      for(let i=0;i<7;i++){
+        const y=0.55+i*0.26;
+        out+='<line x1="'+r+'" y1="'+y.toFixed(3)+'" x2="'+(r-(i%2?0.07:0.11)).toFixed(3)+'" y2="'+y.toFixed(3)+'" stroke="'+PPTP.plane+'" stroke-width="'+(PPT_SW*0.5/s).toFixed(4)+'"/>';
+      }
+      out+='<line x1="'+(l+0.015)+'" y1="1.05" x2="'+(r-0.015)+'" y2="1.05" stroke="'+PPTP.accent+'" stroke-width="'+(PPT_SW*0.6/s).toFixed(4)+'" stroke-opacity="0.7"/>';
+      return out}}),
+  pissette:pptPart({name:"pissette",w:0.95,h:1.55,
+    anchors:{mouth:{x:0.85,y:0.18},base:{x:0.40,y:1.53},body:{x:0.40,y:0.95}},
+    draw:function(s){
+      const w=(PPT_SW/s).toFixed(4);
+      let out='<path d="M 0.16 0.62 L 0.16 1.34 Q 0.16 1.50 0.34 1.50 L 0.50 1.50 Q 0.68 1.50 0.68 1.34 L 0.68 0.62 Z" fill="'+PPTP.blue+'" fill-opacity="0.14" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      out+='<rect x="0.33" y="0.42" width="0.18" height="0.22" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      out+='<rect x="0.30" y="0.34" width="0.24" height="0.10" rx="0.03" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      out+='<path d="M 0.57 0.44 L 0.80 0.44 Q 0.88 0.44 0.88 0.30 L 0.88 0.16" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      return out}}),
+  pipette:pptPart({name:"pipette jaugée",w:0.30,h:2.45,
+    anchors:{tip:{x:0.15,y:2.43},top:{x:0.15,y:0.02},body:{x:0.15,y:1.30}},
+    draw:function(s){
+      const w=(PPT_SW/s).toFixed(4);
+      let out='<path d="M 0.09 0.02 L 0.09 2.26 L 0.12 2.43 L 0.18 2.43 L 0.21 2.26 L 0.21 0.02 Z" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      out+='<rect x="0.085" y="0.02" width="0.13" height="0.16" fill="'+PPTP.accent+'" fill-opacity="0.35" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      out+='<line x1="0.085" y1="0.70" x2="0.215" y2="0.70" stroke="'+PPTP.accent+'" stroke-width="'+(PPT_SW*0.8/s).toFixed(4)+'"/>';
+      return out}}),
+  fiole:pptPart({name:"fiole jaugée",w:1.05,h:2.05,
+    anchors:{mouth:{x:0.525,y:0.02},base:{x:0.525,y:2.03},body:{x:0.525,y:1.45}},
+    states:{empty:{},filled:{}},
+    draw:function(s,o){
+      const w=(PPT_SW/s).toFixed(4),st=(o&&o.state)||"filled";
+      let out='<path d="M 0.44 0.04 L 0.44 0.95 Q 0.44 1.06 0.30 1.16 Q 0.06 1.34 0.06 1.66 Q 0.06 2.00 0.525 2.00 Q 0.99 2.00 0.99 1.66 Q 0.99 1.34 0.75 1.16 Q 0.61 1.06 0.61 0.95 L 0.61 0.04" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      if(st==="filled")out+='<path d="M 0.10 1.52 Q 0.16 1.34 0.32 1.22 L 0.32 1.50 Q 0.32 1.92 0.525 1.94 Q 0.73 1.92 0.73 1.50 L 0.73 1.22 Q 0.89 1.34 0.95 1.52 Z" fill="'+PPTP.blue+'" fill-opacity="0.16" stroke="none"/>';
+      out+='<line x1="0.43" y1="0.42" x2="0.62" y2="0.42" stroke="'+PPTP.accent+'" stroke-width="'+(PPT_SW*0.8/s).toFixed(4)+'"/>';
+      out+='<rect x="0.42" y="0.00" width="0.21" height="0.06" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      return out}}),
+  erlenmeyer:pptPart({name:"erlenmeyer",w:1.10,h:1.45,
+    anchors:{mouth:{x:0.55,y:0.02},base:{x:0.55,y:1.43},body:{x:0.55,y:0.95}},
+    states:{empty:{},filled:{}},
+    draw:function(s,o){
+      const w=(PPT_SW/s).toFixed(4),st=(o&&o.state)||"filled";
+      let out='<path d="M 0.42 0.03 L 0.42 0.42 L 0.06 1.34 Q 0.03 1.43 0.13 1.43 L 0.97 1.43 Q 1.07 1.43 1.04 1.34 L 0.68 0.42 L 0.68 0.03" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      if(st==="filled")out+='<path d="M 0.20 1.06 L 0.06 1.34 Q 0.03 1.43 0.13 1.43 L 0.97 1.43 Q 1.07 1.43 1.04 1.34 L 0.90 1.06 Z" fill="'+PPTP.blue+'" fill-opacity="0.16" stroke="none"/>';
+      out+='<line x1="0.41" y1="0.03" x2="0.69" y2="0.03" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      return out}}),
+  entonnoir:pptPart({name:"entonnoir",w:0.95,h:1.15,
+    anchors:{mouth:{x:0.475,y:0.04},tip:{x:0.475,y:1.13},body:{x:0.475,y:0.45}},
+    draw:function(s){
+      const w=(PPT_SW/s).toFixed(4);
+      let out='<path d="M 0.05 0.05 L 0.90 0.05 L 0.53 0.62 L 0.42 0.62 Z" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      out+='<line x1="0.42" y1="0.62" x2="0.42" y2="1.13" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      out+='<line x1="0.53" y1="0.62" x2="0.53" y2="1.13" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      return out}}),
+  verre:pptPart({name:"verre de montre",w:1.05,h:0.32,
+    anchors:{top:{x:0.525,y:0.06},base:{x:0.525,y:0.30}},
+    draw:function(s){
+      const w=(PPT_SW/s).toFixed(4);
+      return '<path d="M 0.04 0.12 Q 0.525 -0.02 1.01 0.12 Q 0.99 0.30 0.525 0.30 Q 0.06 0.30 0.04 0.12 Z" fill="'+PPTP.white+'" fill-opacity="0.9" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>'}}),
+  agitateur:pptPart({name:"agitateur en verre",w:0.10,h:2.20,
+    anchors:{top:{x:0.05,y:0.02},base:{x:0.05,y:2.18},body:{x:0.05,y:1.10}},
+    draw:function(s){
+      const w=(PPT_SW/s).toFixed(4);
+      return '<line x1="0.05" y1="0.02" x2="0.05" y2="2.18" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/><circle cx="0.05" cy="0.02" r="0.05" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>'}})
+};
+Object.assign(PPT_BANK_CHEM,PPT_BANK_CHEM_GLASS);
+
 const PPT_BANK_PHYS={
   /* chronomètre électronique : boîtier, afficheur vide (une diapo ne donne pas la réponse),
      deux prises jack. États : repos / marche. Le paramètre moteur est l'état, pas une valeur. */
@@ -529,24 +609,35 @@ function pptComposeChrono(avecChrono){
 /* préparation : les pièces disponibles de la verrerie et de la mesure, alignées, étiquetées.
    On ne dessine que ce que la banque possède ; ce qui manque reste dans le journal. */
 function pptComposePrep(codes){
-  const order=[["BEC","becher"],["BAL","balance"],["ALIM","alimentation"]];
-  const picked=order.filter(function(x){return codes.indexOf(x[0])>=0&&pptBank(x[1])});
+  /* l'ordre décide de la place sur la paillasse : les grands récipients d'abord, la verrerie fine ensuite */
+  const order=[["BEC","becher"],["ERL","erlenmeyer"],["FIO_J","fiole"],["EPROUV","eprouvette"],["BAL","balance"],
+               ["ALIM","alimentation"],["PISSETTE","pissette"],["PIP_J","pipette"],["PIP_G","pipette"],["AGIT_V","agitateur"]];
+  const picked=order.filter(function(x){return codes.indexOf(x[0])>=0&&pptBank(x[1])}).slice(0,4);
   if(!picked.length)return null;
-  const gap=0.30;
-  const nat=picked.reduce(function(a,x){return a+pptBank(x[1]).w},0)+gap*(picked.length-1);
-  const k=Math.min(2.0,3.30/nat);            /* une seule pièce peut grandir ; trois se partagent la largeur */
+  const gap=0.24;
+  const sumW=picked.reduce(function(a,x){return a+pptBank(x[1]).w},0);
   const maxHnat=Math.max.apply(null,picked.map(function(x){return pptBank(x[1]).h}));
-  const topY=Math.max(0.30,(4.40-(maxHnat*k+0.45))/2);   /* centré verticalement dans le cadre */
-  let x=0.15+Math.max(0,(3.60-nat*k)/2), maxH=0;
+  /* la scène remplit le cadre : une ou deux pièces grandissent, trois ou quatre se partagent la largeur */
+  const k=Math.min(picked.length<=2?2.9:2.0,(3.30-gap*(picked.length-1))/sumW,3.10/maxHnat);
+  const nat=sumW*k+gap*(picked.length-1);
+  let x=Math.max(0.10,(3.50-nat)/2);
+  /* le plan de travail se pose sous la pièce la plus basse, comme sur une paillasse */
+  const topY=0.30;
+  let maxBottom=0;
   const parts=[],labels=[];
   for(const pk of picked){
     const part=pptBank(pk[1]);
-    const p=pptPlace(part,x,topY,k,{state:pk[0]==="BEC"?"filled":(pk[0]==="BAL"?"empty":"off")});
+    const y=topY+Math.max(0,(3.10-part.h*k));      /* les pièces sont posées sur la même ligne de base */
+    const p=pptPlace(part,x,y,k,{state:pk[0]==="BEC"?"filled":(pk[0]==="BAL"?"empty":"off")});
     parts.push(p);
-    maxH=Math.max(maxH,part.h*k);
-    labels.push({x:x+part.w*k/2,y:topY+part.h*k+0.24,txt:EG_SHORT[pk[0]]||pk[1],size:0.17});
+    maxBottom=Math.max(maxBottom,y+part.h*k);
+    labels.push({x:Math.min(3.24,Math.max(0.36,x+part.w*k/2)),y:0,txt:EG_SHORT[pk[0]]||part.name,size:0.16});
     x+=part.w*k+gap;
   }
+  const benchY=Math.min(3.95,maxBottom+0.04);
+  const bench=pptPlace(pptBank("bench")||{w:3.4,h:0.08,anchors:{},draw:function(){return ""}},Math.max(0.05,(3.60-3.4)/2),benchY,1,{});
+  parts.push(bench);
+  for(const L of labels)L.y=Math.min(4.30,benchY+0.30);
   return {parts:parts,links:[],labels:labels};
 }
 function s0(p){return p&&p.s?p.s:1}
