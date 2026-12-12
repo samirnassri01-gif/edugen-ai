@@ -163,7 +163,7 @@ function pptSlides(d){
         const c=eqc[+k];
         if(!c||!c.u)return "";
         if(c.fx){                                  /* énoncé imprimé : reste sur la diapo de la question */
-          fxImgs.push(c.u);
+          fxImgs.push(c);
           return "\n\n[FXIMG"+(fxImgs.length-1)+"]\n\n";
         }
         figs.push(c.u);
@@ -203,7 +203,7 @@ function pptSlides(d){
       const t0=String(b.x||"").trim();
       const fm=t0.match(/^\[FIG(\d+)\]$/);
       const fxm=t0.match(/^\[FXIMG(\d+)\]$/);
-      if(fxm){const im=fxImgs[+fxm[1]];if(im){cur.fxImg=im}continue}
+      if(fxm){const im=fxImgs[+fxm[1]];if(im){cur.items.push({fx:im});if(!cur.bullets)cur.bullets=[];if(!cur.paras)cur.paras=[]}continue}
       if(fm){const svg=figs[+fm[1]];if(svg){
         if(!cur.title&&!cur.bullets.length&&!cur.paras.length)leadImg=svg;
         else if(cur.title&&!cur.img&&cur.bullets.length<4)cur.img=svg;
@@ -233,7 +233,7 @@ function pptSlides(d){
   };
   const split=[];
   for(const sl of out){
-    const its=(sl.items||[]).map(function(it){return it.b?{b:fixLine(it.b)}:{p:fixLine(it.p)}});
+    const its=(sl.items||[]).map(function(it){return it.fx?{fx:it.fx}:(it.b?{b:fixLine(it.b)}:{p:fixLine(it.p)})});
     if(its.length<=7){split.push(Object.assign({},sl,{items:its}));continue}
     const ttl=sl.title||pptClean(d.title||"")||"Exercice";
     /* répartition régulière : pas de dernière diapo à un seul élément */
@@ -243,7 +243,7 @@ function pptSlides(d){
       split.push(Object.assign({},sl,{title:ttl+(k?" (suite)":""),items:chunk,
         bullets:chunk.filter(function(x){return x.b}).map(function(x){return x.b}),
         paras:chunk.filter(function(x){return x.p}).map(function(x){return x.p}),
-        img:k?null:sl.img,table:k?null:sl.table,formula:k?null:sl.formula,fxImg:k?null:sl.fxImg}));
+        img:k?null:sl.img,table:k?null:sl.table,formula:k?null:sl.formula}));
     }
   }
   out.length=0;for(const sl of split)out.push(sl);
@@ -357,36 +357,55 @@ async function pptBuild(d){
       s.addShape(pptx.ShapeType.rect,{x:0.9,y:2.05,w:0.08,h:1.9,fill:{color:PPTC.accent},line:{color:PPTC.accent,width:0}});
       s.addText(sl.formula,{x:1.2,y:2.3,w:10.9,h:1.4,fontSize:34,bold:true,color:PPTC.ink,fontFace:PPT_FONT,align:"center",valign:"middle"});
     }
-    const items=[];
     const seq=(sl.items&&sl.items.length)?sl.items:sl.bullets.map(b=>({b})).concat(sl.paras.map(p=>({p})));
-    for(const it of seq){
-      if(it.b)items.push({text:pptClean(it.b),options:{bullet:{code:"25CF"},breakLine:true}});
-      else items.push({text:pptClean(it.p),options:{breakLine:true}});
-    }
-    if(sl.fxImg){
-      /* énoncé imprimé : l'image de la ligne telle qu'elle est dans son PDF, sous les puces */
-      const ih=0.95;
-      s.addShape(pptx.ShapeType.rect,{x:0.9,y:5.78,w:11.5,h:ih+0.12,fill:{color:"FFFFFF"},line:{color:PPTC.pedge,width:0.75}});
-      s.addImage({data:sl.fxImg,x:0.95,y:5.82,w:11.4,h:ih,sizing:{type:"contain",w:11.4,h:ih}});
-    }
-    if(items.length){
-      const top=sl.formula?4.15:2.05, hgt=sl.formula?2.5:(sl.fxImg?3.55:4.55);
-      /* une diapo courte grossit son texte : pas de diapo aux deux tiers vide */
-      const chars=items.reduce(function(a,x){return a+String(x.text||"").length},0);
-      let fsN=items.length<=2?30:items.length<=4?25:items.length<=6?21:19;
-      if(chars>900)fsN=Math.max(16,fsN-3);
-      else if(chars>640)fsN=Math.max(17,fsN-2);
-      /* la dernière ligne ne doit jamais toucher le pied de page */
-      const boxH=hgt-0.25;
-      const fits=function(fs2){
-        const cpl=Math.max(18,(11.0*72)/(fs2*0.60));
-        let lines=0;
-        for(const x of items){lines+=Math.max(1,Math.ceil(String(x.text||"").length/cpl))}
-        const hIn=(lines*(fs2*1.32)+items.length*10/72)/72;
-        return hIn<=boxH-0.20;
+    const top=sl.formula?4.15:2.05, bottom=6.86;
+    /* texte de la diapo, dans l'ordre, avec l'énoncé imprimé à sa place dans la suite */
+    const txts=seq.filter(function(x){return !x.fx}).map(function(x){return pptClean(x.b||x.p)}).filter(function(t){return t});
+    const chars=txts.reduce(function(a,t){return a+t.length},0);
+    let fsN=txts.length<=2?30:txts.length<=4?25:txts.length<=6?21:19;
+    if(chars>900)fsN=Math.max(16,fsN-3);
+    else if(chars>640)fsN=Math.max(17,fsN-2);
+    const cpl=function(fs2){return Math.max(18,(11.0*72)/(fs2*0.60))};
+    const hLine=function(t,fs2){return (Math.max(1,Math.ceil(String(t).length/cpl(fs2)))*(fs2*1.32)+10)/72};
+    /* hauteur de la découpe : son texte imprimé prend la taille du texte de la diapo */
+    const fxH=function(fx,fs2){
+      let h=(Number(fx.h)||26)/(Number(fx.fs)||11)*fs2/72;
+      h=Math.max(0.42,Math.min(1.30,h));
+      const ar=Number(fx.ar)||6;
+      if(h*ar>11.4)h=11.4/ar;
+      return h;
+    };
+    const need=function(fs2){
+      let y=0,run=0;
+      const flush=function(){if(run){y+=run;run=0}};
+      for(const x of seq){
+        if(x.fx){flush();y+=fxH(x.fx,fs2)+0.20}
+        else run+=hLine(pptClean(x.b||x.p),fs2);
+      }
+      flush();return y;
+    };
+    while(fsN>13&&need(fsN)>bottom-top)fsN-=1;
+    if(seq.length){
+      let y=top,run=[];
+      const flush=function(){
+        if(!run.length)return;
+        const hh=run.reduce(function(a,t){return a+hLine(t,fsN)},0)+0.10;
+        s.addText(run,{x:0.95,y:y,w:11.4,h:hh,fontSize:fsN,color:PPTC.ink,fontFace:PPT_FONT,valign:"top",lineSpacingMultiple:1.22,paraSpaceAfter:10});
+        y+=hh;run=[];
       };
-      while(fsN>14&&!fits(fsN))fsN-=1;
-      s.addText(items,{x:0.95,y:top,w:11.4,h:boxH,fontSize:fsN,color:PPTC.ink,fontFace:PPT_FONT,valign:"top",lineSpacingMultiple:1.22,paraSpaceAfter:10});
+      for(const it of seq){
+        if(it.fx){
+          flush();
+          const h=fxH(it.fx,fsN), w=Math.min(11.4,h*(Number(it.fx.ar)||6));
+          s.addShape(pptx.ShapeType.rect,{x:0.9,y:y,w:Math.min(11.5,w+0.24),h:h+0.16,fill:{color:"FFFFFF"},line:{color:"FFFFFF",width:0}});
+          s.addImage({data:it.fx.u,x:0.95,y:y+0.08,w:w,h:h});
+          y+=h+0.16+0.16;
+          continue;
+        }
+        const t=pptClean(it.b||it.p);
+        run.push(it.b?{text:t,options:{bullet:{code:"25CF"},breakLine:true}}:{text:t,options:{breakLine:true}});
+      }
+      flush();
     }
     foot(s,n);
   }
