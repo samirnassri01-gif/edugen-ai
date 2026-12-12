@@ -1614,3 +1614,61 @@ try{render()}catch(e){}
 
 
 window.ui_ppt=ui_ppt;window.ui_anim=ui_anim;window.pptBuild=pptBuild;window.anParse=anParse;window.anFrame=anFrame;window.anRecord=anRecord;
+
+/* ===== mise à jour de l'application =====
+   Le numéro installé vient de build.json (écrit par le build), le numéro publié de version.json
+   (écrit par le même build, avec l'URL et l'empreinte de l'APK). Rien ne s'installe sans un oui
+   explicite, et une empreinte qui ne correspond pas jette le fichier. */
+(function(){
+  var VURL="https://raw.githubusercontent.com/samirnassri01-gif/edugen-ai/main/version.json";
+  function tr(fr,ar){try{return anL(fr,ar)}catch(e){return fr}}
+  function jget(u){
+    return fetch(u,{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()});
+  }
+  function hex(buf){var b=new Uint8Array(buf),s="";for(var i=0;i<b.length;i++)s+=("0"+b[i].toString(16)).slice(-2);return s}
+  function b64bytes(s){var bin=atob(s),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u}
+  function plugins(){return (window.Capacitor&&window.Capacitor.Plugins)||{}}
+  function localBuild(){return jget("build.json").then(function(j){return parseInt(j.build,10)||0}).catch(function(){return 0})}
+  function check(){
+    var P=plugins();
+    if(!P.Updater)return;                       /* hors application : le chemin manuel reste */
+    Promise.all([localBuild(),jget(VURL+"?t="+Date.now())]).then(function(a){
+      var mine=a[0],v=a[1];
+      if(!v||!v.build||!v.url||!v.sha256)return;
+      if(parseInt(v.build,10)<=mine)return;
+      try{if(localStorage.getItem("eg_skip_build")===String(v.build))return}catch(e){}
+      var msg=tr("Nouvelle version "+v.build+" disponible (installée : "+mine+").\nTélécharger et installer maintenant ?",
+                 "نسخة جديدة "+v.build+" متوفرة (المثبتة: "+mine+").\nتحميل وتثبيت الآن؟");
+      if(!confirm(msg)){try{localStorage.setItem("eg_skip_build",String(v.build))}catch(e){}return}
+      download(v);
+    }).catch(function(){});
+  }
+  function download(v){
+    var P=plugins();
+    P.CapacitorHttp.get({url:v.url,responseType:"arraybuffer"}).then(function(r){
+      var b64=r&&r.data;
+      if(!b64)throw new Error(tr("téléchargement vide","تحميل فارغ"));
+      var bytes=b64bytes(b64);
+      return crypto.subtle.digest("SHA-256",bytes).then(function(d){
+        var got=hex(d);
+        if(String(v.sha256).toLowerCase()!==got)throw new Error("hash");
+        return P.Filesystem.writeFile({path:"update.apk",data:b64,directory:"CACHE",recursive:true});
+      });
+    }).then(function(w){
+      return P.Updater.canInstall().then(function(c){
+        if(c&&c.ok===false){
+          alert(tr("Autorisez « installer des applications inconnues » pour EduGen, puis relancez la mise à jour.","اسمح بتثبيت التطبيقات من مصدر غير معروف لتطبيق EduGen ثم أعد المحاولة."));
+          return P.Updater.requestPermission();
+        }
+        return P.Updater.install({path:w.uri});
+      });
+    }).catch(function(e){
+      var m=String((e&&e.message)||e);
+      if(m==="hash")alert(tr("Le téléchargement n'a pas pu être vérifié (empreinte différente). Rien n'a été installé.","تعذّر التحقق من التحميل (بصمة مختلفة). لم يتم تثبيت أي شيء."));
+      else if(m==="signer")alert(tr("Cette version n'est pas signée avec la même clé que l'application. Installation refusée.","هذه النسخة غير موقعة بنفس مفتاح التطبيق. تم رفض التثبيت."));
+      else alert(tr("Mise à jour impossible : "+m,"تعذّر التحديث: "+m));
+    });
+  }
+  function boot(){setTimeout(check,2500)}
+  if(document.readyState==="complete")boot();else window.addEventListener("load",boot);
+})();
