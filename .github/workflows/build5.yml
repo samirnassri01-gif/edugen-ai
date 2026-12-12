@@ -59,7 +59,7 @@ jobs:
           echo "OK: ${f[0]} -> www/index.html"
 
       - name: Install dependencies
-        run: npm install @capacitor/core@^6 @capacitor/cli@^6 @capacitor/android@^6 @capacitor/filesystem@^6 @capacitor/share@^6 jspdf html2canvas pptxgenjs@3.12.0 katex@0.16.11 pdfjs-dist@3.11.174
+        run: npm install @capacitor/core@^6 @capacitor/cli@^6 @capacitor/android@^6 @capacitor/filesystem@^6 @capacitor/share@^6 @capacitor/network@^6 jspdf html2canvas pptxgenjs@3.12.0 katex@0.16.11 pdfjs-dist@3.11.174
 
       - name: Add Android platform
         run: |
@@ -108,6 +108,16 @@ jobs:
           set -e
           sed -i 's|<application|<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />\n    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n    <application|' android/app/src/main/AndroidManifest.xml
           grep -c REQUEST_INSTALL_PACKAGES android/app/src/main/AndroidManifest.xml
+          # FileProvider : sans lui l'ecran d'installation d'Android ne peut pas s'ouvrir sur le fichier telecharge
+          mkdir -p android/app/src/main/res/xml
+          cat > android/app/src/main/res/xml/file_paths.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <paths xmlns:android="http://schemas.android.com/apk/res/android">
+              <cache-path name="cache" path="." />
+              <files-path name="files" path="." />
+          </paths>
+          XML
+          python3 -c "import io;p='android/app/src/main/AndroidManifest.xml';s=io.open(p,encoding='utf-8').read();prov='<provider android:name=\"androidx.core.content.FileProvider\" android:authorities=\"com.bachsam.edugen.fileprovider\" android:exported=\"false\" android:grantUriPermissions=\"true\"><meta-data android:name=\"android.support.FILE_PROVIDER_PATHS\" android:resource=\"@xml/file_paths\" /></provider>';i=s.rindex('</application>');s=s[:i]+prov+s[i:];io.open(p,'w',encoding='utf-8').write(s);t=io.open(p,encoding='utf-8').read();print('fileprovider',t.count('com.bachsam.edugen.fileprovider'));assert t.count('com.bachsam.edugen.fileprovider')==1"
 
       - name: Greffon natif de mise a jour
         run: |
