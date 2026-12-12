@@ -382,7 +382,7 @@ function pptCompose(choice){
   if(!choice||!choice.kind)return null;
   if(choice.kind==="tubes"){
     if(!pptBank("tube")||!pptBank("rack")||!pptBank("dropper")){
-      PPT_MISSING.push({part:"tube/rack/dropper",why:"pièce absente de la banque",lesson:choice.lesson||""});
+      pptLog(choice.lesson||"",["TUB_E","PORTE_T","PIP_J"],[]);
       return null;
     }
     return pptComposeTubes(choice.ions||[]);
@@ -477,6 +477,7 @@ function pptSvgPngT(svg){
 function pptSlides(d){
   /* le journal appartient au diaporama courant : on repart vide à chaque génération */
   PPT_MISSING.length=0;PPT_CANDS.length=0;
+  try{if(window.__egFigRender)window.__egFigRender.length=0}catch(e){}
   let md=String(d.md||"");
   try{md=pptPUA(md)}catch(e){}
   try{md=pptGlue(md)}catch(e){}
