@@ -761,7 +761,8 @@ function egNorm(s){
 (function(){
   const EXTRA={CHAUFFE:["plaque chauffante","plaque chauffante electrique","chauffe ballon"],
     SERINGUE:["seringue","seringue graduee"],LAMPE_E10:["source de lumiere"],POMPE:["pompe a vide","pompe"],
-    THERMO:["thermometre"],CALORIMETRE:["calorimetre"]};
+    THERMO:["thermometre"],CALORIMETRE:["calorimetre"],RESIST:["resistor","resistors"],
+    INTERR:["interrupteur"],AMP_A:["amperemetre"],VOLT_V:["voltmetre"]};
   for(const v of EG_VOCAB){
     const ex=EXTRA[v.code];if(!ex)continue;
     v.al=v.al||[];
@@ -849,7 +850,7 @@ function pptComposeTubes(ions){
     const dr=pptPlace(pptBank("dropper"),dx,dy,ds);parts.push(dr);
     links.push({a:dr,b:tp,an:"tip",bn:"mouth",why:"pipette au-dessus du tube"});
     labels.push({x:cx,y:RACK_Y+0.52,txt:ions[i].label,size:0.26});
-    labels.push({x:cx,y:RACK_Y+0.74,txt:ions[i].name,size:0.17});
+    labels.push({x:cx,y:RACK_Y+0.80,txt:ions[i].name,size:0.17});
   }
   return {parts:parts,links:links,labels:labels};
 }
@@ -915,7 +916,8 @@ function pptComposeScene(kind,codes){
     if(src)add(src,0.18,2.10,0.9,"source");
     if(has("LENTILLE"))add("LENTILLE",1.45,1.95,0.85,"lentille");
     if(has("ECRAN"))add("ECRAN",2.85,1.90,0.85,"écran");
-    if(has("PRISME"))add("PRISME",1.45,2.35,0.8,"prisme");
+    /* le prisme se pose à côté de la lentille, jamais dessus */
+    if(has("PRISME"))add("PRISME",has("LENTILLE")?2.02:1.45,2.35,0.8,"prisme");
   }else if(kind==="mecanique"){
     const sup=pptPart({name:"support",scenery:true,w:3.3,h:0.10,anchors:{},draw:function(s){const w=(PPT_SW*1.1/s).toFixed(4);
       return '<line x1="0.10" y1="0.06" x2="3.20" y2="0.06" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/><line x1="0.14" y1="0.06" x2="0.14" y2="0.60" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>'}});
@@ -949,14 +951,49 @@ function pptComposeScene(kind,codes){
     }
   }else return null;
   if(parts.length<2)return null;
-  /* libellés sous la scène, sur deux rangs */
-  const rows=[3.95,4.22];
+  /* libellés juste sous la pièce la plus basse : un libellé loin du dessin ne désigne rien */
+  let low=0;
+  for(const q of parts){if(q.part.scenery)continue;low=Math.max(low,q.box[3])}
+  const base=Math.min(4.02,low+0.26);
+  const rows=[base,Math.min(4.44,base+0.24),Math.min(4.44,base+0.48),Math.min(4.44,base+0.72)];
+  /* en mécanique les pièces sont suspendues à des hauteurs différentes : chaque nom se pose
+     sous sa propre pièce, sinon il semble désigner la règle posée en bas */
+  const perPiece=(kind==="mecanique");
+  const rulesY=[];
+  if(perPiece)for(const q of parts){
+    const mm=String(q.part.draw(q.s,q.opt)||"").match(/<line[^>]*y1="([\d.]+)"[^>]*y2="([\d.]+)"/g)||[];
+    for(const ln of mm){
+      const y1=parseFloat((ln.match(/y1="([\d.]+)"/)||[])[1]),y2=parseFloat((ln.match(/y2="([\d.]+)"/)||[])[1]);
+      if(Math.abs(y1-y2)<0.001)rulesY.push(q.y+y1*s0(q));
+    }
+  }
+  if(perPiece)for(const L of labels){
+    let best=null,bd=9;
+    for(const q of parts){if(q.part.scenery)continue;
+      const cx=q.x+q.part.w*q.s/2,d=Math.abs(cx-L.x);
+      if(d<bd){bd=d;best=q}}
+    if(best){
+      /* le nom se pose juste sous sa propre pièce, centré sur elle, et descend jusqu'à
+         ne plus toucher aucun trait horizontal du dessin (un trait qui barre un mot le rend illisible) */
+      L.x=Math.max(0.42,Math.min(3.18,best.x+best.part.w*best.s/2));
+      let y=Math.min(4.30,best.box[3]+0.22),tries=0;
+      const sz=L.size||0.16;
+      while(tries++<6&&rulesY.some(function(ry){return ry>y-sz*0.82&&ry<y+sz*0.18}))y=Math.min(4.30,y+0.14);
+      L.y=y;
+    }else L.y=base;
+  }
   const placed=[];
   for(const L of labels){
     const w=String(L.txt||"").length*(L.size||0.16)*0.52;
-    let r=0;
-    while(r<rows.length-1&&placed.some(function(q){return q.r===r&&L.x-w/2<q.x1+0.05&&q.x0<L.x+w/2+0.05}))r++;
-    L.y=rows[r];placed.push({r:r,x0:L.x-w/2,x1:L.x+w/2});
+    let rr=-1;
+    if(perPiece){
+      if(placed.some(function(q){return Math.abs(q.y-L.y)<0.24&&L.x-w/2<q.x1+0.05&&q.x0<L.x+w/2+0.05}))L.y=Math.min(4.44,L.y+0.24);
+    }else{
+      let r=0;
+      while(r<rows.length-1&&placed.some(function(q){return q.r===r&&L.x-w/2<q.x1+0.05&&q.x0<L.x+w/2+0.05}))r++;
+      L.y=rows[r];rr=r;
+    }
+    placed.push({r:rr,y:L.y,x0:L.x-w/2,x1:L.x+w/2});
   }
   return {parts:parts,links:[],labels:labels};
 }
@@ -964,9 +1001,9 @@ function pptComposeCircuit(codes){
   const slots=[
     {code:"ALIM",x:0.30,y:2.55,label:"alimentation"},
     {code:"LAMPE_E10",x:0.35,y:0.55,label:"lampe"},
-    {code:"INTERR",x:1.35,y:0.30,label:"interrupteur"},
-    {code:"RESIST",x:2.05,y:0.30,label:"résistor"},
-    {code:"RHEO",x:2.05,y:0.30,label:"rhéostat"},
+    {code:"INTERR",x:1.15,y:0.30,label:"interrupteur"},
+    {code:"RESIST",x:2.45,y:0.30,label:"résistor"},
+    {code:"RHEO",x:2.45,y:0.30,label:"rhéostat"},
     {code:"AMP_A",x:2.55,y:2.30,label:"ampèremètre"},
     {code:"VOLT_V",x:2.55,y:2.30,label:"voltmètre"},
     {code:"MOTEUR",x:1.60,y:2.55,label:"moteur"},
@@ -1141,7 +1178,7 @@ function pptDraw(comp){
     if(nm==="pipette compte-gouttes|tube à essai"||nm==="porte-tubes|tube à essai")return true;
     /* ce qui plonge dans un récipient le traverse : thermomètre, agitateur, pipette, burette */
     const dip=["thermomètre","agitateur en verre","pipette jaugée","burette graduée","pH-mètre","seringue"];
-    const vessel=["bécher","erlenmeyer","fiole jaugée"];
+    const vessel=["bécher","erlenmeyer","fiole jaugée","calorimètre"];
     return (vessel.indexOf(p.part.name)>=0&&dip.indexOf(q.part.name)>=0)||(vessel.indexOf(q.part.name)>=0&&dip.indexOf(p.part.name)>=0);
   };
   let ov=0,ovWhy="";
@@ -1150,7 +1187,17 @@ function pptDraw(comp){
     if(allowed(p,q))continue;
     const a=p.box,b=q.box;
     const ox=Math.min(a[2],b[2])-Math.max(a[0],b[0]), oy=Math.min(a[3],b[3])-Math.max(a[1],b[1]);
-    if(ox>0.005&&oy>0.005){ov++;ovWhy=p.part.name+" / "+q.part.name}
+    if(ox>0.005&&oy>0.005){
+      /* un récipient posé sur un appareil le touche : contact de pose, pas collision.
+         Le petit est contenu dans le grand et n'entre que de 0,22 po au plus. */
+      const small=(a[2]-a[0])*(a[3]-a[1])<=(b[2]-b[0])*(b[3]-b[1])?a:b;
+      const big=small===a?b:a;
+      const contained=small[0]>=big[0]-0.02&&small[2]<=big[2]+0.02;
+      /* un récipient posé sur la plaque (ou sur la balance) la touche : contact déclaré */
+      const rest=["plaque chauffante","chauffe-ballon","balance"];
+      const posed=rest.indexOf(p.part.name)>=0||rest.indexOf(q.part.name)>=0;
+      if(!((contained&&oy<=0.22)||(posed&&oy<=0.26))){ov++;ovWhy=p.part.name+" / "+q.part.name}
+    }
   }
   checks.push({name:"chevauchement",ok:ov===0,detail:ov?ovWhy:"aucun"});
   /* 3. cadrage */
