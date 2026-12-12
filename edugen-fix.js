@@ -1462,3 +1462,33 @@ if(typeof ui_guard==="function"){
   };
 }
 })();
+
+/* ===== Bibliothèque : le bloc Documents au-dessus de la galerie de figures =====
+   Les documents sont ce que le professeur ouvre ; la galerie est une réserve. On remonte
+   le bloc Documents (titre + filtres + liste) avant la carte des figures, sans rien redessiner :
+   même ordre interne, même espacement, mêmes cartes. */
+(function(){
+  function reorder(){
+    try{
+      const main=document.querySelector("main");
+      if(!main)return;
+      const kids=Array.prototype.slice.call(main.children);
+      const h3=kids.filter(function(e){return e.tagName==="H3"&&/document/i.test(e.textContent||"")})[0];
+      if(!h3)return;
+      const figs=kids.filter(function(e){return e.classList&&e.classList.contains("card")})[0];
+      if(!figs)return;
+      const iH=kids.indexOf(h3), iF=kids.indexOf(figs);
+      if(iH<iF)return;                     /* déjà dans l'ordre voulu */
+      const block=kids.slice(iH);
+      for(let i=0;i<block.length;i++)main.insertBefore(block[i],figs);
+    }catch(e){}
+  }
+  let t=null;
+  function schedule(){if(t)return;t=setTimeout(function(){t=null;reorder()},60)}
+  function boot(){
+    reorder();
+    try{new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true})}catch(e){}
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);
+  else setTimeout(boot,0);
+})();
