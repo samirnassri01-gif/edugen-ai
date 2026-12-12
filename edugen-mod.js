@@ -725,9 +725,17 @@ async function pptBuild(d){
       }
       flush();
     }
+    try{
+      window.__egFigRender=window.__egFigRender||[];
+      const bad=(sl.figChecks||[]).filter(function(c){return !c.ok});
+      window.__egFigRender.push({n:n,t:sl.title,fig:sl.fig||null,svg:!!sl.figSvg,
+        failed:bad.map(function(c){return c.name+" : "+c.detail}),why:sl.figWhy||""});
+    }catch(e){}
     if(sl.fig){
       try{
         const png=await pptSvgPngT(sl.figSvg||"");
+        try{const R=window.__egFigRender[window.__egFigRender.length-1];R.png=png?1:0;
+          if(!png)R.failed=(R.failed||[]).concat(["encodage PNG : échec"]);}catch(e){}
         if(png){
           const fw=3.6,fh=4.4;                 /* colonne 8,9 -> 12,5 po, centrée sur la bande 1,9 -> 6,4 */
           s.addImage({data:png,x:8.9,y:1.95,w:fw,h:fh});
