@@ -1,7 +1,8 @@
 /* ===== EduGen AI — Diaporama PPT (look A) ===== */
+/* thème clair : fond blanc, texte presque noir (moins éblouissant que #000 en projection) */
 const PPTC={
-  bg:"0D1525", panel:"162238", pedge:"283A58", ink:"EAF1FA", muted:"98A8C0",
-  accent:"3FC1CE", accent2:"70DEE8", amber:"F0A24A", rule:"2E3E5A", plane:"96A8C2"
+  bg:"FFFFFF", panel:"F4F6F9", pedge:"D6DEE9", ink:"14181F", muted:"5A6473",
+  accent:"0E7490", accent2:"0B5F76", amber:"B45309", rule:"C9D3E0", plane:"2B3442"
 };
 const PPT_FONT="Arial";
 const PPT_W=13.333, PPT_H=7.5;
@@ -210,8 +211,11 @@ function pptConstraint(t){
 /* ===== figures d'expérience dans un diaporama généré =====
    Une figure n'est jamais imposée : elle n'apparaît que sur une diapo qui décrit
    vraiment une expérience ou un test, et seulement si le matériel est reconnaissable. */
-const PPTP={ink:"#EAF1FA",muted:"#98A8C0",plane:"#96A8C2",base:"#4A5C7A",dot:"#70829C",
-  accent:"#3FC1CE",green:"#4CAF50",rust:"#B4552B",blue:"#3D7BD6",white:"#E8EEF6",grey:"#C2CBD8"};
+/* traits sombres sur fond blanc ; les précipités blancs gardent leur couleur et reçoivent
+   un contour sombre, sinon ils disparaissent sur la page blanche */
+const PPTP={ink:"#14181F",muted:"#5A6473",plane:"#2B3442",base:"#4A5C7A",dot:"#5F6B7D",
+  accent:"#0E7490",green:"#3E8E41",rust:"#A8481F",blue:"#1F5FB0",white:"#F2F5FA",grey:"#C9D2DE",
+  edge:"#1B222C"};
 const PPT_ION=[
   {re:/Fe\s*(?:²\s*\+|2\s*\+)|fer\s*(?:II|2)|ion ferreux/i,label:"Fe²⁺",color:PPTP.green,name:"vert"},
   {re:/Fe\s*(?:³\s*\+|3\s*\+)|fer\s*(?:III|3)|ion ferrique/i,label:"Fe³⁺",color:PPTP.rust,name:"rouille"},
@@ -250,8 +254,8 @@ const PPT_BANK_CHEM={
     draw:function(s,o){const w=(PPT_SW/s).toFixed(4),c=(o&&o.color)||PPTP.grey;
       const x=0.03,tw=0.56,bot=1.97;
       return '<path d="M '+x+' 0 L '+x+' '+(bot-0.16)+' Q '+x+' '+bot+' '+(x+tw/2)+' '+bot+' Q '+(x+tw)+' '+bot+' '+(x+tw)+' '+(bot-0.16)+' L '+(x+tw)+' 0" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>'+
-             '<rect x="'+(x+0.02)+'" y="0.62" width="'+(tw-0.04)+'" height="'+(bot-0.62-0.34)+'" fill="'+c+'" fill-opacity="0.16"/>'+
-             '<path d="M '+(x+0.02)+' '+(bot-0.34)+' L '+(x+0.02)+' '+(bot-0.16)+' Q '+(x+0.02)+' '+(bot-0.02)+' '+(x+tw/2)+' '+(bot-0.02)+' Q '+(x+tw-0.02)+' '+(bot-0.02)+' '+(x+tw-0.02)+' '+(bot-0.16)+' L '+(x+tw-0.02)+' '+(bot-0.34)+' Z" fill="'+c+'" fill-opacity="0.92"/>'+
+             '<rect x="'+(x+0.02)+'" y="0.62" width="'+(tw-0.04)+'" height="'+(bot-0.62-0.34)+'" fill="'+c+'" fill-opacity="0.20" stroke="'+PPTP.edge+'" stroke-opacity="0.35" stroke-width="'+(PPT_SW*0.6/s).toFixed(4)+'"/>'+
+             '<path d="M '+(x+0.02)+' '+(bot-0.34)+' L '+(x+0.02)+' '+(bot-0.16)+' Q '+(x+0.02)+' '+(bot-0.02)+' '+(x+tw/2)+' '+(bot-0.02)+' Q '+(x+tw-0.02)+' '+(bot-0.02)+' '+(x+tw-0.02)+' '+(bot-0.16)+' L '+(x+tw-0.02)+' '+(bot-0.34)+' Z" fill="'+c+'" fill-opacity="0.92" stroke="'+PPTP.edge+'" stroke-width="'+(PPT_SW*0.9/s).toFixed(4)+'"/>'+
              '<line x1="'+(x+0.02)+'" y1="0.62" x2="'+(x+tw-0.02)+'" y2="0.62" stroke="'+PPTP.accent+'" stroke-width="'+(PPT_SW*0.7/s).toFixed(4)+'" stroke-opacity="0.75"/>'}}),
   dropper:pptPart({name:"pipette compte-gouttes",w:0.26,h:0.90,anchors:{tip:{x:0.13,y:0.90},bulb:{x:0.13,y:0.10}},
     draw:function(s){const w=(PPT_SW/s).toFixed(4);
@@ -367,6 +371,14 @@ function pptDraw(comp){
     for(const r of rules){if(r.y>top&&r.y<bot){cross++;crossWhy="trait à "+r.y.toFixed(2)+" po traverse « "+L.txt+" »"}}
   }
   checks.push({name:"trait et libellé",ok:cross===0,detail:cross?crossWhy:"aucun trait ne traverse un libellé"});
+  /* 7. contraste des traits sur le fond de la diapo : 3:1 minimum */
+  const lum=function(h){const c=String(h).replace("#","");const v=[0,2,4].map(function(i){const x=parseInt(c.substr(i,2),16)/255;return x<=0.03928?x/12.92:Math.pow((x+0.055)/1.055,2.4)});return 0.2126*v[0]+0.7152*v[1]+0.0722*v[2]};
+  const ratio=function(a,b){const L1=lum(a),L2=lum(b);const hi=Math.max(L1,L2),lo=Math.min(L1,L2);return (hi+0.05)/(lo+0.05)};
+  const bgHex="#"+String(PPTC.bg||"FFFFFF");
+  const cols=[PPTP.plane,PPTP.edge,PPTP.accent,PPTP.ink,PPTP.dot];
+  let minR=99,minC="";
+  for(const c of cols){const r=ratio(c,bgHex);if(r<minR){minR=r;minC=c}}
+  checks.push({name:"contraste",ok:minR>=3,detail:"minimum "+minR.toFixed(1)+":1 ("+minC+" sur "+bgHex+")"});
   return {svg:svg,checks:checks};
 }
 function pptSvgPngT(svg){
@@ -603,7 +615,7 @@ function pptOneLine(t,maxIn,hi,lo){
   const n=String(t||"").length;
   if(!n)return hi;
   let fs=hi;
-  while(fs>lo && (n*fs*0.55)/72>maxIn)fs-=1;
+  while(fs>lo && (n*fs*0.585)/72>maxIn)fs-=1;   /* 0,585 em : Arial gras */
   return fs;
 }
 function pptLastLineWords(t,maxIn,fs){
@@ -707,14 +719,14 @@ async function pptBuild(d){
       const flush=function(){
         if(!run.length)return;
         const hh=run.reduce(function(a,t){return a+hLine(t,fsN)},0)+0.10;
-        s.addText(run,{x:0.95,y:y,w:textW,h:hh,fontSize:fsN,color:PPTC.ink,fontFace:PPT_FONT,valign:"top",lineSpacingMultiple:1.22,paraSpaceAfter:10});
+        s.addText(run,{x:0.95,y:y,w:textW,h:hh,fontSize:fsN,bold:true,color:PPTC.ink,fontFace:PPT_FONT,valign:"top",lineSpacingMultiple:1.22,paraSpaceAfter:10});
         y+=hh;run=[];
       };
       for(const it of seq){
         if(it.fx){
           flush();
           const h=fxH(it.fx,fsN), w=Math.min(11.4,h*(Number(it.fx.ar)||6));
-          s.addShape(pptx.ShapeType.rect,{x:0.9,y:y,w:Math.min(11.5,w+0.24),h:h+0.16,fill:{color:"FFFFFF"},line:{color:"FFFFFF",width:0}});
+          s.addShape(pptx.ShapeType.rect,{x:0.9,y:y,w:Math.min(11.5,w+0.24),h:h+0.16,fill:{color:"FFFFFF"},line:{color:PPTC.pedge,width:0.75}});
           s.addImage({data:it.fx.u,x:0.95,y:y+0.08,w:w,h:h});
           y+=h+0.16+0.16;
           continue;
