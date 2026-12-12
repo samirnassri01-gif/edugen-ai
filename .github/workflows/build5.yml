@@ -20,6 +20,9 @@ jobs:
         with:
           node-version: 20
 
+      - name: Controle du vocabulaire du materiel
+        run: node check-vocab.js
+
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
