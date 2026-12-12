@@ -34,6 +34,11 @@ function pptClean(x){
      .replace(/\\varphi/g,"φ").replace(/\\sin/g,"sin").replace(/\\cos/g,"cos").replace(/\\tan/g,"tan")
      .replace(/\\text\{([^{}]*)\}/g,"$1").replace(/\\mathrm\{([^{}]*)\}/g,"$1");
   t=t.replace(/\^\{?2\}?/g,"²").replace(/\^\{?3\}?/g,"³").replace(/\^\{?(-?\d+)\}?/g,"^$1");
+  /* exposants en caractères Unicode : 10⁻² plutôt que 10^-2 sur une diapo */
+  t=t.replace(/\^(-?\d+)/g,function(m,d){
+    const map={"-":"⁻","0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹"};
+    return String(d).split("").map(function(c){return map[c]||c}).join("");
+  });
   t=t.replace(/_\{([^{}]*)\}/g,"$1").replace(/_([A-Za-z0-9])/g,"$1");
   t=t.replace(/\\[a-zA-Z]+/g,"").replace(/[{}]/g,"");
   t=t.replace(/\*\*|==|`/g,"").replace(/\[FIG\d+\]/g,"").replace(/\[FIGIMG:[\w-]+\]/g,"");
@@ -49,6 +54,10 @@ function pptBlocks(md){
     if(!l.trim()){i++;continue}
     let m=l.match(/^(#{1,6})[ \t]+(.*)/);
     if(m){B.push({t:"h",l:m[1].length,x:m[2]});i++;continue}
+    /* titre de partie d'un énoncé importé : « 2- Réaction ... : » (un seul tiret, pas « 2-1- ») */
+    if(/^\s*\d+-[ \t]+[^\d\s]/.test(l)&&!/^\s*\d+-\d/.test(l)){
+      B.push({t:"h",l:2,x:l.replace(/^\s*\d+-[ \t]+/,"").replace(/[:：]\s*$/,"")});i++;continue
+    }
     if(l.trim().startsWith("|")){
       const rows=[];
       while(i<L.length&&L[i].trim().startsWith("|")){
@@ -59,27 +68,47 @@ function pptBlocks(md){
       if(rows.length)B.push({t:"tb",r:rows});
       continue;
     }
-    if(/^\s*([-*•]|\d+[.)])\s+/.test(l)){
-      const it=[];const ord=/^\s*\d/.test(l);
+    if(/^\s*([-*•]|\d+[.)]|\d+-\d+[-.)]?)\s+/.test(l)){
+      const it=[];const ord=/^\s*(\d|[a-z][.)])/.test(l);
+      const reI=ord?/^\s*(\d+[.)]|\d+-\d+[-.)]?|[a-z][.)])\s+/:/^\s*[-*•]\s+/;
       while(i<L.length){
-        const isIt=ord?/^\s*\d+[.)]\s+/.test(L[i]):/^\s*[-*•]\s+/.test(L[i]);
-        if(isIt){it.push(L[i].replace(/^\s*([-*•]|\d+[.)])\s+/,""));i++;continue}
-        if(!L[i].trim()&&i+1<L.length&&(ord?/^\s*\d+[.)]\s+/.test(L[i+1]):/^\s*[-*•]\s+/.test(L[i+1]))){i++;continue}
+        if(reI.test(L[i])){it.push(L[i].replace(/^\s*([-*•]|\d+[.)]|\d+-\d+[-.)]?|[a-z][.)])\s+/,""));i++;continue}
+        if(!L[i].trim()&&i+1<L.length&&reI.test(L[i+1])){i++;continue}
         break;
       }
       B.push({t:"l",it});continue;
     }
     if(/^\s*>/.test(l)){const q=[];while(i<L.length&&/^\s*>/.test(L[i])){q.push(L[i].replace(/^\s*>\s?/,""));i++}B.push({t:"q",x:q.join(" ")});continue}
     const p=[];
-    while(i<L.length&&L[i].trim()&&!/^(#{1,6}[ \t]|\s*\||\s*([-*•]|\d+[.)])\s+|\s*>)/.test(L[i])){p.push(L[i]);i++}
-    if(p.length)B.push({t:"p",x:p.join(" ")});
+    while(i<L.length&&L[i].trim()&&!/^(#{1,6}[ \t]|\s*\||\s*([-*•]|\d+[.)]|\d+-\d+[-.)]?)\s+|\s*\d+-[ \t]+[^\d\s]|\s*>)/.test(L[i])){p.push(L[i]);i++}
+    if(p.length){
+      /* une seule ligne peut contenir plusieurs questions numérotées : on les sépare */
+      const joined=p.join(" ");
+      const parts=joined.split(/(?=(?:^|\s)\d+-\d+(?:-\d+)?-\s)/).map(x=>x.trim()).filter(Boolean);
+      if(parts.length>1){for(const q of parts){if(/^\d+-\d+/.test(q))B.push({t:"l",it:[q]});else B.push({t:"p",x:q})}}
+      else B.push({t:"p",x:joined});
+    };
   }
   return B;
 }
 function pptSlides(d){
-  const md=String(d.md||"");
+  let md=String(d.md||"");
+  /* même filtre que le document : filigranes et lignes d'identité étrangères tombent */
+  try{if(typeof txtFix==="function")md=txtFix(md)}catch(e){}
   let body=md,figs=[];
-  try{const F=figExtract(md);body=F.md||md;figs=(F.figs||[])}catch(e){}
+  try{const F=figExtract(md);body=F.md||md;figs=(F.figs||[]).slice()}catch(e){}
+  /* figures d'un PDF importé : ⟦eqN⟧ + les découpes stockées dans le document */
+  try{
+    const eqc=(d&&d.eqc)||[];
+    if(eqc.length){
+      body=body.replace(/\u27E6eq(\d+)\u27E7(?:\u27E6fig\d+:[^\u27E7]*\u27E7)?/g,function(m,k){
+        const c=eqc[+k];
+        if(!c||!c.u)return "";
+        figs.push(c.u);
+        return "\n\n[FIG"+(figs.length-1)+"]\n\n";
+      });
+    }
+  }catch(e){}
   const B=pptBlocks(body);
   const slides=[];
   let cur=null,pendingImg=null,leadImg=null;
@@ -98,7 +127,7 @@ function pptSlides(d){
       for(const it of b.it){
         const c=pptClean(it);
         if(!c||/^[-–—·*|_\s]+$/.test(c))continue;
-        if(cur.bullets.length<8){cur.bullets.push(it);cur.items.push({b:it})}
+        cur.bullets.push(it);cur.items.push({b:it})
       }
       continue;
     }
@@ -127,8 +156,44 @@ function pptSlides(d){
   for(const sl of slides){
     if(sl.table&&sl.table.length>9){
       const head=sl.table[0],body2=sl.table.slice(1);
-      for(let k=0;k<body2.length;k+=8)out.push(Object.assign({},sl,{title:sl.title+(k?" (suite)":""),table:[head].concat(body2.slice(k,k+8))}));
+      const ttlT=sl.title||pptClean(d.title||"")||"Tableau";
+      for(let k=0;k<body2.length;k+=8)out.push(Object.assign({},sl,{title:ttlT+(k?" (suite)":""),table:[head].concat(body2.slice(k,k+8))}));
     }else out.push(sl);
+  }
+  /* une ligne ne commence jamais par deux-points (fuite LaTeX), et une diapo trop chargée se coupe */
+  const fixLine=function(t){return String(t||"").replace(/^[\s:∶;]+/,"").trim()};
+  const split=[];
+  for(const sl of out){
+    const its=(sl.items||[]).map(function(it){return it.b?{b:fixLine(it.b)}:{p:fixLine(it.p)}});
+    if(its.length<=7){split.push(Object.assign({},sl,{items:its}));continue}
+    const ttl=sl.title||pptClean(d.title||"")||"Exercice";
+    /* répartition régulière : pas de dernière diapo à un seul élément */
+    const per=Math.ceil(its.length/Math.ceil(its.length/7));
+    for(let k=0;k<its.length;k+=per){
+      const chunk=its.slice(k,k+per);
+      split.push(Object.assign({},sl,{title:ttl+(k?" (suite)":""),items:chunk,
+        bullets:chunk.filter(function(x){return x.b}).map(function(x){return x.b}),
+        paras:chunk.filter(function(x){return x.p}).map(function(x){return x.p}),
+        img:k?null:sl.img,table:k?null:sl.table,formula:k?null:sl.formula}));
+    }
+  }
+  out.length=0;for(const sl of split)out.push(sl);
+  for(const sl of out){if(!sl.title)sl.title=pptClean(d.title||"")||"Exercice"}
+  /* pas de diapo presque vide : une diapo d'un seul élément rejoint la suivante */
+  const weight=function(sl){return (sl.items||[]).length+(sl.img?4:0)+(sl.table?4:0)+(sl.formula?2:0)};
+  for(let pass=0;pass<3;pass++){
+    let merged=false;
+    for(let k=0;k<out.length-1;k++){
+      const a=out[k],b=out[k+1];
+      if(weight(a)>1||a.img||a.table)continue;
+      if(b.img||b.table||weight(b)>7)continue;
+      b.items=(a.items||[]).concat(b.items||[]);
+      b.bullets=(a.items||[]).filter(function(x){return x.b}).map(function(x){return x.b}).concat(b.bullets||[]);
+      b.paras=(a.items||[]).filter(function(x){return x.p}).map(function(x){return x.p}).concat(b.paras||[]);
+      if(a.title&&a.title!==b.title&&!a.title.includes("(suite)"))b.paras=[a.title].concat(b.paras||[]);
+      out.splice(k,1);merged=true;break;
+    }
+    if(!merged)break;
   }
   if(leadImg)out.unshift({type:"content",title:"Schéma",bullets:[],paras:[],items:[],table:null,formula:null,img:leadImg});
   if(pendingImg)out.push({type:"content",title:pptClean(d.title||"Schéma"),bullets:[],paras:[],items:[],table:null,formula:null,img:pendingImg});
@@ -160,7 +225,8 @@ async function pptBuild(d){
   pptx.layout="EG16x9";
   pptx.author="EduGen AI";pptx.company="EduGen AI";pptx.title=String(d.title||"");
   const kick=(DN(d.kind,"fr")||"Document").toUpperCase()+(d.level?" · "+LV(d.level):"")+(d.stream?" · "+d.stream:"");
-  const foot=(s,n)=>{s.addText(String(PROF||""),{x:0.9,y:6.95,w:7,h:0.3,fontSize:10,color:PPTC.muted,fontFace:PPT_FONT});
+  const prof=(typeof PROF!=="undefined")?String(PROF||""):"";
+  const foot=(s,n)=>{s.addText(prof,{x:0.9,y:6.95,w:7,h:0.3,fontSize:10,color:PPTC.muted,fontFace:PPT_FONT});
     s.addText(String(n),{x:11.9,y:6.95,w:0.6,h:0.3,fontSize:10,color:PPTC.muted,fontFace:PPT_FONT,align:"right"})};
 
   /* cover */
@@ -183,13 +249,13 @@ async function pptBuild(d){
     s.addShape(pptx.ShapeType.line,{x:0.9,y:1.86,w:11.5,h:0,line:{color:PPTC.rule,width:1}});
 
     if(sl.img){
-      const png=await pptSvgPng(sl.img);
-      s.addShape(pptx.ShapeType.rect,{x:0.9,y:2.0,w:11.5,h:4.7,fill:{color:PPTC.panel},line:{color:PPTC.pedge,width:1}});
+      const png=/^data:image\//.test(String(sl.img))?sl.img:await pptSvgPng(sl.img);
+      s.addShape(pptx.ShapeType.rect,{x:0.9,y:2.0,w:11.5,h:4.35,fill:{color:PPTC.panel},line:{color:PPTC.pedge,width:1}});
       if(png){
-        s.addShape(pptx.ShapeType.rect,{x:1.35,y:2.25,w:10.6,h:4.2,fill:{color:"FFFFFF"},line:{color:"FFFFFF",width:0}});
-        s.addImage({data:png,x:1.5,y:2.35,w:10.3,h:4.0,sizing:{type:"contain",w:10.3,h:4.0}});
+        s.addShape(pptx.ShapeType.rect,{x:1.35,y:2.2,w:10.6,h:3.95,fill:{color:"FFFFFF"},line:{color:"FFFFFF",width:0}});
+        s.addImage({data:png,x:1.5,y:2.3,w:10.3,h:3.75,sizing:{type:"contain",w:10.3,h:3.75}});
       }
-      if(sl.paras.length)s.addText(pptRuns(sl.paras.join(" "),{fontSize:13,color:PPTC.muted}),{x:0.9,y:6.72,w:11.5,h:0.3,fontFace:PPT_FONT});
+      if(sl.paras.length)s.addText(pptRuns(sl.paras.join(" "),{fontSize:13,color:PPTC.muted}),{x:0.9,y:6.42,w:11.5,h:0.42,fontFace:PPT_FONT});
       foot(s,n);continue;
     }
     if(sl.table){
@@ -213,7 +279,22 @@ async function pptBuild(d){
     }
     if(items.length){
       const top=sl.formula?4.15:2.05, hgt=sl.formula?2.5:4.55;
-      s.addText(items,{x:0.95,y:top,w:11.4,h:hgt,fontSize:sl.bullets.length>6?15:17,color:PPTC.ink,fontFace:PPT_FONT,valign:"top",lineSpacingMultiple:1.15,paraSpaceAfter:6});
+      /* une diapo courte grossit son texte : pas de diapo aux deux tiers vide */
+      const chars=items.reduce(function(a,x){return a+String(x.text||"").length},0);
+      let fsN=items.length<=2?30:items.length<=4?25:items.length<=6?21:19;
+      if(chars>900)fsN=Math.max(16,fsN-3);
+      else if(chars>640)fsN=Math.max(17,fsN-2);
+      /* la dernière ligne ne doit jamais toucher le pied de page */
+      const boxH=hgt-0.25;
+      const fits=function(fs2){
+        const cpl=Math.max(18,(11.0*72)/(fs2*0.60));
+        let lines=0;
+        for(const x of items){lines+=Math.max(1,Math.ceil(String(x.text||"").length/cpl))}
+        const hIn=(lines*(fs2*1.32)+items.length*10/72)/72;
+        return hIn<=boxH-0.20;
+      };
+      while(fsN>14&&!fits(fsN))fsN-=1;
+      s.addText(items,{x:0.95,y:top,w:11.4,h:boxH,fontSize:fsN,color:PPTC.ink,fontFace:PPT_FONT,valign:"top",lineSpacingMultiple:1.22,paraSpaceAfter:10});
     }
     foot(s,n);
   }
