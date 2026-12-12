@@ -153,7 +153,7 @@ function pptSlides(d){
   try{md=pptGlue(md)}catch(e){}
   /* même filtre que le document : filigranes et lignes d'identité étrangères tombent */
   try{if(typeof txtFix==="function")md=txtFix(md)}catch(e){}
-  let body=md,figs=[];
+  let body=md,figs=[],fxImgs=[];
   try{const F=figExtract(md);body=F.md||md;figs=(F.figs||[]).slice()}catch(e){}
   /* figures d'un PDF importé : ⟦eqN⟧ + les découpes stockées dans le document */
   try{
@@ -162,6 +162,10 @@ function pptSlides(d){
       body=body.replace(/\u27E6eq(\d+)\u27E7(?:\u27E6fig\d+:[^\u27E7]*\u27E7)?/g,function(m,k){
         const c=eqc[+k];
         if(!c||!c.u)return "";
+        if(c.fx){                                  /* énoncé imprimé : reste sur la diapo de la question */
+          fxImgs.push(c.u);
+          return "\n\n[FXIMG"+(fxImgs.length-1)+"]\n\n";
+        }
         figs.push(c.u);
         return "\n\n[FIG"+(figs.length-1)+"]\n\n";
       });
@@ -198,6 +202,8 @@ function pptSlides(d){
     if(b.t=="p"){
       const t0=String(b.x||"").trim();
       const fm=t0.match(/^\[FIG(\d+)\]$/);
+      const fxm=t0.match(/^\[FXIMG(\d+)\]$/);
+      if(fxm){const im=fxImgs[+fxm[1]];if(im){cur.fxImg=im}continue}
       if(fm){const svg=figs[+fm[1]];if(svg){
         if(!cur.title&&!cur.bullets.length&&!cur.paras.length)leadImg=svg;
         else if(cur.title&&!cur.img&&cur.bullets.length<4)cur.img=svg;
@@ -237,7 +243,7 @@ function pptSlides(d){
       split.push(Object.assign({},sl,{title:ttl+(k?" (suite)":""),items:chunk,
         bullets:chunk.filter(function(x){return x.b}).map(function(x){return x.b}),
         paras:chunk.filter(function(x){return x.p}).map(function(x){return x.p}),
-        img:k?null:sl.img,table:k?null:sl.table,formula:k?null:sl.formula}));
+        img:k?null:sl.img,table:k?null:sl.table,formula:k?null:sl.formula,fxImg:k?null:sl.fxImg}));
     }
   }
   out.length=0;for(const sl of split)out.push(sl);
@@ -357,8 +363,14 @@ async function pptBuild(d){
       if(it.b)items.push({text:pptClean(it.b),options:{bullet:{code:"25CF"},breakLine:true}});
       else items.push({text:pptClean(it.p),options:{breakLine:true}});
     }
+    if(sl.fxImg){
+      /* énoncé imprimé : l'image de la ligne telle qu'elle est dans son PDF, sous les puces */
+      const ih=0.95;
+      s.addShape(pptx.ShapeType.rect,{x:0.9,y:5.78,w:11.5,h:ih+0.12,fill:{color:"FFFFFF"},line:{color:PPTC.pedge,width:0.75}});
+      s.addImage({data:sl.fxImg,x:0.95,y:5.82,w:11.4,h:ih,sizing:{type:"contain",w:11.4,h:ih}});
+    }
     if(items.length){
-      const top=sl.formula?4.15:2.05, hgt=sl.formula?2.5:4.55;
+      const top=sl.formula?4.15:2.05, hgt=sl.formula?2.5:(sl.fxImg?3.55:4.55);
       /* une diapo courte grossit son texte : pas de diapo aux deux tiers vide */
       const chars=items.reduce(function(a,x){return a+String(x.text||"").length},0);
       let fsN=items.length<=2?30:items.length<=4?25:items.length<=6?21:19;
