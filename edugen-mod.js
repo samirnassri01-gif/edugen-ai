@@ -27,6 +27,7 @@ function pptRuns(txt,base){
 }
 function pptClean(x){
   let t=String(x==null?"":x);
+  t=t.replace(/[\u200B-\u200D\u2060\uFEFF\u00AD]/g,'');
   t=t.replace(/\$\$?/g,"");
   t=t.replace(/\\cdot/g,"·").replace(/\\times/g,"×").replace(/\\div/g,"÷")
      .replace(/\\approx/g,"≈").replace(/\\neq/g,"≠").replace(/\\leq/g,"≤").replace(/\\geq/g,"≥")
@@ -837,13 +838,27 @@ function pptSlides(d){
     }
     fig.title="Figure "+refNum;
   }
+  /* un « Exemple chiffré » n'a de sens que si la leçon mesure quelque chose. Sans instrument
+     de mesure, le gabarit pousse le modèle à inventer une valeur : on retire la diapo. */
+  {
+    const QUANT=["BAL","EPROUV","BUR","FIO_J","CHRONO","REGLE","MASSES","MULTI","AMP_A","VOLT_V","THERMO","PH_M","CALORIMETRE"];
+    let quant=false;
+    try{const hits=egScan(String(d.md||""));quant=hits.some(function(h){return QUANT.indexOf(h.v.code)>=0})}catch(e){quant=true}
+    if(!quant){
+      const kept=out.filter(function(x){return !/exemple\s+chiffr/i.test(String(x.title||""))});
+      if(kept.length!==out.length){
+        try{window.__egPptDropped=(window.__egPptDropped||[]).concat([{titre:"Exemple chiffré",pourquoi:"leçon sans instrument de mesure : aucune valeur à calculer"}])}catch(e){}
+        out.length=0;for(const x of kept)out.push(x);
+      }
+    }
+  }
   /* la mise en situation de la fiche ouvre le diaporama, mot pour mot, si elle existe */
   {
     const sit=egSituationFor(d);
     if(sit){
       const lines=sit.split(/\n+/).map(function(x){return x.replace(/^\s*[-*•]\s*/,"").trim()}).filter(Boolean);
       out.unshift({type:"content",title:"Mise en situation",bullets:[],items:[],table:null,formula:null,img:null,
-        paras:lines});
+        paras:lines,raw:true});
     }
   }
   /* figures d'expérience : seulement là où la diapo décrit vraiment une expérience */
@@ -947,6 +962,29 @@ function egDateFR(){
    La fiche porte la « Mise en situation » (paragraphe déclenchant + questions). Le diaporama
    ne la régénère pas : il reprend mot pour mot celle de la fiche de la même leçon, lue dans DB.
    Pas de fiche pour cette leçon : pas de diapo, plutôt qu'un texte différent de celui de la fiche. */
+/* Extraction de la mise en situation d'une fiche, tolérante à la forme réelle d'une fiche :
+   titre en ##, ### ou ####, en gras sans dièse, avec deux-points ou parenthèse après,
+   majuscules, « situation problème », et l'arabe « وضعية الانطلاق ». */
+function egSitText(md){
+  const lines=String(md==null?"":md).split(/\r?\n/);
+  const isHead=function(l){return /^\s*#{1,6}\s+\S/.test(l)||/^\s*\*\*[^*]+\*\*\s*$/.test(l)};
+  const headTxt=function(l){return l.replace(/^\s*#{1,6}\s+/,"").replace(/^\s*\*\*/,"").replace(/\*\*\s*$/,"").trim()};
+  const nrm=function(x){return String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")};
+  const KEY=[/mise en situation/,/situation\s*[- ]?\s*probleme/,/situation d.apprentissage/,/\u0648\u0636\u0639\u064a\u0629 \u0627\u0644\u0627\u0646\u0637\u0644\u0627\u0642/];
+  let start=-1;
+  for(let i=0;i<lines.length;i++){
+    if(!isHead(lines[i]))continue;
+    const t=nrm(headTxt(lines[i]));
+    if(KEY.some(function(k){return k.test(t)})){start=i;break}
+  }
+  if(start<0)return "";
+  const out=[];
+  for(let i=start+1;i<lines.length;i++){
+    if(isHead(lines[i]))break;
+    out.push(lines[i]);
+  }
+  return out.join("\n").trim();
+}
 function egSituationFor(d){
   try{
     const n=function(x){return String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").replace(/\s+/g," ").trim()};
@@ -972,12 +1010,44 @@ function egSituationFor(d){
         }
       }catch(e){}
     }
+    if(!cand.length){
+      /* le niveau ne correspond à aucune fiche : si une seule fiche porte ce titre, c'est elle */
+      const same=[];
+      const scan=function(list){for(const x of (list||[])){if(x&&String(x.kind||"")==="fiche"&&n(x.title)===key)same.push(x)}};
+      try{if(typeof DB!=="undefined"&&DB)scan(DB)}catch(e){}
+      try{
+        for(let i=0;i<localStorage.length;i++){
+          const k=localStorage.key(i);
+          if(!k||k.indexOf("edugen_")!==0)continue;
+          let v=null;try{v=JSON.parse(localStorage.getItem(k))}catch(e){continue}
+          if(Object.prototype.toString.call(v)==="[object Array]")scan(v);
+          else if(v&&typeof v==="object")scan([v]);
+        }
+      }catch(e){}
+      if(same.length===1)cand=same;
+    }
     if(!cand.length)return "";
     const md=String(cand[cand.length-1].md||"");
-    const m=/(?:^|\n)#{1,3}\s*Mise en situation\s*\n([\s\S]*?)(?=\n#{1,3}\s|$)/i.exec(md);
-    if(!m)return "";
-    return m[1].trim();
+    return egSitText(md);
   }catch(e){return ""}
+}
+/* La ligne de niveau ne répète pas deux fois la même chose : « 3AC (Collège) · Tronc commun collège »
+   disait le collège deux fois. On garde le niveau, et la filière seulement si elle ajoute une information. */
+function egKicker(d){
+  const base=(DN(d.kind,"fr")||"Document").toUpperCase();
+  const lvl=d.level?LV(d.level):"";
+  const n=function(x){return String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim()};
+  let stream=String(d.stream||"").trim();
+  const nl=n(lvl), ns=n(stream);
+  if(stream){
+    const collDefault=/^tronc commun( college)?$/.test(ns);
+    const sameAsLevel=ns===nl||nl.indexOf(ns)>=0||ns.indexOf(nl)>=0;
+    const CYCLE=["college","lycee","qualifiant","primaire"];
+    const sharedCycle=CYCLE.some(function(c){return nl.indexOf(c)>=0&&ns.indexOf(c)>=0});
+    const tcLevel=/^tronc commun/.test(ns)&&(nl==="tc"||nl.indexOf("tronc commun")>=0);
+    if(sameAsLevel||sharedCycle||tcLevel)stream="";
+  }
+  return base+(lvl?" · "+lvl:"")+(stream?" · "+stream:"");
 }
 async function pptBuild(d){
   if(typeof PptxGenJS==="undefined")throw new Error("pptxgenjs absent");
@@ -985,7 +1055,7 @@ async function pptBuild(d){
   pptx.defineLayout({name:"EG16x9",width:PPT_W,height:PPT_H});
   pptx.layout="EG16x9";
   pptx.author="EduGen AI";pptx.company="EduGen AI";pptx.title=String(d.title||"");
-  const kick=(DN(d.kind,"fr")||"Document").toUpperCase()+(d.level?" · "+LV(d.level):"")+(d.stream?" · "+d.stream:"");
+  const kick=egKicker(d);
   const prof=(typeof PROF!=="undefined")?String(PROF||""):"";
   const foot=(s,n)=>{s.addText(prof,{x:0.9,y:6.95,w:7,h:0.3,fontSize:10,color:PPTC.muted,fontFace:PPT_FONT});
     s.addText(String(n),{x:11.9,y:6.95,w:0.6,h:0.3,fontSize:10,color:PPTC.muted,fontFace:PPT_FONT,align:"right"})};
@@ -1087,7 +1157,7 @@ async function pptBuild(d){
       const flush=function(){if(run){y+=run;run=0}};
       for(const x of seq){
         if(x.fx){flush();y+=fxH(x.fx,fs2)+0.20}
-        else run+=hLine(pptClean(x.b||x.p),fs2);
+        else run+=hLine(sl.raw?String(x.b||x.p).replace(/\*\*/g,""):pptClean(x.b||x.p),fs2);
       }
       flush();return y;
     };
@@ -1109,7 +1179,7 @@ async function pptBuild(d){
           y+=h+0.16+0.16;
           continue;
         }
-        const t=pptClean(it.b||it.p);
+        const t=sl.raw?String(it.b||it.p).replace(/\*\*/g,""):pptClean(it.b||it.p);
         if(it.num)run.push({text:it.num+". "+t,options:{breakLine:true}});
         else run.push(it.b?{text:t,options:{bullet:{code:"25CF"},breakLine:true}}:{text:t,options:{breakLine:true}});
       }
