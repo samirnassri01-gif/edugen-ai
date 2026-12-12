@@ -859,7 +859,7 @@ async function pptBuild(d){
   let s=pptx.addSlide();
   s.background={color:PPTC.bg};
   /* emblème officiel : hauteur imposée, largeur déduite du rapport, jamais étiré */
-  const LOGO_H=0.85, LOGO_AR=1;             /* fichier 400x400 : rapport 1 */
+  const LOGO_H=1.15, LOGO_AR=1;             /* fichier 400x400 : rapport 1 */
   let logoX=0.40, logoRight=logoX;
   try{
     if(typeof EG_LOGO==="string"&&EG_LOGO.indexOf("data:image")===0){
@@ -870,18 +870,18 @@ async function pptBuild(d){
   }catch(e){}
   /* la ligne de niveau se décale à droite de l'emblème pour ne pas le heurter */
   const kickX=(logoRight>logoX)?(logoRight+0.22):0.9;
-  s.addText(kick,{x:kickX,y:0.75,w:12.4-kickX,h:0.35,fontSize:13,bold:true,color:PPTC.accent,fontFace:PPT_FONT,charSpacing:1});
+  s.addText(kick,{x:kickX,y:0.82,w:12.4-kickX,h:0.35,fontSize:13,bold:true,color:PPTC.accent,fontFace:PPT_FONT,charSpacing:1});
   const covT=pptClean(d.title||"");
   const covFs=pptOneLine(covT,11.4,42,32);     /* une ligne, jamais un mot orphelin, plancher 32 pt */
-  s.addText(covT,{x:0.9,y:1.45,w:11.5,h:2.1,fontSize:covFs,bold:true,color:PPTC.ink,fontFace:PPT_FONT,valign:"top"});
+  s.addText(covT,{x:0.9,y:1.80,w:11.5,h:0.80,fontSize:covFs,bold:true,color:PPTC.ink,fontFace:PPT_FONT,valign:"top"});
   /* nom du professeur à gauche, date du jour à droite ; jamais de date écrite en dur */
   {
     const nm=String(prof||"").trim();
-    if(nm)s.addText(nm,{x:0.9,y:2.38,w:7.2,h:0.34,fontSize:16,bold:true,color:PPTC.ink,fontFace:PPT_FONT,valign:"middle"});
-    s.addText(egDateFR(),{x:8.4,y:2.40,w:4.0,h:0.32,fontSize:14,color:PPTC.muted,fontFace:PPT_FONT,align:"right",valign:"middle"});
+    if(nm)s.addText(nm,{x:0.9,y:2.62,w:7.2,h:0.34,fontSize:16,bold:true,color:PPTC.ink,fontFace:PPT_FONT,valign:"middle"});
+    s.addText(egDateFR(),{x:8.4,y:2.64,w:4.0,h:0.32,fontSize:14,color:PPTC.muted,fontFace:PPT_FONT,align:"right",valign:"middle"});
   }
-  s.addShape(pptx.ShapeType.rect,{x:0.9,y:3.75,w:1.7,h:0.07,fill:{color:PPTC.accent},line:{color:PPTC.accent,width:0}});
-  s.addText(pptClean(DN(d.kind,"fr")||"")+(d.stream?" — "+d.stream:""),{x:0.9,y:4.0,w:11.5,h:0.5,fontSize:18,color:PPTC.muted,fontFace:PPT_FONT});
+  s.addShape(pptx.ShapeType.rect,{x:0.9,y:3.22,w:1.7,h:0.07,fill:{color:PPTC.accent},line:{color:PPTC.accent,width:0}});
+  s.addText(pptClean(DN(d.kind,"fr")||"")+(d.stream?" — "+d.stream:""),{x:0.9,y:3.46,w:11.5,h:0.5,fontSize:18,color:PPTC.muted,fontFace:PPT_FONT});
   foot(s,1);
 
   const slides=pptSlides(d);
