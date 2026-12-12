@@ -23,6 +23,9 @@ jobs:
       - name: Controle du vocabulaire du materiel
         run: node check-vocab.js
 
+      - name: Controle du niveau des lecons
+        run: node check-levels.js
+
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
