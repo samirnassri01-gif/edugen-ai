@@ -945,8 +945,9 @@ function egItemBands(lines){
     if(!isQ(t))continue;
     /* la bande imprimée d'un item : sa ligne, plus les fragments abîmés juste au-dessus
        (numérateur d'une formule coupée). Les fragments du dessous vont à la question suivante. */
+    var floor=out.length?out[out.length-1].end:-1;
     var start=i;
-    while(start-1>=0){
+    while(start-1>floor){
       var up=join(lines[start-1]);
       if(!up||isQ(up)||!frag(up)||!egItemDamage(up))break;
       start--;
@@ -967,6 +968,9 @@ function egItemBands(lines){
       if(!bad)bad=egItemDamage(tk);
     }
     if(!bad)continue;
+    /* une formule cassée s'étale sur plusieurs lignes : un item d'une seule ligne
+       dont le texte se recompose n'est pas découpé (le signe en zone privée s'affiche) */
+    if(end<=start)continue;
     out.push({start:start,end:end,q:i,txt:t.slice(0,60),why:bad});
     i=end;
   }
@@ -1043,11 +1047,18 @@ async function egFigScanDoc(buf){
         for(var bi=0;bi<bands.length;bi++){
           var B=bands[bi],LS=lines[B.start],LE=lines[B.end];
           var fs1=LS.items[0].h||medFs,fs2=LE.items[0].h||medFs;
-          var topPt=LS.y+0.95*fs1, botPt=LE.y-0.35*fs2;
-          var xL=1e9;
-          for(var kk=B.start;kk<=B.end;kk++)for(var jj=0;jj<lines[kk].items.length;jj++){var xx=lines[kk].items[jj].x;if(xx<xL)xL=xx}
-          var xR=vp.viewBox[2]-14;
-          var p0=vp.convertToViewportPoint(Math.max(0,xL-8),topPt),p1=vp.convertToViewportPoint(xR,botPt);
+          /* le numérateur d'une fraction posée monte au-dessus de la ligne : on ouvre large en haut
+             (1,2 fois le corps au-dessus du sommet du texte), le blanc ne se voit pas, un exposant coupé oui */
+          var topPt=LS.y+2.15*fs1, botPt=LE.y-0.35*fs2;
+          /* bord : l'étendue du texte de la bande, pas la colonne entière (filets et blanc dehors) */
+          var xL=1e9,xR=0;
+          for(var kk=B.start;kk<=B.end;kk++)for(var jj=0;jj<lines[kk].items.length;jj++){
+            var it3=lines[kk].items[jj],xx=it3.x,xw=it3.width||0;
+            if(xx<xL)xL=xx;
+            if(xx+xw>xR)xR=xx+xw;
+          }
+          xR=Math.min(xR+4,vp.viewBox[2]-14);xL=Math.max(0,xL-1);   /* 1 pt : le filet de colonne reste dehors */
+          var p0=vp.convertToViewportPoint(Math.max(0,xL),topPt),p1=vp.convertToViewportPoint(xR,botPt);
           var ix0=Math.max(0,Math.round(Math.min(p0[0],p1[0]))),iy0=Math.max(0,Math.round(Math.min(p0[1],p1[1])));
           var ix1=Math.min(cv.width,Math.round(Math.max(p0[0],p1[0]))),iy1=Math.min(cv.height,Math.round(Math.max(p0[1],p1[1])));
           if(ix1-ix0<40||iy1-iy0<14)continue;
@@ -1055,9 +1066,29 @@ async function egFigScanDoc(buf){
           c5.getContext("2d").drawImage(cv,ix0,iy0,c5.width,c5.height,0,0,c5.width,c5.height);
           items.push({u:c5.toDataURL("image/png"),h:c5.height/(vp.scale||2.8),b:0,fs:medFs,
                       ar:c5.width/c5.height,fx:1,pg:p,start:B.start,end:B.end,q:B.q,txt:B.txt,why:B.why,
-                      dpi:Math.round((vp.scale||2.8)*72)});
+                      ix:[ix0,iy0,ix1,iy1],dpi:Math.round((vp.scale||2.8)*72)});
         }
       }catch(e){}
+      /* la bande est agrandie sur la diapo : on la redécoupe d'un rendu plus fin (403 dpi)
+         pour qu'elle reste nette à la taille du texte de la diapo */
+      if(items.length){
+        try{
+          var S2=5.6,vp2=page.getViewport({scale:S2});
+          var cv2=document.createElement("canvas");cv2.width=Math.round(vp2.width);cv2.height=Math.round(vp2.height);
+          var ctx2=cv2.getContext("2d",{willReadFrequently:true});
+          ctx2.fillStyle="#fff";ctx2.fillRect(0,0,cv2.width,cv2.height);
+          await page.render({canvasContext:ctx2,viewport:vp2}).promise;
+          var kr=S2/S;
+          for(var qi=0;qi<items.length;qi++){
+            var I2=items[qi];if(!I2.ix)continue;
+            var a0=Math.round(I2.ix[0]*kr),b0=Math.round(I2.ix[1]*kr),a1=Math.round(I2.ix[2]*kr),b1=Math.round(I2.ix[3]*kr);
+            if(a1-a0<20||b1-b0<10)continue;
+            var c6=document.createElement("canvas");c6.width=a1-a0;c6.height=b1-b0;
+            c6.getContext("2d").drawImage(cv2,a0,b0,c6.width,c6.height,0,0,c6.width,c6.height);
+            I2.u=c6.toDataURL("image/png");I2.ar=c6.width/c6.height;I2.dpi=Math.round(S2*72);
+          }
+        }catch(e){}
+      }
       res.pages.push({page:p,lines:lines,regions:regs,items:items});
       window.__egFigLog.push({page:p,regions:regs.length,
         sizes:regs.map(function(x){return [Math.round(x.w),Math.round(x.h)]})});
@@ -1106,13 +1137,16 @@ if(typeof pdfTextCrops==="function"){
       var orphan=0;
       /* items abîmés : la bande imprimée remplace le texte */
       if(scan&&scan.pages){
-        var offs=[0],cur=0;
-        while(true){var nl=txt.indexOf("\n",cur);if(nl<0)break;offs.push(nl+1);cur=nl+1}
+        /* les décalages de lignes changent à chaque remplacement : on les recalcule avant chaque item */
+        var offs=[];
+        var mkOffs=function(){offs=[0];var cc=0;while(true){var nl=txt.indexOf("\n",cc);if(nl<0)break;offs.push(nl+1);cc=nl+1}};
+        mkOffs();
         var lineAt=function(k){var st=offs[k]||0,en=(k+1<offs.length)?offs[k+1]-1:txt.length;return {st:st,en:en,t:txt.slice(st,en)}}
         var used=0;
         for(var pi=0;pi<scan.pages.length;pi++){
           var its=scan.pages[pi].items||[];
           for(var ii=0;ii<its.length;ii++){
+            mkOffs();
             var I=its[ii],QL=scan.pages[pi].lines[I.q];
             var qstr="";for(var qj=0;qj<QL.items.length;qj++)qstr+=QL.items[qj].s;
             var qtok=(qstr.trim().match(/^\d+(?:-\d+){1,2}-/)||[""])[0];
@@ -1122,38 +1156,17 @@ if(typeof pdfTextCrops==="function"){
               if(lineAt(li).t.trim().indexOf(qtok)===0){hit=li;break}
             }
             if(hit<0){window.__egItemStats.items.push({page:I.pg,placed:0,why:I.why});continue}
-            /* la bande commence à la première ligne découpée (numérateur compris) */
+            /* la bande commence à la première ligne découpée (numérateur compris) et s'arrête
+               juste avant la question suivante : aucune question ne peut disparaître */
             var hitStart=Math.max(0,hit-(I.q-I.start));
-            var A2=lineAt(hitStart),endLine=hit+(I.end-I.start);
-            var B2=lineAt(Math.min(endLine,offs.length-1));
-            var nI=r.crops.length;
-            r.crops.push({u:I.u,h:I.h,b:0,fs:I.fs,ar:I.ar,desc:"énoncé imprimé",pg:I.pg,fig:1,fx:1,dpi:I.dpi});
-            txt=txt.slice(0,A2.st)+"\u27E6eq"+nI+"\u27E7\u27E6fig"+nI+":énoncé imprimé du document\u27E7"+txt.slice(B2.en);
-            used=hit+1;
-            window.__egItemStats.cropped++;
-            window.__egItemStats.items.push({page:I.pg,placed:1,why:I.why,txt:I.txt});
-          }
-        }
-      }
-      if(scan&&scan.pages){
-        for(var pi=0;pi<scan.pages.length;pi++){
-          var its=scan.pages[pi].items||[];
-          for(var ii=0;ii<its.length;ii++){
-            var I=its[ii],LS=scan.pages[pi].lines[I.start];
-            var strI="";for(var qj=0;qj<LS.items.length;qj++)strI+=LS.items[qj].s;
-            var probeI=strI.trim().slice(0,24);
-            var posI=probeI?txt.indexOf(probeI):-1;
-            if(posI<0){window.__egItemStats.items.push({page:I.pg,placed:0,why:I.why});continue}
-            var e1=txt.indexOf("\n",posI);if(e1<0)e1=txt.length;
-            var extraN=I.end-I.start;
-            for(var x3=0;x3<extraN;x3++){
-              var e2=txt.indexOf("\n",e1+1);
-              if(e2<0){e1=txt.length;break}
-              e1=e2;
+            var A2=lineAt(hitStart),endSt=txt.length;
+            for(var lj=hit+1;lj<offs.length;lj++){
+              if(/^\s*\d+(?:-\d+){1,2}-/.test(lineAt(lj).t)){endSt=lineAt(lj).st;break}
             }
             var nI=r.crops.length;
             r.crops.push({u:I.u,h:I.h,b:0,fs:I.fs,ar:I.ar,desc:"énoncé imprimé",pg:I.pg,fig:1,fx:1,dpi:I.dpi});
-            txt=txt.slice(0,posI)+"\u27E6eq"+nI+"\u27E7\u27E6fig"+nI+":énoncé imprimé du document\u27E7"+txt.slice(e1);
+            txt=txt.slice(0,A2.st)+"\u27E6eq"+nI+"\u27E7\u27E6fig"+nI+":énoncé imprimé du document\u27E7\n"+txt.slice(endSt);
+            used=hit+1;
             window.__egItemStats.cropped++;
             window.__egItemStats.items.push({page:I.pg,placed:1,why:I.why,txt:I.txt});
           }
