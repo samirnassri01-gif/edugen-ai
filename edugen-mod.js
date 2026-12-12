@@ -49,7 +49,30 @@ function pptClean(x){
   t=t.replace(/\bL\s*-\s*1\b/g,"L⁻¹");
   /* le signe de l'ion dans « HO(-aq) » est un exposant */
   t=t.replace(/\(\s*-\s*aq\s*\)/gi,"⁻(aq)").replace(/\(\s*\+\s*aq\s*\)/gi,"⁺(aq)");
+  t=pptChem(t);
   return t.replace(/\s{2,}/g," ").trim();
+}
+
+/* notation chimique : charge en exposant, indice stœchiométrique, flèche.
+   « (aq) » et « (s) » restent à la ligne de base : seuls les chiffres APRÈS « ) » descendent. */
+const PPT_SUP={"0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹","+":"⁺","-":"⁻"};
+const PPT_SUB={"0":"₀","1":"₁","2":"₂","3":"₃","4":"₄","5":"₅","6":"₆","7":"₇","8":"₈","9":"₉"};
+function pptSup(str){return String(str).split("").map(function(c){return PPT_SUP[c]||c}).join("")}
+function pptSub(str){return String(str).split("").map(function(c){return PPT_SUB[c]||c}).join("")}
+function pptChem(t){
+  let s=String(t||"");
+  /* flèche : -> , -&gt; , => , ou la flèche déjà bonne */
+  s=s.replace(/\s*(?:-{1,2}&?gt;|-{1,2}>|=>|→)\s*/g," → ");
+  /* charge écrite avec un caret : ^- , ^+ , ^2- , ^{2+} */
+  s=s.replace(/\^\{?\s*([0-9]*)\s*([+-])\s*\}?/g,function(m,d,sg){return pptSup(d)+PPT_SUP[sg]});
+  s=s.replace(/([⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻])\s*:/g,"$1 :");
+  /* charge collée à un élément sans caret : Na+ , Fe²+ , Al³+ (jamais un mot de prose) */
+  s=s.replace(/(\b[A-Z][a-z]?)([⁰¹²³⁴⁵⁶⁷⁸⁹]*)([+-])(?=\s|\(|\)|$|,|;|\.)/g,function(m,el,d,sg){return el+pptSup(d)+PPT_SUP[sg]});
+  /* indice : un chiffre juste après « ) » dans une formule */
+  s=s.replace(/\)([0-9]+)/g,function(m,d){return ")"+pptSub(d)});
+  /* indice : un chiffre après un élément quand un autre élément ou une parenthèse suit (H2O, NO3, CO2) */
+  s=s.replace(/([A-Za-z])([0-9]+)(?=[A-Z]|\)|⁻|⁺|$)/g,function(m,el,d){return el+pptSub(d)});
+  return s;
 }
 
 /* glyphes de police Symbol (zone privée Unicode) : ils s'affichent comme des trous */
@@ -128,7 +151,11 @@ function pptBlocks(md){
       const it=[];const ord=/^\s*(\d|[a-z][.)])/.test(l);
       const reI=ord?/^\s*(\d+[.)]|\d+-\d+[-.)]?|[a-z][.)])\s+/:/^\s*[-*•]\s+/;
       while(i<L.length){
-        if(reI.test(L[i])){it.push(L[i].replace(/^\s*([-*•]|\d+[.)]|\d+-\d+[-.)]?|[a-z][.)])\s+/,""));i++;continue}
+        if(reI.test(L[i])){
+          const mo=/^\s*(\d+)[.)]\s+/.exec(L[i]);
+          /* question numérotée : le numéro est gardé (marqueur privé, retiré au rendu) */
+          it.push((mo?"\u0001"+mo[1]+"\u0002":"")+L[i].replace(/^\s*([-*•]|\d+[.)]|\d+-\d+[-.)]?|[a-z][.)])\s+/,""));
+          i++;continue}
         if(!L[i].trim()&&i+1<L.length&&reI.test(L[i+1])){i++;continue}
         break;
       }
@@ -147,6 +174,38 @@ function pptBlocks(md){
   }
   return B;
 }
+/* une consigne de gabarit n'est pas un titre : « Objectifs : 3 à 4 puces courtes (…) » -> « Objectifs » */
+const PPT_INSTR=/(?:puces?\b|mots?\s+maximum|phrases?\s+maximum|saura\s+faire|données,\s*relation,\s*calcul|\b\d+\s*à\s*\d+\b|\b\d+\s*à\s+(?:pas|des?\b)|\bmaximum\b)/i;
+function pptTitleOf(t){
+  let s=String(t==null?"":t).replace(/\s+/g," ").trim();
+  if(!s)return "";
+  let head=s;
+  const c=s.search(/\s*[:：]\s*/);
+  if(c>0)head=s.slice(0,c);
+  else{
+    const m=s.search(/\b\d+\s*à\s*|\b\d+\s+puces?\b|\bun\s+énoncé\b|\b2\s+questions\b/i);
+    if(m>0)head=s.slice(0,m);
+  }
+  head=head.replace(/[\s,;:.\-–—]+$/,"").trim();
+  if(!head||PPT_INSTR.test(head)||/^<.*>$/.test(head))return "";
+  return head;
+}
+/* contraintes lues dans la consigne, pour les tenir sur la sortie */
+function pptConstraint(t){
+  const s=String(t==null?"":t);
+  const rng=/(\d+)\s*à\s*(\d+)\s*puces?/i.exec(s);
+  const malformed=/\d+\s*à\s+pas\b/i.test(s)||/\bà\s+puces?\b/i.test(s);
+  const w=/(\d+)\s*mots?\s+maximum/i.exec(s);
+  const saysPuces=/puces?/i.test(s);
+  let maxB=null,maxW=null;
+  if(rng){maxB=Math.max(2,Math.min(7,parseInt(rng[2],10)))}
+  else if(malformed||saysPuces){maxB=5}          /* gabarit : 3 à 5 puces pour une notion */
+  if(w)maxW=Math.max(4,Math.min(30,parseInt(w[1],10)));
+  else if(saysPuces)maxW=12;
+  if(maxB===null&&maxW===null)return null;
+  return {maxB:maxB,maxW:maxW,txt:s.replace(/^.*?:\s*/,"").slice(0,80)};
+}
+
 function pptSlides(d){
   let md=String(d.md||"");
   try{md=pptPUA(md)}catch(e){}
@@ -174,7 +233,7 @@ function pptSlides(d){
   const B=pptBlocks(body);
   const slides=[];
   let cur=null,pendingImg=null,leadImg=null;
-  const mk=t=>({type:"content",title:pptClean(t||""),bullets:[],paras:[],items:[],table:null,formula:null,img:null});
+  const mk=t=>({type:"content",title:pptClean(t||""),bullets:[],paras:[],items:[],table:null,formula:null,img:null,maxB:null,maxW:null});
   const push=()=>{
     if(pendingImg&&cur&&cur.title&&!cur.img&&cur.bullets.length<4){cur.img=pendingImg;pendingImg=null}
     if(cur&&(cur.title||cur.bullets.length||cur.paras.length||cur.table||cur.formula||cur.img))slides.push(cur);
@@ -182,14 +241,20 @@ function pptSlides(d){
   for(const b of B){
     if(b.t=="h"){
       if(b.l==1)continue;
-      push();cur=mk(b.x);continue;
+      push();
+      cur=mk(pptTitleOf(b.x));            /* la consigne du gabarit ne devient jamais un titre */
+      const k=pptConstraint(b.x);
+      if(k){cur.maxB=k.maxB;cur.maxW=k.maxW}
+      continue;
     }
     if(!cur)cur=mk("");
     if(b.t=="l"){
       for(const it of b.it){
         const c=pptClean(it);
         if(!c||/^[-–—·*|_\s]+$/.test(c))continue;
-        cur.bullets.push(it);cur.items.push({b:it})
+        const mo=/^\u0001(\d+)\u0002/.exec(it);
+        if(mo){cur.bullets.push(it);cur.items.push({b:it.slice(mo[0].length),num:mo[1]})}
+        else{cur.bullets.push(it);cur.items.push({b:it})}
       }
       continue;
     }
@@ -233,11 +298,12 @@ function pptSlides(d){
   };
   const split=[];
   for(const sl of out){
-    const its=(sl.items||[]).map(function(it){return it.fx?{fx:it.fx}:(it.b?{b:fixLine(it.b)}:{p:fixLine(it.p)})});
-    if(its.length<=7){split.push(Object.assign({},sl,{items:its}));continue}
+    const its=(sl.items||[]).map(function(it){return it.fx?{fx:it.fx}:(it.b?{b:fixLine(it.b),num:it.num}:{p:fixLine(it.p)})});
+    const cap=Math.max(2,Math.min(7,sl.maxB||7));
+    if(its.length<=cap){split.push(Object.assign({},sl,{items:its}));continue}
     const ttl=sl.title||pptClean(d.title||"")||"Exercice";
     /* répartition régulière : pas de dernière diapo à un seul élément */
-    const per=Math.ceil(its.length/Math.ceil(its.length/7));
+    const per=Math.ceil(its.length/Math.ceil(its.length/cap));
     for(let k=0;k<its.length;k+=per){
       const chunk=its.slice(k,k+per);
       split.push(Object.assign({},sl,{title:ttl+(k?" (suite)":""),items:chunk,
@@ -247,7 +313,19 @@ function pptSlides(d){
     }
   }
   out.length=0;for(const sl of split)out.push(sl);
-  for(const sl of out){if(!sl.title)sl.title=pptClean(d.title||"")||"Exercice"}
+  for(const sl of out){
+    const t=pptTitleOf(sl.title);
+    sl.title=t||pptClean(d.title||"")||"Exercice";
+  }
+  /* compte par diapo : puces et mot le plus long, pour vérifier la contrainte annoncée */
+  try{
+    window.__egPptReport=out.map(function(sl){
+      const bs=(sl.items||[]).filter(function(x){return x.b});
+      const words=bs.map(function(x){return String(x.b||"").replace(/[*_=]/g,"").trim().split(/\s+/).filter(Boolean).length});
+      return {title:sl.title,bullets:bs.length,longest:words.length?Math.max.apply(null,words):0,
+              maxB:sl.maxB||null,maxW:sl.maxW||null,paras:(sl.items||[]).filter(function(x){return x.p}).length};
+    });
+  }catch(e){}
   /* pas de diapo presque vide : une diapo d'un seul élément rejoint la suivante */
   const weight=function(sl){return (sl.items||[]).length+(sl.img?4:0)+(sl.table?4:0)+(sl.formula?2:0)};
   for(let pass=0;pass<3;pass++){
@@ -256,6 +334,7 @@ function pptSlides(d){
       const a=out[k],b=out[k+1];
       if(weight(a)>1||a.img||a.table)continue;
       if(b.img||b.table||weight(b)>7)continue;
+      if(b.maxB&&(b.items||[]).length+(a.items||[]).length>b.maxB)continue;
       b.items=(a.items||[]).concat(b.items||[]);
       b.bullets=(a.items||[]).filter(function(x){return x.b}).map(function(x){return x.b}).concat(b.bullets||[]);
       b.paras=(a.items||[]).filter(function(x){return x.p}).map(function(x){return x.p}).concat(b.paras||[]);
@@ -403,7 +482,8 @@ async function pptBuild(d){
           continue;
         }
         const t=pptClean(it.b||it.p);
-        run.push(it.b?{text:t,options:{bullet:{code:"25CF"},breakLine:true}}:{text:t,options:{breakLine:true}});
+        if(it.num)run.push({text:it.num+". "+t,options:{breakLine:true}});
+        else run.push(it.b?{text:t,options:{bullet:{code:"25CF"},breakLine:true}}:{text:t,options:{breakLine:true}});
       }
       flush();
     }
