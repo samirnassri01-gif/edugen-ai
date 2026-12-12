@@ -877,11 +877,11 @@ async function pptBuild(d){
   /* nom du professeur à gauche, date du jour à droite ; jamais de date écrite en dur */
   {
     const nm=String(prof||"").trim();
-    if(nm)s.addText(nm,{x:0.9,y:2.62,w:7.2,h:0.34,fontSize:16,bold:true,color:PPTC.ink,fontFace:PPT_FONT,valign:"middle"});
-    s.addText(egDateFR(),{x:8.4,y:2.64,w:4.0,h:0.32,fontSize:14,color:PPTC.muted,fontFace:PPT_FONT,align:"right",valign:"middle"});
+    if(nm)s.addText(nm,{x:0.9,y:2.74,w:7.2,h:0.34,fontSize:16,bold:true,color:PPTC.ink,fontFace:PPT_FONT,valign:"middle"});
+    s.addText(egDateFR(),{x:8.4,y:2.76,w:4.0,h:0.32,fontSize:14,color:PPTC.muted,fontFace:PPT_FONT,align:"right",valign:"middle"});
   }
-  s.addShape(pptx.ShapeType.rect,{x:0.9,y:3.22,w:1.7,h:0.07,fill:{color:PPTC.accent},line:{color:PPTC.accent,width:0}});
-  s.addText(pptClean(DN(d.kind,"fr")||"")+(d.stream?" — "+d.stream:""),{x:0.9,y:3.46,w:11.5,h:0.5,fontSize:18,color:PPTC.muted,fontFace:PPT_FONT});
+  s.addShape(pptx.ShapeType.rect,{x:0.9,y:2.46,w:1.7,h:0.07,fill:{color:PPTC.accent},line:{color:PPTC.accent,width:0}});
+  s.addText(pptClean(DN(d.kind,"fr")||"")+(d.stream?" — "+d.stream:""),{x:0.9,y:3.36,w:11.5,h:0.5,fontSize:18,color:PPTC.muted,fontFace:PPT_FONT});
   foot(s,1);
 
   const slides=pptSlides(d);
