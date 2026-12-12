@@ -832,6 +832,18 @@ function pptLastLineWords(t,maxIn,fs){
   if(lines<2)return 0;
   return Math.ceil((n-(lines-1)*cpl)/8);      /* ~8 caractères par mot : moins d'un mot restant */
 }
+/* date du jour en français, au fuseau du Maroc, jamais une chaîne écrite d'avance */
+function egDateFR(){
+  const M=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+  try{
+    const p=new Intl.DateTimeFormat("fr-FR",{timeZone:"Africa/Casablanca",day:"numeric",month:"numeric",year:"numeric"}).formatToParts(new Date());
+    const g=function(t){const x=p.find(function(k){return k.type===t});return x?x.value:""};
+    const d=parseInt(g("day"),10), mo=parseInt(g("month"),10), y=g("year");
+    if(d&&mo&&y)return d+" "+M[mo-1]+" "+y;
+  }catch(e){}
+  const n=new Date();
+  return n.getDate()+" "+M[n.getMonth()]+" "+n.getFullYear();
+}
 async function pptBuild(d){
   if(typeof PptxGenJS==="undefined")throw new Error("pptxgenjs absent");
   const pptx=new PptxGenJS();
@@ -846,10 +858,28 @@ async function pptBuild(d){
   /* cover */
   let s=pptx.addSlide();
   s.background={color:PPTC.bg};
-  s.addText(kick,{x:0.9,y:0.75,w:11.5,h:0.35,fontSize:13,bold:true,color:PPTC.accent,fontFace:PPT_FONT,charSpacing:1});
+  /* emblème officiel : hauteur imposée, largeur déduite du rapport, jamais étiré */
+  const LOGO_H=0.85, LOGO_AR=1;             /* fichier 400x400 : rapport 1 */
+  let logoX=0.40, logoRight=logoX;
+  try{
+    if(typeof EG_LOGO==="string"&&EG_LOGO.indexOf("data:image")===0){
+      const lw=LOGO_H*LOGO_AR;
+      s.addImage({data:EG_LOGO,x:logoX,y:0.40,w:lw,h:LOGO_H,sizing:{type:"contain",w:lw,h:LOGO_H}});
+      logoRight=logoX+lw;
+    }
+  }catch(e){}
+  /* la ligne de niveau se décale à droite de l'emblème pour ne pas le heurter */
+  const kickX=(logoRight>logoX)?(logoRight+0.22):0.9;
+  s.addText(kick,{x:kickX,y:0.75,w:12.4-kickX,h:0.35,fontSize:13,bold:true,color:PPTC.accent,fontFace:PPT_FONT,charSpacing:1});
   const covT=pptClean(d.title||"");
   const covFs=pptOneLine(covT,11.4,42,32);     /* une ligne, jamais un mot orphelin, plancher 32 pt */
   s.addText(covT,{x:0.9,y:1.45,w:11.5,h:2.1,fontSize:covFs,bold:true,color:PPTC.ink,fontFace:PPT_FONT,valign:"top"});
+  /* nom du professeur à gauche, date du jour à droite ; jamais de date écrite en dur */
+  {
+    const nm=String(prof||"").trim();
+    if(nm)s.addText(nm,{x:0.9,y:2.38,w:7.2,h:0.34,fontSize:16,bold:true,color:PPTC.ink,fontFace:PPT_FONT,valign:"middle"});
+    s.addText(egDateFR(),{x:8.4,y:2.40,w:4.0,h:0.32,fontSize:14,color:PPTC.muted,fontFace:PPT_FONT,align:"right",valign:"middle"});
+  }
   s.addShape(pptx.ShapeType.rect,{x:0.9,y:3.75,w:1.7,h:0.07,fill:{color:PPTC.accent},line:{color:PPTC.accent,width:0}});
   s.addText(pptClean(DN(d.kind,"fr")||"")+(d.stream?" — "+d.stream:""),{x:0.9,y:4.0,w:11.5,h:0.5,fontSize:18,color:PPTC.muted,fontFace:PPT_FONT});
   foot(s,1);
