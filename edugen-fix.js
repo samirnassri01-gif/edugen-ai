@@ -920,6 +920,61 @@ function egFigPageRegions(ctx,cv,vp,lines,medFs,pg){
   return out;
 }
 window.__egFigPageRegions=egFigPageRegions;
+/* 5j. un item dont la couche texte est abîmée est découpé tel qu'il est imprimé.
+   Test de chaîne, pas de jugement visuel : glyphe privé, caret, exposant manquant, parenthèse ouverte. */
+window.__egItemStats={cropped:0,kept:0,items:[]};
+function egItemDamage(t){
+  var s=String(t||"").replace(/^\s*\d+(?:-\d+){1,2}-?\s*/,"");   /* le numéro de question n'est pas un défaut */
+  /* un opérateur en zone privée (moins, plus, égal) est un trou certain ;
+     une lettre grecque en zone privée (τ, K) s'affiche correctement et ne justifie pas une découpe */
+  if(/[\uF020-\uF03F]/.test(s))return "opérateur en zone privée";
+  if(/[\uE000-\uF8FF]/.test(s)&&(/\^/.test(s)||/[=]/.test(s)))return "glyphe privé dans une formule";
+  if(/\^/.test(s))return "caret";
+  if(/\d\s*-\s*[A-Za-z]/.test(s))return "exposant manquant";
+  var o=(s.match(/\(/g)||[]).length,c=(s.match(/\)/g)||[]).length;
+  if(o!==c)return "parenthèse non fermée";
+  return null;
+}
+function egItemBands(lines){
+  var join=function(L){var t="";for(var j=0;j<L.items.length;j++)t+=(j?" ":"")+L.items[j].s;return t.trim()};
+  var isQ=function(t){return /^\s*\d+(?:-\d+){1,2}-/.test(t)};
+  var frag=function(t){t=String(t||"").trim();return !!t&&t.length<=48&&t.split(/\s+/).length<=6};
+  var out=[];
+  for(var i=0;i<lines.length;i++){
+    var t=join(lines[i]);
+    if(!isQ(t))continue;
+    /* la bande imprimée d'un item : sa ligne, plus les fragments abîmés juste au-dessus
+       (numérateur d'une formule coupée). Les fragments du dessous vont à la question suivante. */
+    var start=i;
+    while(start-1>=0){
+      var up=join(lines[start-1]);
+      if(!up||isQ(up)||!frag(up)||!egItemDamage(up))break;
+      start--;
+    }
+    var end=i;
+    /* si l'item est abîmé, le dénominateur imprimé juste en dessous fait partie de sa bande */
+    var dmgSelf=egItemDamage(join(lines[i]));
+    if(dmgSelf){
+      while(end+1<lines.length){
+        var dn=join(lines[end+1]);
+        if(!dn||isQ(dn)||!frag(dn))break;
+        end++;
+      }
+    }
+    var band="",bad=null;
+    for(var k=start;k<=end;k++){
+      var tk=join(lines[k]);band+=" "+tk;
+      if(!bad)bad=egItemDamage(tk);
+    }
+    if(!bad)continue;
+    out.push({start:start,end:end,q:i,txt:t.slice(0,60),why:bad});
+    i=end;
+  }
+  return out;
+}
+window.__egItemBands=egItemBands;
+window.__egItemDamage=egItemDamage;
+
 window.__egFigLines=egFigLines;
 window.__egFigLog=[];window.__egVer="v9-margin";
 /* balayage complet : un rendu par page, indépendant de la boucle de l'application */
@@ -981,7 +1036,29 @@ async function egFigScanDoc(buf){
           c.ar=c3.width/c3.height;
         }catch(e){}
       }
-      res.pages.push({page:p,lines:lines,regions:regs});
+      /* items abîmés : découpe de la bande imprimée, question comprise */
+      var items=[];
+      try{
+        var bands=egItemBands(lines);
+        for(var bi=0;bi<bands.length;bi++){
+          var B=bands[bi],LS=lines[B.start],LE=lines[B.end];
+          var fs1=LS.items[0].h||medFs,fs2=LE.items[0].h||medFs;
+          var topPt=LS.y+0.95*fs1, botPt=LE.y-0.35*fs2;
+          var xL=1e9;
+          for(var kk=B.start;kk<=B.end;kk++)for(var jj=0;jj<lines[kk].items.length;jj++){var xx=lines[kk].items[jj].x;if(xx<xL)xL=xx}
+          var xR=vp.viewBox[2]-14;
+          var p0=vp.convertToViewportPoint(Math.max(0,xL-8),topPt),p1=vp.convertToViewportPoint(xR,botPt);
+          var ix0=Math.max(0,Math.round(Math.min(p0[0],p1[0]))),iy0=Math.max(0,Math.round(Math.min(p0[1],p1[1])));
+          var ix1=Math.min(cv.width,Math.round(Math.max(p0[0],p1[0]))),iy1=Math.min(cv.height,Math.round(Math.max(p0[1],p1[1])));
+          if(ix1-ix0<40||iy1-iy0<14)continue;
+          var c5=document.createElement("canvas");c5.width=ix1-ix0;c5.height=iy1-iy0;
+          c5.getContext("2d").drawImage(cv,ix0,iy0,c5.width,c5.height,0,0,c5.width,c5.height);
+          items.push({u:c5.toDataURL("image/png"),h:c5.height/(vp.scale||2.8),b:0,fs:medFs,
+                      ar:c5.width/c5.height,fx:1,pg:p,start:B.start,end:B.end,q:B.q,txt:B.txt,why:B.why,
+                      dpi:Math.round((vp.scale||2.8)*72)});
+        }
+      }catch(e){}
+      res.pages.push({page:p,lines:lines,regions:regs,items:items});
       window.__egFigLog.push({page:p,regions:regs.length,
         sizes:regs.map(function(x){return [Math.round(x.w),Math.round(x.h)]})});
     }
@@ -1027,6 +1104,61 @@ if(typeof pdfTextCrops==="function"){
       var scan=null;
       try{scan=await egFigScanDoc(myBuf)}catch(e){}
       var orphan=0;
+      /* items abîmés : la bande imprimée remplace le texte */
+      if(scan&&scan.pages){
+        var offs=[0],cur=0;
+        while(true){var nl=txt.indexOf("\n",cur);if(nl<0)break;offs.push(nl+1);cur=nl+1}
+        var lineAt=function(k){var st=offs[k]||0,en=(k+1<offs.length)?offs[k+1]-1:txt.length;return {st:st,en:en,t:txt.slice(st,en)}}
+        var used=0;
+        for(var pi=0;pi<scan.pages.length;pi++){
+          var its=scan.pages[pi].items||[];
+          for(var ii=0;ii<its.length;ii++){
+            var I=its[ii],QL=scan.pages[pi].lines[I.q];
+            var qstr="";for(var qj=0;qj<QL.items.length;qj++)qstr+=QL.items[qj].s;
+            var qtok=(qstr.trim().match(/^\d+(?:-\d+){1,2}-/)||[""])[0];
+            if(!qtok){window.__egItemStats.items.push({page:I.pg,placed:0,why:I.why});continue}
+            var hit=-1;
+            for(var li=used;li<offs.length;li++){
+              if(lineAt(li).t.trim().indexOf(qtok)===0){hit=li;break}
+            }
+            if(hit<0){window.__egItemStats.items.push({page:I.pg,placed:0,why:I.why});continue}
+            /* la bande commence à la première ligne découpée (numérateur compris) */
+            var hitStart=Math.max(0,hit-(I.q-I.start));
+            var A2=lineAt(hitStart),endLine=hit+(I.end-I.start);
+            var B2=lineAt(Math.min(endLine,offs.length-1));
+            var nI=r.crops.length;
+            r.crops.push({u:I.u,h:I.h,b:0,fs:I.fs,ar:I.ar,desc:"énoncé imprimé",pg:I.pg,fig:1,fx:1,dpi:I.dpi});
+            txt=txt.slice(0,A2.st)+"\u27E6eq"+nI+"\u27E7\u27E6fig"+nI+":énoncé imprimé du document\u27E7"+txt.slice(B2.en);
+            used=hit+1;
+            window.__egItemStats.cropped++;
+            window.__egItemStats.items.push({page:I.pg,placed:1,why:I.why,txt:I.txt});
+          }
+        }
+      }
+      if(scan&&scan.pages){
+        for(var pi=0;pi<scan.pages.length;pi++){
+          var its=scan.pages[pi].items||[];
+          for(var ii=0;ii<its.length;ii++){
+            var I=its[ii],LS=scan.pages[pi].lines[I.start];
+            var strI="";for(var qj=0;qj<LS.items.length;qj++)strI+=LS.items[qj].s;
+            var probeI=strI.trim().slice(0,24);
+            var posI=probeI?txt.indexOf(probeI):-1;
+            if(posI<0){window.__egItemStats.items.push({page:I.pg,placed:0,why:I.why});continue}
+            var e1=txt.indexOf("\n",posI);if(e1<0)e1=txt.length;
+            var extraN=I.end-I.start;
+            for(var x3=0;x3<extraN;x3++){
+              var e2=txt.indexOf("\n",e1+1);
+              if(e2<0){e1=txt.length;break}
+              e1=e2;
+            }
+            var nI=r.crops.length;
+            r.crops.push({u:I.u,h:I.h,b:0,fs:I.fs,ar:I.ar,desc:"énoncé imprimé",pg:I.pg,fig:1,fx:1,dpi:I.dpi});
+            txt=txt.slice(0,posI)+"\u27E6eq"+nI+"\u27E7\u27E6fig"+nI+":énoncé imprimé du document\u27E7"+txt.slice(e1);
+            window.__egItemStats.cropped++;
+            window.__egItemStats.items.push({page:I.pg,placed:1,why:I.why,txt:I.txt});
+          }
+        }
+      }
       if(scan&&scan.pages){
         for(var p=0;p<scan.pages.length;p++){
           var pgd=scan.pages[p];
@@ -1065,6 +1197,7 @@ if(typeof pdfTextCrops==="function"){
         }
       }
       r.text=txt;
+      try{window.__egItemStats.kept=String(txt).split(/\n/).filter(function(l){return /^\s*\d+(?:-\d+){1,2}-/.test(l)}).length}catch(e){}
       try{window.__egImportText=txt;window.__egImport=1;window.__egImportModel=null;window.__egImportModels=[];window.__egPlaceholderMiss=[]}catch(e){}
     }catch(e){}
     return r;
