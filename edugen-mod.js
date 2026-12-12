@@ -838,17 +838,30 @@ function pptSlides(d){
     }
     fig.title="Figure "+refNum;
   }
-  /* un « Exemple chiffré » n'a de sens que si la leçon mesure quelque chose. Sans instrument
-     de mesure, le gabarit pousse le modèle à inventer une valeur : on retire la diapo. */
+  /* Bach : une diapo « Exemple chiffré » a le droit d'exister ; ce qu'elle n'a pas le droit de faire,
+     c'est d'affirmer une mesure que rien ne donne. Sans instrument de mesure dans la leçon, aucune
+     valeur chiffrée de résultat n'est calculable : on retire la valeur, jamais la diapo ni la phrase. */
   {
     const QUANT=["BAL","EPROUV","BUR","FIO_J","CHRONO","REGLE","MASSES","MULTI","AMP_A","VOLT_V","THERMO","PH_M","CALORIMETRE"];
     let quant=false;
     try{const hits=egScan(String(d.md||""));quant=hits.some(function(h){return QUANT.indexOf(h.v.code)>=0})}catch(e){quant=true}
     if(!quant){
-      const kept=out.filter(function(x){return !/exemple\s+chiffr/i.test(String(x.title||""))});
-      if(kept.length!==out.length){
-        try{window.__egPptDropped=(window.__egPptDropped||[]).concat([{titre:"Exemple chiffré",pourquoi:"leçon sans instrument de mesure : aucune valeur à calculer"}])}catch(e){}
-        out.length=0;for(const x of kept)out.push(x);
+      const MEAS=/(?:\s*(?:,\s*)?(?:de\s+|d'une\s+|d'un\s+)?masse\s+(?:de\s+|d'environ\s+)?\d+(?:[.,]\d+)?\s*(?:g|mg|kg)\b)/gi;
+      const touched=[];
+      for(const sl of out){
+        const fix=function(x){
+          if(typeof x!=="string")return x;
+          const nv=x.replace(/[\u200B-\u200D\u2060\uFEFF]/g,"").replace(MEAS,"").replace(/\s{2,}/g," ").replace(/\s+([,.;:])/g,"$1").trim();
+          if(nv!==x)touched.push(String(sl.title||""));
+          return nv;
+        };
+        sl.title=fix(sl.title);
+        if(Array.isArray(sl.bullets))sl.bullets=sl.bullets.map(fix);
+        if(Array.isArray(sl.paras))sl.paras=sl.paras.map(fix);
+        if(Array.isArray(sl.items))sl.items=sl.items.map(function(it){return it&&typeof it.p==="string"?Object.assign({},it,{p:fix(it.p)}):it});
+      }
+      if(touched.length){
+        try{window.__egPptValues=(window.__egPptValues||[]).concat([{diapos:Array.from(new Set(touched)),pourquoi:"leçon sans instrument de mesure : une masse de résultat n'est calculable à partir de rien"}])}catch(e){}
       }
     }
   }
@@ -1049,6 +1062,95 @@ function egKicker(d){
   }
   return base+(lvl?" · "+lvl:"")+(stream?" · "+stream:"");
 }
+
+/* ===== le plan du diaporama EST le déroulement de la fiche =====
+   La fiche est le plan de la leçon ; le diaporama en est la version projetée. On lit les étapes
+   du déroulement de la fiche de la même leçon et on les impose, dans leur ordre, à la génération.
+   Une étape sautée ou inversée est un défaut ; une diapo en plus (résumé, exemple, exercice) est permise,
+   à condition qu'elle n'invente aucun fait et aucun nombre. */
+function egFicheMdFor(title,level){
+  try{
+    const n=function(x){return String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").replace(/\s+/g," ").trim()};
+    const key=n(title), lvl=n(level);
+    if(!key)return "";
+    const ok=function(x){return x&&String(x.kind||"")==="fiche"&&n(x.title)===key&&(!x.level||!lvl||n(x.level)===lvl)};
+    let cand=[];
+    try{if(typeof DB!=="undefined"&&DB&&DB.length)cand=DB.filter(ok)}catch(e){}
+    if(!cand.length){
+      try{
+        for(let i=0;i<localStorage.length;i++){
+          const k=localStorage.key(i);
+          if(!k||k.indexOf("edugen_")!==0)continue;
+          let v=null;try{v=JSON.parse(localStorage.getItem(k))}catch(e){continue}
+          if(!v)continue;
+          if(Object.prototype.toString.call(v)==="[object Array]")cand=cand.concat(v.filter(ok));
+          else if(ok(v))cand.push(v);
+        }
+      }catch(e){}
+    }
+    if(!cand.length){
+      const same=[];
+      const scan=function(list){for(const x of (list||[])){if(x&&String(x.kind||"")==="fiche"&&n(x.title)===key)same.push(x)}};
+      try{if(typeof DB!=="undefined"&&DB)scan(DB)}catch(e){}
+      try{
+        for(let i=0;i<localStorage.length;i++){
+          const k=localStorage.key(i);
+          if(!k||k.indexOf("edugen_")!==0)continue;
+          let v=null;try{v=JSON.parse(localStorage.getItem(k))}catch(e){continue}
+          if(!v)continue;
+          if(Object.prototype.toString.call(v)==="[object Array]")scan(v);
+          else scan([v]);
+        }
+      }catch(e){}
+      if(same.length===1)cand=same;
+    }
+    if(!cand.length)return "";
+    return String(cand[cand.length-1].md||"");
+  }catch(e){return ""}
+}
+/* étapes du déroulement, dans l'ordre : « I. Introduction et rappels », « 1.1 Notion d'ion », … */
+function egStages(md){
+  const out=[];
+  try{
+    const lines=String(md||"").split(/\r?\n/);
+    let on=false;
+    for(const raw of lines){
+      const l=raw.trim();
+      if(/^#{2,4}\s+/.test(l)){
+        const t=l.replace(/^#{2,4}\s+/,"").toLowerCase();
+        if(/d[ée]roulement|سير الدرس/.test(t)){on=true;continue}
+        if(on)break;
+        continue;
+      }
+      if(!on)continue;
+      if(!/^\|/.test(l))continue;
+      if(/^\|[\s:\-|]+\|?$/.test(l))continue;
+      const cell=l.replace(/^\|/,"").split("|")[0].trim().replace(/\*\*/g,"").trim();
+      if(!cell)continue;
+      if(/^(étapes?|etapes?|المراحل?)$/i.test(cell))continue;
+      const m=/^([IVX]+\.|\d+(?:\.\d+)*\.?)\s*(.+)$/.exec(cell);
+      const label=m?(m[1].replace(/\.$/,"")+" "+m[2].trim()):cell;
+      if(label&&out.indexOf(label)<0)out.push(label);
+    }
+  }catch(e){}
+  return out;
+}
+function egStagesBlock(ctx){
+  try{
+    const md=egFicheMdFor(ctx&&ctx.title,ctx&&ctx.level);
+    const st=md?egStages(md):[];
+    let b="\nPLAN IMPOSÉ — le diaporama suit le déroulement de la fiche pédagogique de cette leçon :\n";
+    if(st.length){
+      b+=st.map(function(x,i){return (i+1)+". "+x}).join("\n")+"\n";
+      b+="Reprends ces étapes dans cet ordre, sans en sauter et sans les inverser : le titre de chaque diapositive est le titre de l'étape (ou son sous-titre), et une étape donne une ou deux diapositives selon ce qu'elle contient.\n";
+    }else{
+      b+="(Aucune fiche de cette leçon n'est enregistrée : construis le plan dans l'ordre logique de la leçon.)\n";
+    }
+    b+="Tu peux AJOUTER un résumé, un exemple et un exercice, car le diaporama est un support projeté et non une copie du plan. Tu ne peux jamais inventer : chaque fait vient de la fiche ou de la leçon, et chaque valeur chiffrée doit être calculable à partir des données de la leçon. Un exemple sans données à calculer donne l'observation et le raisonnement, jamais une mesure inventée.\n";
+    return b;
+  }catch(e){return ""}
+}
+
 async function pptBuild(d){
   if(typeof PptxGenJS==="undefined")throw new Error("pptxgenjs absent");
   const pptx=new PptxGenJS();
@@ -1911,10 +2013,10 @@ Structure exacte, dans cet ordre, sans autre section :
 ## Prérequis : 3 puces courtes.
 ## Mise en situation : 2 phrases maximum, puis une question.
 ## <une diapositive par notion importante> : 3 à 5 puces, 12 mots maximum par puce ; la relation physique seule sur sa ligne en $$...$$ quand elle existe.
-## Exemple chiffré : 4 à 5 puces (données, relation, calcul, résultat avec unité).
+## Exemple chiffré : SEULEMENT si la leçon donne des valeurs à calculer — 4 à 5 puces (données, relation, calcul, résultat avec unité) ; sans valeurs dans la leçon, la diapo donne l'observation et le raisonnement, jamais une mesure inventée.
 ## À retenir : 3 à 5 puces, le mot clé en **gras** au début de chaque puce.
 ## Exercice : un énoncé de 2 phrases maximum, puis 2 questions numérotées.
-Règles : 8 à 12 diapositives au total ; jamais de titre de niveau 3 ; jamais de tableau de plus de 4 colonnes ni de plus de 5 lignes ; pas de bloc de code ; pas de SVG ; formules en LaTeX ; reste strictement dans le programme du niveau indiqué.`};
+Règles : le plan suit le déroulement de la fiche pédagogique de la leçon, dans son ordre ; aucune valeur chiffrée qui ne soit calculable à partir des données de la leçon (jamais une mesure inventée) ; 8 à 12 diapositives au total ; jamais de titre de niveau 3 ; jamais de tableau de plus de 4 colonnes ni de plus de 5 lignes ; pas de bloc de code ; pas de SVG ; formules en LaTeX ; reste strictement dans le programme du niveau indiqué.`};
 
 DOCS.anim={n:"Expérience animée",na:"تجربة متحركة",ic:"play",p:`Génère une EXPÉRIENCE ANIMÉE (courte vidéo pédagogique, image + voix off) sur la leçon demandée, pour des élèves marocains. La vidéo montre UN dispositif ou UNE expérience de la leçon (mobile, forces, positions) et la voix raconte ce que l'image montre au même moment.
 Structure exacte :
@@ -1931,6 +2033,18 @@ Règles du JSON :
 - "arrows" est un sous-ensemble de ["P","R","RN","f"] : P = poids vers le bas, R = réaction, RN = réaction normale perpendiculaire au plan, f = frottement le long du plan.
 - "panel.speed" vaut "constante", "augmente" ou "diminue" ; "panel.sum" vaut "ΣF = 0" ou "ΣF ≠ 0" ; "panel.vals" contient 0 à 4 lignes de valeurs avec leurs unités, écrites exactement comme dans la leçon.
 Physique : ne montre que des forces qui existent réellement dans la situation décrite ; aucune force inventée ; les valeurs numériques doivent être cohérentes entre la légende, la voix et le panneau. La narration décrit ce que l'image montre, sans lire la légende mot pour mot et sans épeler un symbole.`};
+
+/* la consigne du diaporama reçoit les étapes de la fiche au moment de la génération */
+try{
+  if(typeof buildPrompt==="function"){
+    const _egBP=buildPrompt;
+    buildPrompt=function(kind,ctx){
+      let out=_egBP(kind,ctx);
+      if(String(kind)==="ppt")out=out+egStagesBlock(ctx||{});
+      return out;
+    };
+  }
+}catch(e){}
 
 /* --- page document : boutons PPT / anim --- */
 const _pgDoc=pgDoc;
