@@ -65,6 +65,7 @@ jobs:
           cp node_modules/html2canvas/dist/html2canvas.min.js www/
           cp node_modules/pptxgenjs/dist/pptxgen.bundle.js www/
           cp edugen-mod.js www/
+          cp eg-logo.js www/
           cp edugen-fix.js www/
           mkdir -p www/pdfjs
           cp node_modules/pdfjs-dist/build/pdf.min.js www/pdfjs/
@@ -73,7 +74,7 @@ jobs:
           cp -r node_modules/pdfjs-dist/cmaps www/pdfjs/ 2>/dev/null || true
           mkdir -p www/katex
           cp -r node_modules/katex/dist/* www/katex/
-          TAG=$(printf '\x3Cscript src="pptxgen.bundle.js"\x3E\x3C/script\x3E\x3Cscript src="edugen-mod.js"\x3E\x3C/script\x3E\x3Cscript src="edugen-fix.js"\x3E\x3C/script\x3E')
+          TAG=$(printf '\x3Cscript src="pptxgen.bundle.js"\x3E\x3C/script\x3E\x3Cscript src="eg-logo.js"\x3E\x3C/script\x3E\x3Cscript src="edugen-mod.js"\x3E\x3C/script\x3E\x3Cscript src="edugen-fix.js"\x3E\x3C/script\x3E')
           python3 -c "import io,sys;p='www/index.html';h=io.open(p,encoding='utf-8').read();i=h.rindex('\x3C/body\x3E');io.open(p,'w',encoding='utf-8').write(h[:i]+sys.argv[1]+h[i:]);t=io.open(p,encoding='utf-8').read();print('tags',t.count('edugen-mod.js'));assert t.count('edugen-mod.js')==1;assert t.count('edugen-fix.js')==1" "$TAG"
           npx cap add android
 
