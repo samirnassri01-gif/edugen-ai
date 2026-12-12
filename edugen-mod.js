@@ -2093,7 +2093,7 @@ try{render()}catch(e){}
 window.ui_ppt=ui_ppt;window.ui_anim=ui_anim;window.pptBuild=pptBuild;window.anParse=anParse;window.anFrame=anFrame;window.anRecord=anRecord;
 
 /* ===== page des mises à jour (Réglages) =====
-   Les alertes renvoyaient à « la page des versions » : elle n'existait pas. Elle existe maintenant,
+   Les alertes renvoyaient à un écran de versions qui n'avait jamais été construit. Il existe maintenant,
    et elle liste la version publiée avec un bouton d'installation explicite, pour qu'un « plus tard »
    ne rende jamais une mise à jour inatteignable. */
 function egUpdL(fr,ar){try{return anL(fr,ar)}catch(e){return fr}}
@@ -2196,8 +2196,8 @@ try{
     var P=plugins();
     P.Updater.canInstall().then(function(c){
       if(c&&c.ok){var v=pending;pending=null;download(v)}
-      else{pending=null;alert(tr("L'autorisation n'est toujours pas accordée : la mise à jour ne peut pas s'installer.\nVous pouvez la faire à la main depuis la page des versions.",
-                                 "لم يُمنح الإذن بعد: لا يمكن تثبيت التحديث.\nيمكنك التثبيت يدويًا من صفحة النسخ."))}
+      else{pending=null;alert(tr("L'autorisation n'est toujours pas accordée : la mise à jour ne peut pas s'installer.\nPour réessayer : Réglages → Mises à jour, bouton Installer.",
+                                 "لم يُمنح الإذن بعد: لا يمكن تثبيت التحديث.\nللمحاولة مرة أخرى: الإعدادات ← التحديثات، زر تثبيت."))}
     }).catch(function(){});
   }
 
@@ -2215,12 +2215,12 @@ try{
       return P.Updater.install({path:w.uri});
     }).catch(function(e){
       var m=String((e&&e.message)||e);
-      if(m==="hash")alert(tr("Le téléchargement n'a pas pu être vérifié (empreinte différente). Rien n'a été installé.",
-                             "تعذّر التحقق من التحميل (بصمة مختلفة). لم يتم تثبيت أي شيء."));
-      else if(m==="signer")alert(tr("Cette version n'est pas signée avec la même clé que l'application. Installation refusée.",
-                                    "هذه النسخة غير موقعة بنفس مفتاح التطبيق. تم رفض التثبيت."));
-      else alert(tr("Mise à jour impossible : "+m+"\nVous pouvez installer à la main depuis la page des versions.",
-                    "تعذّر التحديث: "+m+"\nيمكنك التثبيت يدويًا من صفحة النسخ."));
+      if(m==="hash")alert(tr("Le téléchargement n'a pas pu être vérifié (empreinte différente). Rien n'a été installé : le fichier a été jeté.\nPour réessayer : Réglages → Mises à jour, bouton Installer.",
+                             "تعذّر التحقق من التحميل (بصمة مختلفة). لم يتم تثبيت أي شيء، وتم حذف الملف.\nللمحاولة مرة أخرى: الإعدادات ← التحديثات، زر تثبيت."));
+      else if(m==="signer")alert(tr("Cette version n'est pas signée avec la même clé que l'application : elle ne peut pas s'installer par-dessus. Installation refusée.\nNe désinstallez pas l'application : vos documents seraient perdus. Le bouton Installer de Réglages → Mises à jour ne changera rien tant que le fichier publié n'est pas signé avec la bonne clé.",
+                                    "هذه النسخة غير موقعة بنفس مفتاح التطبيق: لا يمكن تثبيتها فوقه. تم رفض التثبيت.\nلا تحذف التطبيق: ستفقد مستنداتك."));
+      else alert(tr("Mise à jour impossible : "+m+"\nPour réessayer : Réglages → Mises à jour, bouton Installer.",
+                    "تعذّر التحديث: "+m+"\nللمحاولة مرة أخرى: الإعدادات ← التحديثات، زر تثبيت."));
     });
   }
 
