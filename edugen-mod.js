@@ -245,6 +245,10 @@ function pptFigChoice(sl){
   /* il faut du matériel décrit, pas seulement le mot « test » */
   const test=/tube a essai|ajout|on verse|hydroxyde de sodium|nitrate d argent|burette|becher/.test(n);
   const ions=[];for(const it of PPT_ION){if(it.re.test(txt)&&!ions.some(function(x){return x.label===it.label}))ions.push(it)}
+  /* verrerie et mesure de masse/électricité : bécher, balance, alimentation */
+  if(has("BEC")||has("BAL")||has("ALIM"))
+    return {kind:"prep",ions:[],needs:needs,cands:cands,
+      why:"matériel de paillasse : "+(needs.filter(function(c){return c==="BEC"||c==="BAL"||c==="ALIM"}).map(egName).join(", "))};
   /* montage de mesure de durée : cellules photoélectriques, avec le chronomètre s'il est nommé */
   if(has("CELLULES"))return {kind:(has("CHRONO")?"chrono_cells":"cells"),ions:[],needs:needs,cands:cands,
     why:(has("CHRONO")?"cellules photoélectriques reliées au chronomètre":"cellules photoélectriques")};
@@ -279,6 +283,64 @@ const PPT_BANK_CHEM={
              '<path d="M 0.10 0.62 L 0.13 0.90 L 0.16 0.62" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>'+
              '<circle cx="0.13" cy="0.86" r="0.022" fill="'+PPTP.accent+'"/>'}})
 };
+/* étiquettes courtes des pièces, pour les libellés de figure (le journal, lui, garde le nom officiel) */
+const EG_SHORT={BEC:"bécher",BAL:"balance",ALIM:"alimentation"};
+const PPT_BANK_CHEM_MORE={
+  /* bécher : forme légèrement évasée, bec verseur à gauche, graduations, niveau de liquide.
+     États : vide / rempli. Le paramètre moteur est le niveau. */
+  becher:pptPart({name:"bécher",w:1.30,h:1.10,
+    anchors:{mouth:{x:0.66,y:0.12},base:{x:0.66,y:1.06},body:{x:0.66,y:0.62}},
+    states:{empty:{},filled:{}},
+    draw:function(s,o){
+      const w=(PPT_SW/s).toFixed(4), st=(o&&o.state)||"filled";
+      const wall='M 0.10 0.14 L 0.14 0.98 Q 0.14 1.06 0.24 1.06 L 1.06 1.06 Q 1.16 1.06 1.16 0.98 L 1.20 0.14';
+      const spout='M 0.10 0.14 Q 0.05 0.08 0.01 0.10';
+      let out='<path d="'+wall+'" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      out+='<path d="'+spout+'" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      /* graduations : trois traits courts sur la paroi droite */
+      for(let i=0;i<3;i++){
+        const y=0.36+i*0.20;
+        out+='<line x1="1.02" y1="'+y.toFixed(2)+'" x2="1.14" y2="'+y.toFixed(2)+'" stroke="'+PPTP.muted+'" stroke-width="'+(PPT_SW*0.6/s).toFixed(4)+'"/>';
+        out+='<line x1="0.18" y1="'+y.toFixed(2)+'" x2="0.26" y2="'+y.toFixed(2)+'" stroke="'+PPTP.muted+'" stroke-width="'+(PPT_SW*0.6/s).toFixed(4)+'"/>';
+      }
+      if(st!=="empty"){
+        const top=0.44;
+        out+='<path d="M 0.15 '+top+' L 1.15 '+top+' L 1.145 0.97 Q 1.145 1.045 1.05 1.045 L 0.25 1.045 Q 0.155 1.045 0.155 0.97 Z" fill="'+PPTP.accent+'" fill-opacity="0.18" stroke="none"/>';
+        out+='<line x1="0.15" y1="'+top+'" x2="1.15" y2="'+top+'" stroke="'+PPTP.accent+'" stroke-width="'+(PPT_SW*0.8/s).toFixed(4)+'" stroke-opacity="0.8"/>';
+      }
+      return out;
+    }}),
+  /* balance électronique : plateau, afficheur vide (pas de valeur : ce serait une réponse), socle.
+     États : vide / chargée. */
+  balance:pptPart({name:"balance",w:1.60,h:0.78,
+    anchors:{pan:{x:0.80,y:0.10},base:{x:0.80,y:0.78}},
+    states:{empty:{},loaded:{}},
+    draw:function(s,o){
+      const w=(PPT_SW/s).toFixed(4), st=(o&&o.state)||"empty";
+      let out='<rect x="0.06" y="0.18" width="1.48" height="0.56" rx="0.05" fill="'+PPTP.white+'" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      out+='<rect x="0.30" y="0.06" width="1.00" height="0.14" rx="0.03" fill="'+PPTP.white+'" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      out+='<rect x="0.62" y="0.34" width="0.36" height="0.20" rx="0.02" fill="#FFFFFF" stroke="'+PPTP.plane+'" stroke-width="'+(PPT_SW*0.6/s).toFixed(4)+'"/>';
+      out+='<circle cx="1.30" cy="0.44" r="0.05" fill="'+PPTP.grey+'" stroke="'+PPTP.plane+'" stroke-width="'+(PPT_SW*0.5/s).toFixed(4)+'"/>';
+      if(st==="loaded")out+='<rect x="0.58" y="-0.10" width="0.44" height="0.16" rx="0.02" fill="'+PPTP.accent+'" fill-opacity="0.22" stroke="'+PPTP.edge+'" stroke-width="'+(PPT_SW*0.6/s).toFixed(4)+'"/>';
+      return out;
+    }}),
+  /* alimentation stabilisée : boîtier, deux afficheurs, molette, deux bornes de sortie */
+  alimentation:pptPart({name:"alimentation",w:1.70,h:0.95,
+    anchors:{outV:{x:0.36,y:0.95},outA:{x:0.68,y:0.95},base:{x:0.85,y:0.95}},
+    states:{off:{},on:{}},
+    draw:function(s,o){
+      const w=(PPT_SW/s).toFixed(4);
+      let out='<rect x="0.05" y="0.05" width="1.60" height="0.85" rx="0.05" fill="'+PPTP.white+'" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      out+='<rect x="0.16" y="0.14" width="0.42" height="0.22" fill="#FFFFFF" stroke="'+PPTP.plane+'" stroke-width="'+(PPT_SW*0.6/s).toFixed(4)+'"/>';
+      out+='<rect x="0.66" y="0.14" width="0.42" height="0.22" fill="#FFFFFF" stroke="'+PPTP.plane+'" stroke-width="'+(PPT_SW*0.6/s).toFixed(4)+'"/>';
+      out+='<circle cx="1.36" cy="0.28" r="0.11" fill="'+PPTP.grey+'" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      out+='<line x1="1.36" y1="0.28" x2="1.36" y2="0.18" stroke="'+PPTP.edge+'" stroke-width="'+(PPT_SW*0.8/s).toFixed(4)+'"/>';
+      out+='<circle cx="0.36" cy="0.78" r="0.045" fill="'+PPTP.rust+'" stroke="'+PPTP.edge+'" stroke-width="'+(PPT_SW*0.5/s).toFixed(4)+'"/>';
+      out+='<circle cx="0.68" cy="0.78" r="0.045" fill="'+PPTP.ink+'" stroke="'+PPTP.edge+'" stroke-width="'+(PPT_SW*0.5/s).toFixed(4)+'"/>';
+      return out;
+    }})
+};
+Object.assign(PPT_BANK_CHEM,PPT_BANK_CHEM_MORE);
 const PPT_BANK_PHYS={
   /* chronomètre électronique : boîtier, afficheur vide (une diapo ne donne pas la réponse),
      deux prises jack. États : repos / marche. Le paramètre moteur est l'état, pas une valeur. */
@@ -458,10 +520,38 @@ function pptComposeChrono(avecChrono){
   }
   return {parts:parts,links:[],labels:labels,cables:cables};
 }
+/* préparation : les pièces disponibles de la verrerie et de la mesure, alignées, étiquetées.
+   On ne dessine que ce que la banque possède ; ce qui manque reste dans le journal. */
+function pptComposePrep(codes){
+  const order=[["BEC","becher"],["BAL","balance"],["ALIM","alimentation"]];
+  const picked=order.filter(function(x){return codes.indexOf(x[0])>=0&&pptBank(x[1])});
+  if(!picked.length)return null;
+  const gap=0.30;
+  const nat=picked.reduce(function(a,x){return a+pptBank(x[1]).w},0)+gap*(picked.length-1);
+  const k=Math.min(2.0,3.30/nat);            /* une seule pièce peut grandir ; trois se partagent la largeur */
+  const maxHnat=Math.max.apply(null,picked.map(function(x){return pptBank(x[1]).h}));
+  const topY=Math.max(0.30,(4.40-(maxHnat*k+0.45))/2);   /* centré verticalement dans le cadre */
+  let x=0.15+Math.max(0,(3.60-nat*k)/2), maxH=0;
+  const parts=[],labels=[];
+  for(const pk of picked){
+    const part=pptBank(pk[1]);
+    const p=pptPlace(part,x,topY,k,{state:pk[0]==="BEC"?"filled":(pk[0]==="BAL"?"empty":"off")});
+    parts.push(p);
+    maxH=Math.max(maxH,part.h*k);
+    labels.push({x:x+part.w*k/2,y:topY+part.h*k+0.24,txt:EG_SHORT[pk[0]]||pk[1],size:0.17});
+    x+=part.w*k+gap;
+  }
+  return {parts:parts,links:[],labels:labels};
+}
 function s0(p){return p&&p.s?p.s:1}
 function pptFigBox(){return {x:0,y:0,w:3.6,h:4.4}}
 function pptCompose(choice){
   if(!choice||!choice.kind)return null;
+  if(choice.kind==="prep"){
+    const c=pptComposePrep(choice.needs||[]);
+    if(!c)pptLog(choice.lesson||"",choice.needs||[],[]);
+    return c;
+  }
   if(choice.kind==="chrono_cells"||choice.kind==="cells"){
     const avec=choice.kind==="chrono_cells";
     if(!pptBank("cellule")||(avec&&!pptBank("chrono"))){
@@ -936,12 +1026,16 @@ async function pptBuild(d){
     s=pptx.addSlide();
     s.background={color:PPTC.bg};
     s.addText(kick,{x:0.9,y:0.55,w:11.5,h:0.3,fontSize:11,bold:true,color:PPTC.accent,fontFace:PPT_FONT,charSpacing:1});
-    const tl=String(sl.title||"").length;
-    let tfs=tl<=50?30:tl<=58?26:tl<=68?22:19;   /* le titre tient sur une ligne, le filet ne le coupe pas */
-    /* une dernière ligne d'un seul mot : on réduit par paliers, plancher 24 pt */
-    while(tfs>24&&pptLastLineWords(sl.title,11.6,tfs)<=1)tfs-=1;
-    if(pptLastLineWords(sl.title,11.6,tfs)<=1)tfs=pptOneLine(sl.title,11.4,tfs,20);
-    s.addText(sl.title||"",{x:0.9,y:0.92,w:11.6,h:0.9,fontSize:tfs,bold:true,color:PPTC.ink,fontFace:PPT_FONT,valign:"top"});
+    /* titre de diapo de contenu : 32 pt fixe. S'il ne tient pas sur une ligne, il passe à la ligne
+       plutôt que de rétrécir — un titre qui rapetisse d'une diapo à l'autre ne hiérarchise plus rien. */
+    const tfs=32;
+    try{
+      if(pptLastLineWords(sl.title,11.6,tfs)>1){
+        window.__egPptWrapped=window.__egPptWrapped||[];
+        window.__egPptWrapped.push(String(sl.title||""));
+      }
+    }catch(e){}
+    s.addText(sl.title||"",{x:0.9,y:0.92,w:11.6,h:1.05,fontSize:tfs,bold:true,color:PPTC.ink,fontFace:PPT_FONT,valign:"top"});
     s.addShape(pptx.ShapeType.line,{x:0.9,y:1.86,w:11.5,h:0,line:{color:PPTC.rule,width:1}});
 
     if(sl.img){
@@ -972,7 +1066,7 @@ async function pptBuild(d){
     /* texte de la diapo, dans l'ordre, avec l'énoncé imprimé à sa place dans la suite */
     const txts=seq.filter(function(x){return !x.fx}).map(function(x){return pptClean(x.b||x.p)}).filter(function(t){return t});
     const chars=txts.reduce(function(a,t){return a+t.length},0);
-    let fsN=txts.length<=2?30:txts.length<=4?25:txts.length<=6?21:19;
+    let fsN=22;                                  /* corps de texte à 22 pt : le titre garde la main */
     if(chars>900)fsN=Math.max(16,fsN-3);
     else if(chars>640)fsN=Math.max(17,fsN-2);
     const textW=sl.fig?7.45:11.4;              /* figure à droite : la colonne de texte s'arrête à 8,4 po */
