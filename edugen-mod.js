@@ -206,6 +206,92 @@ function pptConstraint(t){
   return {maxB:maxB,maxW:maxW,txt:s.replace(/^.*?:\s*/,"").slice(0,80)};
 }
 
+/* ===== figures d'expérience dans un diaporama généré =====
+   Une figure n'est jamais imposée : elle n'apparaît que sur une diapo qui décrit
+   vraiment une expérience ou un test, et seulement si le matériel est reconnaissable. */
+const PPTP={ink:"#EAF1FA",muted:"#98A8C0",plane:"#96A8C2",base:"#4A5C7A",dot:"#70829C",
+  accent:"#3FC1CE",green:"#4CAF50",rust:"#B4552B",blue:"#3D7BD6",white:"#E8EEF6",grey:"#C2CBD8"};
+const PPT_ION=[
+  {re:/Fe\s*(?:²\s*\+|2\s*\+)|fer\s*(?:II|2)|ion ferreux/i,label:"Fe²⁺",color:PPTP.green,name:"vert"},
+  {re:/Fe\s*(?:³\s*\+|3\s*\+)|fer\s*(?:III|3)|ion ferrique/i,label:"Fe³⁺",color:PPTP.rust,name:"rouille"},
+  {re:/Cu\s*(?:²\s*\+|2\s*\+)|ion cuivre/i,label:"Cu²⁺",color:PPTP.blue,name:"bleu"},
+  {re:/Zn\s*(?:²\s*\+|2\s*\+)|ion zinc/i,label:"Zn²⁺",color:PPTP.white,name:"blanc"},
+  {re:/Al\s*(?:³\s*\+|3\s*\+)|ion aluminium/i,label:"Al³⁺",color:PPTP.white,name:"blanc"},
+  {re:/Cl\s*(?:⁻|\^\s*-|-\b)|ion chlorure/i,label:"Cl⁻",color:PPTP.grey,name:"blanc qui noircit"}
+];
+function pptFigChoice(sl){
+  const txt=[sl.title].concat((sl.items||[]).map(function(x){return x.b||x.p||""})).join(" ");
+  /* une diapo d'exercice ne reçoit jamais de figure : elle montrerait la réponse */
+  if(/^exercice\b/i.test(String(sl.title||"")))return {kind:null,why:"diapo d'exercice : une figure donnerait la réponse"};
+  /* une suite de diapo ne redessine pas la même figure */
+  if(/\(suite\)\s*$/i.test(String(sl.title||"")))return {kind:null,why:"suite d'une diapo qui porte déjà la figure"};
+  const dosage=/burette|dosage|équivalence|pH\s*-?\s*m[èe]tre/i.test(txt);
+  /* il faut du matériel décrit, pas seulement le mot « test » : un objectif pédagogique n'est pas une expérience */
+  const test=/tube à essai|ajout(?:ée|é| de)|on verse|hydroxyde de sodium|nitrate d'argent|burette|bêcher/i.test(txt);
+  const ions=[];for(const it of PPT_ION){if(it.re.test(txt)&&!ions.some(function(x){return x.label===it.label}))ions.push(it)}
+  if(test&&ions.length){return {kind:"tubes",ions:ions.slice(0,4),why:"test d'identification : "+ions.map(function(x){return x.label+" ("+x.name+")"}).join(", ")}}
+  if(dosage){return {kind:"dosage",ions:[],why:"dosage : burette, bêcher, pH-mètre"}}
+  if(test&&!ions.length)return {kind:null,why:"décrit un test mais aucun ion nommé : aucune figure plutôt qu'une fausse"};
+  return {kind:null,why:"aucune expérience décrite"};
+}
+function pptFigSvgTubes(ions){
+  const W=360,H=440,n=Math.max(1,ions.length);
+  const tw=n===1?86:64, span=W-48, gap=n>1?Math.max(16,(span-n*tw)/(n-1)):0;
+  const x0=Math.max(24,(W-(n*tw+(n-1)*gap))/2);
+  let g='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'">';
+  for(let i=0;i<n;i++){
+    const x=x0+i*(tw+gap), top=64, bot=262, liq=150;
+    const c=ions[i].color;
+    g+='<path d="M '+x+' '+top+' L '+x+' '+(bot-16)+' Q '+x+' '+bot+' '+(x+tw/2)+' '+bot+' Q '+(x+tw)+' '+bot+' '+(x+tw)+' '+(bot-16)+' L '+(x+tw)+' '+top+'" fill="none" stroke="'+PPTP.plane+'" stroke-width="1.8" stroke-linejoin="round"/>';
+    /* le précipité : solide au fond, liquide clair au-dessus */
+    g+='<path d="M '+(x+3)+' '+(bot-40)+' L '+(x+3)+' '+(bot-16)+' Q '+(x+3)+' '+(bot-3)+' '+(x+tw/2)+' '+(bot-3)+' Q '+(x+tw-3)+' '+(bot-3)+' '+(x+tw-3)+' '+(bot-16)+' L '+(x+tw-3)+' '+(bot-40)+' Z" fill="'+c+'" fill-opacity="0.92"/>';
+    g+='<rect x="'+(x+3)+'" y="'+liq+'" width="'+(tw-6)+'" height="'+(bot-40-liq)+'" fill="'+c+'" fill-opacity="0.18"/>';
+    g+='<line x1="'+(x+3)+'" y1="'+liq+'" x2="'+(x+tw-3)+'" y2="'+liq+'" stroke="'+PPTP.accent+'" stroke-width="1.2" stroke-opacity="0.7"/>';
+    /* goutte */
+    g+='<circle cx="'+(x+tw/2)+'" cy="36" r="3.4" fill="'+PPTP.accent+'"/>';
+    g+='<text x="'+(x+tw/2)+'" y="'+(bot+40)+'" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="'+PPTP.ink+'">'+ions[i].label+'</text>';
+    g+='<text x="'+(x+tw/2)+'" y="'+(bot+62)+'" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="'+PPTP.muted+'">'+ions[i].name+'</text>';
+  }
+  g+='</svg>';
+  return g;
+}
+function pptFigSvgDosage(){
+  const W=360,H=440;
+  let g='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'">';
+  const st=PPTP.plane, lw=1.8;
+  /* support */
+  g+='<line x1="34" y1="60" x2="34" y2="392" stroke="'+st+'" stroke-width="'+lw+'"/>';
+  g+='<line x1="24" y1="392" x2="150" y2="392" stroke="'+st+'" stroke-width="'+lw+'"/>';
+  /* burette */
+  g+='<rect x="66" y="56" width="30" height="196" rx="4" fill="none" stroke="'+st+'" stroke-width="'+lw+'"/>';
+  for(let k=0;k<7;k++){const y=90+k*24;g+='<line x1="66" y1="'+y+'" x2="'+(k%2?80:86)+'" y2="'+y+'" stroke="'+PPTP.dot+'" stroke-width="1"/>'}
+  g+='<rect x="66" y="150" width="30" height="102" fill="'+PPTP.accent+'" fill-opacity="0.22"/>';
+  g+='<rect x="72" y="252" width="18" height="12" rx="3" fill="none" stroke="'+st+'" stroke-width="'+lw+'"/>';
+  g+='<line x1="81" y1="264" x2="81" y2="286" stroke="'+PPTP.accent+'" stroke-width="1.6"/>';
+  /* bêcher */
+  g+='<path d="M 52 306 L 52 378 Q 52 384 58 384 L 136 384 Q 142 384 142 378 L 142 306" fill="none" stroke="'+st+'" stroke-width="'+lw+'"/>';
+  g+='<rect x="55" y="330" width="84" height="52" fill="'+PPTP.accent+'" fill-opacity="0.16"/>';
+  g+='<line x1="55" y1="330" x2="139" y2="330" stroke="'+PPTP.accent+'" stroke-width="1.2" stroke-opacity="0.8"/>';
+  /* pH-mètre */
+  g+='<rect x="196" y="120" width="96" height="66" rx="6" fill="none" stroke="'+st+'" stroke-width="'+lw+'"/>';
+  g+='<text x="244" y="160" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="'+PPTP.ink+'">pH</text>';
+  g+='<path d="M 216 186 L 216 300 L 120 300 L 120 330" fill="none" stroke="'+st+'" stroke-width="1.4"/>';
+  g+='<text x="81" y="416" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="'+PPTP.muted+'">burette · bêcher · pH-mètre</text>';
+  g+='</svg>';
+  return g;
+}
+function pptSvgPngT(svg){
+  return new Promise(function(res){
+    try{
+      const s=String(svg||"");if(!s)return res(null);
+      const img=new Image();
+      img.onload=function(){try{const c=document.createElement("canvas");c.width=720;c.height=880;const x=c.getContext("2d");x.drawImage(img,0,0,720,880);res(c.toDataURL("image/png"))}catch(e){res(null)}};
+      img.onerror=function(){res(null)};
+      img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s);
+    }catch(e){res(null)}
+  });
+}
+
 function pptSlides(d){
   let md=String(d.md||"");
   try{md=pptPUA(md)}catch(e){}
@@ -360,6 +446,37 @@ function pptSlides(d){
     }
     fig.title="Figure "+refNum;
   }
+  /* figures d'expérience : seulement là où la diapo décrit vraiment une expérience */
+  const withFig=[];
+  for(const sl of out){
+    if(sl.img||sl.table||sl.formula){sl.fig=null;sl.figWhy="diapo de figure ou de tableau";withFig.push(sl);continue}
+    const ch=pptFigChoice(sl);
+    if(!ch.kind){sl.fig=null;sl.figWhy=ch.why;withFig.push(sl);continue}
+    const items=(sl.items||[]);
+    const fitsNarrow=function(list){
+      let lines=0;
+      for(const x of list){const t=String(x.b||x.p||"");lines+=Math.max(1,Math.ceil(t.length/48))}
+      return (lines*19*1.32+list.length*10)/72<=4.20;
+    };
+    if(items.length>1&&!fitsNarrow(items)){
+      /* la colonne de texte rétrécit : on coupe la diapo plutôt que de réduire le corps */
+      const half=Math.ceil(items.length/2);
+      const mk2=function(list,ttl,why){
+        const o=Object.assign({},sl,{title:ttl,items:list,fig:null,figWhy:why});
+        o.bullets=list.filter(function(x){return x.b}).map(function(x){return x.b});
+        o.paras=list.filter(function(x){return x.p}).map(function(x){return x.p});
+        return o;
+      };
+      const a=mk2(items.slice(0,half),sl.title,"figure sur cette diapo");
+      const b=mk2(items.slice(half),(sl.title||"")+" (suite)","suite sans figure");
+      a.fig=ch.kind;a.figIons=ch.ions||[];a.figWhy=ch.why;
+      withFig.push(a,b);continue;
+    }
+    sl.fig=ch.kind;sl.figIons=ch.ions||[];sl.figWhy=ch.why;
+    withFig.push(sl);
+  }
+  out.length=0;for(const sl of withFig)out.push(sl);
+  try{window.__egPptFigs=out.map(function(sl){return {title:sl.title,kind:sl.fig||null,why:sl.figWhy||"",ions:(sl.figIons||[]).map(function(x){return x.label})}})}catch(e){}
   return out.slice(0,16);
 }
 
@@ -458,14 +575,15 @@ async function pptBuild(d){
       s.addText(sl.formula,{x:1.2,y:2.3,w:10.9,h:1.4,fontSize:34,bold:true,color:PPTC.ink,fontFace:PPT_FONT,align:"center",valign:"middle"});
     }
     const seq=(sl.items&&sl.items.length)?sl.items:sl.bullets.map(b=>({b})).concat(sl.paras.map(p=>({p})));
-    const top=sl.formula?4.15:2.05, bottom=6.86;
+    const top=sl.formula?4.15:2.05, bottom=sl.fig?6.28:6.86;   /* la colonne étroite s'arrête avant le pied de page */
     /* texte de la diapo, dans l'ordre, avec l'énoncé imprimé à sa place dans la suite */
     const txts=seq.filter(function(x){return !x.fx}).map(function(x){return pptClean(x.b||x.p)}).filter(function(t){return t});
     const chars=txts.reduce(function(a,t){return a+t.length},0);
     let fsN=txts.length<=2?30:txts.length<=4?25:txts.length<=6?21:19;
     if(chars>900)fsN=Math.max(16,fsN-3);
     else if(chars>640)fsN=Math.max(17,fsN-2);
-    const cpl=function(fs2){return Math.max(18,(11.0*72)/(fs2*0.60))};
+    const textW=sl.fig?7.45:11.4;              /* figure à droite : la colonne de texte s'arrête à 8,4 po */
+    const cpl=function(fs2){return Math.max(14,(textW*72)/(fs2*0.60))};
     const hLine=function(t,fs2){return (Math.max(1,Math.ceil(String(t).length/cpl(fs2)))*(fs2*1.32)+10)/72};
     /* hauteur de la découpe : son texte imprimé prend la taille du texte de la diapo */
     const fxH=function(fx,fs2){
@@ -490,7 +608,7 @@ async function pptBuild(d){
       const flush=function(){
         if(!run.length)return;
         const hh=run.reduce(function(a,t){return a+hLine(t,fsN)},0)+0.10;
-        s.addText(run,{x:0.95,y:y,w:11.4,h:hh,fontSize:fsN,color:PPTC.ink,fontFace:PPT_FONT,valign:"top",lineSpacingMultiple:1.22,paraSpaceAfter:10});
+        s.addText(run,{x:0.95,y:y,w:textW,h:hh,fontSize:fsN,color:PPTC.ink,fontFace:PPT_FONT,valign:"top",lineSpacingMultiple:1.22,paraSpaceAfter:10});
         y+=hh;run=[];
       };
       for(const it of seq){
@@ -507,6 +625,16 @@ async function pptBuild(d){
         else run.push(it.b?{text:t,options:{bullet:{code:"25CF"},breakLine:true}}:{text:t,options:{breakLine:true}});
       }
       flush();
+    }
+    if(sl.fig){
+      try{
+        const svg=sl.fig==="dosage"?pptFigSvgDosage():pptFigSvgTubes(sl.figIons||[]);
+        const png=await pptSvgPngT(svg);
+        if(png){
+          const fw=3.6,fh=4.4;                 /* colonne 8,9 -> 12,5 po, centrée sur la bande 1,9 -> 6,4 */
+          s.addImage({data:png,x:8.9,y:1.95,w:fw,h:fh});
+        }
+      }catch(e){}
     }
     foot(s,n);
   }
