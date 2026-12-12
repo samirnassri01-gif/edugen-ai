@@ -42,9 +42,65 @@ function pptClean(x){
   t=t.replace(/_\{([^{}]*)\}/g,"$1").replace(/_([A-Za-z0-9])/g,"$1");
   t=t.replace(/\\[a-zA-Z]+/g,"").replace(/[{}]/g,"");
   t=t.replace(/\*\*|==|`/g,"").replace(/\[FIG\d+\]/g,"").replace(/\[FIGIMG:[\w-]+\]/g,"");
+  /* puces et puces de liste importées au milieu d'une formule */
+  t=t.replace(/[•·●◦]/g," ");
+  /* notation scolaire sans accent circonflexe : 10-2 mol.L-1 */
+  t=t.replace(/(\d)\s*-\s*(\d)(?=\s*(?:mol|m|cm|mm|g|L|l\b))/g,function(m,a,d){return a+"⁻"+(d==="1"?"¹":d==="2"?"²":d==="3"?"³":d==="4"?"⁴":d)});
+  t=t.replace(/\bL\s*-\s*1\b/g,"L⁻¹");
+  /* le signe de l'ion dans « HO(-aq) » est un exposant */
+  t=t.replace(/\(\s*-\s*aq\s*\)/gi,"⁻(aq)").replace(/\(\s*\+\s*aq\s*\)/gi,"⁺(aq)");
   return t.replace(/\s{2,}/g," ").trim();
 }
 
+/* glyphes de police Symbol (zone privée Unicode) : ils s'affichent comme des trous */
+function pptPUA(t){
+  let s=String(t||"");
+  const GRK={a:"α",b:"β",c:"χ",d:"δ",e:"ε",f:"φ",g:"γ",h:"η",i:"ι",j:"ϕ",k:"κ",l:"λ",m:"μ",n:"ν",o:"ο",p:"π",q:"θ",r:"ρ",s:"σ",t:"τ",u:"υ",v:"ϖ",w:"ω",x:"ξ",y:"ψ",z:"ζ",
+             A:"Α",B:"Β",C:"Χ",D:"Δ",E:"Ε",F:"Φ",G:"Γ",H:"Η",I:"Ι",J:"ϑ",K:"Κ",L:"Λ",M:"Μ",N:"Ν",O:"Ο",P:"Π",Q:"Θ",R:"Ρ",S:"Σ",T:"Τ",U:"Υ",V:"ς",W:"Ω",X:"Ξ",Y:"Ψ",Z:"Ζ"};
+  s=s.replace(/[\uF041-\uF05A\uF061-\uF07A]/g,function(c){
+    const ch=String.fromCharCode(c.charCodeAt(0)-0xF000);
+    return GRK[ch]||ch;
+  });
+  s=s.replace(/[\uF020-\uF07E]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-0xF000)});
+  s=s.replace(/[\uF0B4\uF0D7]/g,"×").replace(/\uF0B1/g,"±").replace(/\uF0A3/g,"≤").replace(/\uF0B3/g,"≥")
+     .replace(/\uF0AE/g,"→").replace(/\uF0B0/g,"°").replace(/\uF0D6/g,"√").replace(/\uF0A5/g,"∞");
+  return s;
+}
+/* une formule coupée sur deux lignes du PDF ne doit pas devenir deux puces */
+function pptGlue(md){
+  const L=String(md||"").replace(/\r/g,"").split("\n");
+  const isNum=function(l){return /^\s*\d+(?:-\d+){1,2}-/.test(l)};
+  const isFrag=function(l){
+    const t=l.trim();
+    if(!t||t.length>40)return false;
+    if(isNum(t))return false;
+    if(!/[0-9]/.test(t))return false;
+    if(!/^[0-9A-Za-z\s^{}()\[\]+\-−×·/.=,]+$/.test(t))return false;
+    return t.split(/\s+/).length<=6;
+  };
+  const out=[];let pendingOwner=null,lastOwner=null;
+  for(let i=0;i<L.length;i++){
+    const l=L[i];
+    if(!isFrag(l)){out.push(l);if(pendingOwner===i){lastOwner=out.length-1;pendingOwner=null}continue}
+    /* prochaine ligne non vide */
+    let j=i+1;while(j<L.length&&!L[j].trim())j++;
+    const next=L[j]||"";
+    const prevIdx=out.length-1;
+    if(isNum(next)&&!(lastOwner!==null&&lastOwner===prevIdx)){
+      /* la formule appartient à la question qui suit : elle vient à la fin de cette question */
+      let k=j;
+      L[k]=L[k].replace(/\s+$/,"")+" "+l.trim();
+      pendingOwner=k;
+    }else if(prevIdx>=0&&out[prevIdx].trim()){
+      const sep=(isFrag(out[prevIdx])||/[\^}]\s*$/.test(out[prevIdx]))?" / ":" ";
+      out[prevIdx]=out[prevIdx].replace(/\s+$/,"")+sep+l.trim();
+      lastOwner=prevIdx;
+    }else{
+      out.push(l);
+    }
+  }
+  return out.join("\n");
+}
 /* markdown -> slide models (parseur propre au diaporama) */
 function pptBlocks(md){
   const L=String(md||"").replace(/\r/g,"").split("\n");
@@ -93,6 +149,8 @@ function pptBlocks(md){
 }
 function pptSlides(d){
   let md=String(d.md||"");
+  try{md=pptPUA(md)}catch(e){}
+  try{md=pptGlue(md)}catch(e){}
   /* même filtre que le document : filigranes et lignes d'identité étrangères tombent */
   try{if(typeof txtFix==="function")md=txtFix(md)}catch(e){}
   let body=md,figs=[];
@@ -161,7 +219,12 @@ function pptSlides(d){
     }else out.push(sl);
   }
   /* une ligne ne commence jamais par deux-points (fuite LaTeX), et une diapo trop chargée se coupe */
-  const fixLine=function(t){return String(t||"").replace(/^[\s:∶;]+/,"").trim()};
+  const fixLine=function(t){
+    return String(t||"")
+      .replace(/^[\s:∶;]+/,"")
+      .replace(/^\d+(?:-\d+){0,2}-?\s+/,"")   /* « 2-3-1- » : la puce porte la structure, pas la phrase */
+      .trim()
+  };
   const split=[];
   for(const sl of out){
     const its=(sl.items||[]).map(function(it){return it.b?{b:fixLine(it.b)}:{p:fixLine(it.p)}});
@@ -197,6 +260,21 @@ function pptSlides(d){
   }
   if(leadImg)out.unshift({type:"content",title:"Schéma",bullets:[],paras:[],items:[],table:null,formula:null,img:leadImg});
   if(pendingImg)out.push({type:"content",title:pptClean(d.title||"Schéma"),bullets:[],paras:[],items:[],table:null,formula:null,img:pendingImg});
+  /* la figure vient juste après la diapo qui la cite, et porte son numéro */
+  const figIdx=out.findIndex(function(x){return x.img});
+  if(figIdx>0){
+    const fig=out[figIdx];
+    let refIdx=-1,refNum="1";
+    for(let k=0;k<out.length;k++){
+      const txt=[out[k].title].concat((out[k].items||[]).map(function(x){return x.b||x.p}),out[k].paras||[]).join(" ");
+      const m=/(?:figure|fig\.)\s*(\d+)/i.exec(txt)||/ci-dessous|ci-contre/i.exec(txt);
+      if(m&&k!==figIdx){refIdx=k;if(m[1])refNum=m[1]}
+    }
+    if(refIdx>=0&&refIdx!==figIdx-1){
+      out.splice(figIdx,1);out.splice(refIdx+1,0,fig);
+    }
+    fig.title="Figure "+refNum;
+  }
   return out.slice(0,16);
 }
 
@@ -245,7 +323,9 @@ async function pptBuild(d){
     s=pptx.addSlide();
     s.background={color:PPTC.bg};
     s.addText(kick,{x:0.9,y:0.55,w:11.5,h:0.3,fontSize:11,bold:true,color:PPTC.accent,fontFace:PPT_FONT,charSpacing:1});
-    s.addText(sl.title||"",{x:0.9,y:0.92,w:11.6,h:0.9,fontSize:30,bold:true,color:PPTC.ink,fontFace:PPT_FONT,valign:"top"});
+    const tl=String(sl.title||"").length;
+    const tfs=tl<=50?30:tl<=58?26:tl<=68?22:19;   /* le titre tient sur une ligne, le filet ne le coupe pas */
+    s.addText(sl.title||"",{x:0.9,y:0.92,w:11.6,h:0.9,fontSize:tfs,bold:true,color:PPTC.ink,fontFace:PPT_FONT,valign:"top"});
     s.addShape(pptx.ShapeType.line,{x:0.9,y:1.86,w:11.5,h:0,line:{color:PPTC.rule,width:1}});
 
     if(sl.img){
@@ -303,7 +383,10 @@ async function pptBuild(d){
 }
 async function ui_ppt(id){
   const d=DB.find(x=>x.id==id);if(!d)return;
-  try{toast("PPT…");const b=await pptBuild(d);
+  try{
+    let issues=[];try{if(typeof egCoherence==="function")issues=egCoherence(d.md)||[]}catch(e){}
+    if(issues.length)toast("Cohérence : "+issues.length+" point(s) à vérifier avant de projeter");
+    toast("PPT…");const b=await pptBuild(d);
     const nm=(String(d.title||"Diaporama").replace(/[\\/:*?"<>|]/g,"-").slice(0,80)||"Diaporama")+".pptx";
     await dl(b,nm);
   }catch(e){toast("PPT : "+(e&&e.message||e))}
