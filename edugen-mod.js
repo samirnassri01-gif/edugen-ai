@@ -381,6 +381,22 @@ function pptSvgPng(svg){
   });
 }
 
+/* largeur approchée d'un texte en gras Arial : 0,55 em par caractère.
+   Un titre se réduit par paliers jusqu'à tenir sur une ligne, et seulement ensuite il se coupe. */
+function pptOneLine(t,maxIn,hi,lo){
+  const n=String(t||"").length;
+  if(!n)return hi;
+  let fs=hi;
+  while(fs>lo && (n*fs*0.55)/72>maxIn)fs-=1;
+  return fs;
+}
+function pptLastLineWords(t,maxIn,fs){
+  const n=String(t||"").length;
+  const cpl=Math.max(8,(maxIn*72)/(fs*0.55));
+  const lines=Math.ceil(n/cpl);
+  if(lines<2)return 0;
+  return Math.ceil((n-(lines-1)*cpl)/8);      /* ~8 caractères par mot : moins d'un mot restant */
+}
 async function pptBuild(d){
   if(typeof PptxGenJS==="undefined")throw new Error("pptxgenjs absent");
   const pptx=new PptxGenJS();
@@ -396,7 +412,9 @@ async function pptBuild(d){
   let s=pptx.addSlide();
   s.background={color:PPTC.bg};
   s.addText(kick,{x:0.9,y:0.75,w:11.5,h:0.35,fontSize:13,bold:true,color:PPTC.accent,fontFace:PPT_FONT,charSpacing:1});
-  s.addText(pptClean(d.title||""),{x:0.9,y:1.45,w:11.5,h:2.1,fontSize:42,bold:true,color:PPTC.ink,fontFace:PPT_FONT,valign:"top"});
+  const covT=pptClean(d.title||"");
+  const covFs=pptOneLine(covT,11.4,42,32);     /* une ligne, jamais un mot orphelin, plancher 32 pt */
+  s.addText(covT,{x:0.9,y:1.45,w:11.5,h:2.1,fontSize:covFs,bold:true,color:PPTC.ink,fontFace:PPT_FONT,valign:"top"});
   s.addShape(pptx.ShapeType.rect,{x:0.9,y:3.75,w:1.7,h:0.07,fill:{color:PPTC.accent},line:{color:PPTC.accent,width:0}});
   s.addText(pptClean(DN(d.kind,"fr")||"")+(d.stream?" — "+d.stream:""),{x:0.9,y:4.0,w:11.5,h:0.5,fontSize:18,color:PPTC.muted,fontFace:PPT_FONT});
   foot(s,1);
@@ -409,7 +427,10 @@ async function pptBuild(d){
     s.background={color:PPTC.bg};
     s.addText(kick,{x:0.9,y:0.55,w:11.5,h:0.3,fontSize:11,bold:true,color:PPTC.accent,fontFace:PPT_FONT,charSpacing:1});
     const tl=String(sl.title||"").length;
-    const tfs=tl<=50?30:tl<=58?26:tl<=68?22:19;   /* le titre tient sur une ligne, le filet ne le coupe pas */
+    let tfs=tl<=50?30:tl<=58?26:tl<=68?22:19;   /* le titre tient sur une ligne, le filet ne le coupe pas */
+    /* une dernière ligne d'un seul mot : on réduit par paliers, plancher 24 pt */
+    while(tfs>24&&pptLastLineWords(sl.title,11.6,tfs)<=1)tfs-=1;
+    if(pptLastLineWords(sl.title,11.6,tfs)<=1)tfs=pptOneLine(sl.title,11.4,tfs,20);
     s.addText(sl.title||"",{x:0.9,y:0.92,w:11.6,h:0.9,fontSize:tfs,bold:true,color:PPTC.ink,fontFace:PPT_FONT,valign:"top"});
     s.addShape(pptx.ShapeType.line,{x:0.9,y:1.86,w:11.5,h:0,line:{color:PPTC.rule,width:1}});
 
