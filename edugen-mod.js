@@ -2092,6 +2092,52 @@ try{render()}catch(e){}
 
 window.ui_ppt=ui_ppt;window.ui_anim=ui_anim;window.pptBuild=pptBuild;window.anParse=anParse;window.anFrame=anFrame;window.anRecord=anRecord;
 
+/* ===== page des mises à jour (Réglages) =====
+   Les alertes renvoyaient à « la page des versions » : elle n'existait pas. Elle existe maintenant,
+   et elle liste la version publiée avec un bouton d'installation explicite, pour qu'un « plus tard »
+   ne rende jamais une mise à jour inatteignable. */
+function egUpdL(fr,ar){try{return anL(fr,ar)}catch(e){return fr}}
+function egUpdCard(){
+  return '<div class="card" id="egupd"><div class="cardh">'+ic("download",18)+' '+egUpdL("Mises à jour","التحديثات")+'</div>'
+   +'<p class="mu" style="margin-top:0">'+egUpdL("Installée","المثبتة")+' : <b id="egupd_mine">…</b> · '+egUpdL("publiée","المنشورة")+' : <b id="egupd_pub">…</b></p>'
+   +'<div class="toolbar"><button class="btn sm" id="egupd_btn" onclick="egUpdInstall()">'+ic("download",16)+' '+egUpdL("Installer","تثبيت")+'</button>'
+   +'<button class="btn sec sm" onclick="egUpdRefresh()">'+ic("check",16)+' '+egUpdL("Vérifier","تحقق")+'</button></div>'
+   +'<p class="mu" id="egupd_note"></p></div>';
+}
+window.egUpdRefresh=function(){
+  var mine=document.getElementById("egupd_mine"),pub=document.getElementById("egupd_pub"),
+      note=document.getElementById("egupd_note"),btn=document.getElementById("egupd_btn");
+  if(!note)return;
+  if(!window.egUpdater){note.textContent=egUpdL("La mise à jour automatique n'est disponible que dans l'application installée.","التحديث التلقائي متوفر فقط في التطبيق المثبت.");if(btn)btn.style.display="none";return}
+  window.egUpdater.state().then(function(st){
+    if(mine)mine.textContent=st.mine?("build "+st.mine):"—";
+    if(pub)pub.textContent=st.published?("build "+st.published):"—";
+    if(!st.can){if(btn)btn.style.display="none";note.textContent=egUpdL("Hors application : installe la version publiée depuis la page de téléchargement.","خارج التطبيق: ثبّت النسخة المنشورة من صفحة التحميل.");return}
+    if(st.published>st.mine){if(btn)btn.style.display="";note.textContent=egUpdL("Nouvelle version disponible. Le bouton installe le build "+st.published+".","نسخة جديدة متوفرة. الزر يثبّت الإصدار "+st.published+".")}
+    else if(st.published&&st.published===st.mine){if(btn)btn.style.display="none";note.textContent=egUpdL("À jour.","محدّث.")}
+    else {if(btn)btn.style.display="";note.textContent=egUpdL("La version publiée n'a pas pu être lue (le serveur peut servir une copie ancienne quelques minutes après une publication).","تعذّرت قراءة النسخة المنشورة.")}
+  }).catch(function(){note.textContent=egUpdL("Vérification impossible pour le moment.","تعذّر التحقق حاليًا.")});
+};
+window.egUpdInstall=function(){
+  var note=document.getElementById("egupd_note");
+  if(!window.egUpdater)return;
+  window.egUpdater.state().then(function(st){
+    if(st.published>st.mine&&st.version){window.egUpdater.install(st.version);if(note)note.textContent=egUpdL("Téléchargement du build "+st.published+"…","جارٍ تحميل الإصدار "+st.published+"…")}
+    else if(note)note.textContent=egUpdL("Rien à installer : la version publiée est celle qui est déjà installée.","لا شيء للتثبيت.")
+  }).catch(function(){if(note)note.textContent=egUpdL("Vérification impossible pour le moment.","تعذّر التحقق حاليًا.")});
+};
+try{
+  if(typeof pgSet==="function"){
+    var _egPgSet=pgSet;
+    pgSet=function(){
+      var h=_egPgSet();
+      if(typeof h!=="string"||!h)return h;
+      setTimeout(function(){try{egUpdRefresh()}catch(e){}},60);
+      return h+egUpdCard();
+    };
+  }
+}catch(e){}
+
 /* ===== mise à jour de l'application =====
    Le numéro installé vient de build.json (écrit par le build), le numéro publié de version.json
    (écrit par le même build, avec l'URL et l'empreinte de l'APK). Rien ne s'installe sans un oui
@@ -2100,12 +2146,22 @@ window.ui_ppt=ui_ppt;window.ui_anim=ui_anim;window.pptBuild=pptBuild;window.anPa
 (function(){
   var VURL="https://raw.githubusercontent.com/samirnassri01-gif/edugen-ai/main/version.json";
   var pending=null;                     /* mise à jour acceptée, en attente de l'autorisation */
+  var skipped="";                       /* « plus tard » pour cette session ; rien n'est écrit sur le disque */
   function tr(fr,ar){try{return anL(fr,ar)}catch(e){return fr}}
   function plugins(){return (window.Capacitor&&window.Capacitor.Plugins)||{}}
   function jget(u){return fetch(u,{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
   function hex(buf){var b=new Uint8Array(buf),s="";for(var i=0;i<b.length;i++)s+=("0"+b[i].toString(16)).slice(-2);return s}
   function b64bytes(s){var bin=atob(s),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u}
   function localBuild(){return jget("build.json").then(function(j){return parseInt(j.build,10)||0}).catch(function(){return 0})}
+
+  /* la page des mises à jour a besoin de lire l'état et de lancer l'installation explicitement */
+  window.egUpdater={
+    state:function(){return Promise.all([localBuild(),jget(VURL+"?t="+Date.now())]).then(function(a){
+      return {mine:a[0],published:(a[1]&&parseInt(a[1].build,10))||0,version:a[1]||null,can:!!plugins().Updater};
+    })},
+    install:function(v){if(!v||!v.url)return false;pending=v;askThenDownload();return true},
+    check:function(){check()}
+  };
 
   function check(){
     var P=plugins();
@@ -2114,10 +2170,10 @@ window.ui_ppt=ui_ppt;window.ui_anim=ui_anim;window.pptBuild=pptBuild;window.anPa
       var mine=a[0],v=a[1];
       if(!v||!v.build||!v.url||!v.sha256)return;
       if(parseInt(v.build,10)<=mine)return;
-      try{if(localStorage.getItem("eg_skip_build")===String(v.build))return}catch(e){}
-      var msg=tr("Nouvelle version "+v.build+" disponible (installée : "+mine+").\nTélécharger et installer maintenant ?",
-                 "نسخة جديدة "+v.build+" متوفرة (المثبتة: "+mine+").\nتحميل وتثبيت الآن؟");
-      if(!confirm(msg)){try{localStorage.setItem("eg_skip_build",String(v.build))}catch(e){}return}
+      if(skipped===String(v.build))return;   /* « plus tard » vaut pour cette session seulement */
+      var msg=tr("Nouvelle version "+v.build+" disponible (installée : "+mine+").\n\nTélécharger et installer maintenant ?\n\n« Plus tard » ne refuse rien : la version reste installable à tout moment depuis Réglages → Mises à jour.",
+                 "نسخة جديدة "+v.build+" متوفرة (المثبتة: "+mine+").\n\nتحميل وتثبيت الآن؟\n\n«لاحقًا» لا تلغي شيئًا: يمكن تثبيت النسخة في أي وقت من الإعدادات ← التحديثات.");
+      if(!confirm(msg)){skipped=String(v.build);return}
       pending=v;
       askThenDownload();
     }).catch(function(){});
