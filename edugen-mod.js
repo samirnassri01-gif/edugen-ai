@@ -865,13 +865,19 @@ function pptSlides(d){
       }
     }
   }
-  /* la mise en situation de la fiche ouvre le diaporama, mot pour mot, si elle existe */
+  /* la mise en situation de la fiche, mot pour mot, à la place que la fiche lui donne : après le cadre
+     pédagogique (Objectifs et Prérequis), avant le déroulement. Elle n'ouvre donc plus le diaporama. */
   {
     const sit=egSituationFor(d);
     if(sit){
       const lines=sit.split(/\n+/).map(function(x){return x.replace(/^\s*[-*•]\s*/,"").trim()}).filter(Boolean);
-      out.unshift({type:"content",title:"Mise en situation",bullets:[],items:[],table:null,formula:null,img:null,
-        paras:lines,raw:true});
+      const sl={type:"content",title:"Mise en situation",bullets:[],items:[],table:null,formula:null,img:null,
+        paras:lines,raw:true};
+      let at=0;
+      for(let i=0;i<out.length;i++){
+        if(/^(objectifs|pr[ée]requis)\b/i.test(String(out[i].title||"")))at=i+1;
+      }
+      out.splice(at,0,sl);
     }
   }
   /* figures d'expérience : seulement là où la diapo décrit vraiment une expérience */
