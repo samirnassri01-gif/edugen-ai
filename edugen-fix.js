@@ -701,6 +701,8 @@ function egCoherence(md){
       var reVerb=/(calculer|d[ée]terminer|donner|trouver|d[ée]duire)/i;
       q.forEach(function(item){
         if(!reVerb.test(item.txt))return;
+        /* « exprimer … en fonction de CA » n'est pas demander de calculer CA */
+        if(/exprimer|en fonction de|montrer que|v[ée]rifier que|justifier/i.test(item.txt))return;
         for(var g2=0;g2<given.length;g2++){
           var sy=given[g2][0],vl=given[g2][1];
           var esc=sy.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
