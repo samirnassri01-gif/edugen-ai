@@ -225,13 +225,18 @@ const PPT_ION=[
   {re:/Al\s*(?:³\s*\+|3\s*\+)|ion aluminium/i,label:"Al³⁺",color:PPTP.white,name:"blanc"},
   {re:/Cl\s*(?:⁻|\^\s*-|-\b)|ion chlorure/i,label:"Cl⁻",color:PPTP.grey,name:"blanc qui noircit"}
 ];
+function egBareTitle(t){
+  /* « IV Synthèse et évaluation » ou « 4.1 Exercice » : la numérotation d'étape ne doit pas cacher le mot */
+  return String(t||"").replace(/^\s*(?:[IVXLC]+\.?|\d+(?:\.\d+)*\.?)\s+/i,"").trim();
+}
 function pptFigChoice(sl){
   const txt=[sl.title].concat((sl.items||[]).map(function(x){return x.b||x.p||""}),sl.paras||[]).join(" ");
   const n=egNorm(txt);
+  const bt=egBareTitle(sl.title);
   /* une diapo d'exercice ne reçoit jamais de figure : elle montrerait la réponse */
-  if(/^exercice\b/i.test(String(sl.title||"")))return {kind:null,needs:[],cands:[],why:"diapo d'exercice : une figure donnerait la réponse"};
+  if(/^exercice\b/i.test(bt))return {kind:null,needs:[],cands:[],why:"diapo d'exercice : une figure donnerait la réponse"};
   /* une diapo d'objectifs, de prérequis ou de synthèse n'est pas une expérience : pas de figure */
-  if(/^(objectifs?|pr[ée]requis|à retenir|a retenir|synth[èe]se|comp[ée]tences|mise en situation)\b/i.test(egNorm(sl.title||"").replace(/^\s+/,""))||/^(objectifs?|pr[ée]requis|à retenir|mise en situation)/i.test(String(sl.title||"")))
+  if(/^(objectifs?|pr[ée]requis|à retenir|a retenir|synth[èe]se|bilan|comp[ée]tences|mise en situation)\b/i.test(egBareTitle(egNorm(bt)))||/^(objectifs?|pr[ée]requis|à retenir|mise en situation)/i.test(bt))
     return {kind:null,needs:[],cands:[],why:"diapo de cours (objectifs, prérequis ou synthèse) : pas une expérience"};
 
   /* une suite de diapo ne redessine pas la même figure */
@@ -244,7 +249,7 @@ function pptFigChoice(sl){
   /* un montage de dosage se reconnaît au matériel nommé, pas au mot « équivalence » */
   const dosage=has("BUR")||(has("PH_M")&&has("BEC"))||has("AGIT_MAG");
   /* il faut du matériel décrit, pas seulement le mot « test » */
-  const test=/tube a essai|ajout|on verse|hydroxyde de sodium|nitrate d argent|burette|becher/.test(n);
+  const test=/tube a essai|ajout|on verse|hydroxyde de sodium|nitrate d argent|burette|becher|precipite|precipitation/.test(n);
   const ions=[];for(const it of PPT_ION){if(it.re.test(txt)&&!ions.some(function(x){return x.label===it.label}))ions.push(it)}
   /* verrerie et mesure de masse/électricité : bécher, balance, alimentation */
   if(has("BEC")||has("BAL")||has("ALIM"))
@@ -1011,7 +1016,7 @@ function egSituationFor(d){
     if(!key)return "";
     const pick=function(list){
       return (list||[]).filter(function(x){
-        return x&&String(x.kind||"")==="fiche"&&n(x.title)===key&&(!x.level||!lvl||n(x.level)===lvl);
+        return x&&String(x.kind||"")==="fiche"&&n(x.title)===key&&(!x.level||!lvl||egLvlCode(x.level)===egLvlCode(d&&d.level));
       });
     };
     let cand=[];
@@ -1047,7 +1052,9 @@ function egSituationFor(d){
     }
     const chosen=egPickFiche(cand,"mise en situation du diaporama");
     if(!chosen)return "";
-    return egSitText(String(chosen.md||""));
+    const md=String(chosen.md||"");
+    EG_FICHE_MEMO={key:String(d&&d.title||"").toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g," ").trim()+"|"+egLvlCode(d&&d.level),md:md};
+    return egSitText(md);
   }catch(e){return ""}
 }
 /* La ligne de niveau ne répète pas deux fois la même chose : « 3AC (Collège) · Tronc commun collège »
@@ -1070,6 +1077,22 @@ function egKicker(d){
 }
 
 
+
+/* « 3AC » et « 3AC (Collège) » désignent le même niveau : comparer sur le code, sinon le même
+   document peut être trouvé par un chemin et pas par l'autre (provenance mélangée dans un diaporama). */
+function egLvlCode(x){
+  const n=String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+  return n?n.split(" ")[0]:"";
+}
+/* une seule fiche par génération : la consigne et le rendu doivent lire le même document */
+var EG_FICHE_MEMO=null;
+function egFicheResolved(title,level,why){
+  const key=String(title||"").toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g," ").trim()+"|"+egLvlCode(level);
+  if(EG_FICHE_MEMO&&EG_FICHE_MEMO.key===key)return EG_FICHE_MEMO.md;
+  const md=egFicheMdFor(title,level,why);
+  EG_FICHE_MEMO={key:key,md:md};
+  return md;
+}
 /* Deux fiches peuvent porter le même titre et le même niveau (il en a deux sur son appareil).
    Prendre « la dernière trouvée » est arbitraire et silencieux : on prend la plus récemment
    enregistrée et on note laquelle, pour qu'un mauvais choix se voie dans le rapport. */
@@ -1106,7 +1129,7 @@ function egFicheMdFor(title,level){
     const n=function(x){return String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").replace(/\s+/g," ").trim()};
     const key=n(title), lvl=n(level);
     if(!key)return "";
-    const ok=function(x){return x&&String(x.kind||"")==="fiche"&&n(x.title)===key&&(!x.level||!lvl||n(x.level)===lvl)};
+    const ok=function(x){return x&&String(x.kind||"")==="fiche"&&n(x.title)===key&&(!x.level||!lvl||egLvlCode(x.level)===egLvlCode(level))};
     let cand=[];
     try{if(typeof DB!=="undefined"&&DB&&DB.length)cand=DB.filter(ok)}catch(e){}
     if(!cand.length){
@@ -1171,12 +1194,12 @@ function egStages(md){
 }
 function egStagesBlock(ctx){
   try{
-    const md=egFicheMdFor(ctx&&ctx.title,ctx&&ctx.level);
+    const md=egFicheResolved(ctx&&ctx.title,ctx&&ctx.level,"déroulement du diaporama");
     const st=md?egStages(md):[];
     let b="\nPLAN IMPOSÉ — le diaporama suit le déroulement de la fiche pédagogique de cette leçon :\n";
     if(st.length){
       b+=st.map(function(x,i){return (i+1)+". "+x}).join("\n")+"\n";
-      b+="Reprends ces étapes dans cet ordre, sans en sauter et sans les inverser : le titre de chaque diapositive est le titre de l'étape (ou son sous-titre), et une étape donne une ou deux diapositives selon ce qu'elle contient.\n";
+      b+="Reprends ces étapes dans cet ordre, sans en sauter et sans les inverser : le titre de chaque diapositive est le titre de l'étape (ou son sous-titre), et une étape donne une ou deux diapositives selon ce qu'elle contient. Garde la numérotation de la fiche telle quelle : ne renumérote pas, ne fusionne pas deux étapes, et n'ajoute aucune étape numérotée que la fiche n'a pas.\n";
     }else{
       b+="(Aucune fiche de cette leçon n'est enregistrée : construis le plan dans l'ordre logique de la leçon.)\n";
     }
