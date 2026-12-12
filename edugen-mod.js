@@ -64,7 +64,8 @@ function pptChem(t){
   /* flèche : -> , -&gt; , => , ou la flèche déjà bonne */
   s=s.replace(/\s*(?:-{1,2}&?gt;|-{1,2}>|=>|→)\s*/g," → ");
   /* charge écrite avec un caret : ^- , ^+ , ^2- , ^{2+} */
-  s=s.replace(/\^\{?\s*([0-9]*)\s*([+-])\s*\}?/g,function(m,d,sg){return pptSup(d)+PPT_SUP[sg]});
+  s=s.replace(/\^\s*\{?\s*([+-]?[0-9]+)\s*\}?/g,function(m,d){return pptSup(d)});
+  s=s.replace(/\^\s*\{?\s*([0-9]*)\s*([+-])\s*\}?(?![\w])/g,function(m,d,sg){return pptSup(d)+PPT_SUP[sg]});
   s=s.replace(/([⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻])\s*:/g,"$1 :");
   /* charge collée à un élément sans caret : Na+ , Fe²+ , Al³+ (jamais un mot de prose) */
   s=s.replace(/(\b[A-Z][a-z]?)([⁰¹²³⁴⁵⁶⁷⁸⁹]*)([+-])(?=\s|\(|\)|$|,|;|\.)/g,function(m,el,d,sg){return el+pptSup(d)+PPT_SUP[sg]});
@@ -272,7 +273,7 @@ function pptPlace(part,x,y,scale,opt){
 }
 function pptComposeTubes(ions){
   const parts=[],links=[],labels=[];
-  const BENCH_Y=3.70, RACK_X=0.30, SLOT=[0.60,1.25,1.90];
+  const BENCH_Y=3.40, RACK_X=0.30, SLOT=[0.60,1.25,1.90];   /* libellés posés sous le trait, avec de l'air */
   const n=Math.min(3,Math.max(1,ions.length));
   const use=n===1?[1]:(n===2?[0,2]:[0,1,2]);
   const bench=pptPlace(pptBank("bench"),0.00,BENCH_Y,1);parts.push(bench);
@@ -286,11 +287,12 @@ function pptComposeTubes(ions){
     const ds=0.85, dx=cx-0.13*ds, dy=ty-0.90*ds;
     const dr=pptPlace(pptBank("dropper"),dx,dy,ds);parts.push(dr);
     links.push({a:dr,b:tp,an:"tip",bn:"mouth",why:"pipette au-dessus du tube"});
-    labels.push({x:cx,y:RACK_Y+0.30,txt:ions[i].label,size:0.26});
-    labels.push({x:cx,y:RACK_Y+0.52,txt:ions[i].name,size:0.17});
+    labels.push({x:cx,y:RACK_Y+0.52,txt:ions[i].label,size:0.26});
+    labels.push({x:cx,y:RACK_Y+0.74,txt:ions[i].name,size:0.17});
   }
   return {parts:parts,links:links,labels:labels};
 }
+function s0(p){return p&&p.s?p.s:1}
 function pptFigBox(){return {x:0,y:0,w:3.6,h:4.4}}
 function pptCompose(choice){
   if(!choice||!choice.kind)return null;
@@ -352,6 +354,19 @@ function pptDraw(comp){
   /* 5. lisibilité : 10 pt minimum */
   let minPt=99;for(const L of comp.labels)minPt=Math.min(minPt,L.size*72);
   checks.push({name:"lisibilité",ok:minPt>=10,detail:"plus petit libellé "+(minPt===99?"aucun":minPt.toFixed(1)+" pt")});
+  /* 6. aucun trait de la composition ne traverse un libellé */
+  const rules=[];
+  for(const p of comp.parts){
+    const m=String(p.part.draw(p.s,p.opt)||"").match(/<line[^>]*y1="([\d.]+)"[^>]*y2="([\d.]+)"/g)||[];
+    for(const ln of m){const y1=parseFloat((ln.match(/y1="([\d.]+)"/)||[])[1]),y2=parseFloat((ln.match(/y2="([\d.]+)"/)||[])[1]);
+      if(Math.abs(y1-y2)<0.001)rules.push({y:p.y+y1*s0(p)})}
+  }
+  let cross=0,crossWhy="";
+  for(const L of comp.labels){
+    const top=L.y-L.size*0.82, bot=L.y+L.size*0.18;
+    for(const r of rules){if(r.y>top&&r.y<bot){cross++;crossWhy="trait à "+r.y.toFixed(2)+" po traverse « "+L.txt+" »"}}
+  }
+  checks.push({name:"trait et libellé",ok:cross===0,detail:cross?crossWhy:"aucun trait ne traverse un libellé"});
   return {svg:svg,checks:checks};
 }
 function pptSvgPngT(svg){
