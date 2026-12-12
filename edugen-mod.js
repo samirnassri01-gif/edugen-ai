@@ -1045,9 +1045,9 @@ function egSituationFor(d){
       }catch(e){}
       if(same.length===1)cand=same;
     }
-    if(!cand.length)return "";
-    const md=String(cand[cand.length-1].md||"");
-    return egSitText(md);
+    const chosen=egPickFiche(cand,"mise en situation du diaporama");
+    if(!chosen)return "";
+    return egSitText(String(chosen.md||""));
   }catch(e){return ""}
 }
 /* La ligne de niveau ne répète pas deux fois la même chose : « 3AC (Collège) · Tronc commun collège »
@@ -1069,6 +1069,33 @@ function egKicker(d){
   return base+(lvl?" · "+lvl:"")+(stream?" · "+stream:"");
 }
 
+
+/* Deux fiches peuvent porter le même titre et le même niveau (il en a deux sur son appareil).
+   Prendre « la dernière trouvée » est arbitraire et silencieux : on prend la plus récemment
+   enregistrée et on note laquelle, pour qu'un mauvais choix se voie dans le rapport. */
+function egPickFiche(cand,why){
+  try{
+    if(!cand||!cand.length)return null;
+    const ts=function(x){const t=Number(x&&x.ts);return isFinite(t)?t:0};
+    const sorted=cand.slice().sort(function(a,b){return ts(b)-ts(a)});
+    const pick=sorted[0];
+    /* plusieurs fiches portent ce titre : on le dit, pour que le choix ne soit pas silencieux */
+    if(sorted.length>1){
+      try{
+        const dt=new Date(ts(pick));
+        const jour=isFinite(dt.getTime())?dt.toLocaleDateString("fr-FR",{day:"2-digit",month:"long",year:"numeric"}):"date inconnue";
+        toast(egUpdL?egUpdL("Diaporama construit à partir de la fiche du "+jour+" ("+sorted.length+" fiches portent ce titre).","تم بناء العرض من الجذاذة بتاريخ "+jour+"."):("Fiche du "+jour));
+      }catch(e){}
+    }
+    try{
+      window.__egFichePick=(window.__egFichePick||[]).concat([{
+        demande:why||"", choisie:{id:String(pick&&pick.id||""),titre:String(pick&&pick.title||""),niveau:String(pick&&pick.level||""),ts:ts(pick)},
+        candidates:sorted.map(function(x){return {id:String(x&&x.id||""),ts:ts(x)}})
+      }]);
+    }catch(e){}
+    return pick;
+  }catch(e){return cand[cand.length-1]}
+}
 /* ===== le plan du diaporama EST le déroulement de la fiche =====
    La fiche est le plan de la leçon ; le diaporama en est la version projetée. On lit les étapes
    du déroulement de la fiche de la même leçon et on les impose, dans leur ordre, à la génération.
@@ -1110,8 +1137,9 @@ function egFicheMdFor(title,level){
       }catch(e){}
       if(same.length===1)cand=same;
     }
-    if(!cand.length)return "";
-    return String(cand[cand.length-1].md||"");
+    const chosen=egPickFiche(cand,"déroulement du diaporama");
+    if(!chosen)return "";
+    return String(chosen.md||"");
   }catch(e){return ""}
 }
 /* étapes du déroulement, dans l'ordre : « I. Introduction et rappels », « 1.1 Notion d'ion », … */
