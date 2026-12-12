@@ -960,7 +960,7 @@ function pptComposeScene(kind,codes){
   const rows=[base,Math.min(4.44,base+0.24),Math.min(4.44,base+0.48),Math.min(4.44,base+0.72)];
   /* en mécanique les pièces sont suspendues à des hauteurs différentes : chaque nom se pose
      sous sa propre pièce, sinon il semble désigner la règle posée en bas */
-  const perPiece=(kind==="mecanique");
+  const perPiece=(kind==="mecanique"||kind==="circuit");
   const rulesY=[];
   if(perPiece)for(const q of parts){
     const mm=String(q.part.draw(q.s,q.opt)||"").match(/<line[^>]*y1="([\d.]+)"[^>]*y2="([\d.]+)"/g)||[];
@@ -978,7 +978,11 @@ function pptComposeScene(kind,codes){
       /* le nom se pose juste sous sa propre pièce, centré sur elle, et descend jusqu'à
          ne plus toucher aucun trait horizontal du dessin (un trait qui barre un mot le rend illisible) */
       L.x=Math.max(0.42,Math.min(3.18,best.x+best.part.w*best.s/2));
-      let y=Math.min(4.30,best.box[3]+0.22),tries=0;
+      /* mécanique : sous le crochet et sous la dernière spire, pas sous l'ensemble ;
+         circuit : juste sous la pièce, pour que le nom désigne l'objet et non le bas du dessin */
+      /* une pièce basse (rail, règle posée au sol) n'a pas besoin du dégagement du crochet */
+      const off=(kind==="circuit")?0.30:(best.box[3]>3.30?0.18:0.40);
+      let y=Math.min(4.28,best.box[3]+off),tries=0;
       const sz=L.size||0.16;
       while(tries++<6&&rulesY.some(function(ry){return ry>y-sz*0.82&&ry<y+sz*0.18}))y=Math.min(4.30,y+0.14);
       L.y=y;
@@ -1032,17 +1036,35 @@ function pptComposeCircuit(codes){
     if(!part)continue;
     const p=pptPlace(part,z.x,z.y,0.62,{state:z.code==="LAMPE_E10"?"off":"off"});
     parts.push(p);
-    labels.push({x:Math.min(3.30,Math.max(0.30,z.x+part.w*0.31)),y:0,txt:z.label,size:0.16});
+    labels.push({x:Math.min(3.30,Math.max(0.30,z.x+part.w*0.31)),y:0,txt:z.label,size:0.16,box:p.box});
   }
-  /* les libellés vont sous la boucle, sur deux rangs */
-  const rows=[B+0.26,B+0.50];
+  /* chaque nom se pose juste sous SA pièce : un rang sous la boucle entière étiquette la
+     mauvaise pièce (le nom de la lampe se retrouve sous l'alimentation) */
+  const rulesY=[T,B];
+  for(const q of parts){
+    const mm=String(q.part.draw(q.s,q.opt)||"").match(/<line[^>]*y1="([\d.]+)"[^>]*y2="([\d.]+)"/g)||[];
+    for(const ln of mm){
+      const y1=parseFloat((ln.match(/y1="([\d.]+)"/)||[])[1]),y2=parseFloat((ln.match(/y2="([\d.]+)"/)||[])[1]);
+      if(Math.abs(y1-y2)<0.001)rulesY.push(q.y+y1*s0(q));
+    }
+  }
   const placed=[];
   for(const L2 of labels){
+    const bb=L2.box||[0,0,0,0];
     const w=String(L2.txt||"").length*(L2.size||0.16)*0.52;
-    let r=0;
-    while(r<rows.length-1&&placed.some(function(q){return q.r===r&&L2.x-w/2<q.x1+0.05&&q.x0<L2.x+w/2+0.05}))r++;
-    L2.y=Math.min(4.30,rows[r]);
-    placed.push({r:r,x0:L2.x-w/2,x1:L2.x+w/2});
+    let x=Math.max(0.24+w/2,Math.min(3.30-w/2,bb[0]+(bb[2]-bb[0])/2));
+    /* pièce du haut de la boucle : le nom se pose au-dessus d'elle ; pièce du bas : en dessous.
+       Jamais un rang unique sous la boucle, qui étiquette la pièce du dessous. */
+    let y,tries=0;
+    if(bb[3]<=1.30){y=Math.max(0.16,bb[1]-0.16);
+      while(tries++<6&&rulesY.some(function(ry){return ry>y-0.14&&ry<y+0.04}))y=Math.max(0.16,y-0.13);
+    }else{y=Math.min(4.30,bb[3]+0.42);
+      while(tries++<6&&rulesY.some(function(ry){return ry>y-0.14&&ry<y+0.04}))y=Math.min(4.30,y+0.14);
+    }
+    let guard=0;
+    while(guard++<6&&placed.some(function(q){return Math.abs(q.y-y)<0.20&&x-w/2<q.x1+0.05&&q.x0<x+w/2+0.05}))x=Math.min(3.30-w/2,x+0.22);
+    L2.x=x;L2.y=y;
+    placed.push({y:y,x0:x-w/2,x1:x+w/2});
   }
   return {parts:parts,links:[],labels:labels};
 }
