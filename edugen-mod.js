@@ -229,6 +229,10 @@ function pptFigChoice(sl){
   const n=egNorm(txt);
   /* une diapo d'exercice ne reçoit jamais de figure : elle montrerait la réponse */
   if(/^exercice\b/i.test(String(sl.title||"")))return {kind:null,needs:[],cands:[],why:"diapo d'exercice : une figure donnerait la réponse"};
+  /* une diapo d'objectifs, de prérequis ou de synthèse n'est pas une expérience : pas de figure */
+  if(/^(objectifs?|pr[ée]requis|à retenir|a retenir|synth[èe]se|comp[ée]tences)\b/i.test(egNorm(sl.title||"").replace(/^\s+/,""))||/^(objectifs?|pr[ée]requis|à retenir)/i.test(String(sl.title||"")))
+    return {kind:null,needs:[],cands:[],why:"diapo de cours (objectifs, prérequis ou synthèse) : pas une expérience"};
+
   /* une suite de diapo ne redessine pas la même figure */
   if(/\(suite\)\s*$/i.test(String(sl.title||"")))return {kind:null,needs:[],cands:[],why:"suite d'une diapo qui porte déjà la figure"};
   /* les appareils sont lus dans le vocabulaire officiel, pas dans une liste du code */
@@ -241,6 +245,9 @@ function pptFigChoice(sl){
   /* il faut du matériel décrit, pas seulement le mot « test » */
   const test=/tube a essai|ajout|on verse|hydroxyde de sodium|nitrate d argent|burette|becher/.test(n);
   const ions=[];for(const it of PPT_ION){if(it.re.test(txt)&&!ions.some(function(x){return x.label===it.label}))ions.push(it)}
+  /* montage de mesure de durée : cellules photoélectriques, avec le chronomètre s'il est nommé */
+  if(has("CELLULES"))return {kind:(has("CHRONO")?"chrono_cells":"cells"),ions:[],needs:needs,cands:cands,
+    why:(has("CHRONO")?"cellules photoélectriques reliées au chronomètre":"cellules photoélectriques")};
   if(test&&ions.length){return {kind:"tubes",ions:ions.slice(0,4),needs:needs,cands:cands,why:"test d'identification : "+ions.map(function(x){return x.label+" ("+x.name+")"}).join(", ")}}
   if(dosage){return {kind:"dosage",ions:[],needs:needs.length?needs:["BUR","BEC","PH_M"],cands:cands,why:"appareil absent des banques : "+(needs.length?needs.map(egName).join(", "):"burette, bêcher, pH-mètre")}}
   if(test&&!ions.length)return {kind:null,needs:needs,cands:cands,why:"décrit un test mais aucun ion nommé : aucune figure plutôt qu'une fausse"};
@@ -272,7 +279,54 @@ const PPT_BANK_CHEM={
              '<path d="M 0.10 0.62 L 0.13 0.90 L 0.16 0.62" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>'+
              '<circle cx="0.13" cy="0.86" r="0.022" fill="'+PPTP.accent+'"/>'}})
 };
-const PPT_BANK_PHYS={};                    /* vide en phase 1 : le journal des pièces manquantes le remplira */
+const PPT_BANK_PHYS={
+  /* chronomètre électronique : boîtier, afficheur vide (une diapo ne donne pas la réponse),
+     deux prises jack. États : repos / marche. Le paramètre moteur est l'état, pas une valeur. */
+  chrono:pptPart({name:"chronomètre",w:1.30,h:0.80,
+    anchors:{socketA:{x:0.20,y:0.00},socketB:{x:0.44,y:0.00},base:{x:0.65,y:0.80},lcd:{x:0.51,y:0.33}},
+    states:{idle:{},run:{}},
+    draw:function(s,o){
+      const w=(PPT_SW/s).toFixed(4), st=(o&&o.state)||"idle";
+      const body='<rect x="0.02" y="0.02" width="1.26" height="0.76" rx="0.06" fill="'+PPTP.white+'" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      const lcd='<rect x="0.14" y="0.20" width="0.74" height="0.26" rx="0.02" fill="#FFFFFF" stroke="'+PPTP.plane+'" stroke-width="'+(PPT_SW*0.7/s).toFixed(4)+'"/>';
+      /* segments de l'afficheur : éteints au repos, allumés en marche (aucun chiffre : la lecture est la réponse) */
+      let seg='';
+      if(st==="run"){
+        seg='<rect x="0.20" y="0.26" width="0.14" height="0.14" fill="'+PPTP.accent+'" fill-opacity="0.22"/>'+
+            '<rect x="0.38" y="0.26" width="0.14" height="0.14" fill="'+PPTP.accent+'" fill-opacity="0.22"/>'+
+            '<rect x="0.56" y="0.26" width="0.14" height="0.14" fill="'+PPTP.accent+'" fill-opacity="0.22"/>';
+      }
+      let btn='';
+      for(let i=0;i<3;i++){
+        const cx=1.02+i*0.10;
+        btn+='<circle cx="'+cx+'" cy="0.16" r="0.032" fill="'+PPTP.grey+'" stroke="'+PPTP.plane+'" stroke-width="'+(PPT_SW*0.6/s).toFixed(4)+'"/>';
+      }
+      const sock='<circle cx="0.20" cy="0.10" r="0.035" fill="'+PPTP.accent+'" stroke="'+PPTP.edge+'" stroke-width="'+(PPT_SW*0.5/s).toFixed(4)+'"/>'+
+                 '<circle cx="0.44" cy="0.10" r="0.035" fill="'+PPTP.accent+'" stroke="'+PPTP.edge+'" stroke-width="'+(PPT_SW*0.5/s).toFixed(4)+'"/>';
+      return body+lcd+seg+btn+sock;
+    }}),
+  /* fourche optique (cellule photoélectrique) : deux bras, un émetteur, un récepteur et le faisceau.
+     États : faisceau libre / faisceau coupé. Le paramètre moteur est l'état du faisceau. */
+  cellule:pptPart({name:"cellule photoélectrique",w:0.72,h:1.05,
+    anchors:{beam:{x:0.36,y:0.20},base:{x:0.36,y:0.86},post:{x:0.36,y:0.05}},
+    states:{clear:{},cut:{}},
+    draw:function(s,o){
+      const w=(PPT_SW/s).toFixed(4), st=(o&&o.state)||"clear";
+      const armL='<rect x="0.06" y="0.10" width="0.10" height="0.62" fill="'+PPTP.white+'" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      const armR='<rect x="0.56" y="0.10" width="0.10" height="0.62" fill="'+PPTP.white+'" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      const base='<rect x="0.06" y="0.72" width="0.60" height="0.14" fill="'+PPTP.white+'" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      const em='<circle cx="0.20" cy="0.20" r="0.045" fill="'+PPTP.accent+'" fill-opacity="0.35" stroke="'+PPTP.plane+'" stroke-width="'+(PPT_SW*0.6/s).toFixed(4)+'"/>';
+      const rc='<circle cx="0.52" cy="0.20" r="0.045" fill="'+PPTP.white+'" stroke="'+PPTP.plane+'" stroke-width="'+(PPT_SW*0.6/s).toFixed(4)+'"/>';
+      let beam;
+      if(st==="cut"){
+        beam='<line x1="0.25" y1="0.20" x2="0.33" y2="0.20" stroke="'+PPTP.accent+'" stroke-width="'+(PPT_SW*0.8/s).toFixed(4)+'" stroke-dasharray="0.03 0.02"/>'+
+             '<line x1="0.39" y1="0.20" x2="0.47" y2="0.20" stroke="'+PPTP.accent+'" stroke-width="'+(PPT_SW*0.8/s).toFixed(4)+'" stroke-dasharray="0.03 0.02"/>';
+      }else{
+        beam='<line x1="0.25" y1="0.20" x2="0.47" y2="0.20" stroke="'+PPTP.accent+'" stroke-width="'+(PPT_SW*0.8/s).toFixed(4)+'" stroke-dasharray="0.03 0.02"/>';
+      }
+      return armL+armR+base+em+rc+beam;
+    }})
+};
 const PPT_MISSING=[];   /* journal des pièces manquantes : uniquement des noms du vocabulaire */
 const PPT_CANDS=[];     /* candidats d'appareil non reconnus : jamais dans le journal, rapportés à part */
 /* ===== vocabulaire du matériel : seule source de noms du journal =====
@@ -376,10 +430,46 @@ function pptComposeTubes(ions){
   }
   return {parts:parts,links:links,labels:labels};
 }
+/* chronomètre + deux cellules : le montage de mesure de durée. Les câbles relient chaque
+   cellule à une prise du chronomètre ; aucun câble ne traverse un libellé. */
+function pptComposeChrono(avecChrono){
+  const parts=[],labels=[],cables=[];
+  const A=pptPlace(pptBank("cellule"),0.35,1.10,1,{state:"clear"});
+  const B=pptPlace(pptBank("cellule"),2.53,1.10,1,{state:"clear"});
+  parts.push(A,B);
+  /* libellés au-dessus des fourches : le câble descend du socle, il ne traverse pas le texte */
+  labels.push({x:0.71,y:0.92,txt:"cellule 1",size:0.17});
+  labels.push({x:2.89,y:0.92,txt:"cellule 2",size:0.17});
+  if(avecChrono){
+    const C=pptPlace(pptBank("chrono"),1.15,3.05,1,{state:"idle"});
+    parts.push(C);
+    labels.push({x:1.80,y:4.02,txt:"chronomètre",size:0.17});
+    cables.push({a:A,an:"base",b:C,bn:"socketA"});
+    cables.push({a:B,an:"base",b:C,bn:"socketB"});
+  }else{
+    /* sans chronomètre : les deux fourches face à face, agrandies et centrées, avec l'axe optique */
+    const k=1.5, ax=0.55, bx=1.97, ay=1.55;
+    const A2=pptPlace(pptBank("cellule"),ax,ay,k,{state:"clear"});
+    const B2=pptPlace(pptBank("cellule"),bx,ay,k,{state:"clear"});
+    return {parts:[A2,B2],links:[],
+      labels:[{x:ax+0.72*k/2,y:ay-0.18,txt:"cellule 1",size:0.17},
+              {x:bx+0.72*k/2,y:ay-0.18,txt:"cellule 2",size:0.17}],
+      cables:[{a:A2,an:"beam",b:B2,bn:"beam"}]};
+  }
+  return {parts:parts,links:[],labels:labels,cables:cables};
+}
 function s0(p){return p&&p.s?p.s:1}
 function pptFigBox(){return {x:0,y:0,w:3.6,h:4.4}}
 function pptCompose(choice){
   if(!choice||!choice.kind)return null;
+  if(choice.kind==="chrono_cells"||choice.kind==="cells"){
+    const avec=choice.kind==="chrono_cells";
+    if(!pptBank("cellule")||(avec&&!pptBank("chrono"))){
+      pptLog(choice.lesson||"",avec?["CELLULES","CHRONO"]:["CELLULES"],[]);
+      return null;
+    }
+    return pptComposeChrono(avec);
+  }
   if(choice.kind==="tubes"){
     if(!pptBank("tube")||!pptBank("rack")||!pptBank("dropper")){
       pptLog(choice.lesson||"",["TUB_E","PORTE_T","PIP_J"],[]);
@@ -398,6 +488,10 @@ function pptDraw(comp){
   const checks=[];
   let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3.6 4.4" width="360" height="440">';
   for(const p of comp.parts){svg+='<g transform="translate('+p.x.toFixed(4)+','+p.y.toFixed(4)+')">'+p.part.draw(p.s,p.opt)+'</g>'}
+  for(const cb of (comp.cables||[])){
+    const a=cb.a.anchor(cb.an),b=cb.b.anchor(cb.bn);
+    if(a&&b)svg+='<polyline points="'+a.x.toFixed(3)+','+a.y.toFixed(3)+' '+a.x.toFixed(3)+','+((a.y+b.y)/2).toFixed(3)+' '+b.x.toFixed(3)+','+((a.y+b.y)/2).toFixed(3)+' '+b.x.toFixed(3)+','+b.y.toFixed(3)+'" fill="none" stroke="'+PPTP.muted+'" stroke-width="'+(PPT_SW*0.8).toFixed(4)+'" stroke-dasharray="0.05 0.04"/>';
+  }
   for(const L of comp.labels){
     svg+='<text x="'+L.x.toFixed(3)+'" y="'+L.y.toFixed(3)+'" text-anchor="middle" font-family="Arial, sans-serif" font-size="'+L.size+'" fill="'+PPTP.ink+'">'+L.txt+'</text>';
   }
@@ -412,6 +506,10 @@ function pptDraw(comp){
     if(d>0.02)checks.push({name:"connexion",ok:false,detail:k.why+" écart "+d.toFixed(3)+" po"});
   }
   checks.push({name:"connexions",ok:worst<=0.02,detail:comp.links.length+" liaison(s), écart max "+worst.toFixed(3)+" po"+(worst?(" ("+worstWhy+")"):"")});
+  /* 1bis. câbles : chaque extrémité doit tomber sur une ancre existante */
+  let cbBad=0;
+  for(const cb of (comp.cables||[])){if(!cb.a.anchor(cb.an)||!cb.b.anchor(cb.bn))cbBad++}
+  checks.push({name:"câbles",ok:cbBad===0,detail:(comp.cables||[]).length+" câble(s)"+(cbBad?(", "+cbBad+" extrémité(s) hors ancre"):"")});
   /* 2. chevauchements, sauf contacts déclarés */
   const allowed=function(p,q){
     const nm=[p.part.name,q.part.name].sort().join("|");
@@ -451,6 +549,24 @@ function pptDraw(comp){
     const top=L.y-L.size*0.82, bot=L.y+L.size*0.18;
     for(const r of rules){if(r.y>top&&r.y<bot){cross++;crossWhy="trait à "+r.y.toFixed(2)+" po traverse « "+L.txt+" »"}}
   }
+  /* les câbles comptent aussi : un segment qui passe dans un libellé est un défaut */
+  let cbCross=0,cbWhy="";
+  for(const cb of (comp.cables||[])){
+    const a=cb.a.anchor(cb.an),b=cb.b.anchor(cb.bn);
+    if(!a||!b)continue;
+    const my=(a.y+b.y)/2;
+    const segs=[{v:1,x:a.x,y1:Math.min(a.y,my),y2:Math.max(a.y,my)},
+                {v:0,y:my,x1:Math.min(a.x,b.x),x2:Math.max(a.x,b.x)},
+                {v:1,x:b.x,y1:Math.min(my,b.y),y2:Math.max(my,b.y)}];
+    for(const L of comp.labels){
+      const lx0=L.x-0.30,lx1=L.x+0.30,ly0=L.y-L.size*0.82,ly1=L.y+L.size*0.18;
+      for(const g of segs){
+        if(g.v===1){if(g.x>lx0&&g.x<lx1&&g.y2>ly0&&g.y1<ly1){cbCross++;cbWhy="câble à "+g.x.toFixed(2)+" po traverse « "+L.txt+" »"}}
+        else{if(g.y>ly0&&g.y<ly1&&g.x2>lx0&&g.x1<lx1){cbCross++;cbWhy="câble à "+g.y.toFixed(2)+" po traverse « "+L.txt+" »"}}
+      }
+    }
+  }
+  checks.push({name:"câble et libellé",ok:cbCross===0,detail:cbCross?cbWhy:"aucun câble ne traverse un libellé"});
   checks.push({name:"trait et libellé",ok:cross===0,detail:cross?crossWhy:"aucun trait ne traverse un libellé"});
   /* 7. contraste des traits sur le fond de la diapo : 3:1 minimum */
   const lum=function(h){const c=String(h).replace("#","");const v=[0,2,4].map(function(i){const x=parseInt(c.substr(i,2),16)/255;return x<=0.03928?x/12.92:Math.pow((x+0.055)/1.055,2.4)});return 0.2126*v[0]+0.7152*v[1]+0.0722*v[2]};
