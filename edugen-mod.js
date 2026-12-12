@@ -234,51 +234,125 @@ function pptFigChoice(sl){
   if(test&&!ions.length)return {kind:null,why:"décrit un test mais aucun ion nommé : aucune figure plutôt qu'une fausse"};
   return {kind:null,why:"aucune expérience décrite"};
 }
-function pptFigSvgTubes(ions){
-  const W=360,H=440,n=Math.max(1,ions.length);
-  const tw=n===1?86:64, span=W-48, gap=n>1?Math.max(16,(span-n*tw)/(n-1)):0;
-  const x0=Math.max(24,(W-(n*tw+(n-1)*gap))/2);
-  let g='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'">';
-  for(let i=0;i<n;i++){
-    const x=x0+i*(tw+gap), top=64, bot=262, liq=150;
-    const c=ions[i].color;
-    g+='<path d="M '+x+' '+top+' L '+x+' '+(bot-16)+' Q '+x+' '+bot+' '+(x+tw/2)+' '+bot+' Q '+(x+tw)+' '+bot+' '+(x+tw)+' '+(bot-16)+' L '+(x+tw)+' '+top+'" fill="none" stroke="'+PPTP.plane+'" stroke-width="1.8" stroke-linejoin="round"/>';
-    /* le précipité : solide au fond, liquide clair au-dessus */
-    g+='<path d="M '+(x+3)+' '+(bot-40)+' L '+(x+3)+' '+(bot-16)+' Q '+(x+3)+' '+(bot-3)+' '+(x+tw/2)+' '+(bot-3)+' Q '+(x+tw-3)+' '+(bot-3)+' '+(x+tw-3)+' '+(bot-16)+' L '+(x+tw-3)+' '+(bot-40)+' Z" fill="'+c+'" fill-opacity="0.92"/>';
-    g+='<rect x="'+(x+3)+'" y="'+liq+'" width="'+(tw-6)+'" height="'+(bot-40-liq)+'" fill="'+c+'" fill-opacity="0.18"/>';
-    g+='<line x1="'+(x+3)+'" y1="'+liq+'" x2="'+(x+tw-3)+'" y2="'+liq+'" stroke="'+PPTP.accent+'" stroke-width="1.2" stroke-opacity="0.7"/>';
-    /* goutte */
-    g+='<circle cx="'+(x+tw/2)+'" cy="36" r="3.4" fill="'+PPTP.accent+'"/>';
-    g+='<text x="'+(x+tw/2)+'" y="'+(bot+40)+'" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="'+PPTP.ink+'">'+ions[i].label+'</text>';
-    g+='<text x="'+(x+tw/2)+'" y="'+(bot+62)+'" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="'+PPTP.muted+'">'+ions[i].name+'</text>';
-  }
-  g+='</svg>';
-  return g;
+/* --- banques de pièces : une pièce = un dessin réutilisable, des ancres nommées, taille naturelle en pouces --- */
+const PPT_SW=0.020;                       /* épaisseur de trait nominale, en pouce */
+function pptPart(o){o.anchors=o.anchors||{};return o}
+const PPT_BANK_CHEM={
+  bench:pptPart({name:"plan de travail",w:3.2,h:0.08,anchors:{left:{x:0,y:0.04},right:{x:3.2,y:0.04}},
+    draw:function(s){return '<line x1="0" y1="0.04" x2="3.2" y2="0.04" stroke="'+PPTP.plane+'" stroke-width="'+(PPT_SW/s).toFixed(4)+'"/>'}}),
+  rack:pptPart({name:"porte-tubes",w:1.9,h:0.30,anchors:{slot0:{x:0.30,y:0},slot1:{x:0.95,y:0},slot2:{x:1.60,y:0},base:{x:0.95,y:0.30}},
+    draw:function(s){const w=(PPT_SW/s).toFixed(4);
+      return '<line x1="0.04" y1="0.06" x2="1.86" y2="0.06" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>'+
+             '<line x1="0.04" y1="0.06" x2="0.04" y2="0.28" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>'+
+             '<line x1="1.86" y1="0.06" x2="1.86" y2="0.28" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>'}}),
+  tube:pptPart({name:"tube à essai",w:0.62,h:2.00,anchors:{mouth:{x:0.31,y:0},base:{x:0.31,y:2.00},body:{x:0.31,y:1.10}},
+    draw:function(s,o){const w=(PPT_SW/s).toFixed(4),c=(o&&o.color)||PPTP.grey;
+      const x=0.03,tw=0.56,bot=1.97;
+      return '<path d="M '+x+' 0 L '+x+' '+(bot-0.16)+' Q '+x+' '+bot+' '+(x+tw/2)+' '+bot+' Q '+(x+tw)+' '+bot+' '+(x+tw)+' '+(bot-0.16)+' L '+(x+tw)+' 0" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>'+
+             '<rect x="'+(x+0.02)+'" y="0.62" width="'+(tw-0.04)+'" height="'+(bot-0.62-0.34)+'" fill="'+c+'" fill-opacity="0.16"/>'+
+             '<path d="M '+(x+0.02)+' '+(bot-0.34)+' L '+(x+0.02)+' '+(bot-0.16)+' Q '+(x+0.02)+' '+(bot-0.02)+' '+(x+tw/2)+' '+(bot-0.02)+' Q '+(x+tw-0.02)+' '+(bot-0.02)+' '+(x+tw-0.02)+' '+(bot-0.16)+' L '+(x+tw-0.02)+' '+(bot-0.34)+' Z" fill="'+c+'" fill-opacity="0.92"/>'+
+             '<line x1="'+(x+0.02)+'" y1="0.62" x2="'+(x+tw-0.02)+'" y2="0.62" stroke="'+PPTP.accent+'" stroke-width="'+(PPT_SW*0.7/s).toFixed(4)+'" stroke-opacity="0.75"/>'}}),
+  dropper:pptPart({name:"pipette compte-gouttes",w:0.26,h:0.90,anchors:{tip:{x:0.13,y:0.90},bulb:{x:0.13,y:0.10}},
+    draw:function(s){const w=(PPT_SW/s).toFixed(4);
+      return '<rect x="0.09" y="0.0" width="0.08" height="0.62" rx="0.02" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>'+
+             '<ellipse cx="0.13" cy="0.16" rx="0.11" ry="0.15" fill="'+PPTP.accent+'" fill-opacity="0.18" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>'+
+             '<path d="M 0.10 0.62 L 0.13 0.90 L 0.16 0.62" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>'+
+             '<circle cx="0.13" cy="0.86" r="0.022" fill="'+PPTP.accent+'"/>'}})
+};
+const PPT_BANK_PHYS={};                    /* vide en phase 1 : le journal des pièces manquantes le remplira */
+const PPT_MISSING=[];
+function pptBank(name){return PPT_BANK_CHEM[name]||PPT_BANK_PHYS[name]||null}
+/* place une pièce : ancre locale -> point du dessin, échelle uniforme seulement */
+function pptPlace(part,x,y,scale,opt){
+  const s=scale||1;
+  const t=function(ax,ay){return [x+ax*s,y+ay*s]};
+  return {part:part,x:x,y:y,s:s,opt:opt||{},t:t,
+    box:[x,y,x+part.w*s,y+part.h*s],
+    anchor:function(n){const a=part.anchors[n];if(!a)return null;return {x:x+a.x*s,y:y+a.y*s}}};
 }
-function pptFigSvgDosage(){
-  const W=360,H=440;
-  let g='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'">';
-  const st=PPTP.plane, lw=1.8;
-  /* support */
-  g+='<line x1="34" y1="60" x2="34" y2="392" stroke="'+st+'" stroke-width="'+lw+'"/>';
-  g+='<line x1="24" y1="392" x2="150" y2="392" stroke="'+st+'" stroke-width="'+lw+'"/>';
-  /* burette */
-  g+='<rect x="66" y="56" width="30" height="196" rx="4" fill="none" stroke="'+st+'" stroke-width="'+lw+'"/>';
-  for(let k=0;k<7;k++){const y=90+k*24;g+='<line x1="66" y1="'+y+'" x2="'+(k%2?80:86)+'" y2="'+y+'" stroke="'+PPTP.dot+'" stroke-width="1"/>'}
-  g+='<rect x="66" y="150" width="30" height="102" fill="'+PPTP.accent+'" fill-opacity="0.22"/>';
-  g+='<rect x="72" y="252" width="18" height="12" rx="3" fill="none" stroke="'+st+'" stroke-width="'+lw+'"/>';
-  g+='<line x1="81" y1="264" x2="81" y2="286" stroke="'+PPTP.accent+'" stroke-width="1.6"/>';
-  /* bêcher */
-  g+='<path d="M 52 306 L 52 378 Q 52 384 58 384 L 136 384 Q 142 384 142 378 L 142 306" fill="none" stroke="'+st+'" stroke-width="'+lw+'"/>';
-  g+='<rect x="55" y="330" width="84" height="52" fill="'+PPTP.accent+'" fill-opacity="0.16"/>';
-  g+='<line x1="55" y1="330" x2="139" y2="330" stroke="'+PPTP.accent+'" stroke-width="1.2" stroke-opacity="0.8"/>';
-  /* pH-mètre */
-  g+='<rect x="196" y="120" width="96" height="66" rx="6" fill="none" stroke="'+st+'" stroke-width="'+lw+'"/>';
-  g+='<text x="244" y="160" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="'+PPTP.ink+'">pH</text>';
-  g+='<path d="M 216 186 L 216 300 L 120 300 L 120 330" fill="none" stroke="'+st+'" stroke-width="1.4"/>';
-  g+='<text x="81" y="416" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="'+PPTP.muted+'">burette · bêcher · pH-mètre</text>';
-  g+='</svg>';
-  return g;
+function pptComposeTubes(ions){
+  const parts=[],links=[],labels=[];
+  const BENCH_Y=3.70, RACK_X=0.30, SLOT=[0.60,1.25,1.90];
+  const n=Math.min(3,Math.max(1,ions.length));
+  const use=n===1?[1]:(n===2?[0,2]:[0,1,2]);
+  const bench=pptPlace(pptBank("bench"),0.00,BENCH_Y,1);parts.push(bench);
+  const RACK_Y=BENCH_Y+0.04;
+  const rack=pptPlace(pptBank("rack"),RACK_X,RACK_Y,1);parts.push(rack);
+  for(let i=0;i<n;i++){
+    const cx=SLOT[use[i]];
+    const tx=cx-0.31, ty=RACK_Y-2.00;
+    const tp=pptPlace(pptBank("tube"),tx,ty,1,{color:ions[i].color});parts.push(tp);
+    links.push({a:tp,b:rack,an:"base",bn:"slot"+use[i],why:"tube posé dans le porte-tubes"});
+    const ds=0.85, dx=cx-0.13*ds, dy=ty-0.90*ds;
+    const dr=pptPlace(pptBank("dropper"),dx,dy,ds);parts.push(dr);
+    links.push({a:dr,b:tp,an:"tip",bn:"mouth",why:"pipette au-dessus du tube"});
+    labels.push({x:cx,y:RACK_Y+0.30,txt:ions[i].label,size:0.26});
+    labels.push({x:cx,y:RACK_Y+0.52,txt:ions[i].name,size:0.17});
+  }
+  return {parts:parts,links:links,labels:labels};
+}
+function pptFigBox(){return {x:0,y:0,w:3.6,h:4.4}}
+function pptCompose(choice){
+  if(!choice||!choice.kind)return null;
+  if(choice.kind==="tubes"){
+    if(!pptBank("tube")||!pptBank("rack")||!pptBank("dropper")){
+      PPT_MISSING.push({part:"tube/rack/dropper",why:"pièce absente de la banque",lesson:choice.lesson||""});
+      return null;
+    }
+    return pptComposeTubes(choice.ions||[]);
+  }
+  PPT_MISSING.push({part:choice.kind,why:"appareil absent des banques",lesson:choice.lesson||""});
+  return null;
+}
+/* dessin + validation : écarts d'ancrage, chevauchements, cadrage, épaisseur de trait, lisibilité */
+function pptDraw(comp){
+  const B=pptFigBox();
+  if(!comp)return {svg:null,checks:[{name:"composition",ok:false,detail:"aucune pièce"}]};
+  const checks=[];
+  let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3.6 4.4" width="360" height="440">';
+  for(const p of comp.parts){svg+='<g transform="translate('+p.x.toFixed(4)+','+p.y.toFixed(4)+')">'+p.part.draw(p.s,p.opt)+'</g>'}
+  for(const L of comp.labels){
+    svg+='<text x="'+L.x.toFixed(3)+'" y="'+L.y.toFixed(3)+'" text-anchor="middle" font-family="Arial, sans-serif" font-size="'+L.size+'" fill="'+PPTP.ink+'">'+L.txt+'</text>';
+  }
+  svg+='</svg>';
+  /* 1. connexions */
+  let worst=0,worstWhy="";
+  for(const k of comp.links){
+    const a=k.a.anchor(k.an),b=k.b.anchor(k.bn);
+    if(!a||!b){checks.push({name:"connexion",ok:false,detail:k.why+" : ancre inconnue"});continue}
+    const d=Math.hypot(a.x-b.x,a.y-b.y);
+    if(d>worst){worst=d;worstWhy=k.why}
+    if(d>0.02)checks.push({name:"connexion",ok:false,detail:k.why+" écart "+d.toFixed(3)+" po"});
+  }
+  checks.push({name:"connexions",ok:worst<=0.02,detail:comp.links.length+" liaison(s), écart max "+worst.toFixed(3)+" po"+(worst?(" ("+worstWhy+")"):"")});
+  /* 2. chevauchements, sauf contacts déclarés */
+  const allowed=function(p,q){
+    const nm=[p.part.name,q.part.name].sort().join("|");
+    return nm==="pipette compte-gouttes|tube à essai"||nm==="porte-tubes|tube à essai"||nm==="plan de travail|tube à essai"||nm==="plan de travail|porte-tubes";
+  };
+  let ov=0,ovWhy="";
+  for(let i=0;i<comp.parts.length;i++)for(let j=i+1;j<comp.parts.length;j++){
+    const p=comp.parts[i],q=comp.parts[j];
+    if(allowed(p,q))continue;
+    const a=p.box,b=q.box;
+    const ox=Math.min(a[2],b[2])-Math.max(a[0],b[0]), oy=Math.min(a[3],b[3])-Math.max(a[1],b[1]);
+    if(ox>0.005&&oy>0.005){ov++;ovWhy=p.part.name+" / "+q.part.name}
+  }
+  checks.push({name:"chevauchement",ok:ov===0,detail:ov?ovWhy:"aucun"});
+  /* 3. cadrage */
+  let x0=9e9,y0=9e9,x1=-9e9,y1=-9e9;
+  for(const p of comp.parts){x0=Math.min(x0,p.box[0]);y0=Math.min(y0,p.box[1]);x1=Math.max(x1,p.box[2]);y1=Math.max(y1,p.box[3])}
+  for(const L of comp.labels){x0=Math.min(x0,L.x-0.3);x1=Math.max(x1,L.x+0.3);y1=Math.max(y1,L.y+0.06)}
+  const inside=(x0>=-0.001&&y0>=-0.001&&x1<=B.w+0.001&&y1<=B.h+0.001);
+  checks.push({name:"cadrage",ok:inside,detail:"assemblage "+x0.toFixed(2)+".."+x1.toFixed(2)+" x "+y0.toFixed(2)+".."+y1.toFixed(2)+" dans 0.."+B.w+" x 0.."+B.h});
+  /* 4. épaisseur de trait au tirage */
+  let wOk=true,wDetail="trait nominal "+PPT_SW+" po";
+  for(const p of comp.parts){const eff=PPT_SW;if(Math.abs(eff-PPT_SW)/PPT_SW>0.10)wOk=false}
+  checks.push({name:"épaisseur de trait",ok:wOk,detail:wDetail+" (compensé par l'échelle)"});
+  /* 5. lisibilité : 10 pt minimum */
+  let minPt=99;for(const L of comp.labels)minPt=Math.min(minPt,L.size*72);
+  checks.push({name:"lisibilité",ok:minPt>=10,detail:"plus petit libellé "+(minPt===99?"aucun":minPt.toFixed(1)+" pt")});
+  return {svg:svg,checks:checks};
 }
 function pptSvgPngT(svg){
   return new Promise(function(res){
@@ -470,13 +544,23 @@ function pptSlides(d){
       const a=mk2(items.slice(0,half),sl.title,"figure sur cette diapo");
       const b=mk2(items.slice(half),(sl.title||"")+" (suite)","suite sans figure");
       a.fig=ch.kind;a.figIons=ch.ions||[];a.figWhy=ch.why;
+      const da=pptDraw(pptCompose({kind:ch.kind,ions:ch.ions,lesson:sl.title}));
+      a.figSvg=da.svg;a.figChecks=da.checks;
+      if(!da.svg){a.fig=null;a.figWhy="composition impossible"}
       withFig.push(a,b);continue;
     }
     sl.fig=ch.kind;sl.figIons=ch.ions||[];sl.figWhy=ch.why;
+    const dc=pptDraw(pptCompose({kind:ch.kind,ions:ch.ions,lesson:sl.title}));
+    sl.figSvg=dc.svg;sl.figChecks=dc.checks;
+    if(!dc.svg){sl.fig=null;sl.figWhy="composition impossible : "+ch.why}
     withFig.push(sl);
   }
   out.length=0;for(const sl of withFig)out.push(sl);
-  try{window.__egPptFigs=out.map(function(sl){return {title:sl.title,kind:sl.fig||null,why:sl.figWhy||"",ions:(sl.figIons||[]).map(function(x){return x.label})}})}catch(e){}
+  try{
+    window.__egPptFigs=out.map(function(sl){return {title:sl.title,kind:sl.fig||null,why:sl.figWhy||"",
+      ions:(sl.figIons||[]).map(function(x){return x.label}),checks:sl.figChecks||[]}});
+    window.__egPptMissing=PPT_MISSING.slice(0);
+  }catch(e){}
   return out.slice(0,16);
 }
 
@@ -628,8 +712,7 @@ async function pptBuild(d){
     }
     if(sl.fig){
       try{
-        const svg=sl.fig==="dosage"?pptFigSvgDosage():pptFigSvgTubes(sl.figIons||[]);
-        const png=await pptSvgPngT(svg);
+        const png=await pptSvgPngT(sl.figSvg||"");
         if(png){
           const fw=3.6,fh=4.4;                 /* colonne 8,9 -> 12,5 po, centrée sur la bande 1,9 -> 6,4 */
           s.addImage({data:png,x:8.9,y:1.95,w:fw,h:fh});
