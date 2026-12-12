@@ -230,13 +230,16 @@ function pptFigChoice(sl){
   if(/^exercice\b/i.test(String(sl.title||"")))return {kind:null,why:"diapo d'exercice : une figure donnerait la réponse"};
   /* une suite de diapo ne redessine pas la même figure */
   if(/\(suite\)\s*$/i.test(String(sl.title||"")))return {kind:null,why:"suite d'une diapo qui porte déjà la figure"};
-  const dosage=/burette|dosage|équivalence|pH\s*-?\s*m[èe]tre/i.test(txt);
+  /* un montage de dosage se reconnaît au matériel nommé, pas au mot « équivalence » */
+  const dosage=/burette|b[ée]cher|pH\s*-?\s*m[èe]tre\b|agitateur/i.test(txt);
   /* il faut du matériel décrit, pas seulement le mot « test » : un objectif pédagogique n'est pas une expérience */
   const test=/tube à essai|ajout(?:ée|é| de)|on verse|hydroxyde de sodium|nitrate d'argent|burette|bêcher/i.test(txt);
   const ions=[];for(const it of PPT_ION){if(it.re.test(txt)&&!ions.some(function(x){return x.label===it.label}))ions.push(it)}
-  if(test&&ions.length){return {kind:"tubes",ions:ions.slice(0,4),why:"test d'identification : "+ions.map(function(x){return x.label+" ("+x.name+")"}).join(", ")}}
-  if(dosage){return {kind:"dosage",ions:[],why:"dosage : burette, bêcher, pH-mètre"}}
-  if(test&&!ions.length)return {kind:null,why:"décrit un test mais aucun ion nommé : aucune figure plutôt qu'une fausse"};
+  const needs=pptNeeds(txt);
+  if(test&&ions.length){return {kind:"tubes",ions:ions.slice(0,4),needs:needs,why:"test d'identification : "+ions.map(function(x){return x.label+" ("+x.name+")"}).join(", ")}}
+  if(dosage){return {kind:"dosage",ions:[],needs:needs.length?needs:["burette","bêcher","pH-mètre"],why:"appareil absent des banques : "+(needs.length?needs.join(", "):"burette, bêcher, pH-mètre")}}
+  if(test&&!ions.length)return {kind:null,needs:needs,why:"décrit un test mais aucun ion nommé : aucune figure plutôt qu'une fausse"};
+  if(needs.length)return {kind:null,needs:needs,why:"expérience décrite mais appareil absent des banques : "+needs.join(", ")};
   return {kind:null,why:"aucune expérience décrite"};
 }
 /* --- banques de pièces : une pièce = un dessin réutilisable, des ancres nommées, taille naturelle en pouces --- */
@@ -266,6 +269,26 @@ const PPT_BANK_CHEM={
 };
 const PPT_BANK_PHYS={};                    /* vide en phase 1 : le journal des pièces manquantes le remplira */
 const PPT_MISSING=[];
+/* appareils que le programme nomme et que les banques ne contiennent pas encore :
+   on les reconnaît dans le texte pour que le journal dise quoi dessiner ensuite */
+const PPT_APPARATUS=[
+  {re:/burette/i,part:"burette"},{re:/b[ée]cher/i,part:"bêcher"},{re:/pH\s*-?\s*m[èe]tre/i,part:"pH-mètre"},
+  {re:/agitateur|agitation magn[ée]tique|barreau magn[ée]tique/i,part:"agitateur magnétique"},
+  {re:/g[ée]n[ée]rateur/i,part:"générateur"},{re:/r[ée]sistor|r[ée]sistance\b/i,part:"résistor"},
+  {re:/condensateur/i,part:"condensateur"},{re:/interrupteur/i,part:"interrupteur"},
+  {re:/oscilloscope|interface d.acquisition/i,part:"oscilloscope"},
+  {re:/amp[èe]rem[èe]tre/i,part:"ampèremètre"},{re:/volt[èe]tre/i,part:"voltmètre"},
+  {re:/rh[ée]ostat/i,part:"rhéostat"},{re:/\blampe\b/i,part:"lampe"},
+  {re:/conductim[èe]tre/i,part:"conductimètre"},{re:/calorim[èe]tre/i,part:"calorimètre"},
+  {re:/banc optique|lentille/i,part:"banc optique"},{re:/\b[ée]cran\b/i,part:"écran"},
+  {re:/\bbalance\b/i,part:"balance"},{re:/chronom[èe]tre/i,part:"chronomètre"},
+  {re:/tube à essai/i,part:"tube à essai"},{re:/pipette|compte-gouttes/i,part:"pipette"}
+];
+function pptNeeds(txt){
+  const out=[];
+  for(const a of PPT_APPARATUS){if(a.re.test(txt)&&out.indexOf(a.part)<0)out.push(a.part)}
+  return out;
+}
 function pptBank(name){return PPT_BANK_CHEM[name]||PPT_BANK_PHYS[name]||null}
 /* place une pièce : ancre locale -> point du dessin, échelle uniforme seulement */
 function pptPlace(part,x,y,scale,opt){
@@ -307,7 +330,11 @@ function pptCompose(choice){
     }
     return pptComposeTubes(choice.ions||[]);
   }
-  PPT_MISSING.push({part:choice.kind,why:"appareil absent des banques",lesson:choice.lesson||""});
+  const need=(choice.needs&&choice.needs.length)?choice.needs:[choice.kind];
+  for(const p of need){
+    if(!PPT_MISSING.some(function(x){return x.part===p&&x.lesson===(choice.lesson||"")}))
+      PPT_MISSING.push({part:p,why:"appareil absent des banques",lesson:choice.lesson||""});
+  }
   return null;
 }
 /* dessin + validation : écarts d'ancrage, chevauchements, cadrage, épaisseur de trait, lisibilité */
@@ -552,7 +579,14 @@ function pptSlides(d){
   for(const sl of out){
     if(sl.img||sl.table||sl.formula){sl.fig=null;sl.figWhy="diapo de figure ou de tableau";withFig.push(sl);continue}
     const ch=pptFigChoice(sl);
-    if(!ch.kind){sl.fig=null;sl.figWhy=ch.why;withFig.push(sl);continue}
+    if(!ch.kind){
+      sl.fig=null;sl.figWhy=ch.why;
+      if(ch.needs&&ch.needs.length)for(const p of ch.needs){
+        if(!PPT_MISSING.some(function(x){return x.part===p&&x.lesson===(sl.title||"")}))
+          PPT_MISSING.push({part:p,why:"appareil absent des banques",lesson:sl.title||""});
+      }
+      withFig.push(sl);continue;
+    }
     const items=(sl.items||[]);
     const fitsNarrow=function(list){
       let lines=0;
@@ -571,13 +605,13 @@ function pptSlides(d){
       const a=mk2(items.slice(0,half),sl.title,"figure sur cette diapo");
       const b=mk2(items.slice(half),(sl.title||"")+" (suite)","suite sans figure");
       a.fig=ch.kind;a.figIons=ch.ions||[];a.figWhy=ch.why;
-      const da=pptDraw(pptCompose({kind:ch.kind,ions:ch.ions,lesson:sl.title}));
+      const da=pptDraw(pptCompose({kind:ch.kind,ions:ch.ions,needs:ch.needs,lesson:sl.title}));
       a.figSvg=da.svg;a.figChecks=da.checks;
       if(!da.svg){a.fig=null;a.figWhy="composition impossible"}
       withFig.push(a,b);continue;
     }
     sl.fig=ch.kind;sl.figIons=ch.ions||[];sl.figWhy=ch.why;
-    const dc=pptDraw(pptCompose({kind:ch.kind,ions:ch.ions,lesson:sl.title}));
+    const dc=pptDraw(pptCompose({kind:ch.kind,ions:ch.ions,needs:ch.needs,lesson:sl.title}));
     sl.figSvg=dc.svg;sl.figChecks=dc.checks;
     if(!dc.svg){sl.fig=null;sl.figWhy="composition impossible : "+ch.why}
     withFig.push(sl);
