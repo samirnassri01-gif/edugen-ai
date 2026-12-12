@@ -1618,17 +1618,18 @@ window.ui_ppt=ui_ppt;window.ui_anim=ui_anim;window.pptBuild=pptBuild;window.anPa
 /* ===== mise à jour de l'application =====
    Le numéro installé vient de build.json (écrit par le build), le numéro publié de version.json
    (écrit par le même build, avec l'URL et l'empreinte de l'APK). Rien ne s'installe sans un oui
-   explicite, et une empreinte qui ne correspond pas jette le fichier. */
+   explicite, une empreinte qui ne correspond pas jette le fichier, et l'autorisation Android
+   n'est demandée qu'au moment de la première mise à jour, jamais au lancement. */
 (function(){
   var VURL="https://raw.githubusercontent.com/samirnassri01-gif/edugen-ai/main/version.json";
+  var pending=null;                     /* mise à jour acceptée, en attente de l'autorisation */
   function tr(fr,ar){try{return anL(fr,ar)}catch(e){return fr}}
-  function jget(u){
-    return fetch(u,{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()});
-  }
+  function plugins(){return (window.Capacitor&&window.Capacitor.Plugins)||{}}
+  function jget(u){return fetch(u,{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
   function hex(buf){var b=new Uint8Array(buf),s="";for(var i=0;i<b.length;i++)s+=("0"+b[i].toString(16)).slice(-2);return s}
   function b64bytes(s){var bin=atob(s),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u}
-  function plugins(){return (window.Capacitor&&window.Capacitor.Plugins)||{}}
   function localBuild(){return jget("build.json").then(function(j){return parseInt(j.build,10)||0}).catch(function(){return 0})}
+
   function check(){
     var P=plugins();
     if(!P.Updater)return;                       /* hors application : le chemin manuel reste */
@@ -1640,35 +1641,59 @@ window.ui_ppt=ui_ppt;window.ui_anim=ui_anim;window.pptBuild=pptBuild;window.anPa
       var msg=tr("Nouvelle version "+v.build+" disponible (installée : "+mine+").\nTélécharger et installer maintenant ?",
                  "نسخة جديدة "+v.build+" متوفرة (المثبتة: "+mine+").\nتحميل وتثبيت الآن؟");
       if(!confirm(msg)){try{localStorage.setItem("eg_skip_build",String(v.build))}catch(e){}return}
-      download(v);
+      pending=v;
+      askThenDownload();
     }).catch(function(){});
   }
+
+  /* l'autorisation se demande ici, une seule fois, au moment où sa raison est évidente */
+  function askThenDownload(){
+    var P=plugins(),v=pending;
+    P.Updater.canInstall().then(function(c){
+      if(c&&c.ok){download(v);return}
+      var go=confirm(tr("Android demande une autorisation, une seule fois : autoriser EduGen à installer ses mises à jour.\nOuvrir l'écran d'autorisation maintenant ?",
+                        "يطلب أندرويد إذنًا لمرة واحدة: السماح لتطبيق EduGen بتثبيت تحديثاته.\nفتح شاشة الإذن الآن؟"));
+      if(!go)return;
+      P.Updater.requestPermission().catch(function(){});
+    }).catch(function(){download(v)});
+  }
+  /* au retour de l'écran d'autorisation, on revérifie : c'est le seul moment où on le fait */
+  function onVisible(){
+    if(document.visibilityState!=="visible"||!pending)return;
+    var P=plugins();
+    P.Updater.canInstall().then(function(c){
+      if(c&&c.ok){var v=pending;pending=null;download(v)}
+      else{pending=null;alert(tr("L'autorisation n'est toujours pas accordée : la mise à jour ne peut pas s'installer.\nVous pouvez la faire à la main depuis la page des versions.",
+                                 "لم يُمنح الإذن بعد: لا يمكن تثبيت التحديث.\nيمكنك التثبيت يدويًا من صفحة النسخ."))}
+    }).catch(function(){});
+  }
+
   function download(v){
     var P=plugins();
     P.CapacitorHttp.get({url:v.url,responseType:"arraybuffer"}).then(function(r){
       var b64=r&&r.data;
       if(!b64)throw new Error(tr("téléchargement vide","تحميل فارغ"));
-      var bytes=b64bytes(b64);
-      return crypto.subtle.digest("SHA-256",bytes).then(function(d){
+      return crypto.subtle.digest("SHA-256",b64bytes(b64)).then(function(d){
         var got=hex(d);
         if(String(v.sha256).toLowerCase()!==got)throw new Error("hash");
         return P.Filesystem.writeFile({path:"update.apk",data:b64,directory:"CACHE",recursive:true});
       });
     }).then(function(w){
-      return P.Updater.canInstall().then(function(c){
-        if(c&&c.ok===false){
-          alert(tr("Autorisez « installer des applications inconnues » pour EduGen, puis relancez la mise à jour.","اسمح بتثبيت التطبيقات من مصدر غير معروف لتطبيق EduGen ثم أعد المحاولة."));
-          return P.Updater.requestPermission();
-        }
-        return P.Updater.install({path:w.uri});
-      });
+      return P.Updater.install({path:w.uri});
     }).catch(function(e){
       var m=String((e&&e.message)||e);
-      if(m==="hash")alert(tr("Le téléchargement n'a pas pu être vérifié (empreinte différente). Rien n'a été installé.","تعذّر التحقق من التحميل (بصمة مختلفة). لم يتم تثبيت أي شيء."));
-      else if(m==="signer")alert(tr("Cette version n'est pas signée avec la même clé que l'application. Installation refusée.","هذه النسخة غير موقعة بنفس مفتاح التطبيق. تم رفض التثبيت."));
-      else alert(tr("Mise à jour impossible : "+m,"تعذّر التحديث: "+m));
+      if(m==="hash")alert(tr("Le téléchargement n'a pas pu être vérifié (empreinte différente). Rien n'a été installé.",
+                             "تعذّر التحقق من التحميل (بصمة مختلفة). لم يتم تثبيت أي شيء."));
+      else if(m==="signer")alert(tr("Cette version n'est pas signée avec la même clé que l'application. Installation refusée.",
+                                    "هذه النسخة غير موقعة بنفس مفتاح التطبيق. تم رفض التثبيت."));
+      else alert(tr("Mise à jour impossible : "+m+"\nVous pouvez installer à la main depuis la page des versions.",
+                    "تعذّر التحديث: "+m+"\nيمكنك التثبيت يدويًا من صفحة النسخ."));
     });
   }
-  function boot(){setTimeout(check,2500)}
+
+  function boot(){
+    document.addEventListener("visibilitychange",onVisible);
+    setTimeout(check,2500);
+  }
   if(document.readyState==="complete")boot();else window.addEventListener("load",boot);
 })();
