@@ -1,3 +1,37 @@
+    if(!dessous&&!(chute>0.70))continue;
+    const y=own.box[1]-0.17;
+    if(y-0.16<0.05)continue;
+    const gêne=parts.some(function(q){return q!==own&&q.box[3]>y-0.14&&q.box[1]<y+0.05&&q.box[2]>L.x-w/2-0.05&&q.box[0]<L.x+w/2+0.05});
+    if(gêne)continue;
+    const clash=labels.some(function(q){return q!==L&&Math.abs(q.y-y)<0.22&&Math.abs(q.x-L.x)<(w+pptTextW(q.txt,q.size||0.16))/2+0.12});
+    if(clash)continue;
+    L.y=y;L.above=true;
+  }
+  return {parts:parts,links:[],labels:labels};
+}
+function pptComposeCircuit(codes){
+  const slots=[
+    {code:"ALIM",x:0.30,y:2.55,label:"alimentation"},
+    {code:"LAMPE_E10",x:0.35,y:0.55,label:"lampe"},
+    {code:"INTERR",x:1.15,y:0.30,label:"interrupteur"},
+    {code:"RESIST",x:2.45,y:0.30,label:"résistor"},
+    {code:"RHEO",x:2.45,y:0.30,label:"rhéostat"},
+    {code:"AMP_A",x:2.55,y:2.30,label:"ampèremètre"},
+    {code:"VOLT_V",x:2.55,y:2.30,label:"voltmètre"},
+    {code:"MOTEUR",x:1.60,y:2.55,label:"moteur"},
+    {code:"DEL",x:1.60,y:0.30,label:"DEL"}
+  ];
+  const chosen=[];
+  const used={};
+  for(const c of codes){
+    const sl=slots.filter(function(z){return z.code===c&&!used[z.code]});
+    if(!sl.length)continue;
+    const z=sl[0];
+    if(chosen.some(function(q){return Math.abs(q.x-z.x)<0.05&&Math.abs(q.y-z.y)<0.05}))continue;
+    used[z.code]=1;chosen.push(z);
+    if(chosen.length>=5)break;
+  }
+  if(chosen.length<2)return null;
   const L=0.20,R=3.35,T=0.70,B=3.30;
   const wire=pptPart({name:"circuit",scenery:true,w:3.4,h:3.4,anchors:{},
     draw:function(s){const w=(PPT_SW*1.1/s).toFixed(4);
@@ -1061,7 +1095,7 @@ async function pptBuild(d){
       s.addShape(pptx.ShapeType.rect,{x:0.9,y:2.05,w:0.08,h:1.9,fill:{color:PPTC.accent},line:{color:PPTC.accent,width:0}});
       {const fp=egTexSplit(String(sl.formula));
        if(fp.length===1&&!fp[0].sub&&!fp[0].sup)s.addText(sl.formula,{x:1.2,y:2.3,w:10.9,h:1.4,fontSize:34,bold:true,color:PPTC.ink,fontFace:PPT_FONT,align:"center",valign:"middle"});
-       else s.addText(fp.map(function(q){const o={};if(q.sub)o.baseline=-600;if(q.sup)o.baseline=600;return {text:q.text||" ",options:o}}),
+       else s.addText(fp.map(function(q){const o={};if(q.sub)o.baseline=-600;if(q.sup)o.baseline=600;if(egSymFont(q.text))o.fontFace="Segoe UI Symbol";return {text:q.text||" ",options:o}}),
          {x:1.2,y:2.3,w:10.9,h:1.4,fontSize:34,bold:true,color:PPTC.ink,fontFace:PPT_FONT,align:"center",valign:"middle"});}
     }
     const seq=(sl.items&&sl.items.length)?sl.items:sl.bullets.map(b=>({b})).concat(sl.paras.map(p=>({p})));
@@ -1125,6 +1159,7 @@ async function pptBuild(d){
             if(ix===parts.length-1)oo.breakLine=true;
             if(q.sub)oo.baseline=-600;
             if(q.sup)oo.baseline=600;
+            if(egSymFont(q.text))oo.fontFace="Segoe UI Symbol";
             run.push({text:q.text||" ",options:oo});
           });
         }
@@ -2603,6 +2638,76 @@ try{
   };
   window.simReset=function(){S.t=0;S.run=false;cancelAnimationFrame(S.raf);simPaint()};
   window.simBack=function(){window.__egScene=false;PG="sim";S.scene="";render()};
+/* ===== exporter la scène en vidéo mp4 (H.264), pour la glisser dans un diaporama =====
+   Le WebView du téléphone décide : MediaRecorder ne produit du mp4 que depuis Chromium 126.
+   On vérifie avant d'enregistrer, et si l'appareil ne sait pas, on le dit au lieu d'écrire
+   un webm que PowerPoint ne lit pas. */
+window.simVideo=function(){
+  var sc=SCENES[S.scene];if(!sc)return;
+  var T=function(fr,ar){return L(fr,ar)};
+  var supported=false;
+  try{supported=!!(window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported('video/mp4;codecs=avc1'))}catch(e){}
+  if(!supported){
+    try{toast(T("Cet appareil ne peut pas enregistrer en MP4 (H.264). La vidéo n'est pas disponible ici.","هذا الجهاز لا يمكنه التسجيل بصيغة MP4."))}catch(e){}
+    return;
+  }
+  var btn=document.getElementById("simvidbtn");
+  if(btn){btn.disabled=true;btn.textContent=T("Enregistrement…","جارٍ التسجيل…")}
+  var W=720,H=760;
+  var cv=document.createElement("canvas");cv.width=W;cv.height=H;
+  /* le canvas doit être dans le document : un canvas détaché ne produit aucune image
+     et l'enregistrement sortait vide */
+  cv.style.cssText="position:fixed;left:-10000px;top:0;width:720px;height:760px";
+  document.body.appendChild(cv);
+  var cx=cv.getContext("2d");
+  var dur=(S.scene==="chute"||S.scene==="projectile"||S.scene==="plan")?4.0:5.0;
+  var stream=cv.captureStream(25);
+  var rec=null,chunks=[];
+  try{rec=new MediaRecorder(stream,{mimeType:"video/mp4;codecs=avc1",videoBitsPerSecond:4000000})}
+  catch(e){
+    try{toast(T("Enregistrement impossible sur cet appareil.","التسجيل غير ممكن على هذا الجهاز."))}catch(e2){}
+    if(btn){btn.disabled=false;btn.textContent=T("Vidéo","فيديو")}
+    return;
+  }
+  rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data)};
+  var fini=new Promise(function(res){rec.onstop=function(){res()}});
+  var img=new Image(),t0=0;
+  var draw=function(tt){
+    /* sceneSvg rend un fragment pour la page, sans xmlns et avec width="100%" :
+       une image SVG autonome a besoin de l'espace de noms et d'une taille en pixels,
+       sinon elle ne se charge pas et la vidéo sortait vide */
+    var svg=sceneSvg(S.scene,S.p,tt).replace(/^<svg([^>]*)>/,function(m,at){
+      at=String(at).replace(/\s(?:width|height|style)="[^"]*"/g,"");
+      return '<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'"'+at+'>';
+    });
+    img.onload=function(){
+      cx.fillStyle="#FFFFFF";cx.fillRect(0,0,W,H);
+      cx.drawImage(img,0,0,W,H);
+      window.__egVFrames=(window.__egVFrames||0)+1;
+      setTimeout(next,0);
+    };
+    img.onerror=function(){next()};
+    img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+  };
+  var next=function(){
+    var tt=(performance.now()-t0)/1000;
+    if(tt<dur){draw(tt);return}
+    try{rec.stop()}catch(e){}
+    fini.then(function(){return new Promise(function(r){setTimeout(r,250)})}).then(function(){
+      var blob=new Blob(chunks,{type:"video/mp4"});
+      var name="simulation-"+S.scene+".mp4";
+      try{dl(blob,name);toast(T("Vidéo enregistrée : "+name,"تم تسجيل الفيديو : "+name))}
+      catch(e){try{toast(T("Enregistrement du fichier impossible.","تعذر حفظ الملف."))}catch(e2){}}
+      if(btn){btn.disabled=false;btn.textContent=T("Vidéo","فيديو")}
+      try{if(cv.parentNode)cv.parentNode.removeChild(cv)}catch(e){}
+      window.__egLastVideo={size:blob.size,type:blob.type,name:name};
+    });
+  };
+  rec.start();
+  t0=performance.now();
+  draw(0);
+};
+
 
   function simPaint(){
     var sc=SCENES[S.scene];if(!sc)return;
@@ -2634,6 +2739,7 @@ try{
       +'<div id="simfig" style="display:flex;justify-content:center;margin:8px 0">'+sceneSvg(S.scene,S.p,0)+'</div>'
       +'<div class="toolbar" style="gap:8px;margin:8px 0"><button class="btn sm" onclick="simPlay()">'+ic("play",16)+' '+esc2(L("Lecture","تشغيل"))+'</button>'
       +'<button class="btn sec sm" onclick="simReset()">'+ic("check",16)+' '+esc2(L("Remise à zéro","إعادة"))+'</button>'
+      +'<button class="btn sec sm" id="simvidbtn" onclick="simVideo()">'+ic("download",16)+' '+esc2(L("Vidéo","فيديو"))+'</button>'
       +'<button class="btn sec sm" onclick="simBack()">'+esc2(L("Autres simulations","محاكاة أخرى"))+'</button></div>'
       +'<div id="simsliders">'+pk+sl+'</div>'
       +'<div id="simread" class="card" style="margin-top:10px">'+sc.read(S.p).map(function(x){return '<div class="sec" style="display:flex;justify-content:space-between"><span class="mu">'+esc2(x[0])+'</span><b>'+esc2(val2(x[1]))+'</b></div>'}).join("")+'</div>'
@@ -2649,13 +2755,20 @@ try{
       +'<p class="mu">'+esc2(L("Aucun document n'a encore d'expérience simulable. Génère une leçon avec une expérience, puis reviens ici.","لا يوجد مستند بتجربة قابلة للمحاكاة بعد."))+'</p></div>';
     var by={};for(var i=0;i<list.length;i++){(by[list[i].s]=by[list[i].s]||[]).push(list[i])}
     var out='<div class="card"><div class="cardh">'+ic("play",18)+' '+esc2(L("Simulation","محاكاة"))+'</div>';
+    /* une ligne par scène, jamais une par leçon : six leçons de 3AC ouvrent la même
+       simulation, et la liste la répétait six fois. Les leçons sont nommées sur la ligne. */
     for(var k in by){
       var sc=SCENES[k];if(!sc)continue;
-      out+='<div class="sec"><b>'+esc2(L(sc.fr,sc.ar))+'</b><span class="badge">'+by[k].length+'</span></div>';
-      out+=by[k].map(function(x){
-        return '<div class="item" style="cursor:pointer" onclick="simOpen(\''+x.d.id+'\',\''+x.s+'\')"><div class="tx"><b>'+esc2(x.d.title)+'</b>'
-          +'<span class="mu">'+esc2(LV(x.d.level)||"")+'</span></div><span class="badge">'+esc2(L("Ouvrir","فتح"))+'</span></div>';
-      }).join("");
+      var docs=by[k],first=docs[0],lv=[],seenLv={};
+      for(var q=0;q<docs.length;q++){
+        var L1=LV(docs[q].d.level)||"";
+        if(L1&&!seenLv[L1]){seenLv[L1]=1;lv.push(L1)}
+      }
+      var titles=docs.map(function(x){return x.d.title});
+      out+='<div class="item" style="cursor:pointer;align-items:flex-start" onclick="simOpen(\''+first.d.id+'\',\''+k+'\')"><div class="tx"><b>'+esc2(L(sc.fr,sc.ar))+'</b>'
+        +'<span class="mu">'+esc2(lv.join(" · "))+(docs.length>1?' · '+docs.length+" "+esc2(L("leçons","دروس")):'')+'</span>'
+        +(docs.length>1?'<span class="mu" style="font-size:12px;line-height:1.35">'+esc2(titles.slice(0,3).join(" · "))+(titles.length>3?" …":"")+'</span>':"")
+        +'</div><span class="badge">'+esc2(L("Ouvrir","فتح"))+'</span></div>';
     }
     return out+'</div>';
   };
@@ -3543,7 +3656,19 @@ try{
     };
     /* Cambria Math ne compose pas θ + U+0308 dans le rendu (les deux points disparaissent) :
        les runs accentués passent dans la police du texte, où la composition se fait */
-    window.nRuns=function(ns,st){return _nr2(fx(ns),st).replace(/Cambria Math/g,"Calibri")};
+    window.nRuns=function(ns,st){
+      let out=_nr2(fx(ns),st).replace(/Cambria Math/g,"Calibri");
+      /* un run dont le texte porte une marque combinante reçoit une police qui a le glyphe,
+         sinon le Word affiche un carré vide à la place de la flèche ou des points */
+      out=out.replace(/<w:r>(?:(?!<\/w:r>)[\s\S])*?<\/w:r>/g,function(run){
+        const m=/<w:t[^>]*>([^<]*)<\/w:t>/.exec(run);
+        if(!m||!EG_MARK_RE.test(m[1]))return run;
+        const fonts='<w:rFonts w:ascii="Segoe UI Symbol" w:hAnsi="Segoe UI Symbol" w:cs="Segoe UI Symbol"/>';
+        if(/<w:rPr>/.test(run))return run.replace(/<w:rPr>/,"<w:rPr>"+fonts).replace(/<w:rFonts[^>]*\/>/g,"").replace(/<w:rPr><\/w:rPr>/,"<w:rPr>"+fonts+"</w:rPr>");
+        return run.replace("<w:r>","<w:r><w:rPr>"+fonts+"</w:rPr>");
+      });
+      return out;
+    };
   }
 }catch(e){}
 
