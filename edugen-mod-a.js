@@ -1137,7 +1137,9 @@ function pptComposeScene(kind,codes){
       if(placed.some(function(q){return Math.abs(q.y-L.y)<0.24&&L.x-w/2<q.x1+0.05&&q.x0<L.x+w/2+0.05}))L.y=Math.min(4.44,L.y+0.24);
     }else{
       let r=0;
-      while(r<rows.length-1&&placed.some(function(q){return q.r===r&&L.x-w/2<q.x1+0.05&&q.x0<L.x+w/2+0.05}))r++;
+      /* marge de 0,12 et non 0,05 : à 0,05 deux noms voisins se lisent comme une seule phrase
+       (« écran prisme »), ce qui est pire qu'un second rang */
+    while(r<rows.length-1&&placed.some(function(q){return q.r===r&&L.x-w/2<q.x1+0.12&&q.x0<L.x+w/2+0.12}))r++;
       L.y=rows[r];rr=r;
     }
     placed.push({r:rr,y:L.y,x0:L.x-w/2,x1:L.x+w/2});
@@ -1223,7 +1225,7 @@ function pptComposePrep(codes){
     "AIMANT","AIGUILLE","ELECTROSCOPE","MOD_MOL","PAP_PH","TAMPON","AGIT_MAG","COND","OEIL","ULTRASONS","RADIOACT","AOP","BUR","PH_M","TUB_E","PORTE_T",
     "PAP_F","AMP_D","CRIST","BAL_R","REFRIG","STATIF","ENT_ROB","TUB_DEG",
     "LOUPE","TRANSFO","TOURNEVIS_NEON","ORDI","INTERFACE","RADIOACT","WIMSHURST","DEFLEXION","ENS_ELECTRO",
-    "CHRONO","CELLULES","CORDONS","OSC","GBF","SUP_UNIV","BUNSEN","ENT_C"];
+    "FENTES","POIRE","FLAC_COMB","SPAT","SPECTRO_S","VER_M","CHRONO","CELLULES","CORDONS","OSC","GBF","SUP_UNIV","BUNSEN","ENT_C"];
   const seen={};
   const picked=[];
   for(const c of PRIO){
