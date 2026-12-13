@@ -2062,6 +2062,82 @@ try{
         o+='<text x="1.80" y="3.32" text-anchor="middle" font-family="Arial" font-size="0.13" fill="'+MUT+'">P = '+fr(P.toFixed(2))+' W</text>';
         return o;
       }},
+    /* --- circuit RC : charge et decharge d'un condensateur, instrument de cours --- */
+    rc:{fr:"Circuit RC",ar:"دارة RC",fam:"circuit",
+      match:/condensateur|charge d.?un condensateur|d[eé]charge|constante de temps|circuit rc|\bRC\b/,
+      sliders:[{k:"E",fr:"Tension du générateur",ar:"توتر المولد",min:1,max:12,step:0.5,val:6,unit:"V"},
+               {k:"R",fr:"Résistance",ar:"المقاومة",min:1,max:100,step:1,val:10,unit:"kΩ"},
+               {k:"C",fr:"Capacité",ar:"السعة",min:1,max:100,step:1,val:10,unit:"µF"}],
+      /* une seule constante de temps, deux phases : K ferme puis K ouvert */
+      read:function(p){
+        var tau=p.R*p.C/1000;
+        var ph=((S&&S.t)?S.t:0)%(12*tau),chg=ph<6*tau,t1=chg?ph:ph-6*tau;
+        var uc=chg?p.E*(1-Math.exp(-t1/tau)):p.E*Math.exp(-t1/tau);
+        var i=(chg?1:-1)*(p.E/(p.R*1000))*Math.exp(-t1/tau);
+        return [["τ = R·C",(tau*1000).toFixed(1)+" ms"],
+                ["phase",chg?"charge (K fermé)":"décharge (K ouvert)"],
+                ["u<sub>C</sub>",uc.toFixed(2)+" V"],
+                ["i",(i*1000).toFixed(3)+" mA"],
+                ["u<sub>C</sub> à 5τ",(p.E*(1-Math.exp(-5))).toFixed(2)+" V"]];
+      },
+      /* le circuit a gauche, l'oscilloscope a droite : une seule scene, deux vues du meme montage */
+      draw:function(p,tt){
+        var tau=p.R*p.C/1000;
+        var ph=(tt||0)%(12*tau),chg=ph<6*tau,t1=chg?ph:ph-6*tau;
+        var uc=chg?p.E*(1-Math.exp(-t1/tau)):p.E*Math.exp(-t1/tau);
+        var iN=(chg?1:-1)*Math.exp(-t1/tau);
+        var o="",x0=0.25,y0=0.55,x1=1.70,y1=2.45;
+        o+='<rect x="'+x0+'" y="'+y0+'" width="'+(x1-x0).toFixed(2)+'" height="'+(y1-y0).toFixed(2)+'" fill="none" stroke="'+INK+'" stroke-width="0.02"/>';
+        o+='<rect x="'+(x0-0.10).toFixed(2)+'" y="1.38" width="0.20" height="0.20" fill="#fff" stroke="none"/>';
+        o+='<line x1="'+(x0-0.13).toFixed(2)+'" y1="1.42" x2="'+(x0+0.13).toFixed(2)+'" y2="1.42" stroke="'+INK+'" stroke-width="0.025"/>';
+        o+='<line x1="'+(x0-0.07).toFixed(2)+'" y1="1.56" x2="'+(x0+0.07).toFixed(2)+'" y2="1.56" stroke="'+INK+'" stroke-width="0.025"/>';
+        o+='<text x="'+(x0-0.20).toFixed(2)+'" y="1.54" text-anchor="middle" font-family="Arial" font-size="0.12" fill="'+MUT+'">E</text>';
+        /* interrupteur : ferme pendant la charge, ouvert pendant la decharge */
+        o+='<circle cx="0.62" cy="'+y0+'" r="0.03" fill="'+INK+'"/>';
+        o+='<circle cx="0.98" cy="'+y0+'" r="0.03" fill="'+INK+'"/>';
+        if(chg)o+='<line x1="0.62" y1="'+y0+'" x2="0.98" y2="'+y0+'" stroke="'+INK+'" stroke-width="0.02"/>';
+        else o+='<line x1="0.62" y1="'+y0+'" x2="0.96" y2="'+(y0-0.22).toFixed(2)+'" stroke="'+INK+'" stroke-width="0.02"/>';
+        o+='<text x="0.80" y="'+(y0-0.28).toFixed(2)+'" text-anchor="middle" font-family="Arial" font-size="0.11" fill="'+MUT+'">K</text>';
+        o+='<rect x="1.10" y="'+(y0-0.10).toFixed(2)+'" width="0.40" height="0.20" fill="#fff" stroke="'+INK+'" stroke-width="0.02"/>';
+        o+='<text x="1.30" y="'+(y0-0.16).toFixed(2)+'" text-anchor="middle" font-family="Arial" font-size="0.11" fill="'+MUT+'">R</text>';
+        /* condensateur : la branche est verticale, les armatures sont horizontales */
+        o+='<rect x="'+(x1-0.14).toFixed(2)+'" y="1.36" width="0.28" height="0.22" fill="#fff" stroke="none"/>';
+        o+='<line x1="'+(x1-0.12).toFixed(2)+'" y1="1.40" x2="'+(x1+0.12).toFixed(2)+'" y2="1.40" stroke="'+INK+'" stroke-width="0.03"/>';
+        o+='<line x1="'+(x1-0.12).toFixed(2)+'" y1="1.52" x2="'+(x1+0.12).toFixed(2)+'" y2="1.52" stroke="'+INK+'" stroke-width="0.03"/>';
+        o+='<text x="'+(x1+0.19).toFixed(2)+'" y="1.50" text-anchor="middle" font-family="Arial" font-size="0.11" fill="'+MUT+'">C</text>';
+        var hq=Math.max(0,Math.min(1,uc/Math.max(p.E,0.001)));
+        o+='<rect x="'+(x1-0.10).toFixed(2)+'" y="'+(1.515-0.105*hq).toFixed(3)+'" width="0.20" height="'+(0.105*hq).toFixed(3)+'" fill="'+ACC+'" opacity="0.35" stroke="none"/>';
+        /* oscilloscope : 12 tau en abscisse, zero de i au milieu, u_C au-dessus, i en dessous */
+        var gx0=2.05,gx1=3.42,gy0=0.62,gy1=2.30,gm=(gy0+gy1)/2;
+        o+='<line x1="'+gx0+'" y1="'+gy1+'" x2="'+gx1+'" y2="'+gy1+'" stroke="'+INK+'" stroke-width="0.015"/>';
+        o+='<line x1="'+gx0+'" y1="'+gy0+'" x2="'+gx0+'" y2="'+gy1+'" stroke="'+INK+'" stroke-width="0.015"/>';
+        o+='<line x1="'+gx0+'" y1="'+gm.toFixed(2)+'" x2="'+gx1+'" y2="'+gm.toFixed(2)+'" stroke="'+MUT+'" stroke-width="0.008" stroke-dasharray="0.03 0.03"/>';
+        var N=96,pu="",pi="";
+        for(var k=0;k<=N;k++){
+          var tk=12*tau*k/N,x=gx0+(gx1-gx0)*k/N;
+          var c=tk<6*tau,t2=c?tk:tk-6*tau;
+          var u=c?(1-Math.exp(-t2/tau)):Math.exp(-t2/tau);
+          var ii=(c?1:-1)*Math.exp(-t2/tau);
+          var yu=gm-(gm-gy0)*u;
+          var yi=gm+(gy1-gm)*Math.max(-1,Math.min(1,-ii));
+          pu+=(k?" L ":"M ")+x.toFixed(3)+" "+yu.toFixed(3);
+          pi+=(k?" L ":"M ")+x.toFixed(3)+" "+yi.toFixed(3);
+        }
+        o+='<path d="'+pu+'" fill="none" stroke="'+ACC+'" stroke-width="0.02"/>';
+        o+='<path d="'+pi+'" fill="none" stroke="'+INK+'" stroke-width="0.02" stroke-dasharray="0.05 0.035"/>';
+        var xm=gx0+(gx1-gx0)*ph/(12*tau);
+        o+='<line x1="'+xm.toFixed(3)+'" y1="'+gy0+'" x2="'+xm.toFixed(3)+'" y2="'+gy1+'" stroke="'+MUT+'" stroke-width="0.008"/>';
+        o+='<circle cx="'+xm.toFixed(3)+'" cy="'+(gm-(gm-gy0)*Math.max(0,Math.min(1,uc/Math.max(p.E,0.001)))).toFixed(3)+'" r="0.028" fill="'+ACC+'"/>';
+        o+='<circle cx="'+xm.toFixed(3)+'" cy="'+(gm+(gy1-gm)*Math.max(-1,Math.min(1,-iN))).toFixed(3)+'" r="0.028" fill="'+INK+'"/>';
+        o+='<text x="'+(gx1-0.02).toFixed(2)+'" y="'+(gy0-0.10).toFixed(2)+'" text-anchor="end" font-family="Arial" font-size="0.11" fill="'+ACC+'">u<tspan font-size="0.08" dy="0.035">C</tspan></text>';
+        o+='<text x="'+(gx1-0.02).toFixed(2)+'" y="'+(gy1-0.02).toFixed(2)+'" text-anchor="end" font-family="Arial" font-size="0.11" fill="'+INK+'">i</text>';
+        o+='<text x="'+(gx1-0.02).toFixed(2)+'" y="'+(gy0-0.26).toFixed(2)+'" text-anchor="end" font-family="Arial" font-size="0.11" fill="'+MUT+'">t</text>';
+        o+='<text x="'+(gx0-0.04).toFixed(2)+'" y="'+(gy1+0.18).toFixed(2)+'" text-anchor="end" font-family="Arial" font-size="0.10" fill="'+MUT+'">0</text>';
+        o+='<text x="'+((gx0+gx1)/2).toFixed(2)+'" y="'+(gy1+0.18).toFixed(2)+'" text-anchor="middle" font-family="Arial" font-size="0.09" fill="'+MUT+'">6τ</text>';
+        o+='<text x="'+(gx1+0.02).toFixed(2)+'" y="'+(gy1+0.18).toFixed(2)+'" text-anchor="start" font-family="Arial" font-size="0.10" fill="'+MUT+'">12τ</text>';
+        o+='<text x="'+((gx0+gx1)/2).toFixed(2)+'" y="3.30" text-anchor="middle" font-family="Arial" font-size="0.12" fill="'+INK+'">'+fr(uc.toFixed(2))+' V   ·   '+fr((iN*p.E/(p.R*1000)*1000).toFixed(3))+' mA</text>';
+        return o;
+      }},
   };
 
   /* --- quel document ouvre quelle scène --- */
@@ -2285,6 +2361,12 @@ window.simVideo=function(){
   document.body.appendChild(cv);
   var cx=cv.getContext("2d");
   var dur=(S.scene==="chute"||S.scene==="projectile"||S.scene==="plan")?4.0:5.0;
+  /* la video doit couvrir le cycle entier : une charge lente filmee cinq secondes ne montre
+     que le debut de la courbe */
+  if(S.scene==="rc"&&SCENES.rc){
+    var tauV=(S.p.R*S.p.C)/1000;
+    dur=Math.max(4,Math.min(40,12*tauV));
+  }
   var stream=cv.captureStream(25);
   var rec=null,chunks=[];
   try{rec=new MediaRecorder(stream,{mimeType:"video/mp4;codecs=avc1",videoBitsPerSecond:4000000})}
@@ -2337,7 +2419,7 @@ window.simVideo=function(){
     var sc=SCENES[S.scene];if(!sc)return;
     var f=el("simfig"),r=el("simread");if(!f)return;
     f.innerHTML=sceneSvg(S.scene,S.p,S.t);
-    if(r){var rows=sc.read(S.p);r.innerHTML=rows.map(function(x){return '<div class="sec" style="display:flex;justify-content:space-between"><span class="mu">'+esc2(x[0])+'</span><b>'+esc2(val2(x[1]))+'</b></div>'}).join("")}
+    if(r){var rows=sc.read(S.p);r.innerHTML=rows.map(function(x){return '<div class="sec" style="display:flex;justify-content:space-between"><span class="mu">'+esc2(x[0]).replace(/&lt;(\/?sub)&gt;/g,"<$1>")+'</span><b>'+esc2(val2(x[1]))+'</b></div>'}).join("")}
     var sl=document.querySelectorAll("#simsliders input[type=range]");
     for(var i=0;i<sl.length;i++){var k=sl[i].getAttribute("data-k");var lab=el("simv_"+k);if(lab)lab.textContent=String(S.p[k])}
   }
@@ -3425,4 +3507,4 @@ function egNbHtml(h){
     if(seg.charAt(0)==="<")return seg;
     return seg.replace(/(\d+(?:,\d+)+)/g,'<span class="egnb">$1</span>');
   }).join("");
-        }
+      }
