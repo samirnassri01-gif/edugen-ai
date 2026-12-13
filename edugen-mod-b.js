@@ -1957,14 +1957,17 @@ try{
           return '<line x1="'+cx.toFixed(3)+'" y1="'+cy.toFixed(3)+'" x2="'+bx.toFixed(3)+'" y2="'+by.toFixed(3)+'" stroke="'+col+'" stroke-width="0.016"/>'
             +'<polygon points="'+ex.toFixed(3)+','+ey.toFixed(3)+' '+(bx+nx*h*0.45).toFixed(3)+','+(by+ny*h*0.45).toFixed(3)+' '+(bx-nx*h*0.45).toFixed(3)+','+(by-ny*h*0.45).toFixed(3)+'" fill="'+col+'"/>';
         };
-        o+=arrow(0,1,0.42,"#c0392b");
-        o+='<text x="'+(cx+0.07).toFixed(3)+'" y="'+(cy+0.50).toFixed(3)+'" font-family="Arial" font-size="0.12" fill="#c0392b">P</text>';
-        o+=arrow(-sa,-ca,0.36,"#2c7a4b");
-        o+='<text x="'+(cx-sa*0.44+0.04).toFixed(3)+'" y="'+(cy-ca*0.44-0.05).toFixed(3)+'" font-family="Arial" font-size="0.12" fill="#2c7a4b">N</text>';
-        if(p.f>0){
-          var flen=0.16+0.24*Math.min(1,st.fric/Math.max(st.P,0.001));
-          o+=arrow(-ca,sa,flen,"#e67e22");
-          o+='<text x="'+(cx-ca*(flen+0.10)-0.02).toFixed(3)+'" y="'+(cy+sa*(flen+0.10)+0.02).toFixed(3)+'" font-family="Arial" font-size="0.12" fill="#e67e22">f</text>';
+        /* une seule echelle pour les trois forces : P est toujours la plus longue (N = P cos a,
+           f <= P sin a), donc P recoit la longueur maximale et les autres suivent le rapport
+           reel. Aucun plancher : une fleche courte est une force faible, et c'est vrai. */
+        var LP=0.56,LN=LP*Math.cos(ang),Lf=LP*Math.min(1,st.fric/Math.max(st.P,0.001));
+        o+='<g id="egArrowP">'+arrow(0,1,LP,"#c0392b")+'</g>';
+        o+='<text x="'+(cx+0.07).toFixed(3)+'" y="'+(cy+LP+0.08).toFixed(3)+'" font-family="Arial" font-size="0.12" fill="#c0392b">P</text>';
+        o+='<g id="egArrowN">'+arrow(-sa,-ca,LN,"#2c7a4b")+'</g>';
+        o+='<text x="'+(cx-sa*LN+0.05).toFixed(3)+'" y="'+(cy-ca*LN-0.05).toFixed(3)+'" font-family="Arial" font-size="0.12" fill="#2c7a4b">N</text>';
+        if(p.f>0&&Lf>0.012){
+          o+='<g id="egArrowF">'+arrow(ca,-sa,Lf,"#e67e22")+'</g>';      /* f vers le haut de la pente */
+          o+='<text x="'+(cx+ca*Lf+0.05).toFixed(3)+'" y="'+(cy-sa*Lf-0.05).toFixed(3)+'" font-family="Arial" font-size="0.12" fill="#e67e22">f</text>';
         }
         /* ce qui se passe, en mots : un bloc immobile doit dire pourquoi il l'est */
         o+='<text x="0.25" y="0.28" font-family="Arial" font-size="0.115" fill="'+INK+'">μ = '+fr(p.f.toFixed(2))+' · tan α = '+fr(st.tanA.toFixed(2))+'</text>';
