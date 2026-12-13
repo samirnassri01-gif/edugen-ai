@@ -15,7 +15,7 @@ const EG_GREEK={alpha:"α",beta:"β",gamma:"γ",delta:"δ",epsilon:"ε",varepsil
   theta:"θ",vartheta:"ϑ",iota:"ι",kappa:"κ",lambda:"λ",mu:"μ",nu:"ν",xi:"ξ",pi:"π",rho:"ρ",varrho:"ϱ",
   sigma:"σ",varsigma:"ς",tau:"τ",upsilon:"υ",phi:"φ",varphi:"φ",chi:"χ",psi:"ψ",omega:"ω",
   Gamma:"Γ",Delta:"Δ",Theta:"Θ",Lambda:"Λ",Xi:"Ξ",Pi:"Π",Sigma:"Σ",Upsilon:"Υ",Phi:"Φ",Psi:"Ψ",Omega:"Ω"};
-const EG_TEXSYM={cdot:"·",times:"×",div:"÷",pm:"±",mp:"∓",approx:"≈",neq:"≠",leq:"≤",geq:"≥",
+const EG_TEXSYM={rightleftharpoons:"⟺",Longleftrightarrow:"⟺",Longleftarrow:"⟸",Longrightarrow:"⟹",iff:"⟺",implies:"⟹",leftrightarrow:"↔",cdot:"·",times:"×",div:"÷",pm:"±",mp:"∓",approx:"≈",neq:"≠",leq:"≤",geq:"≥",
   ll:"≪",gg:"≫",to:"→",rightarrow:"→",leftarrow:"←",Rightarrow:"⇒",Leftrightarrow:"⇔",infty:"∞",
   partial:"∂",sum:"Σ",int:"∫",propto:"∝",circ:"∘",degree:"°",ldots:"…",cdots:"…",quad:" ",qquad:"  ",
   ",":" ", ";":" ", "!":"", "%":"%"};
@@ -269,7 +269,20 @@ function egTexParse(src,st){
         if(name==="text"||name==="mathrm"||name==="mathit"||name==="mathbf"||name==="mathsf"||name==="operatorname"){
           i+=/^\s*/.exec(s.slice(i))[0].length;
           const A=egTexReadGroup(s,i);i=A.next;push(flat(A.txt));continue}
-        if(name==="vec"||name==="overrightarrow"){i+=/^\s*/.exec(s.slice(i))[0].length;const A=egTexReadGroup(s,i);i=A.next;push(flat(A.txt)+"\u20D7");continue}
+        if(name==="vec"||name==="overrightarrow"){
+          /* la flèche se pose sur la PREMIÈRE lettre du groupe, pas à la fin du texte aplati :
+             « \vec{F}_{ext} » doit donner F fléché puis l'indice ext, jamais « F_ext » fléché */
+          i+=/^\s*/.exec(s.slice(i))[0].length;
+          const A=egTexReadGroup(s,i);i=A.next;
+          const sub=egTexParse(A.txt,st);
+          let done=false;
+          for(const r of sub){
+            if(!done&&!r.sub&&!r.sup&&r.t){r.t=r.t+"\u20D7";done=true}
+          }
+          if(!done)sub.push({t:"\u20D7"});
+          for(const r of sub)out.push(r);
+          continue;
+        }
         if(name==="dot"||name==="ddot"||name==="hat"||name==="bar"||name==="tilde"){
           /* la marque est combinante et reste dans le MÊME run que la lettre : dans un run
              séparé, le Word et le LibreOffice la posent à côté (θ¨) au lieu de dessus (θ̈) */
@@ -304,7 +317,9 @@ function egTexParse(src,st){
       const map=c==="^"?EG_SUP:EG_SUB;
       let uni="";
       for(const ch of t){if(map[ch]===undefined){uni="";break}uni+=map[ch]}
-      if(uni)push(uni);
+      /* en mode brut (PowerPoint), rien ne passe en caractère Unicode : l'indice et
+         l'exposant deviennent des runs, avec le décalage de ligne de base */
+      if(uni&&!(st&&st.raw))push(uni);
       else push(t,c==="^"?{sup:1}:{sub:1});
       continue;
     }
@@ -317,12 +332,13 @@ function egTexParse(src,st){
 /* texte plat : un exposant ou un indice qui n'a pas de caractère Unicode (J indice Δ)
    est balisé, pour que le PPT en fasse un vrai indice au lieu de coller les deux lettres */
 const EG_MK={subO:"\uE000",subC:"\uE001",supO:"\uE002",supC:"\uE003"};
-function egTexText(x,keepMk){
+function egTexText(x,keepMk,raw){
+  if(raw)keepMk=1;
   /* texte plat : les indices et exposants déjà en Unicode (v², t₁) restent tels quels.
      Ceux qui n'ont pas d'équivalent Unicode (J_Δ, E_c) ne peuvent être de vrais indices que
      dans un run : avec keepMk, on garde une balise que pptRuns transforme en run ; sans,
      on écrit à la ligne de base, ce qui est le défaut qu'on corrige. */
-  return egTexParse(x).map(function(r){
+  return egTexParse(x,raw?{raw:1}:undefined).map(function(r){
     if(keepMk&&r.sub)return EG_MK.subO+r.t+EG_MK.subC;
     if(keepMk&&r.sup)return EG_MK.supO+r.t+EG_MK.supC;
     return r.t;
@@ -388,7 +404,7 @@ function pptClean(x,keepMk){
   /* le LaTeX est interprété une seule fois, ici, pour toutes les diapos :
      \frac{1}{2} donne ½, \omega donne ω, v_2 donne v₂. Avant, cette étape effaçait
      les commandes et « un demi » sortait « 12 », et un indice perdait son underscore. */
-  t=egTexText(t,keepMk);
+  t=egTexText(t,keepMk,keepMk);
   t=t.replace(/\*\*|==|`/g,"").replace(/\[FIG\d+\]/g,"").replace(/\[FIGIMG:[\w-]+\]/g,"");
   /* puces et puces de liste importées au milieu d'une formule */
   /* les puces importées disparaissent, mais PAS le point médian des unités :
@@ -399,6 +415,10 @@ function pptClean(x,keepMk){
   t=t.replace(/\bL\s*-\s*1\b/g,"L⁻¹");
   /* le signe de l'ion dans « HO(-aq) » est un exposant */
   t=t.replace(/\(\s*-\s*aq\s*\)/gi,"⁻(aq)").replace(/\(\s*\+\s*aq\s*\)/gi,"⁺(aq)");
+  /* un tiret entre deux espaces est un signe moins, pas un trait d'union */
+  t=t.replace(/\s-\s/g,"\u2005\u2212\u2005");
+  /* un tiret juste après « = » ou une parenthèse est aussi un signe moins */
+  t=t.replace(/(^|[=(]\s*)-(?=\S)/g,function(m,a){return a+"\u2212"});
   t=pptChem(t);
   return t.replace(/\s{2,}/g," ").trim();
 }
@@ -1495,24 +1515,3 @@ function pptComposeScene(kind,codes){
     for(const q of parts){if(q.part.scenery)continue;
       const cx=q.x+q.part.w*q.s/2,d=Math.abs(cx-L.x);
       if(d<bd){bd=d;best=q}}
-    if(best){
-      /* le nom se pose juste sous sa propre pièce, centré sur elle, et descend jusqu'à
-         ne plus toucher aucun trait horizontal du dessin (un trait qui barre un mot le rend illisible) */
-      L.x=Math.max(0.42,Math.min(3.18,best.x+best.part.w*best.s/2));
-      /* mécanique : sous le crochet et sous la dernière spire, pas sous l'ensemble ;
-         circuit : juste sous la pièce, pour que le nom désigne l'objet et non le bas du dessin */
-      /* une pièce basse (rail, règle posée au sol) n'a pas besoin du dégagement du crochet */
-      const off=(kind==="circuit")?0.30:(best.box[3]>3.30?0.18:0.40);
-      let y=Math.min(4.28,best.box[3]+off),tries=0;
-      const sz=L.size||0.16;
-      while(tries++<6&&rulesY.some(function(ry){return ry>y-sz*0.82&&ry<y+sz*0.18}))y=Math.min(4.30,y+0.14);
-      L.y=y;
-    }else L.y=base;
-  }
-  const placed=[];
-  for(const L of labels){
-    const w=pptTextW(L.txt,L.size||0.16);
-    let rr=-1;
-    if(perPiece){
-      if(placed.some(function(q){return Math.abs(q.y-L.y)<0.24&&L.x-w/2<q.x1+0.05&&q.x0<L.x+w/2+0.05}))L.y=Math.min(4.44,L.y+0.24);
-    }else{
