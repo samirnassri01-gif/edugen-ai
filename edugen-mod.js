@@ -3140,6 +3140,8 @@ try{
   var S={scene:"",doc:"",t:0,raf:0,run:false,p:{}};
   function L(fr,ar){try{return anL(fr,ar)}catch(e){return fr}}
   function el(i){return document.getElementById(i)}
+  /* les valeurs se lisent à la française : la virgule décimale, partout */
+  function fr(v){return String(v).replace(/\./g,",")}
   function esc2(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 
   /* --- les scènes : une par expérience, chacune avec ses curseurs --- */
@@ -3294,7 +3296,7 @@ try{
     var sc=SCENES[S.scene];if(!sc)return;
     var f=el("simfig"),r=el("simread");if(!f)return;
     f.innerHTML=sceneSvg(S.scene,S.p,S.t);
-    if(r){var rows=sc.read(S.p);r.innerHTML=rows.map(function(x){return '<div class="sec" style="display:flex;justify-content:space-between"><span class="mu">'+esc2(x[0])+'</span><b>'+esc2(x[1])+'</b></div>'}).join("")}
+    if(r){var rows=sc.read(S.p);r.innerHTML=rows.map(function(x){return '<div class="sec" style="display:flex;justify-content:space-between"><span class="mu">'+esc2(x[0])+'</span><b>'+esc2(fr(x[1]))+'</b></div>'}).join("")}
     var sl=document.querySelectorAll("#simsliders input[type=range]");
     for(var i=0;i<sl.length;i++){var k=sl[i].getAttribute("data-k");var lab=el("simv_"+k);if(lab)lab.textContent=String(S.p[k])}
   }
@@ -3313,7 +3315,7 @@ try{
       +'<button class="btn sec sm" onclick="simReset()">'+ic("check",16)+' '+esc2(L("Remise à zéro","إعادة"))+'</button>'
       +'<button class="btn sec sm" onclick="simBack()">'+esc2(L("Autres simulations","محاكاة أخرى"))+'</button></div>'
       +'<div id="simsliders">'+sl+'</div>'
-      +'<div id="simread" class="card" style="margin-top:10px">'+sc.read(S.p).map(function(x){return '<div class="sec" style="display:flex;justify-content:space-between"><span class="mu">'+esc2(x[0])+'</span><b>'+esc2(x[1])+'</b></div>'}).join("")+'</div>'
+      +'<div id="simread" class="card" style="margin-top:10px">'+sc.read(S.p).map(function(x){return '<div class="sec" style="display:flex;justify-content:space-between"><span class="mu">'+esc2(x[0])+'</span><b>'+esc2(fr(x[1]))+'</b></div>'}).join("")+'</div>'
       +'<p class="mu">'+esc2(L("La scène obéit aux curseurs. Rien n'est enregistré.","المشهد يتبع المؤشرات. لا شيء يُحفظ."))+'</p></div>';
   }
 
@@ -3340,7 +3342,11 @@ try{
     if(typeof I18N!=="undefined"&&I18N){if(I18N.fr)I18N.fr.nav_sim="Simulation";if(I18N.ar)I18N.ar.nav_sim="محاكاة"}
   }catch(e){}
   try{
-    if(typeof NAVS!=="undefined"&&!NAVS.some(function(n){return n[0]==="sim"}))NAVS.push(["sim","play"]);
+    if(typeof NAVS!=="undefined"&&!NAVS.some(function(n){return n[0]==="sim"}))NAVS.splice(1,0,["sim","play"]);
+    /* neuf onglets ne tiennent pas sur un téléphone : la barre défile au lieu de couper le dernier */
+    try{var st=document.createElement("style");st.textContent="#tabs{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;flex-wrap:nowrap}#tabs button{flex:0 0 auto}";document.head.appendChild(st)}catch(e){}
+    /* la barre est redessinée tout de suite : sans cela l'onglet n'apparaît qu'au premier clic */
+    try{if(typeof render==="function")setTimeout(function(){try{render()}catch(e){}},0)}catch(e){}
   }catch(e){}
   try{
     if(typeof render==="function"&&!window.__egSimHook){
