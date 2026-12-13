@@ -119,11 +119,19 @@ function egSymHtml(str){
 /* texte simple : Unicode quand il existe, sinon la lettre à la ligne de base */
 function egSymPlain(str){return egTexText(str,0)}
 /* runs pour pptxgenjs */
+/* une marque combinante ne se compose pas dans toutes les polices : Cambria Math ne la
+   dessine pas, et le Calibri de Windows n'a pas la flèche U+20D7. Ces runs prennent une
+   police qui a le glyphe. */
+/* seule la flèche U+20D7 manque au Calibri : les accents combinants (θ̈) s'y composent,
+   et les forcer dans une autre police les décalait vers la droite */
+const EG_MARK_RE=/\u20d7/;
+function egSymFont(txt){return EG_MARK_RE.test(String(txt==null?"":txt))?"Segoe UI Symbol":""}
 function egSymRuns(str){
   return egTexParse(String(str==null?"":str)).map(function(r){
     const o={};
     if(r.sub)o.baseline=-600;
     if(r.sup)o.baseline=600;
+    if(egSymFont(r.t))o.fontFace="Segoe UI Symbol";
     return {text:r.t||" ",options:o};
   });
 }
@@ -138,6 +146,9 @@ function egSymBlock(niv){
     "2. Une grandeur absente de cette liste : écris son nom en toutes lettres, jamais un symbole emprunté "+
     "à une autre notation. L'application inscrit alors cette grandeur dans la liste des symboles à définir.\n"+
     "3. La notation marocaine prime : n'écris jamais une notation internationale à la place.\n"+
+    "4. Une grandeur de la liste ne reçoit JAMAIS un autre symbole, même voisin : la vitesse angulaire est ω, "+
+    "jamais θ point, jamais Ω ; la période est T, jamais θ. Si tu hésites entre deux symboles, prends celui de la liste, "+
+    "et si la grandeur n'y est pas, écris son nom en toutes lettres.\n"+
     "Grandeurs du niveau :";
   return head+"\n"+rows.map(function(r){return "- "+egSymLine(r)}).join("\n");
 }
@@ -164,7 +175,7 @@ function egScanSymbols(text,niv){
       if(r.sub){sub+=r.t;continue}
       if(r.sup){sup+=r.t;continue}
       const ch=r.t;
-      if(/^[A-Za-z\u0370-\u03ff]$/.test(ch)){
+      if(/^[A-Za-z\u0370-\u03ff][\u0300-\u036f]*$/.test(ch)){
         if(base&&(sub||sup))push(base+(sub?"_"+sub:"")+(sup?"^"+sup:""));
         base=ch;sub="";sup="";
       }else{
@@ -178,11 +189,16 @@ function egScanSymbols(text,niv){
   const plain=src.replace(re," ");
   /* hors mathématiques, une lettre seule est du texte (« L'énergie ») : on ne retient
      que celles qui portent un indice ou un exposant, sinon chaque mot produisait un faux positif */
+  /* une lettre suivie d'une marque combinante est un symbole à part entière : θ̇ (theta point)
+     n'est pas θ, et doit tomber sur la liste au lieu de passer pour la vitesse angulaire */
+  /* deux formes seulement : une lettre portant un indice ou un exposant, et une lettre
+     portant une marque combinante (θ̇, F⃗). Une lettre nue reste du texte : « L'énergie ». */
   const re2=/(?:^|[^A-Za-z\u0370-\u03ff])([A-Za-z\u0370-\u03ff])(?:_\{?([A-Za-z0-9\u0370-\u03ff]+)\}?|\^\{?([A-Za-z0-9]+)\}?)/g;
   while((m=re2.exec(plain))){
-    const sym=m[1]+(m[2]?"_"+m[2]:"")+(m[3]?"^"+m[3]:"");
-    push(sym);
+    push(m[1]+(m[2]?"_"+m[2]:"")+(m[3]?"^"+m[3]:""));
   }
+  const re3=/([A-Za-z\u0370-\u03ff][\u0300-\u036f\u20d7]+)/g;
+  while((m=re3.exec(plain)))push(m[1]);
   return {niveau:niv||null,total:Object.keys(seen).length,trouves:hit,inconnus:unknown};
 }
 
@@ -311,6 +327,7 @@ function pptRuns(txt,base){
         const o=Object.assign({},base,{italic:true});
         if(r.sup)o.baseline=600;
         if(r.sub)o.baseline=-600;
+        if(egSymFont(r.t))o.fontFace="Segoe UI Symbol";
         out.push({text:r.t,options:o});
       }
     }
@@ -1489,37 +1506,3 @@ function pptComposeScene(kind,codes){
        « manomètre » sous l'extrémité du tuyau, cadran en haut du cadre. La distance de
        chute compte autant que le nom d'une autre pièce : au-delà de 0,70 le nom monte. */
     const chute=L.y-own.box[3];
-    if(!dessous&&!(chute>0.70))continue;
-    const y=own.box[1]-0.17;
-    if(y-0.16<0.05)continue;
-    const gêne=parts.some(function(q){return q!==own&&q.box[3]>y-0.14&&q.box[1]<y+0.05&&q.box[2]>L.x-w/2-0.05&&q.box[0]<L.x+w/2+0.05});
-    if(gêne)continue;
-    const clash=labels.some(function(q){return q!==L&&Math.abs(q.y-y)<0.22&&Math.abs(q.x-L.x)<(w+pptTextW(q.txt,q.size||0.16))/2+0.12});
-    if(clash)continue;
-    L.y=y;L.above=true;
-  }
-  return {parts:parts,links:[],labels:labels};
-}
-function pptComposeCircuit(codes){
-  const slots=[
-    {code:"ALIM",x:0.30,y:2.55,label:"alimentation"},
-    {code:"LAMPE_E10",x:0.35,y:0.55,label:"lampe"},
-    {code:"INTERR",x:1.15,y:0.30,label:"interrupteur"},
-    {code:"RESIST",x:2.45,y:0.30,label:"résistor"},
-    {code:"RHEO",x:2.45,y:0.30,label:"rhéostat"},
-    {code:"AMP_A",x:2.55,y:2.30,label:"ampèremètre"},
-    {code:"VOLT_V",x:2.55,y:2.30,label:"voltmètre"},
-    {code:"MOTEUR",x:1.60,y:2.55,label:"moteur"},
-    {code:"DEL",x:1.60,y:0.30,label:"DEL"}
-  ];
-  const chosen=[];
-  const used={};
-  for(const c of codes){
-    const sl=slots.filter(function(z){return z.code===c&&!used[z.code]});
-    if(!sl.length)continue;
-    const z=sl[0];
-    if(chosen.some(function(q){return Math.abs(q.x-z.x)<0.05&&Math.abs(q.y-z.y)<0.05}))continue;
-    used[z.code]=1;chosen.push(z);
-    if(chosen.length>=5)break;
-  }
-  if(chosen.length<2)return null;
