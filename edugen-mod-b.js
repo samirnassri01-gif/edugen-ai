@@ -1,3 +1,24 @@
+    if(best){
+      /* le nom se pose juste sous sa propre pièce, centré sur elle, et descend jusqu'à
+         ne plus toucher aucun trait horizontal du dessin (un trait qui barre un mot le rend illisible) */
+      L.x=Math.max(0.42,Math.min(3.18,best.x+best.part.w*best.s/2));
+      /* mécanique : sous le crochet et sous la dernière spire, pas sous l'ensemble ;
+         circuit : juste sous la pièce, pour que le nom désigne l'objet et non le bas du dessin */
+      /* une pièce basse (rail, règle posée au sol) n'a pas besoin du dégagement du crochet */
+      const off=(kind==="circuit")?0.30:(best.box[3]>3.30?0.18:0.40);
+      let y=Math.min(4.28,best.box[3]+off),tries=0;
+      const sz=L.size||0.16;
+      while(tries++<6&&rulesY.some(function(ry){return ry>y-sz*0.82&&ry<y+sz*0.18}))y=Math.min(4.30,y+0.14);
+      L.y=y;
+    }else L.y=base;
+  }
+  const placed=[];
+  for(const L of labels){
+    const w=pptTextW(L.txt,L.size||0.16);
+    let rr=-1;
+    if(perPiece){
+      if(placed.some(function(q){return Math.abs(q.y-L.y)<0.24&&L.x-w/2<q.x1+0.05&&q.x0<L.x+w/2+0.05}))L.y=Math.min(4.44,L.y+0.24);
+    }else{
       let r=0;
       /* marge de 0,12 et non 0,05 : à 0,05 deux noms voisins se lisent comme une seule phrase
        (« écran prisme »), ce qui est pire qu'un second rang */
