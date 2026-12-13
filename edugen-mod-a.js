@@ -2297,4 +2297,4 @@ function pptSlides(d){
   const figIdx=out.findIndex(function(x){return x.img});
   if(figIdx>0){
     const fig=out[figIdx];
-    
+    let refIdx=-1,refNum="1";
