@@ -1922,4 +1922,79 @@ Object.assign(EG_SHORT,{PAP_F:"papier filtre",AMP_D:"ampoule à décanter",CRIST
   REFRIG:"réfrigérant",STATIF:"statif",ENT_ROB:"entonnoir à robinet",TUB_DEG:"tube à dégagement"});
 }catch(e){}
 
+/* ===== lot 1 des appareils restants : les six qui débloquent le plus de leçons =====
+   fentes (4 leçons), poire à pipeter (4), flacon à combustion (3), spatule (3),
+   spectroscope (3), verre de montre (3). */
+try{
+Object.assign(PPT_BANK_TOOLS,{
+  fentes:pptPart({name:"fentes et trous",w:1.30,h:0.92,anchors:{plaque:{x:0.55,y:0.35},base:{x:0.55,y:0.80}},
+    draw:function(s){const w=(PPT_SW/s).toFixed(4);
+      /* plaque opaque : les ouvertures sont des vides clairs dans une plaque grise */
+      let o='<rect x="0.08" y="0.10" width="0.94" height="0.50" rx="0.02" fill="'+PPTP.grey+'" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      const slits=[[0.24,0.016],[0.40,0.032],[0.56,0.050]];
+      for(const sl of slits){
+        o+='<rect x="'+(sl[0]-sl[1]/2).toFixed(3)+'" y="0.16" width="'+sl[1].toFixed(3)+'" height="0.38" fill="#FFFFFF" stroke="'+PPTP.plane+'" stroke-width="'+(PPT_SW*0.45/s).toFixed(4)+'"/>'}
+      o+='<circle cx="0.80" cy="0.26" r="0.028" fill="#FFFFFF" stroke="'+PPTP.plane+'" stroke-width="'+(PPT_SW*0.45/s).toFixed(4)+'"/>';
+      o+='<circle cx="0.80" cy="0.44" r="0.048" fill="#FFFFFF" stroke="'+PPTP.plane+'" stroke-width="'+(PPT_SW*0.45/s).toFixed(4)+'"/>';
+      /* support magnétique : un pied court sous la plaque */
+      o+='<line x1="0.55" y1="0.60" x2="0.55" y2="0.78" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<line x1="0.34" y1="0.80" x2="0.76" y2="0.80" stroke="'+PPTP.plane+'" stroke-width="'+(PPT_SW*1.8/s).toFixed(4)+'"/>';
+      return o}}),
+  poire:pptPart({name:"poire à pipeter",w:0.70,h:1.26,anchors:{poire:{x:0.35,y:0.26},pointe:{x:0.35,y:1.18}},
+    draw:function(s){const w=(PPT_SW/s).toFixed(4);
+      /* poire à trois valves emboîtée sur une pipette : le contour se lit mieux que le plein,
+         qui faisait ressembler l'ensemble à un miroir à main */
+      let o='<ellipse cx="0.35" cy="0.26" rx="0.17" ry="0.20" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<circle cx="0.35" cy="0.02" r="0.040" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+(PPT_SW*0.6/s).toFixed(4)+'"/>';
+      o+='<circle cx="0.11" cy="0.26" r="0.040" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+(PPT_SW*0.6/s).toFixed(4)+'"/>';
+      o+='<line x1="0.15" y1="0.26" x2="0.18" y2="0.26" stroke="'+PPTP.plane+'" stroke-width="'+(PPT_SW*0.6/s).toFixed(4)+'"/>';
+      o+='<circle cx="0.59" cy="0.26" r="0.040" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+(PPT_SW*0.6/s).toFixed(4)+'"/>';
+      o+='<line x1="0.52" y1="0.26" x2="0.55" y2="0.26" stroke="'+PPTP.plane+'" stroke-width="'+(PPT_SW*0.6/s).toFixed(4)+'"/>';
+      o+='<rect x="0.28" y="0.46" width="0.14" height="0.06" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<line x1="0.31" y1="0.52" x2="0.31" y2="1.08" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<line x1="0.39" y1="0.52" x2="0.39" y2="1.08" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<line x1="0.31" y1="1.08" x2="0.35" y2="1.18" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<line x1="0.39" y1="1.08" x2="0.35" y2="1.18" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      return o}}),
+  flacon_comb:pptPart({name:"flacon à combustion",w:1.06,h:1.40,anchors:{col:{x:0.53,y:0.16},base:{x:0.53,y:1.30}},
+    draw:function(s){const w=(PPT_SW/s).toFixed(4);
+      /* col large et bouchon : le flacon doit se lire comme un vase à col ouvert, pas un erlenmeyer */
+      let o='<path d="M 0.34 0.20 L 0.34 0.34 Q 0.34 0.40 0.28 0.44 Q 0.12 0.52 0.12 0.72 L 0.12 1.22 Q 0.12 1.30 0.22 1.30 L 0.84 1.30 Q 0.94 1.30 0.94 1.22 L 0.94 0.72 Q 0.94 0.52 0.78 0.44 Q 0.72 0.40 0.72 0.34 L 0.72 0.20" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<rect x="0.30" y="0.08" width="0.46" height="0.12" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<line x1="0.30" y1="0.08" x2="0.30" y2="0.20" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<line x1="0.76" y1="0.08" x2="0.76" y2="0.20" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      /* la cuillère de combustion pend dans le flacon */
+      o+='<line x1="0.53" y1="0.20" x2="0.53" y2="0.86" stroke="'+PPTP.muted+'" stroke-width="'+(PPT_SW*0.7/s).toFixed(4)+'"/>';
+      o+='<path d="M 0.44 0.90 Q 0.53 1.02 0.62 0.90" fill="none" stroke="'+PPTP.muted+'" stroke-width="'+(PPT_SW*0.7/s).toFixed(4)+'"/>';
+      return o}}),
+  spatule:pptPart({name:"spatule",w:1.50,h:0.44,anchors:{lame:{x:0.14,y:0.22},manche:{x:1.24,y:0.22}},
+    draw:function(s){const w=(PPT_SW/s).toFixed(4);
+      /* tige plate coudée, double extrémité : une lame plate d'un côté, un bout recourbé de l'autre */
+      let o='<line x1="0.26" y1="0.22" x2="1.26" y2="0.22" stroke="'+PPTP.plane+'" stroke-width="'+(PPT_SW*1.3/s).toFixed(4)+'"/>';
+      o+='<path d="M 0.26 0.18 L 0.08 0.16 Q 0.04 0.22 0.08 0.28 L 0.26 0.26 Z" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<path d="M 1.22 0.26 L 1.40 0.10 L 1.46 0.17 L 1.28 0.33 Z" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'" stroke-linejoin="round"/>';
+      return o}}),
+  spectroscope:pptPart({name:"spectroscope",w:1.46,h:0.56,anchors:{fente:{x:0.16,y:0.28},oculaire:{x:1.34,y:0.28}},
+    draw:function(s){const w=(PPT_SW/s).toFixed(4);
+      /* tube à fente d'un bout, oculaire de l'autre : un instrument qu'on tient à la main */
+      let o='<rect x="0.18" y="0.14" width="1.00" height="0.28" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<line x1="1.12" y1="0.14" x2="1.12" y2="0.42" stroke="'+PPTP.muted+'" stroke-width="'+(PPT_SW*0.6/s).toFixed(4)+'"/>';
+      o+='<rect x="0.08" y="0.10" width="0.10" height="0.36" fill="'+PPTP.grey+'" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<line x1="0.13" y1="0.16" x2="0.13" y2="0.40" stroke="#FFFFFF" stroke-width="'+(PPT_SW*0.9/s).toFixed(4)+'"/>';
+      o+='<rect x="1.18" y="0.10" width="0.16" height="0.36" rx="0.02" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<line x1="1.26" y1="0.14" x2="1.26" y2="0.42" stroke="'+PPTP.accent+'" stroke-width="'+(PPT_SW*1.1/s).toFixed(4)+'"/>';
+      return o}}),
+  verre_montre:pptPart({name:"verre de montre",w:0.94,h:0.34,anchors:{centre:{x:0.47,y:0.17}},
+    draw:function(s){const w=(PPT_SW/s).toFixed(4);
+      /* disque bombé peu profond : l'ellipse extérieure et le fond, vus de trois quarts */
+      let o='<ellipse cx="0.47" cy="0.17" rx="0.44" ry="0.14" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<ellipse cx="0.47" cy="0.19" rx="0.36" ry="0.08" fill="none" stroke="'+PPTP.muted+'" stroke-width="'+(PPT_SW*0.55/s).toFixed(4)+'"/>';
+      return o}})
+});
+Object.assign(EG_CODE_PART,{FENTES:"fentes",POIRE:"poire",FLAC_COMB:"flacon_comb",SPAT:"spatule",
+  SPECTRO_S:"spectroscope",VER_M:"verre_montre"});
+Object.assign(EG_SHORT,{FENTES:"fentes",POIRE:"poire à pipeter",FLAC_COMB:"flacon à combustion",SPAT:"spatule",
+  SPECTRO_S:"spectroscope",VER_M:"verre de montre"});
+}catch(e){}
+
 /* ---- fin du module ---- */
