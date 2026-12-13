@@ -907,6 +907,9 @@ function pptTextW(txt,size){
     if(!_pptMC&&typeof document!=="undefined"&&document.createElement){_pptMC=document.createElement("canvas").getContext("2d")}
     if(_pptMC){_pptMC.font="100px Arial, sans-serif";return _pptMC.measureText(t).width/100*sz}
   }catch(e){}
+
+
+
   return t.length*sz*0.55;
 }
 /* étendue réelle d'un fragment SVG : les formes par getBBox, les textes par leur largeur mesurée
@@ -995,7 +998,7 @@ function pptComposeTubes(ions){
 }
 /* chronomètre + deux cellules : le montage de mesure de durée. Les câbles relient chaque
    cellule à une prise du chronomètre ; aucun câble ne traverse un libellé. */
-function pptComposeChrono(avecChrono){
+function pptComposeChrono(avecChrono,codes){
   const parts=[],labels=[],cables=[];
   const A=pptPlace(pptBank("cellule"),0.35,1.10,1,{state:"clear"});
   const B=pptPlace(pptBank("cellule"),2.53,1.10,1,{state:"clear"});
@@ -1004,11 +1007,36 @@ function pptComposeChrono(avecChrono){
   labels.push({x:0.71,y:0.92,txt:"cellule 1",size:0.17});
   labels.push({x:2.89,y:0.92,txt:"cellule 2",size:0.17});
   if(avecChrono){
-    const C=pptPlace(pptBank("chrono"),1.15,3.05,1,{state:"idle"});
+    /* une figure de montage a une grammaire : ici des câbles relient les pièces. Une pièce
+       posée sans câble n'y appartient pas, donc le montage reçoit un trait de paillasse et
+       tout s'y pose : les câbles disent « relié », la paillasse dit « sur la table ». */
+    const BENCH=3.45;
+    const bc=pptBank("bench");
+    if(bc){const bq=pptPlace(bc,0.05,BENCH,1,{});bq.part.scenery=true;parts.push(bq)}
+    const ch=pptBank("chrono");
+    const C=pptPlace(ch,1.15,BENCH-(ch?ch.h:0.9),1,{state:"idle"});
     parts.push(C);
-    labels.push({x:1.80,y:4.02,txt:"chronomètre",size:0.17});
+    labels.push({x:1.80,y:BENCH+0.22,txt:"chronomètre",size:0.17});
     cables.push({a:A,an:"base",b:C,bn:"socketA"});
     cables.push({a:B,an:"base",b:C,bn:"socketB"});
+    /* la règle : les pièces du compositeur d'abord, puis les pièces nommées que la banque
+       dessine, dans l'ordre de la leçon, jusqu'à quatre. Ce qui ne tient pas reste dehors
+       et se compte dans le rapport. */
+    const have=parts.map(function(q){return q.part.name});
+    for(const c of (codes||[])){
+      if(parts.filter(function(q){return !q.part.scenery}).length>=4)break;
+      const pk=EG_CODE_PART[c];if(!pk||!pptBank(pk))continue;
+      const pt=pptBank(pk);if(have.indexOf(pt.name)>=0)continue;
+      /* la pièce ajoutée reste basse : le câble de la cellule 2 passe au-dessus d'elle sans
+         la toucher, sinon le trait a l'air de la relier au circuit */
+      const k=Math.min(0.90,0.80/pt.w,0.85/pt.h);
+      const q=pptPlace(pt,2.80,BENCH-pt.h*k,k,{});
+      parts.push(q);have.push(pt.name);
+      /* le nom de la pièce ajoutée va au-dessus d'elle : sous la pièce il tombe sur le nom
+         du chronomètre, et le cadre n'a plus de place sous 4,0 */
+      /* le nom va sous le trait de paillasse : au-dessus, le câble de la cellule 2 le traverse */
+      labels.push({x:2.80+pt.w*k/2,y:BENCH+0.48,txt:EG_SHORT[c]||pt.name,size:0.16});
+    }
   }else{
     /* sans chronomètre : les deux fourches face à face, agrandies et centrées, avec l'axe optique */
     const k=1.5, ax=0.55, bx=1.97, ay=1.55;
@@ -1083,7 +1111,11 @@ function pptComposeScene(kind,codes){
     if(mano&&syr){
       /* le tuyau souple : une pièce à part, dessinée entre les deux appareils */
       const x1=syr.x+syr.part.w*syr.s*0.98,y1=syr.y+syr.part.h*syr.s*0.5;
-      const x2=mano.x+mano.part.w*mano.s*0.5,y2=mano.y+mano.part.h*mano.s*0.98;
+      /* le tuyau doit toucher le cadran : la boîte de la pièce descend plus bas que le cercle,
+         et un tuyau arrêté à la boîte finit dans le vide, à mi-chemin du manomètre */
+      const anc=mano.part.anchors&&mano.part.anchors.dial;
+      const mx=mano.x+mano.part.w*mano.s*(anc?anc.x:0.5),my=mano.y+mano.part.h*mano.s*(anc?anc.y:0.5);
+      const x2=mx-mano.part.w*mano.s*0.30,y2=my+mano.part.h*mano.s*0.30;
       const dx=Math.abs(x2-x1),dy=Math.abs(y2-y1);
       const hose=pptPart({name:"tube souple",scenery:true,w:Math.max(0.2,dx),h:Math.max(0.2,dy),anchors:{},
         draw:function(s){const w=(PPT_SW*1.6/s).toFixed(4);
@@ -1143,6 +1175,30 @@ function pptComposeScene(kind,codes){
       L.y=rows[r];rr=r;
     }
     placed.push({r:rr,y:L.y,x0:L.x-w/2,x1:L.x+w/2});
+  }
+  /* Un nom descendu qui tombe juste sous le nom d'une AUTRE pièce la désigne à sa place
+     (« pompe » sous « seringue »). Quand la place est libre au-dessus de sa propre pièce,
+     le nom y monte : au-dessus, il ne peut désigner que ce qu'il surplombe. */
+  for(const L of labels){
+    const w=pptTextW(L.txt,L.size||0.16);
+    const dessous=placed.some(function(q){return q.y<L.y-0.20&&q.x0<L.x+w/2-0.02&&L.x-w/2+0.02<q.x1});
+    let own=null,bd=9;
+    for(const q of parts){if(q.part.scenery)continue;
+      const cx=q.x+q.part.w*q.s/2,d=Math.abs(cx-L.x);
+      if(d<bd){bd=d;own=q}}
+    if(!own)continue;
+    /* Un nom posé très bas sous une pièce qui flotte haut ne désigne plus cette pièce :
+       « manomètre » sous l'extrémité du tuyau, cadran en haut du cadre. La distance de
+       chute compte autant que le nom d'une autre pièce : au-delà de 0,70 le nom monte. */
+    const chute=L.y-own.box[3];
+    if(!dessous&&!(chute>0.70))continue;
+    const y=own.box[1]-0.17;
+    if(y-0.16<0.05)continue;
+    const gêne=parts.some(function(q){return q!==own&&q.box[3]>y-0.14&&q.box[1]<y+0.05&&q.box[2]>L.x-w/2-0.05&&q.box[0]<L.x+w/2+0.05});
+    if(gêne)continue;
+    const clash=labels.some(function(q){return q!==L&&Math.abs(q.y-y)<0.22&&Math.abs(q.x-L.x)<(w+pptTextW(q.txt,q.size||0.16))/2+0.12});
+    if(clash)continue;
+    L.y=y;L.above=true;
   }
   return {parts:parts,links:[],labels:labels};
 }
@@ -1220,12 +1276,14 @@ function pptComposeCircuit(codes){
 function pptComposePrep(codes){
   /* l'ordre décide de la place sur la paillasse : les grands récipients d'abord, la verrerie fine ensuite */
   const PRIO=["BEC","ERL","FIO_J","EPROUV","BAL","ALIM","PISSETTE","PIP_J","BANC_MEC","AUTOPORTEUR","BANC_OPT",
-    "LAMPE_E10","INTERR","RESIST","RHEO","MOTEUR","AMP_A","VOLT_V","MULTI","DEL","THERMO","CHAUFFE","THERMOPL",
+    "LAMPE_E10","INTERR","RESIST","CONDENS","BOBINE","RHEO","MOTEUR","AMP_A","VOLT_V","MULTI","DEL","THERMO","CHAUFFE","THERMOPL",
     "CALORIMETRE","LENTILLE","ECRAN","LASER","PRISME","DYNAMO","MASSES","RESSORT","REGLE","MANO","SERINGUE",
     "AIMANT","AIGUILLE","ELECTROSCOPE","MOD_MOL","PAP_PH","TAMPON","AGIT_MAG","COND","OEIL","ULTRASONS","RADIOACT","AOP","BUR","PH_M","TUB_E","PORTE_T",
     "PAP_F","AMP_D","CRIST","BAL_R","REFRIG","STATIF","ENT_ROB","TUB_DEG",
     "LOUPE","TRANSFO","TOURNEVIS_NEON","ORDI","INTERFACE","RADIOACT","WIMSHURST","DEFLEXION","ENS_ELECTRO",
-    "FENTES","POIRE","FLAC_COMB","SPAT","SPECTRO_S","VER_M","CHRONO","CELLULES","CORDONS","OSC","GBF","SUP_UNIV","BUNSEN","ENT_C"];
+    "FENTES","POIRE","FLAC_COMB","SPAT","SPECTRO_S","VER_M",
+    "BAL_P","CHAMBRE_NOIRE","COUSSIN","CUVE_ONDES","MICRO","MIROIR","MOMENTS",
+    "POMPE","RESEAU","TORSION","TRANSISTOR","TREPIED","VASE_TROP","CHRONO","CELLULES","CORDONS","OSC","GBF","SUP_UNIV","BUNSEN","ENT_C"];
   const seen={};
   const picked=[];
   for(const c of PRIO){
@@ -1234,6 +1292,14 @@ function pptComposePrep(codes){
     if(!pk||!pptBank(pk)||seen[pk])continue;
     seen[pk]=1;picked.push([c,pk]);
     if(picked.length>=4)break;
+  }
+  /* Un appareil nommé par la leçon, dessiné dans la banque, ne se perd pas parce qu'il est
+     absent de l'ordre ci-dessus : il prend la place qui reste. L'ordre range, il ne filtre pas. */
+  for(const c of codes){
+    if(picked.length>=4)break;
+    const pk=EG_CODE_PART[c];
+    if(!pk||!pptBank(pk)||seen[pk])continue;
+    seen[pk]=1;picked.push([c,pk]);
   }
   if(!picked.length)return null;
   const gap=0.24;
@@ -1255,7 +1321,8 @@ function pptComposePrep(codes){
     const p=pptPlace(part,x,y,k,{state:pk[0]==="BEC"?"filled":(pk[0]==="BAL"?"empty":"off")});
     parts.push(p);
     maxBottom=Math.max(maxBottom,y+part.h*k);
-    labels.push({x:Math.min(3.24,Math.max(0.36,x+part.w*k/2)),y:0,txt:EG_SHORT[pk[0]]||part.name,size:0.16});
+    labels.push({x:Math.min(3.24,Math.max(0.36,x+part.w*k/2)),y:0,txt:EG_SHORT[pk[0]]||part.name,size:0.16,
+                 span:[x,x+part.w*k],ownX:x+part.w*k/2,ownBox:[x,y,x+part.w*k,y+part.h*k]});
     x+=part.w*k+gap;
   }
   const benchY=Math.min(3.95,maxBottom+0.04);
@@ -1267,17 +1334,55 @@ function pptComposePrep(codes){
     const bench=pptPlace(benchPart||{w:3.4,h:0.08,anchors:{},draw:function(){return ""}},Math.max(0.05,(3.60-3.4)/2),benchY,1,{});
     parts.push(bench);
   }
-  /* deux rangs de libellés : un nom long ne recouvre plus son voisin */
-  const rows=[benchY+0.28,benchY+0.52,benchY+0.76];
+  /* deux rangs de libellés : un nom long ne recouvre plus son voisin.
+     L'écart entre deux noms d'un même rang n'est pas un réglage de confort : sous MIN_GAP
+     deux noms voisins se lisent comme une seule phrase (« écran prisme »), ce qui est pire
+     que de descendre le second au rang suivant. */
+  const MIN_GAP=0.18;
+  const rows=[benchY+0.28,benchY+0.56,benchY+0.84];
   const placed=[];
   for(const L of labels){
     const w=pptTextW(L.txt,L.size||0.16);
     /* un nom ne sort pas du cadre : il glisse vers l'intérieur au lieu d'être coupé au bord */
     L.x=Math.max(0.20+w/2,Math.min(3.36-w/2,L.x));
     let r=0;
-    while(r<rows.length-1&&placed.some(function(q){return q.r===r&&L.x-w/2<q.x1+0.05&&q.x0<L.x+w/2+0.05}))r++;
+    /* l'écart exigé dépend des deux noms : deux étiquettes courtes (Fe²⁺, Cu²⁺, 250 mL) ne
+       fusionnent pas à 0,08, deux mots de cinq lettres et plus se lisent comme une phrase
+       en dessous de 0,18 */
+    const besoin=function(q){return (Math.min(L.txt.length,q.len)>=5)?MIN_GAP:0.08};
+    while(r<rows.length-1&&placed.some(function(q){return q.r===r&&L.x-w/2<q.x1+besoin(q)&&q.x0<L.x+w/2+besoin(q)}))r++;
     L.y=Math.min(4.34,rows[r]);
-    placed.push({r:r,x0:L.x-w/2,x1:L.x+w/2});
+    L.row=r;
+    placed.push({r:r,x0:L.x-w/2,x1:L.x+w/2,len:L.txt.length});
+  }
+  /* Un nom descendu au second rang se lit comme le nom de la pièce du dessus quand il tombe
+     juste sous elle. On le rattache à sa propre pièce par un filet vertical, tracé à un x où
+     le premier rang n'a pas de texte : un filet qui traverserait un nom serait pire. */
+  const libreX=function(a,b,want,row1){
+    /* Un nom descendu doit toujours avoir son filet : sans lui il se lit comme le nom de la
+       pièce du dessus (« pompe » sous la seringue). On cherche donc l'x libre le plus proche
+       dans toute l'emprise de la pièce, et à défaut le bord du nom qui gêne, au lieu de renoncer. */
+    const libre=function(x){return !row1.some(function(q){return x>q.x0-0.03&&x<q.x1+0.03})};
+    let best=null,bd=9e9;
+    for(let d=0;d<=1.60;d+=0.06){
+      for(const x of (d?(want-d>=a?[want-d]:[]).concat(want+d<=b?[want+d]:[]):(want>=a&&want<=b?[want]:[]))){
+        if(libre(x)){const dd=Math.abs(x-want);if(dd<bd){bd=dd;best=x}}
+      }
+    }
+    if(best!==null)return best;
+    for(const q of row1){
+      for(const x of [q.x0-0.03,q.x1+0.03]){
+        if(x>=a&&x<=b){const dd=Math.abs(x-want);if(dd<bd){bd=dd;best=x}}
+      }
+    }
+    return best;
+  };
+  const row1=placed.filter(function(q){return q.r===0});
+  for(const L of labels){
+    if(!L.row)continue;
+    const t=libreX(L.span[0]+0.05,L.span[1]-0.05,L.ownX,row1);
+    if(t===null)continue;
+    L.tie={x:t,y1:benchY+0.07,y2:L.y-L.size*1.05};
   }
   /* le dessin est centré verticalement : une paillasse posée au bas d'un cadre vide
      apparaît décalée une fois posée sur la diapo */
@@ -1287,7 +1392,8 @@ function pptComposePrep(codes){
   const dy=(4.40-(y1-y0))/2-y0;
   if(Math.abs(dy)>0.05){
     for(const q of parts){q.y+=dy;q.box=[q.box[0],q.box[1]+dy,q.box[2],q.box[3]+dy]}
-    for(const L of labels)L.y+=dy;
+    for(const L of labels){L.y+=dy;if(L.tie){L.tie.y1+=dy;L.tie.y2+=dy}
+      if(L.ownBox)L.ownBox=[L.ownBox[0],L.ownBox[1]+dy,L.ownBox[2],L.ownBox[3]+dy]}
   }
   return {parts:parts,links:[],labels:labels};
 }
@@ -1306,7 +1412,7 @@ function pptCompose(choice){
       pptLog(choice.lesson||"",avec?["CELLULES","CHRONO"]:["CELLULES"],[]);
       return null;
     }
-    return pptComposeChrono(avec);
+    return pptComposeChrono(avec,choice.needs||[]);
   }
   if(["optique","mecanique","thermique","mesure"].indexOf(choice.kind)>=0){
     const c=pptComposeScene(choice.kind,choice.needs||[]);
@@ -1397,6 +1503,7 @@ function pptDraw(comp){
     if(a&&b)inner+='<polyline points="'+a.x.toFixed(3)+','+a.y.toFixed(3)+' '+a.x.toFixed(3)+','+((a.y+b.y)/2).toFixed(3)+' '+b.x.toFixed(3)+','+((a.y+b.y)/2).toFixed(3)+' '+b.x.toFixed(3)+','+b.y.toFixed(3)+'" fill="none" stroke="'+PPTP.muted+'" stroke-width="'+(PPT_SW*0.8).toFixed(4)+'" stroke-dasharray="0.05 0.04"/>';
   }
   for(const L of comp.labels){
+    if(L.tie)inner+='<line x1="'+L.tie.x.toFixed(3)+'" y1="'+L.tie.y1.toFixed(3)+'" x2="'+L.tie.x.toFixed(3)+'" y2="'+L.tie.y2.toFixed(3)+'" stroke="'+PPTP.muted+'" stroke-width="'+(PPT_SW*0.9).toFixed(4)+'"/>';
     inner+='<text x="'+L.x.toFixed(3)+'" y="'+L.y.toFixed(3)+'" text-anchor="middle" font-family="Arial, sans-serif" font-size="'+L.size+'" fill="'+PPTP.ink+'">'+L.txt+'</text>';
   }
   /* le cadre prend l'étendue réelle du dessin (mesurée dans le DOM) plus une marge,
@@ -1512,6 +1619,43 @@ function pptDraw(comp){
       if(Math.abs(a.y-b.y)<(0.22)&&a.x0<b.x1+0.04&&b.x0<a.x1+0.04)clashes.push(a.t+" / "+b.t);
     }
     checks.push({name:"libellés",ok:!clashes.length,detail:clashes.length?("chevauchement : "+clashes.join(" ; ")):"aucun chevauchement"});
+  }
+  /* 6 ter. Deux noms voisins d'un même rang : sous 0,30 ils se lisent comme une seule phrase
+     (« écran prisme »), et le nom cesse d'être plus près de sa pièce que du nom d'à côté.
+     C'est un défaut qu'on voit en classe, donc il fait échouer la figure. */
+  {
+    const M=0.18,bad=[];
+    const bs=(comp.labels||[]).map(function(L){const w=pptTextW(L.txt,L.size||0.16);return {t:L.txt,x0:L.x-w/2,x1:L.x+w/2,y:L.y}});
+    for(let i=0;i<bs.length;i++)for(let j=i+1;j<bs.length;j++){
+      const a=bs[i],b=bs[j];
+      if(Math.abs(a.y-b.y)>0.06)continue;
+      const gap=(a.x1<b.x0)?b.x0-a.x1:(b.x1<a.x0?a.x0-b.x1:0);
+      const need=(Math.min(a.t.length,b.t.length)>=5)?M:0.08;
+      if(gap<need)bad.push(a.t+" / "+b.t+" : "+gap.toFixed(2)+" < "+need.toFixed(2));
+    }
+    checks.push({name:"écart des libellés",ok:!bad.length,detail:bad.length?bad.join(" ; "):"aucun nom voisin sous 0,18"});
+  }
+  /* 6 quater. Un nom descendu au second ou au troisième rang doit être rattaché à sa pièce par
+     son filet : sans filet il tombe sous la pièce voisine et la nomme. */
+  {
+    const ps=(comp.parts||[]).filter(function(q){return q.box&&!(q.part&&q.part.scenery)});
+    const sans=[];
+    for(const L of comp.labels||[]){
+      /* le principe : un nom se lit comme le nom de la pièce juste au-dessus de lui.
+         Une AUTRE pièce qui descend plus bas que la sienne, dans la bande du nom, prend sa
+         place : c'est le défaut (« pompe » sous « seringue »), avec ou sans filet. */
+      const ob=L.ownBox;if(!ob)continue;
+      for(const q of ps){
+        const b=q.box;
+        if(Math.abs(b[0]-ob[0])<1e-6&&Math.abs(b[1]-ob[1])<1e-6)continue;
+        if(!(b[3]<L.y-0.06))continue;
+        if(!(b[1]<L.y+0.05))continue;
+        if(!(b[2]>L.x-0.10&&b[0]<L.x+0.10))continue;
+        if(!(b[3]>ob[3]+0.06))continue;
+        sans.push(L.txt+" / "+(q.part&&q.part.name?q.part.name:"pièce"));break;
+      }
+    }
+    checks.push({name:"nom sous sa pièce",ok:!sans.length,detail:sans.length?("nom plus près d'une autre pièce : "+sans.join(" ; ")):"chaque nom est plus près de sa pièce que d'une autre"});
   }
   /* 7. contraste des traits sur le fond de la diapo : 3:1 minimum */
   const lum=function(h){const c=String(h).replace("#","");const v=[0,2,4].map(function(i){const x=parseInt(c.substr(i,2),16)/255;return x<=0.03928?x/12.92:Math.pow((x+0.055)/1.055,2.4)});return 0.2126*v[0]+0.7152*v[1]+0.0722*v[2]};
@@ -1786,3 +1930,34 @@ function pptSlides(d){
 }
 
 /* svg -> png data url (for embedding) */
+function pptSvgPng(svg){
+  return new Promise(res=>{
+    try{
+      const s=String(svg||"");
+      if(!s)return res(null);
+      const vb=(s.match(/viewBox\s*=\s*["']([^"']+)["']/i)||[])[1]||"0 0 800 520";
+      const p=vb.trim().split(/[\s,]+/).map(Number);
+      const vw=p[2]||800, vh=p[3]||520;
+      const k=2, w=Math.min(1600,Math.round(vw*k)), h=Math.round(w*vh/vw);
+      const img=new Image();
+      img.onload=()=>{try{const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.fillStyle="#ffffff";x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);res(c.toDataURL("image/png"))}catch(e){res(null)}};
+      img.onerror=()=>res(null);
+      img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s);
+    }catch(e){res(null)}
+  });
+}
+
+/* largeur approchée d'un texte en gras Arial : 0,55 em par caractère.
+   Un titre se réduit par paliers jusqu'à tenir sur une ligne, et seulement ensuite il se coupe. */
+function pptOneLine(t,maxIn,hi,lo){
+  const n=String(t||"").length;
+  if(!n)return hi;
+  let fs=hi;
+  while(fs>lo && (n*fs*0.585)/72>maxIn)fs-=1;   /* 0,585 em : Arial gras */
+  return fs;
+}
+
+/* ---- fin de la partie A : le reste du module suit ---- */
+
+function pptLastLineWords(t,maxIn,fs){
+  const n=String(t||"").length;
