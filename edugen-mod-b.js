@@ -1,3 +1,15 @@
+  for(let pass=0;pass<3;pass++){
+    let merged=false;
+    for(let k=0;k<out.length-1;k++){
+      const a=out[k],b=out[k+1];
+      if(weight(a)>1||a.img||a.table)continue;
+      if(b.img||b.table||weight(b)>7)continue;
+      if(b.maxB&&(b.items||[]).length+(a.items||[]).length>b.maxB)continue;
+      b.items=(a.items||[]).concat(b.items||[]);
+      b.bullets=(a.items||[]).filter(function(x){return x.b}).map(function(x){return x.b}).concat(b.bullets||[]);
+      b.paras=(a.items||[]).filter(function(x){return x.p}).map(function(x){return x.p}).concat(b.paras||[]);
+      if(a.title&&a.title!==b.title&&!a.title.includes("(suite)"))b.paras=[a.title].concat(b.paras||[]);
+      out.splice(k,1);merged=true;break;
     }
     if(!merged)break;
   }
@@ -2446,7 +2458,7 @@ Object.assign(PPT_BANK_TOOLS,{
       o+='<text x="0.31" y="0.86" text-anchor="middle" font-family="Arial" font-size="0.10" fill="'+PPTP.muted+'">220 V</text>';
       o+='<text x="0.99" y="0.86" text-anchor="middle" font-family="Arial" font-size="0.10" fill="'+PPTP.muted+'">2x12 V</text>';
       return o}}),
-  tournevis:pptPart({name:"tournevis testeur",w:1.60,h:0.40,anchors:{tip:{x:1.50,y:0.20},grip:{x:0.14,y:0.20}},
+  tournevis:pptPart({name:"tournevis testeur",w:1.60,h:0.40,anchors:{tip:{x:1.54,y:0.20}},
     draw:function(s){const w=(PPT_SW/s).toFixed(4);
       let o='<rect x="0.06" y="0.08" width="0.52" height="0.24" rx="0.09" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
       o+='<circle cx="0.24" cy="0.20" r="0.055" fill="none" stroke="'+PPTP.accent+'" stroke-width="'+w+'"/>';
@@ -2551,7 +2563,7 @@ Object.assign(PPT_BANK_TOOLS,{
       for(let i=0;i<fold.length;i++){const xr=0.14+0.82*fold[i][0];
         o+='<line x1="'+xr.toFixed(3)+'" y1="0.315" x2="'+(0.55+(xr-0.55)*0.10).toFixed(3)+'" y2="'+(0.30+fold[i][1]*0.90).toFixed(3)+'" stroke="'+PPTP.muted+'" stroke-width="'+(PPT_SW*0.45/s).toFixed(4)+'"/>'}
       return o}}),
-  ampoule_decanter:pptPart({name:"ampoule à décanter",w:1.00,h:1.60,anchors:{top:{x:0.50,y:0.10},tip:{x:0.50,y:1.54}},
+  ampoule_decanter:pptPart({name:"ampoule à décanter",w:1.00,h:1.60,anchors:{top:{x:0.50,y:0.10},tip:{x:0.50,y:1.46}},
     draw:function(s){const w=(PPT_SW/s).toFixed(4);
       let o='<path d="M 0.44 0.31 C 0.20 0.38 0.13 0.68 0.19 0.94 C 0.23 1.09 0.44 1.06 0.44 1.06 L 0.56 1.06 C 0.56 1.06 0.77 1.09 0.81 0.94 C 0.87 0.68 0.80 0.38 0.56 0.31" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
       o+='<line x1="0.44" y1="0.12" x2="0.44" y2="0.31" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
@@ -2594,7 +2606,7 @@ Object.assign(PPT_BANK_TOOLS,{
       o+='<line x1="0.66" y1="0.62" x2="0.74" y2="0.60" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
       o+='<line x1="0.66" y1="0.78" x2="0.74" y2="0.80" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
       return o}}),
-  entonnoir_robinet:pptPart({name:"entonnoir à robinet",w:0.90,h:1.40,anchors:{top:{x:0.45,y:0.10},tip:{x:0.45,y:1.34}},
+  entonnoir_robinet:pptPart({name:"entonnoir à robinet",w:0.90,h:1.40,anchors:{top:{x:0.45,y:0.10},tip:{x:0.45,y:1.24}},
     draw:function(s){const w=(PPT_SW/s).toFixed(4);
       let o='<path d="M 0.14 0.10 L 0.76 0.10 L 0.76 0.52 L 0.50 0.52 L 0.50 0.74 L 0.40 0.74 L 0.40 0.52 L 0.14 0.52 Z" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
       o+='<line x1="0.14" y1="0.10" x2="0.76" y2="0.10" stroke="'+PPTP.plane+'" stroke-width="'+(PPT_SW*1.6/s).toFixed(4)+'"/>';
@@ -2663,7 +2675,9 @@ Object.assign(PPT_BANK_TOOLS,{
       o+='<line x1="0.30" y1="0.08" x2="0.30" y2="0.20" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
       o+='<line x1="0.76" y1="0.08" x2="0.76" y2="0.20" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
       /* la cuillère de combustion pend dans le flacon */
-      o+='<line x1="0.53" y1="0.20" x2="0.53" y2="0.86" stroke="'+PPTP.muted+'" stroke-width="'+(PPT_SW*0.7/s).toFixed(4)+'"/>';
+      /* la cuillere de combustion pend AU BOUT de la tige : elle s'y raccorde, elle ne
+         flotte pas au-dessous */
+      o+='<line x1="0.53" y1="0.20" x2="0.53" y2="0.96" stroke="'+PPTP.muted+'" stroke-width="'+(PPT_SW*0.7/s).toFixed(4)+'"/>';
       o+='<path d="M 0.44 0.90 Q 0.53 1.02 0.62 0.90" fill="none" stroke="'+PPTP.muted+'" stroke-width="'+(PPT_SW*0.7/s).toFixed(4)+'"/>';
       return o}}),
   spatule:pptPart({name:"spatule",w:1.50,h:0.44,anchors:{lame:{x:0.14,y:0.22},manche:{x:1.24,y:0.22}},
@@ -2705,17 +2719,26 @@ try{Object.assign(PPT_BANK_TOOLS,{
       return o}}),
   bobine:pptPart({name:"bobine à noyau mobile",w:1.02,h:0.66,anchors:{corps:{x:0.51,y:0.29},base:{x:0.51,y:0.58}},
     draw:function(s){const w=(PPT_SW/s).toFixed(4),w2=(PPT_SW*0.6/s).toFixed(4);
+      /* le fut : un simple contour, il ne conduit rien */
       let o='<rect x="0.26" y="0.12" width="0.50" height="0.34" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
-      /* des spires bombées, pas des barres : une grille se lit comme une grille */
-      for(let i=0;i<6;i++){const x=0.30+i*0.075;
-        o+='<path d="M '+x.toFixed(3)+' 0.12 Q '+(x+0.035).toFixed(3)+' 0.29 '+(x-0.015).toFixed(3)+' 0.46" fill="none" stroke="'+PPTP.muted+'" stroke-width="'+w2+'"/>'}
-      /* le noyau feuilleté sort du fût des deux côtés : c'est lui qui distingue cette bobine */
-      o+='<line x1="0.06" y1="0.29" x2="0.96" y2="0.29" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
-      o+='<rect x="0.88" y="0.23" width="0.08" height="0.12" fill="'+PPTP.grey+'" stroke="'+PPTP.plane+'" stroke-width="'+w2+'"/>';
-      for(let i=0;i<4;i++){const x=0.10+i*0.05;o+='<line x1="'+x.toFixed(3)+'" y1="0.29" x2="'+x.toFixed(3)+'" y2="0.35" stroke="'+PPTP.muted+'" stroke-width="'+w2+'"/>'}
+      /* le noyau est un corps plein pose sur l'axe du bobinage : il passe DANS les spires,
+         il ne les traverse pas d'un trait */
+      o+='<rect x="0.06" y="0.265" width="0.90" height="0.05" data-ptr="left" fill="'+PPTP.grey+'" stroke="'+PPTP.plane+'" stroke-width="'+w2+'"/>';
+      /* un seul fil continu : six tours en zigzag, la vue de cote d'une helice ; le noyau
+         passe derriere les tours, il ne se pose pas dessus */
+      let d='M 0.28 0.42';
+      for(let i=0;i<6;i++)d+=' Q '+(0.315+i*0.07).toFixed(3)+' 0.10 '+(0.35+i*0.07).toFixed(3)+' 0.42';
+      o+='<path d="'+d+'" fill="none" stroke="'+PPTP.muted+'" stroke-width="'+w2+'"/>';
+      o+='<line x1="0.28" y1="0.42" x2="0.28" y2="0.58" stroke="'+PPTP.plane+'" stroke-width="'+w2+'"/>';
+      o+='<line x1="0.70" y1="0.42" x2="0.70" y2="0.58" stroke="'+PPTP.plane+'" stroke-width="'+w2+'"/>';
       o+='<line x1="0.14" y1="0.58" x2="0.88" y2="0.58" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
-      o+='<line x1="0.34" y1="0.46" x2="0.34" y2="0.58" stroke="'+PPTP.plane+'" stroke-width="'+w2+'"/>';
-      o+='<line x1="0.68" y1="0.46" x2="0.68" y2="0.58" stroke="'+PPTP.plane+'" stroke-width="'+w2+'"/>';
+      o+='<rect x="0.90" y="0.23" width="0.08" height="0.12" fill="'+PPTP.grey+'" stroke="'+PPTP.plane+'" stroke-width="'+w2+'"/>';
+      /* la graduation est portee par le fut, pas par la tige : une echelle gravee sur le
+         noyau mobile se deplace avec lui et ne mesure plus rien ; le bout du noyau sert d'aiguille */
+      /* l'echelle couvre toute la course du noyau : sa position de repos est la premiere
+         graduation, et le bout du noyau la quitte en glissant, jamais avant elle */
+      o+='<line x1="0.05" y1="0.38" x2="0.26" y2="0.38" stroke="'+PPTP.muted+'" stroke-width="'+w2+'"/>';
+      for(let i=0;i<4;i++){const x=0.06+i*0.06;o+='<line x1="'+x.toFixed(3)+'" y1="0.38" x2="'+x.toFixed(3)+'" y2="0.335" stroke="'+PPTP.muted+'" stroke-width="'+w2+'"/>'}
       return o}}),
   chambre_noire:pptPart({name:"chambre noire",w:1.02,h:0.78,anchors:{boite:{x:0.48,y:0.38},trou:{x:0.08,y:0.38}},
     draw:function(s){const w=(PPT_SW/s).toFixed(4),w2=(PPT_SW*0.55/s).toFixed(4);
@@ -3053,7 +3076,7 @@ try{Object.assign(PPT_BANK_TOOLS,{
       o+='<circle cx="0.50" cy="0.86" r="0.045" fill="'+PPTP.accent+'" stroke="none"/>';
       o+='<circle cx="0.14" cy="0.50" r="0.045" fill="'+PPTP.accent+'" stroke="none"/>';
       return o}}),
-  gen_cour:pptPart({name:"générateur de courant",w:1.10,h:0.80,anchors:{bornes:{x:0.55,y:0.72},molette:{x:0.82,y:0.30}},
+  gen_cour:pptPart({name:"générateur de courant",w:1.10,h:0.80,anchors:{bornes:{x:0.55,y:0.72,region:1},molette:{x:0.82,y:0.30}},
     draw:function(s){const w=(PPT_SW/s).toFixed(4),w2=(PPT_SW*0.55/s).toFixed(4);
       let o='<rect x="0.10" y="0.14" width="0.90" height="0.52" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
       o+='<rect x="0.20" y="0.24" width="0.40" height="0.18" fill="none" stroke="'+PPTP.muted+'" stroke-width="'+w2+'"/>';
@@ -3110,7 +3133,7 @@ try{Object.assign(PPT_BANK_TOOLS,{
 
       o+='<line x1="1.34" y1="0.72" x2="1.34" y2="0.80" stroke="'+PPTP.plane+'" stroke-width="'+w2+'"/>';
       return o}}),
-  solenoide:pptPart({name:"solénoïde",w:1.40,h:0.60,anchors:{bobine:{x:0.70,y:0.33},bornes:{x:0.70,y:0.54}},
+  solenoide:pptPart({name:"solénoïde",w:1.40,h:0.60,anchors:{bobine:{x:0.70,y:0.33},bornes:{x:0.70,y:0.54,region:1}},
     draw:function(s){const w=(PPT_SW/s).toFixed(4),w2=(PPT_SW*0.55/s).toFixed(4);
       /* le bobinage est UN fil continu : des bosses jointives, sans conducteur droit qui
          passerait sous les spires (un fil droit sous une spire, c'est un autre circuit) */
@@ -3383,3 +3406,23 @@ try{
     };
   }
 }catch(e){}
+
+/* ---- decimals: plus de caractere invisible dans le texte, la coupure est tenue par le rendu ---- */
+try{
+  if(typeof window!=="undefined"&&typeof window.mdHtml==="function"&&!window.__egNb){
+    (function(){
+      var _h=window.mdHtml;
+      window.mdHtml=function(md){try{return egNbHtml(_h(md))}catch(e){return _h(md)}};
+      window.__egNb=1;
+      var st=document.createElement("style");
+      st.textContent=".egnb{white-space:nowrap}";
+      (document.head||document.documentElement).appendChild(st);
+    })();
+  }
+}catch(e){}
+function egNbHtml(h){
+  return String(h==null?"":h).split(/(<[^>]*>)/).map(function(seg){
+    if(seg.charAt(0)==="<")return seg;
+    return seg.replace(/(\d+(?:,\d+)+)/g,'<span class="egnb">$1</span>');
+  }).join("");
+        }
