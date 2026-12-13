@@ -1058,6 +1058,12 @@ function pptComposeCircuit(codes){
     let y,tries=0;
     if(bb[3]<=1.30){y=Math.max(0.16,bb[1]-0.16);
       while(tries++<6&&rulesY.some(function(ry){return ry>y-0.14&&ry<y+0.04}))y=Math.max(0.16,y-0.13);
+    }else if(bb[2]>2.40){
+      /* pièce du bas à droite : le nom se pose à sa gauche, dans la boucle, plutôt que
+         sous le cadran où il touche le coin du boîtier */
+      x=Math.max(0.24+w/2,bb[0]-0.08-w/2);
+      y=bb[1]+(bb[3]-bb[1])/2;
+      while(tries++<6&&rulesY.some(function(ry){return ry>y-0.14&&ry<y+0.04}))y=Math.min(4.30,y+0.14);
     }else{y=Math.min(4.30,bb[3]+0.42);
       while(tries++<6&&rulesY.some(function(ry){return ry>y-0.14&&ry<y+0.04}))y=Math.min(4.30,y+0.14);
     }
