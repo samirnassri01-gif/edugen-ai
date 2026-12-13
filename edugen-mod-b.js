@@ -1,3 +1,4 @@
+      if(d<bd){bd=d;best=q}}
     if(best){
       /* le nom se pose juste sous sa propre pièce, centré sur elle, et descend jusqu'à
          ne plus toucher aucun trait horizontal du dessin (un trait qui barre un mot le rend illisible) */
@@ -518,10 +519,63 @@ function pptDraw(comp){
   checks.push({name:"contraste",ok:minR>=3,detail:"minimum "+minR.toFixed(1)+":1 ("+minC+" sur "+bgHex+")"});
   return {svg:svg,checks:checks,box:VB,boxSrc:vbSrc};
 }
+/* ===== un symbole de figure est dessiné, jamais emprunté à une police =====
+   Dans une figure, un vecteur garde sa flèche : elle est tracée au-dessus de la lettre, en
+   path, dans la couleur du texte. Un indice est un tspan décalé, pas un caractère d'indice.
+   Ce qui reste est une lettre et un chiffre : aucun appareil ne peut y dessiner un carré. */
+function egFigFix(svg){
+  let t=String(svg||"");
+  if(!t)return t;
+  const RISK=/[\u20d0-\u20d7\u20e1\u2080-\u2089\u2070-\u2079]/;
+  t=t.replace(/<text([^>]*)>([\s\S]*?)<\/text>/g,function(m,attrs,inner){
+    try{
+      if(!RISK.test(inner))return m;
+      if(/<tspan|<path|&/.test(inner))return m;
+      const fsM=/font-size="([\d.]+)"/.exec(attrs);
+      const S=fsM?parseFloat(fsM[1]):0.13;
+      const xM=/\bx="([-\d.]+)"/.exec(attrs);
+      const yM=/\by="([-\d.]+)"/.exec(attrs);
+      const X=xM?parseFloat(xM[1]):0, Y=yM?parseFloat(yM[1]):0;
+      const anchor=/text-anchor="middle"/.test(attrs)?"middle":(/text-anchor="end"/.test(attrs)?"end":"start");
+      const fillM=/fill="([^"]+)"/.exec(attrs);
+      const COL=fillM?fillM[1]:"#12233a";
+      const runs=[];
+      for(let i=0;i<inner.length;i++){
+        const ch=inner[i];
+        if(/[\u20d0-\u20d7\u20e1]/.test(ch)){if(runs.length)runs[runs.length-1].vec=true;continue}
+        if(/[\u2080-\u2089]/.test(ch)){runs.push({c:String.fromCharCode(ch.charCodeAt(0)-0x2080+48),sub:true});continue}
+        if(/[\u2070-\u2079]/.test(ch)){runs.push({c:String.fromCharCode(ch.charCodeAt(0)-0x2070+48),sup:true});continue}
+        runs.push({c:ch});
+      }
+      const ADV=0.56*S;
+      const wOf=function(o){return ADV*(o.sub||o.sup?0.72:1)};
+      const total=runs.reduce(function(a,o){return a+wOf(o)},0);
+      let cx=anchor==="middle"?X-total/2:(anchor==="end"?X-total:X);
+      let body="",arrows="";
+      for(const o of runs){
+        const w=wOf(o);
+        const yy=o.sub?Y+0.26*S:(o.sup?Y-0.34*S:Y);
+        const sz=o.sub||o.sup?(0.72*S).toFixed(4):S;
+        body+='<tspan x="'+cx.toFixed(4)+'" y="'+yy.toFixed(4)+'" font-size="'+sz+'">'+
+              o.c.replace(/&/g,"&amp;").replace(/</g,"&lt;")+'</tspan>';
+        if(o.vec){
+          const ax=cx+w/2, ay=Y-0.95*S, h=0.085*S, L=0.26*S;
+          arrows+='<line x1="'+(ax-L).toFixed(4)+'" y1="'+ay.toFixed(4)+'" x2="'+(ax+L*0.40).toFixed(4)+'" y2="'+ay.toFixed(4)+'" stroke="'+COL+'" stroke-width="'+(0.05*S).toFixed(4)+'" stroke-linecap="round"/>'+
+                  '<polygon points="'+(ax+L).toFixed(4)+','+ay.toFixed(4)+' '+(ax+L*0.30).toFixed(4)+','+(ay-h).toFixed(4)+' '+(ax+L*0.30).toFixed(4)+','+(ay+h).toFixed(4)+'" fill="'+COL+'"/>';
+        }
+        cx+=w;
+      }
+      return '<text'+attrs+'>'+body+'</text>'+arrows;
+    }catch(e){return m}
+  });
+  return t;
+}
+try{window.egFigFix=egFigFix;window.egFigSafe=egFigFix}catch(e){}
+
 function pptSvgPngT(svg){
   return new Promise(function(res){
     try{
-      const s=String(svg||"");if(!s)return res(null);
+      const s=egFigFix(String(svg||""));if(!s)return res(null);
       const img=new Image();
       img.onload=function(){try{const c=document.createElement("canvas");c.width=720;c.height=880;const x=c.getContext("2d");x.drawImage(img,0,0,720,880);res(c.toDataURL("image/png"))}catch(e){res(null)}};
       img.onerror=function(){res(null)};
@@ -560,7 +614,7 @@ function pptSlides(d){
   const B=pptBlocks(body);
   const slides=[];
   let cur=null,pendingImg=null,leadImg=null;
-  const mk=t=>({type:"content",title:pptClean(t||""),bullets:[],paras:[],items:[],table:null,formula:null,img:null,maxB:null,maxW:null});
+  const mk=t=>({type:"content",title:pptClean(t||""),bullets:[],paras:[],items:[],table:null,formula:null,formulaLatex:null,img:null,maxB:null,maxW:null});
   const push=()=>{
     if(pendingImg&&cur&&cur.title&&!cur.img&&cur.bullets.length<4){cur.img=pendingImg;pendingImg=null}
     if(cur&&(cur.title||cur.bullets.length||cur.paras.length||cur.table||cur.formula||cur.img))slides.push(cur);
@@ -600,6 +654,10 @@ function pptSlides(d){
         if(!cur.title&&!cur.bullets.length&&!cur.paras.length)leadImg=svg;
         else if(cur.title&&!cur.img&&cur.bullets.length<4)cur.img=svg;
         else pendingImg=svg}continue}
+      /* un paragraphe qui n'est qu'une formule part en image : c'est le seul moyen d'avoir
+         la même chose que l'application sur n'importe quel appareil */
+      const onlyMath=t0.match(/^\$\$([\s\S]+)\$\$$/)||t0.match(/^\$([^$]+)\$$/);
+      if(onlyMath){cur.formulaLatex=onlyMath[1].trim();continue}
       if(/^\$\$[\s\S]+\$\$$/.test(t0)){cur.formula=pptClean(t0,1);continue}
       const c=pptClean(t0);
       if(!c||/^[-–—·*|_\s]+$/.test(c))continue;
@@ -636,7 +694,7 @@ function pptSlides(d){
       split.push(Object.assign({},sl,{title:ttl+(k?" (suite)":""),items:chunk,
         bullets:chunk.filter(function(x){return x.b}).map(function(x){return x.b}),
         paras:chunk.filter(function(x){return x.p}).map(function(x){return x.p}),
-        img:k?null:sl.img,table:k?null:sl.table,formula:k?null:sl.formula}));
+        img:k?null:sl.img,table:k?null:sl.table,formula:k?null:sl.formula,formulaLatex:k?null:sl.formulaLatex}));
     }
   }
   out.length=0;for(const sl of split)out.push(sl);
@@ -654,7 +712,7 @@ function pptSlides(d){
     });
   }catch(e){}
   /* pas de diapo presque vide : une diapo d'un seul élément rejoint la suivante */
-  const weight=function(sl){return (sl.items||[]).length+(sl.img?4:0)+(sl.table?4:0)+(sl.formula?2:0)};
+  const weight=function(sl){return (sl.items||[]).length+(sl.img?4:0)+(sl.table?4:0)+((sl.formula||sl.formulaLatex)?2:0)};
   for(let pass=0;pass<3;pass++){
     let merged=false;
     for(let k=0;k<out.length-1;k++){
@@ -1134,16 +1192,28 @@ async function pptBuild(d){
       s.addTable(rows,{x:1.05,y:2.15,w:11.2,fontSize:13,fontFace:PPT_FONT,color:PPTC.ink,border:{type:"solid",color:PPTC.rule,pt:1}});
       foot(s,n);continue;
     }
-    if(sl.formula){
+    if(sl.formula||sl.formulaLatex){
       s.addShape(pptx.ShapeType.rect,{x:0.9,y:2.05,w:11.5,h:1.9,fill:{color:PPTC.panel},line:{color:PPTC.pedge,width:1}});
       s.addShape(pptx.ShapeType.rect,{x:0.9,y:2.05,w:0.08,h:1.9,fill:{color:PPTC.accent},line:{color:PPTC.accent,width:0}});
-      {const fp=egTexSplit(String(sl.formula));
+      if(sl.formulaLatex){
+        const im=await egFormulaImg(sl.formulaLatex);
+        if(im){
+          const maxW=10.7,maxH=1.72;
+          let w=im.w/96,h=im.h/96;
+          const r=Math.min(maxW/w,maxH/h);
+          w=w*r;h=h*r;
+          s.addImage({data:im.data,x:(13.33-w)/2,y:2.05+(1.9-h)/2,w:w,h:h});
+        }else{
+          const plain=String(sl.formulaLatex||"").replace(/\\[a-zA-Z]+\{?|\}|\$/g," ").replace(/\s+/g," ").trim();
+          s.addText(plain||"",{x:1.2,y:2.3,w:10.9,h:1.4,fontSize:34,bold:true,color:PPTC.ink,fontFace:PPT_FONT,align:"center",valign:"middle"});
+        }
+      }else{const fp=egTexSplit(String(sl.formula));
        if(fp.length===1&&!fp[0].sub&&!fp[0].sup)s.addText(sl.formula,{x:1.2,y:2.3,w:10.9,h:1.4,fontSize:34,bold:true,color:PPTC.ink,fontFace:PPT_FONT,align:"center",valign:"middle"});
        else s.addText(fp.map(function(q){const o={};if(q.sub)o.baseline=-600;if(q.sup)o.baseline=600;if(egSymFont(q.text))o.fontFace="Segoe UI Symbol";return {text:q.text||" ",options:o}}),
          {x:1.2,y:2.3,w:10.9,h:1.4,fontSize:34,bold:true,color:PPTC.ink,fontFace:PPT_FONT,align:"center",valign:"middle"});}
     }
     const seq=(sl.items&&sl.items.length)?sl.items:sl.bullets.map(b=>({b})).concat(sl.paras.map(p=>({p})));
-    const top=sl.formula?4.15:2.05, bottom=sl.fig?6.28:6.86;   /* la colonne étroite s'arrête avant le pied de page */
+    const top=(sl.formula||sl.formulaLatex)?4.15:2.05, bottom=sl.fig?6.28:6.86;   /* la colonne étroite s'arrête avant le pied de page */
     /* texte de la diapo, dans l'ordre, avec l'énoncé imprimé à sa place dans la suite */
     const txts=seq.filter(function(x){return !x.fx}).map(function(x){return pptClean(x.b||x.p)}).filter(function(t){return t});
     const chars=txts.reduce(function(a,t){return a+t.length},0);
@@ -2561,7 +2631,7 @@ try{
   }
 
   function svgWrap(inner){
-    return '<svg viewBox="0 0 3.6 3.8" width="100%" height="auto" style="max-width:400px;max-height:340px;background:#fff;border-radius:12px;border:1px solid #d7dee8">'+inner+'</svg>';
+    return egFigFix('<svg viewBox="0 0 3.6 3.8" width="100%" height="auto" style="max-width:400px;max-height:340px;background:#fff;border-radius:12px;border:1px solid #d7dee8">'+inner+'</svg>');
   }
   var INK="#12233a",MUT="#8b98a8",ACC="#0B3A8A";
 
@@ -2682,6 +2752,37 @@ try{
   };
   window.simReset=function(){S.t=0;S.run=false;cancelAnimationFrame(S.raf);simPaint()};
   window.simBack=function(){window.__egScene=false;PG="sim";S.scene="";render()};
+/* ===== une formule devient une image, dessinée par KaTeX =====
+   Un caractère combinant dépend de la police de la machine qui ouvre le fichier : chez lui la
+   flèche sortait en carré vide. Une image ne dépend de rien. */
+function egFormulaImg(latex,opts){
+  return new Promise(function(res){
+    try{
+      const d=document.createElement("div");
+      d.style.cssText="position:fixed;left:-10000px;top:0;background:transparent;padding:4px 6px;display:inline-block;color:#12233a";
+      document.body.appendChild(d);
+      if(typeof katex!=="undefined"&&katex.render){
+        katex.render(String(latex),d,{throwOnError:false,displayMode:false,output:"html",strict:false});
+      }else{
+        d.innerHTML='<span style="font-family:Arial;font-size:26px">'+String(latex).replace(/[<>&]/g,"")+'</span>';
+      }
+      const scale=(opts&&opts.scale)||4;
+      const finish=function(png){
+        try{
+          const data=png.toDataURL("image/png");
+          const w=png.width/scale,h=png.height/scale;
+          d.remove();
+          res({data:data,w:w,h:h});
+        }catch(e){try{d.remove()}catch(e2){}res(null)}
+      };
+      if(typeof html2canvas==="function"){
+        html2canvas(d,{backgroundColor:null,scale:scale,logging:false}).then(finish).catch(function(){finish(null)});
+      }else finish(null);
+    }catch(e){res(null)}
+  });
+}
+try{window.egFormulaImg=egFormulaImg}catch(e){}
+
 /* ===== exporter la scène en vidéo mp4 (H.264), pour la glisser dans un diaporama =====
    Le WebView du téléphone décide : MediaRecorder ne produit du mp4 que depuis Chromium 126.
    On vérifie avant d'enregistrer, et si l'appareil ne sait pas, on le dit au lieu d'écrire
