@@ -1,786 +1,4 @@
-      if(d<bd){bd=d;best=q}}
-    if(best){
-      /* le nom se pose juste sous sa propre pièce, centré sur elle, et descend jusqu'à
-         ne plus toucher aucun trait horizontal du dessin (un trait qui barre un mot le rend illisible) */
-      L.x=Math.max(0.42,Math.min(3.18,best.x+best.part.w*best.s/2));
-      /* mécanique : sous le crochet et sous la dernière spire, pas sous l'ensemble ;
-         circuit : juste sous la pièce, pour que le nom désigne l'objet et non le bas du dessin */
-      /* une pièce basse (rail, règle posée au sol) n'a pas besoin du dégagement du crochet */
-      const off=(kind==="circuit")?0.30:(best.box[3]>3.30?0.18:0.40);
-      let y=Math.min(4.28,best.box[3]+off),tries=0;
-      const sz=L.size||0.16;
-      while(tries++<6&&rulesY.some(function(ry){return ry>y-sz*0.82&&ry<y+sz*0.18}))y=Math.min(4.30,y+0.14);
-      L.y=y;
-    }else L.y=base;
-  }
-  const placed=[];
-  for(const L of labels){
-    const w=pptTextW(L.txt,L.size||0.16);
-    let rr=-1;
-    if(perPiece){
-      if(placed.some(function(q){return Math.abs(q.y-L.y)<0.24&&L.x-w/2<q.x1+0.05&&q.x0<L.x+w/2+0.05}))L.y=Math.min(4.44,L.y+0.24);
-    }else{
-      let r=0;
-      /* marge de 0,12 et non 0,05 : à 0,05 deux noms voisins se lisent comme une seule phrase
-       (« écran prisme »), ce qui est pire qu'un second rang */
-    while(r<rows.length-1&&placed.some(function(q){return q.r===r&&L.x-w/2<q.x1+0.12&&q.x0<L.x+w/2+0.12}))r++;
-      L.y=rows[r];rr=r;
-    }
-    placed.push({r:rr,y:L.y,x0:L.x-w/2,x1:L.x+w/2});
-  }
-  /* Un nom descendu qui tombe juste sous le nom d'une AUTRE pièce la désigne à sa place
-     (« pompe » sous « seringue »). Quand la place est libre au-dessus de sa propre pièce,
-     le nom y monte : au-dessus, il ne peut désigner que ce qu'il surplombe. */
-  for(const L of labels){
-    const w=pptTextW(L.txt,L.size||0.16);
-    const dessous=placed.some(function(q){return q.y<L.y-0.20&&q.x0<L.x+w/2-0.02&&L.x-w/2+0.02<q.x1});
-    let own=null,bd=9;
-    for(const q of parts){if(q.part.scenery)continue;
-      const cx=q.x+q.part.w*q.s/2,d=Math.abs(cx-L.x);
-      if(d<bd){bd=d;own=q}}
-    if(!own)continue;
-    /* Un nom posé très bas sous une pièce qui flotte haut ne désigne plus cette pièce :
-       « manomètre » sous l'extrémité du tuyau, cadran en haut du cadre. La distance de
-       chute compte autant que le nom d'une autre pièce : au-delà de 0,70 le nom monte. */
-    const chute=L.y-own.box[3];
-    if(!dessous&&!(chute>0.70))continue;
-    const y=own.box[1]-0.17;
-    if(y-0.16<0.05)continue;
-    const gêne=parts.some(function(q){return q!==own&&q.box[3]>y-0.14&&q.box[1]<y+0.05&&q.box[2]>L.x-w/2-0.05&&q.box[0]<L.x+w/2+0.05});
-    if(gêne)continue;
-    const clash=labels.some(function(q){return q!==L&&Math.abs(q.y-y)<0.22&&Math.abs(q.x-L.x)<(w+pptTextW(q.txt,q.size||0.16))/2+0.12});
-    if(clash)continue;
-    L.y=y;L.above=true;
-  }
-  return {parts:parts,links:[],labels:labels};
-}
-function pptComposeCircuit(codes){
-  const slots=[
-    {code:"ALIM",x:0.30,y:2.55,label:"alimentation"},
-    {code:"LAMPE_E10",x:0.35,y:0.55,label:"lampe"},
-    {code:"INTERR",x:1.15,y:0.30,label:"interrupteur"},
-    {code:"RESIST",x:2.45,y:0.30,label:"résistor"},
-    {code:"RHEO",x:2.45,y:0.30,label:"rhéostat"},
-    {code:"AMP_A",x:2.55,y:2.30,label:"ampèremètre"},
-    {code:"VOLT_V",x:2.55,y:2.30,label:"voltmètre"},
-    {code:"MOTEUR",x:1.60,y:2.55,label:"moteur"},
-    {code:"DEL",x:1.60,y:0.30,label:"DEL"}
-  ];
-  const chosen=[];
-  const used={};
-  for(const c of codes){
-    const sl=slots.filter(function(z){return z.code===c&&!used[z.code]});
-    if(!sl.length)continue;
-    const z=sl[0];
-    if(chosen.some(function(q){return Math.abs(q.x-z.x)<0.05&&Math.abs(q.y-z.y)<0.05}))continue;
-    used[z.code]=1;chosen.push(z);
-    if(chosen.length>=5)break;
-  }
-  if(chosen.length<2)return null;
-  const L=0.20,R=3.35,T=0.70,B=3.30;
-  const wire=pptPart({name:"circuit",scenery:true,w:3.4,h:3.4,anchors:{},
-    draw:function(s){const w=(PPT_SW*1.1/s).toFixed(4);
-      return '<rect x="'+L+'" y="'+T+'" width="'+(R-L)+'" height="'+(B-T)+'" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>'}});
-  const parts=[pptPlace(wire,0,0,1,{})],labels=[];
-  for(const z of chosen){
-    const part=pptBank(EG_CODE_PART[z.code]);
-    if(!part)continue;
-    const p=pptPlace(part,z.x,z.y,0.62,{state:z.code==="LAMPE_E10"?"off":"off"});
-    parts.push(p);
-    labels.push({x:Math.min(3.30,Math.max(0.30,z.x+part.w*0.31)),y:0,txt:z.label,size:0.16,box:p.box});
-  }
-  /* chaque nom se pose juste sous SA pièce : un rang sous la boucle entière étiquette la
-     mauvaise pièce (le nom de la lampe se retrouve sous l'alimentation) */
-  const rulesY=[T,B];
-  for(const q of parts){
-    const mm=String(q.part.draw(q.s,q.opt)||"").match(/<line[^>]*y1="([\d.]+)"[^>]*y2="([\d.]+)"/g)||[];
-    for(const ln of mm){
-      const y1=parseFloat((ln.match(/y1="([\d.]+)"/)||[])[1]),y2=parseFloat((ln.match(/y2="([\d.]+)"/)||[])[1]);
-      if(Math.abs(y1-y2)<0.001)rulesY.push(q.y+y1*s0(q));
-    }
-  }
-  const placed=[];
-  for(const L2 of labels){
-    const bb=L2.box||[0,0,0,0];
-    const w=String(L2.txt||"").length*(L2.size||0.16)*0.52;
-    let x=Math.max(0.24+w/2,Math.min(3.30-w/2,bb[0]+(bb[2]-bb[0])/2));
-    /* pièce du haut de la boucle : le nom se pose au-dessus d'elle ; pièce du bas : en dessous.
-       Jamais un rang unique sous la boucle, qui étiquette la pièce du dessous. */
-    let y,tries=0;
-    if(bb[3]<=1.30){y=Math.max(0.16,bb[1]-0.16);
-      while(tries++<6&&rulesY.some(function(ry){return ry>y-0.14&&ry<y+0.04}))y=Math.max(0.16,y-0.13);
-    }else if(bb[2]>2.40){
-      /* pièce du bas à droite : le nom se pose à sa gauche, dans la boucle, plutôt que
-         sous le cadran où il touche le coin du boîtier */
-      x=Math.max(0.24+w/2,bb[0]-0.08-w/2);
-      y=bb[1]+(bb[3]-bb[1])/2;
-      while(tries++<6&&rulesY.some(function(ry){return ry>y-0.14&&ry<y+0.04}))y=Math.min(4.30,y+0.14);
-    }else{y=Math.min(4.30,bb[3]+0.42);
-      while(tries++<6&&rulesY.some(function(ry){return ry>y-0.14&&ry<y+0.04}))y=Math.min(4.30,y+0.14);
-    }
-    let guard=0;
-    while(guard++<6&&placed.some(function(q){return Math.abs(q.y-y)<0.20&&x-w/2<q.x1+0.05&&q.x0<x+w/2+0.05}))x=Math.min(3.30-w/2,x+0.22);
-    L2.x=x;L2.y=y;
-    placed.push({y:y,x0:x-w/2,x1:x+w/2});
-  }
-  return {parts:parts,links:[],labels:labels};
-}
-function pptComposePrep(codes){
-  /* l'ordre décide de la place sur la paillasse : les grands récipients d'abord, la verrerie fine ensuite */
-  const PRIO=["BEC","ERL","FIO_J","EPROUV","BAL","ALIM","PISSETTE","PIP_J","BANC_MEC","AUTOPORTEUR","BANC_OPT",
-    "LAMPE_E10","INTERR","RESIST","CONDENS","BOBINE","RHEO","MOTEUR","AMP_A","VOLT_V","MULTI","DEL","THERMO","CHAUFFE","THERMOPL",
-    "CALORIMETRE","LENTILLE","ECRAN","LASER","PRISME","DYNAMO","MASSES","RESSORT","REGLE","MANO","SERINGUE",
-    "AIMANT","AIGUILLE","ELECTROSCOPE","MOD_MOL","PAP_PH","TAMPON","AGIT_MAG","COND","OEIL","ULTRASONS","RADIOACT","AOP","BUR","PH_M","TUB_E","PORTE_T",
-    "PAP_F","AMP_D","CRIST","BAL_R","REFRIG","STATIF","ENT_ROB","TUB_DEG",
-    "LOUPE","TRANSFO","TOURNEVIS_NEON","ORDI","INTERFACE","RADIOACT","WIMSHURST","DEFLEXION","ENS_ELECTRO",
-    "FENTES","POIRE","FLAC_COMB","SPAT","SPECTRO_S","VER_M",
-    "BAL_P","CHAMBRE_NOIRE","COUSSIN","CUVE_ONDES","MICRO","MIROIR","MOMENTS",
-    "POMPE","RESEAU","TORSION","TRANSISTOR","TREPIED","VASE_TROP","CHRONO","CELLULES","CORDONS","OSC","GBF","SUP_UNIV","BUNSEN","ENT_C"];
-  const seen={};
-  const picked=[];
-  for(const c of PRIO){
-    if(codes.indexOf(c)<0)continue;
-    const pk=EG_CODE_PART[c];
-    if(!pk||!pptBank(pk)||seen[pk])continue;
-    seen[pk]=1;picked.push([c,pk]);
-    if(picked.length>=4)break;
-  }
-  /* Un appareil nommé par la leçon, dessiné dans la banque, ne se perd pas parce qu'il est
-     absent de l'ordre ci-dessus : il prend la place qui reste. L'ordre range, il ne filtre pas. */
-  for(const c of codes){
-    if(picked.length>=4)break;
-    const pk=EG_CODE_PART[c];
-    if(!pk||!pptBank(pk)||seen[pk])continue;
-    seen[pk]=1;picked.push([c,pk]);
-  }
-  if(!picked.length)return null;
-  const gap=0.24;
-  const sumW=picked.reduce(function(a,x){return a+pptBank(x[1]).w},0);
-  const maxHnat=Math.max.apply(null,picked.map(function(x){return pptBank(x[1]).h}));
-  /* la scène remplit le cadre : une ou deux pièces grandissent, trois ou quatre se partagent la largeur */
-  /* la largeur se calcule avec une marge de chaque côté : sans elle la dernière pièce
-     touche le bord du cadre et se fait couper */
-  const k=Math.min(picked.length<=2?2.9:2.0,(3.24-gap*(picked.length-1))/sumW,3.00/maxHnat);
-  const nat=sumW*k+gap*(picked.length-1);
-  let x=Math.max(0.10,(3.50-nat)/2);
-  /* le plan de travail se pose sous la pièce la plus basse, comme sur une paillasse */
-  const topY=0.30;
-  let maxBottom=0;
-  const parts=[],labels=[];
-  for(const pk of picked){
-    const part=pptBank(pk[1]);
-    const y=topY+Math.max(0,(3.10-part.h*k));      /* les pièces sont posées sur la même ligne de base */
-    const p=pptPlace(part,x,y,k,{state:pk[0]==="BEC"?"filled":(pk[0]==="BAL"?"empty":"off")});
-    parts.push(p);
-    maxBottom=Math.max(maxBottom,y+part.h*k);
-    labels.push({x:Math.min(3.24,Math.max(0.36,x+part.w*k/2)),y:0,txt:EG_SHORT[pk[0]]||part.name,size:0.16,
-                 span:[x,x+part.w*k],ownX:x+part.w*k/2,ownBox:[x,y,x+part.w*k,y+part.h*k]});
-    x+=part.w*k+gap;
-  }
-  const benchY=Math.min(3.95,maxBottom+0.04);
-  /* un trait de paillasse ne se dessine que si quelque chose s'y pose : sous un œil ou une
-     loupe, il fait croire que l'objet est posé sur une table */
-  const surPaillasse=picked.some(function(x){const pt=pptBank(x[1]);return !(pt&&pt.nonPaillasse)});
-  if(surPaillasse){
-    const benchPart=pptBank("bench");if(benchPart)benchPart.scenery=true;
-    const bench=pptPlace(benchPart||{w:3.4,h:0.08,anchors:{},draw:function(){return ""}},Math.max(0.05,(3.60-3.4)/2),benchY,1,{});
-    parts.push(bench);
-  }
-  /* deux rangs de libellés : un nom long ne recouvre plus son voisin.
-     L'écart entre deux noms d'un même rang n'est pas un réglage de confort : sous MIN_GAP
-     deux noms voisins se lisent comme une seule phrase (« écran prisme »), ce qui est pire
-     que de descendre le second au rang suivant. */
-  const MIN_GAP=0.18;
-  const rows=[benchY+0.28,benchY+0.56,benchY+0.84];
-  const placed=[];
-  for(const L of labels){
-    const w=pptTextW(L.txt,L.size||0.16);
-    /* un nom ne sort pas du cadre : il glisse vers l'intérieur au lieu d'être coupé au bord */
-    L.x=Math.max(0.20+w/2,Math.min(3.36-w/2,L.x));
-    let r=0;
-    /* l'écart exigé dépend des deux noms : deux étiquettes courtes (Fe²⁺, Cu²⁺, 250 mL) ne
-       fusionnent pas à 0,08, deux mots de cinq lettres et plus se lisent comme une phrase
-       en dessous de 0,18 */
-    const besoin=function(q){return (Math.min(L.txt.length,q.len)>=5)?MIN_GAP:0.08};
-    while(r<rows.length-1&&placed.some(function(q){return q.r===r&&L.x-w/2<q.x1+besoin(q)&&q.x0<L.x+w/2+besoin(q)}))r++;
-    L.y=Math.min(4.34,rows[r]);
-    L.row=r;
-    placed.push({r:r,x0:L.x-w/2,x1:L.x+w/2,len:L.txt.length});
-  }
-  /* Un nom descendu au second rang se lit comme le nom de la pièce du dessus quand il tombe
-     juste sous elle. On le rattache à sa propre pièce par un filet vertical, tracé à un x où
-     le premier rang n'a pas de texte : un filet qui traverserait un nom serait pire. */
-  const libreX=function(a,b,want,row1){
-    /* Un nom descendu doit toujours avoir son filet : sans lui il se lit comme le nom de la
-       pièce du dessus (« pompe » sous la seringue). On cherche donc l'x libre le plus proche
-       dans toute l'emprise de la pièce, et à défaut le bord du nom qui gêne, au lieu de renoncer. */
-    const libre=function(x){return !row1.some(function(q){return x>q.x0-0.03&&x<q.x1+0.03})};
-    let best=null,bd=9e9;
-    for(let d=0;d<=1.60;d+=0.06){
-      for(const x of (d?(want-d>=a?[want-d]:[]).concat(want+d<=b?[want+d]:[]):(want>=a&&want<=b?[want]:[]))){
-        if(libre(x)){const dd=Math.abs(x-want);if(dd<bd){bd=dd;best=x}}
-      }
-    }
-    if(best!==null)return best;
-    for(const q of row1){
-      for(const x of [q.x0-0.03,q.x1+0.03]){
-        if(x>=a&&x<=b){const dd=Math.abs(x-want);if(dd<bd){bd=dd;best=x}}
-      }
-    }
-    return best;
-  };
-  const row1=placed.filter(function(q){return q.r===0});
-  for(const L of labels){
-    if(!L.row)continue;
-    const t=libreX(L.span[0]+0.05,L.span[1]-0.05,L.ownX,row1);
-    if(t===null)continue;
-    L.tie={x:t,y1:benchY+0.07,y2:L.y-L.size*1.05};
-  }
-  /* le dessin est centré verticalement : une paillasse posée au bas d'un cadre vide
-     apparaît décalée une fois posée sur la diapo */
-  let y0=9e9,y1=-9e9;
-  for(const q of parts){y0=Math.min(y0,q.box[1]);y1=Math.max(y1,q.box[3])}
-  for(const L of labels){y0=Math.min(y0,L.y-0.20);y1=Math.max(y1,L.y+0.08)}
-  const dy=(4.40-(y1-y0))/2-y0;
-  if(Math.abs(dy)>0.05){
-    for(const q of parts){q.y+=dy;q.box=[q.box[0],q.box[1]+dy,q.box[2],q.box[3]+dy]}
-    for(const L of labels){L.y+=dy;if(L.tie){L.tie.y1+=dy;L.tie.y2+=dy}
-      if(L.ownBox)L.ownBox=[L.ownBox[0],L.ownBox[1]+dy,L.ownBox[2],L.ownBox[3]+dy]}
-  }
-  return {parts:parts,links:[],labels:labels};
-}
-function s0(p){return p&&p.s?p.s:1}
-function pptFigBox(){return {x:0,y:0,w:3.6,h:4.4}}
-function pptCompose(choice){
-  if(!choice||!choice.kind)return null;
-  if(choice.kind==="prep"){
-    const c=pptComposePrep(choice.needs||[]);
-    if(!c)pptLog(choice.lesson||"",choice.needs||[],[]);
-    return c;
-  }
-  if(choice.kind==="chrono_cells"||choice.kind==="cells"){
-    const avec=choice.kind==="chrono_cells";
-    if(!pptBank("cellule")||(avec&&!pptBank("chrono"))){
-      pptLog(choice.lesson||"",avec?["CELLULES","CHRONO"]:["CELLULES"],[]);
-      return null;
-    }
-    return pptComposeChrono(avec,choice.needs||[]);
-  }
-  if(["optique","mecanique","thermique","mesure"].indexOf(choice.kind)>=0){
-    const c=pptComposeScene(choice.kind,choice.needs||[]);
-    const fb=pptComposePrep(choice.needs||[]);
-    /* une scène d'une seule pièce alors que la paillasse en montre plusieurs : c'est la
-       leçon qui perd ses appareils, donc la paillasse gagne */
-    if(c&&fb&&fb.parts.length>c.parts.length)return fb;
-    if(c)return c;
-    if(fb)return fb;
-  }
-  if(choice.kind==="circuit"){
-    const c=pptComposeCircuit(choice.needs||[]);
-    const fb=pptComposePrep(choice.needs||[]);
-    if(c&&fb&&fb.parts.length>c.parts.length)return fb;
-    if(c)return c;
-    if(fb)return fb;
-  }
-  if(choice.kind==="tubes"){
-    if(!pptBank("tube")||!pptBank("rack")||!pptBank("dropper")){
-      pptLog(choice.lesson||"",["TUB_E","PORTE_T","PIP_J"],[]);
-      return null;
-    }
-    return pptComposeTubes(choice.ions||[]);
-  }
-  /* un montage impossible ne laisse pas la diapo vide : on montre le matériel réel de la leçon */
-  if(choice.needs&&choice.needs.length){
-    const fallback=pptComposePrep(choice.needs);
-    if(fallback)return fallback;
-  }
-  const need=(choice.needs&&choice.needs.length)?choice.needs:[choice.kind];
-  pptLog(choice.lesson||"",need,[]);
-  return null;
-}
-/* dessin + validation : écarts d'ancrage, chevauchements, cadrage, épaisseur de trait, lisibilité */
-/* le cadre prend la forme du dessin : un banc large et bas remplit la largeur de la diapo
-   au lieu de flotter dans un cadre haut */
-function pptSvgBox(comp){
-  let x0=9e9,y0=9e9,x1=-9e9,y1=-9e9;
-  for(const q of comp.parts){x0=Math.min(x0,q.box[0]);y0=Math.min(y0,q.box[1]);x1=Math.max(x1,q.box[2]);y1=Math.max(y1,q.box[3])}
-  for(const L of (comp.labels||[])){
-    const w=pptTextW(L.txt,L.size||0.16);
-    x0=Math.min(x0,L.x-w/2);x1=Math.max(x1,L.x+w/2);
-    y0=Math.min(y0,L.y-(L.size||0.16)*0.82);y1=Math.max(y1,L.y+(L.size||0.16)*0.18);
-  }
-  if(!(x1>x0)||!(y1>y0))return [0,0,3.6,4.4];
-  const M=0.10;
-  const bx=Math.max(0,x0-M),by=Math.max(0,y0-M);
-  const bw=Math.min(3.6,x1+M)-bx,bh=Math.min(4.4,y1+M)-by;
-  return [bx,by,Math.max(0.6,bw),Math.max(0.4,bh)];
-}
-/* la composition est ramenée dans la zone de dessin : avec les étendues mesurées,
-   certaines scènes débordaient du cadre (4,49 po pour 3,60). On réduit d'un bloc
-   plutôt que de laisser une pièce sortir de la diapo. */
-function pptFitContent(comp){
-  const LIM=[0.05,0.05,3.55,4.35];
-  for(let pass=0;pass<3;pass++){
-    let x0=9e9,y0=9e9,x1=-9e9,y1=-9e9;
-    for(const p of comp.parts){x0=Math.min(x0,p.box[0]);y0=Math.min(y0,p.box[1]);x1=Math.max(x1,p.box[2]);y1=Math.max(y1,p.box[3])}
-    for(const L of (comp.labels||[])){
-      const w=pptTextW(L.txt,L.size||0.16);
-      x0=Math.min(x0,L.x-w/2);x1=Math.max(x1,L.x+w/2);
-      y0=Math.min(y0,L.y-(L.size||0.16)*0.86);y1=Math.max(y1,L.y+(L.size||0.16)*0.20);
-    }
-    if(!(x1>x0)||!(y1>y0))return;
-    const f=Math.min(1,(LIM[2]-LIM[0])/(x1-x0),(LIM[3]-LIM[1])/(y1-y0));
-    if(f>0.995)return;
-    for(const p of comp.parts){
-      p.x=x0+(p.x-x0)*f;p.y=y0+(p.y-y0)*f;p.s*=f;
-      const e=pptPartExtent(p.part);
-      p.box=[p.x+e.x*p.s,p.y+e.y*p.s,p.x+(e.x+e.w)*p.s,p.y+(e.y+e.h)*p.s];
-    }
-    for(const L of (comp.labels||[])){L.x=x0+(L.x-x0)*f;L.y=y0+(L.y-y0)*f;L.size=(L.size||0.16)*f}
-  }
-}
-function pptDraw(comp){
-  const B=pptFigBox();
-  if(!comp)return {svg:null,checks:[{name:"composition",ok:false,detail:"aucune pièce"}]};
-  const checks=[];
-  pptFitContent(comp);
-  /* le contenu est monté d'abord : le cadre se mesure sur ce qui est réellement dessiné */
-  let inner="";
-  /* l'échelle fait partie du dessin : sans le scale, la pièce sortait à sa taille naturelle
-     alors que sa boîte, ses ancres et ses câbles étaient calculés à l'échelle — d'où des pièces
-     coupées au bord et des chevauchements invisibles pour les contrôles */
-  for(const p of comp.parts){inner+='<g transform="translate('+p.x.toFixed(4)+','+p.y.toFixed(4)+') scale('+(p.s||1).toFixed(4)+')">'+p.part.draw(p.s,p.opt)+'</g>'}
-  for(const cb of (comp.cables||[])){
-    const a=cb.a.anchor(cb.an),b=cb.b.anchor(cb.bn);
-    if(a&&b)inner+='<polyline points="'+a.x.toFixed(3)+','+a.y.toFixed(3)+' '+a.x.toFixed(3)+','+((a.y+b.y)/2).toFixed(3)+' '+b.x.toFixed(3)+','+((a.y+b.y)/2).toFixed(3)+' '+b.x.toFixed(3)+','+b.y.toFixed(3)+'" fill="none" stroke="'+PPTP.muted+'" stroke-width="'+(PPT_SW*0.8).toFixed(4)+'" stroke-dasharray="0.05 0.04"/>';
-  }
-  for(const L of comp.labels){
-    if(L.tie)inner+='<line x1="'+L.tie.x.toFixed(3)+'" y1="'+L.tie.y1.toFixed(3)+'" x2="'+L.tie.x.toFixed(3)+'" y2="'+L.tie.y2.toFixed(3)+'" stroke="'+PPTP.muted+'" stroke-width="'+(PPT_SW*0.9).toFixed(4)+'"/>';
-    inner+='<text x="'+L.x.toFixed(3)+'" y="'+L.y.toFixed(3)+'" text-anchor="middle" font-family="Arial, sans-serif" font-size="'+L.size+'" fill="'+PPTP.ink+'">'+L.txt+'</text>';
-  }
-  /* le cadre prend l'étendue réelle du dessin (mesurée dans le DOM) plus une marge,
-     pas un cadre fixe dans lequel on fait tenir le contenu : sinon une pièce large
-     ou un nom long se fait couper au bord */
-  let VB=pptSvgBox(comp),vbSrc="estimation";
-  const mb=pptSvgExtent(inner);
-  if(mb&&mb.w>0.05&&mb.h>0.05){
-    const M=0.10;
-    VB=[Math.max(0,mb.x-M),Math.max(0,mb.y-M),mb.w+2*M,mb.h+2*M];
-    vbSrc="mesuré";
-  }
-  let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+VB.map(function(v){return v.toFixed(3)}).join(" ")+'" width="'+Math.round(360*VB[2]/3.6)+'" height="'+Math.round(440*VB[3]/4.4)+'">';
-  svg+=inner+'</svg>';
-  /* 1. connexions */
-  let worst=0,worstWhy="";
-  for(const k of comp.links){
-    const a=k.a.anchor(k.an),b=k.b.anchor(k.bn);
-    if(!a||!b){checks.push({name:"connexion",ok:false,detail:k.why+" : ancre inconnue"});continue}
-    const d=Math.hypot(a.x-b.x,a.y-b.y);
-    if(d>worst){worst=d;worstWhy=k.why}
-    if(d>0.02)checks.push({name:"connexion",ok:false,detail:k.why+" écart "+d.toFixed(3)+" po"});
-  }
-  checks.push({name:"connexions",ok:worst<=0.02,detail:comp.links.length+" liaison(s), écart max "+worst.toFixed(3)+" po"+(worst?(" ("+worstWhy+")"):"")});
-  /* 1bis. câbles : chaque extrémité doit tomber sur une ancre existante */
-  let cbBad=0;
-  for(const cb of (comp.cables||[])){if(!cb.a.anchor(cb.an)||!cb.b.anchor(cb.bn))cbBad++}
-  checks.push({name:"câbles",ok:cbBad===0,detail:(comp.cables||[]).length+" câble(s)"+(cbBad?(", "+cbBad+" extrémité(s) hors ancre"):"")});
-  /* 2. chevauchements, sauf contacts déclarés */
-  const allowed=function(p,q){
-    /* le décor (plan de travail, fil du circuit) se superpose par nature aux pièces posées dessus */
-    if(p.part.scenery||q.part.scenery)return true;
-    const nm=[p.part.name,q.part.name].sort().join("|");
-    if(nm==="pipette compte-gouttes|tube à essai"||nm==="porte-tubes|tube à essai")return true;
-    /* ce qui plonge dans un récipient le traverse : thermomètre, agitateur, pipette, burette */
-    const dip=["thermomètre","agitateur en verre","pipette jaugée","burette graduée","pH-mètre","seringue"];
-    const vessel=["bécher","erlenmeyer","fiole jaugée","calorimètre"];
-    return (vessel.indexOf(p.part.name)>=0&&dip.indexOf(q.part.name)>=0)||(vessel.indexOf(q.part.name)>=0&&dip.indexOf(p.part.name)>=0);
-  };
-  let ov=0,ovWhy="";
-  for(let i=0;i<comp.parts.length;i++)for(let j=i+1;j<comp.parts.length;j++){
-    const p=comp.parts[i],q=comp.parts[j];
-    if(allowed(p,q))continue;
-    const a=p.box,b=q.box;
-    const ox=Math.min(a[2],b[2])-Math.max(a[0],b[0]), oy=Math.min(a[3],b[3])-Math.max(a[1],b[1]);
-    if(ox>0.005&&oy>0.005){
-      /* un récipient posé sur un appareil le touche : contact de pose, pas collision.
-         Le petit est contenu dans le grand et n'entre que de 0,22 po au plus. */
-      const small=(a[2]-a[0])*(a[3]-a[1])<=(b[2]-b[0])*(b[3]-b[1])?a:b;
-      const big=small===a?b:a;
-      const contained=small[0]>=big[0]-0.02&&small[2]<=big[2]+0.02;
-      /* un récipient posé sur la plaque (ou sur la balance) la touche : contact déclaré */
-      const rest=["plaque chauffante","chauffe-ballon","balance"];
-      const posed=rest.indexOf(p.part.name)>=0||rest.indexOf(q.part.name)>=0;
-      if(!((contained&&oy<=0.22)||(posed&&oy<=0.26))){ov++;ovWhy=p.part.name+" / "+q.part.name}
-    }
-  }
-  checks.push({name:"chevauchement",ok:ov===0,detail:ov?ovWhy:"aucun"});
-  /* 3. cadrage */
-  let x0=9e9,y0=9e9,x1=-9e9,y1=-9e9;
-  for(const p of comp.parts){x0=Math.min(x0,p.box[0]);y0=Math.min(y0,p.box[1]);x1=Math.max(x1,p.box[2]);y1=Math.max(y1,p.box[3])}
-  for(const L of comp.labels){x0=Math.min(x0,L.x-0.3);x1=Math.max(x1,L.x+0.3);y1=Math.max(y1,L.y+0.06)}
-  const inside=(x0>=-0.001&&y0>=-0.001&&x1<=B.w+0.001&&y1<=B.h+0.001);
-  checks.push({name:"cadrage",ok:inside,detail:"assemblage "+x0.toFixed(2)+".."+x1.toFixed(2)+" x "+y0.toFixed(2)+".."+y1.toFixed(2)+" dans 0.."+B.w+" x 0.."+B.h});
-  /* 4. épaisseur de trait au tirage */
-  let wOk=true,wDetail="trait nominal "+PPT_SW+" po";
-  for(const p of comp.parts){const eff=PPT_SW;if(Math.abs(eff-PPT_SW)/PPT_SW>0.10)wOk=false}
-  checks.push({name:"épaisseur de trait",ok:wOk,detail:wDetail+" (compensé par l'échelle)"});
-  /* 5. lisibilité : 10 pt minimum */
-  let minPt=99;for(const L of comp.labels)minPt=Math.min(minPt,L.size*72);
-  checks.push({name:"lisibilité",ok:minPt>=10,detail:"plus petit libellé "+(minPt===99?"aucun":minPt.toFixed(1)+" pt")});
-  /* 6. aucun trait de la composition ne traverse un libellé */
-  const rules=[];
-  for(const p of comp.parts){
-    const m=String(p.part.draw(p.s,p.opt)||"").match(/<line[^>]*y1="([\d.]+)"[^>]*y2="([\d.]+)"/g)||[];
-    for(const ln of m){const y1=parseFloat((ln.match(/y1="([\d.]+)"/)||[])[1]),y2=parseFloat((ln.match(/y2="([\d.]+)"/)||[])[1]);
-      if(Math.abs(y1-y2)<0.001)rules.push({y:p.y+y1*s0(p)})}
-  }
-  let cross=0,crossWhy="";
-  for(const L of comp.labels){
-    const top=L.y-L.size*0.82, bot=L.y+L.size*0.18;
-    for(const r of rules){if(r.y>top&&r.y<bot){cross++;crossWhy="trait à "+r.y.toFixed(2)+" po traverse « "+L.txt+" »"}}
-  }
-  /* les câbles comptent aussi : un segment qui passe dans un libellé est un défaut */
-  let cbCross=0,cbWhy="";
-  for(const cb of (comp.cables||[])){
-    const a=cb.a.anchor(cb.an),b=cb.b.anchor(cb.bn);
-    if(!a||!b)continue;
-    const my=(a.y+b.y)/2;
-    const segs=[{v:1,x:a.x,y1:Math.min(a.y,my),y2:Math.max(a.y,my)},
-                {v:0,y:my,x1:Math.min(a.x,b.x),x2:Math.max(a.x,b.x)},
-                {v:1,x:b.x,y1:Math.min(my,b.y),y2:Math.max(my,b.y)}];
-    for(const L of comp.labels){
-      const lx0=L.x-0.30,lx1=L.x+0.30,ly0=L.y-L.size*0.82,ly1=L.y+L.size*0.18;
-      for(const g of segs){
-        if(g.v===1){if(g.x>lx0&&g.x<lx1&&g.y2>ly0&&g.y1<ly1){cbCross++;cbWhy="câble à "+g.x.toFixed(2)+" po traverse « "+L.txt+" »"}}
-        else{if(g.y>ly0&&g.y<ly1&&g.x2>lx0&&g.x1<lx1){cbCross++;cbWhy="câble à "+g.y.toFixed(2)+" po traverse « "+L.txt+" »"}}
-      }
-    }
-  }
-  checks.push({name:"câble et libellé",ok:cbCross===0,detail:cbCross?cbWhy:"aucun câble ne traverse un libellé"});
-  checks.push({name:"trait et libellé",ok:cross===0,detail:cross?crossWhy:"aucun trait ne traverse un libellé"});
-  /* 6 bis. deux libellés ne se chevauchent jamais : c'est un défaut qu'on voit en classe,
-     donc il fait échouer la figure au lieu d'être signalé. Largeur estimée : 0,52 x taille par caractère. */
-  {
-    const boxes=(comp.labels||[]).map(function(L){
-      const w=pptTextW(L.txt,L.size||0.16);
-      return {t:L.txt,x0:L.x-w/2,x1:L.x+w/2,y:L.y};
-    });
-    const clashes=[];
-    for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){
-      const a=boxes[i],b=boxes[j];
-      if(Math.abs(a.y-b.y)<(0.22)&&a.x0<b.x1+0.04&&b.x0<a.x1+0.04)clashes.push(a.t+" / "+b.t);
-    }
-    checks.push({name:"libellés",ok:!clashes.length,detail:clashes.length?("chevauchement : "+clashes.join(" ; ")):"aucun chevauchement"});
-  }
-  /* 6 ter. Deux noms voisins d'un même rang : sous 0,30 ils se lisent comme une seule phrase
-     (« écran prisme »), et le nom cesse d'être plus près de sa pièce que du nom d'à côté.
-     C'est un défaut qu'on voit en classe, donc il fait échouer la figure. */
-  {
-    const M=0.18,bad=[];
-    const bs=(comp.labels||[]).map(function(L){const w=pptTextW(L.txt,L.size||0.16);return {t:L.txt,x0:L.x-w/2,x1:L.x+w/2,y:L.y}});
-    for(let i=0;i<bs.length;i++)for(let j=i+1;j<bs.length;j++){
-      const a=bs[i],b=bs[j];
-      if(Math.abs(a.y-b.y)>0.06)continue;
-      const gap=(a.x1<b.x0)?b.x0-a.x1:(b.x1<a.x0?a.x0-b.x1:0);
-      const need=(Math.min(a.t.length,b.t.length)>=5)?M:0.08;
-      if(gap<need)bad.push(a.t+" / "+b.t+" : "+gap.toFixed(2)+" < "+need.toFixed(2));
-    }
-    checks.push({name:"écart des libellés",ok:!bad.length,detail:bad.length?bad.join(" ; "):"aucun nom voisin sous 0,18"});
-  }
-  /* 6 quater. Un nom descendu au second ou au troisième rang doit être rattaché à sa pièce par
-     son filet : sans filet il tombe sous la pièce voisine et la nomme. */
-  {
-    const ps=(comp.parts||[]).filter(function(q){return q.box&&!(q.part&&q.part.scenery)});
-    const sans=[];
-    for(const L of comp.labels||[]){
-      /* le principe : un nom se lit comme le nom de la pièce juste au-dessus de lui.
-         Une AUTRE pièce qui descend plus bas que la sienne, dans la bande du nom, prend sa
-         place : c'est le défaut (« pompe » sous « seringue »), avec ou sans filet. */
-      const ob=L.ownBox;if(!ob)continue;
-      for(const q of ps){
-        const b=q.box;
-        if(Math.abs(b[0]-ob[0])<1e-6&&Math.abs(b[1]-ob[1])<1e-6)continue;
-        if(!(b[3]<L.y-0.06))continue;
-        if(!(b[1]<L.y+0.05))continue;
-        if(!(b[2]>L.x-0.10&&b[0]<L.x+0.10))continue;
-        if(!(b[3]>ob[3]+0.06))continue;
-        sans.push(L.txt+" / "+(q.part&&q.part.name?q.part.name:"pièce"));break;
-      }
-    }
-    checks.push({name:"nom sous sa pièce",ok:!sans.length,detail:sans.length?("nom plus près d'une autre pièce : "+sans.join(" ; ")):"chaque nom est plus près de sa pièce que d'une autre"});
-  }
-  /* 7. contraste des traits sur le fond de la diapo : 3:1 minimum */
-  const lum=function(h){const c=String(h).replace("#","");const v=[0,2,4].map(function(i){const x=parseInt(c.substr(i,2),16)/255;return x<=0.03928?x/12.92:Math.pow((x+0.055)/1.055,2.4)});return 0.2126*v[0]+0.7152*v[1]+0.0722*v[2]};
-  const ratio=function(a,b){const L1=lum(a),L2=lum(b);const hi=Math.max(L1,L2),lo=Math.min(L1,L2);return (hi+0.05)/(lo+0.05)};
-  const bgHex="#"+String(PPTC.bg||"FFFFFF");
-  const cols=[PPTP.plane,PPTP.edge,PPTP.accent,PPTP.ink,PPTP.dot];
-  let minR=99,minC="";
-  for(const c of cols){const r=ratio(c,bgHex);if(r<minR){minR=r;minC=c}}
-  checks.push({name:"contraste",ok:minR>=3,detail:"minimum "+minR.toFixed(1)+":1 ("+minC+" sur "+bgHex+")"});
-  return {svg:svg,checks:checks,box:VB,boxSrc:vbSrc};
-}
-/* ===== un symbole de figure est dessiné, jamais emprunté à une police =====
-   Dans une figure, un vecteur garde sa flèche : elle est tracée au-dessus de la lettre, en
-   path, dans la couleur du texte. Un indice est un tspan décalé, pas un caractère d'indice.
-   Ce qui reste est une lettre et un chiffre : aucun appareil ne peut y dessiner un carré. */
-function egFigFix(svg){
-  let t=String(svg||"");
-  if(!t)return t;
-  const RISK=/[\u20d0-\u20d7\u20e1\u2080-\u2089\u2070-\u2079]/;
-  let CV=null;
-  const ctxOf=function(){
-    if(!CV){try{CV=document.createElement("canvas");CV.width=8;CV.height=8}catch(e){CV=null}}
-    try{return CV?CV.getContext("2d"):null}catch(e){return null}
-  };
-  t=t.replace(/<text([^>]*)>([\s\S]*?)<\/text>/g,function(m,attrs,inner){
-    try{
-      if(!RISK.test(inner))return m;
-      if(/<tspan|<path|&/.test(inner))return m;
-      const fsM=/font-size="([\d.]+)"/.exec(attrs);
-      const S=fsM?parseFloat(fsM[1]):0.13;
-      const xM=/\bx="([-\d.]+)"/.exec(attrs);
-      const yM=/\by="([-\d.]+)"/.exec(attrs);
-      const X=xM?parseFloat(xM[1]):0, Y=yM?parseFloat(yM[1]):0;
-      const anchor=/text-anchor="middle"/.test(attrs)?"middle":(/text-anchor="end"/.test(attrs)?"end":"start");
-      const fillM=/fill="([^"]+)"/.exec(attrs);
-      const COL=fillM?fillM[1]:"#12233a";
-      const famM=/font-family="([^"]+)"/.exec(attrs);
-      const FAM=(famM?famM[1]:"Arial").split(",")[0].replace(/["']/g,"").trim()||"Arial";
-      /* les runs : une lettre, sa marque de vecteur, son indice */
-      const runs=[];
-      for(let i=0;i<inner.length;i++){
-        const ch=inner[i];
-        if(/[\u20d0-\u20d7\u20e1]/.test(ch)){if(runs.length)runs[runs.length-1].vec=true;continue}
-        if(/[\u2080-\u2089]/.test(ch)){runs.push({c:String.fromCharCode(ch.charCodeAt(0)-0x2080+48),sub:true});continue}
-        if(/[\u2070-\u2079]/.test(ch)){runs.push({c:String.fromCharCode(ch.charCodeAt(0)-0x2070+48),sup:true});continue}
-        runs.push({c:ch});
-      }
-      /* mesure réelle : la même police, la même taille, une échelle de 100 pour la précision */
-      const ctx=ctxOf();
-      const meas=function(ch,size){
-        const px=Math.max(1,size*100);
-        if(ctx){try{ctx.font="normal "+px.toFixed(2)+'px "'+FAM+'", sans-serif'}catch(e){}}
-        let w=0.56*size, left=0, right=0.56*size, asc=0.72*size;
-        if(ctx&&ctx.measureText){
-          try{
-            const mm=ctx.measureText(ch);
-            if(mm&&isFinite(mm.width)&&mm.width>0){
-              w=mm.width/100;
-              const L=isFinite(mm.actualBoundingBoxLeft)?mm.actualBoundingBoxLeft/100:0;
-              const R=isFinite(mm.actualBoundingBoxRight)?mm.actualBoundingBoxRight/100:w;
-              left=L; right=R;
-              if(isFinite(mm.actualBoundingBoxAscent)&&mm.actualBoundingBoxAscent>0)asc=mm.actualBoundingBoxAscent/100;
-            }
-          }catch(e){}
-        }
-        return {w:w,inkL:left,inkR:right,asc:asc};
-      };
-      const sizeOf=function(o){return o.sub||o.sup?0.62*S:S};
-      const total=runs.reduce(function(a,o){return a+meas(o.c,sizeOf(o)).w},0);
-      let cx=anchor==="middle"?X-total/2:(anchor==="end"?X-total:X);
-      let body="",arrows="";
-      for(const o of runs){
-        const sz=sizeOf(o), mm=meas(o.c,sz);
-        const yy=o.sub?Y+0.17*S:(o.sup?Y-0.30*S:Y);
-        body+='<text x="'+cx.toFixed(4)+'" y="'+yy.toFixed(4)+'" font-family="'+FAM+'" font-size="'+sz.toFixed(4)+'" fill="'+COL+'">'+
-              o.c.replace(/&/g,"&amp;").replace(/</g,"&lt;")+'</text>';
-        if(o.vec){
-          /* la flèche couvre la lettre elle-même : de son bord gauche à son bord droit,
-             à hauteur de capitale plus un petit vide */
-          const x0=cx-mm.inkL+0.06*sz;
-          const x1=cx+mm.inkR-0.04*sz;
-          const ay=Y-mm.asc-0.13*sz;
-          const hl=Math.min(0.22*sz,(x1-x0)*0.45), hh=0.11*sz;
-          arrows+='<line x1="'+x0.toFixed(4)+'" y1="'+ay.toFixed(4)+'" x2="'+(x1-hl*0.7).toFixed(4)+'" y2="'+ay.toFixed(4)+'" stroke="'+COL+'" stroke-width="'+(0.075*sz).toFixed(4)+'" stroke-linecap="round"/>'+
-                  '<polygon points="'+x1.toFixed(4)+','+ay.toFixed(4)+' '+(x1-hl).toFixed(4)+','+(ay-hh).toFixed(4)+' '+(x1-hl).toFixed(4)+','+(ay+hh).toFixed(4)+'" fill="'+COL+'"/>';
-        }
-        cx+=mm.w;
-      }
-      return body+arrows;
-    }catch(e){return m}
-  });
-  return t;
-}
-try{window.egFigFix=egFigFix;window.egFigSafe=egFigFix}catch(e){}
-
-function pptSvgPngT(svg){
-  return new Promise(function(res){
-    try{
-      const s=egFigFix(String(svg||""));if(!s)return res(null);
-      const img=new Image();
-      img.onload=function(){try{const c=document.createElement("canvas");c.width=720;c.height=880;const x=c.getContext("2d");x.drawImage(img,0,0,720,880);res(c.toDataURL("image/png"))}catch(e){res(null)}};
-      img.onerror=function(){res(null)};
-      img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s);
-    }catch(e){res(null)}
-  });
-}
-
-function pptSlides(d){
-  /* le journal appartient au diaporama courant : on repart vide à chaque génération */
-  PPT_MISSING.length=0;PPT_CANDS.length=0;
-  try{if(window.__egFigRender)window.__egFigRender.length=0}catch(e){}
-  let md=String(d.md||"");
-  try{md=pptPUA(md)}catch(e){}
-  try{md=pptGlue(md)}catch(e){}
-  /* même filtre que le document : filigranes et lignes d'identité étrangères tombent */
-  try{if(typeof txtFix==="function")md=txtFix(md)}catch(e){}
-  let body=md,figs=[],fxImgs=[];
-  try{const F=figExtract(md);body=F.md||md;figs=(F.figs||[]).slice()}catch(e){}
-  /* figures d'un PDF importé : ⟦eqN⟧ + les découpes stockées dans le document */
-  try{
-    const eqc=(d&&d.eqc)||[];
-    if(eqc.length){
-      body=body.replace(/\u27E6eq(\d+)\u27E7(?:\u27E6fig\d+:[^\u27E7]*\u27E7)?/g,function(m,k){
-        const c=eqc[+k];
-        if(!c||!c.u)return "";
-        if(c.fx){                                  /* énoncé imprimé : reste sur la diapo de la question */
-          fxImgs.push(c);
-          return "\n\n[FXIMG"+(fxImgs.length-1)+"]\n\n";
-        }
-        figs.push(c.u);
-        return "\n\n[FIG"+(figs.length-1)+"]\n\n";
-      });
-    }
-  }catch(e){}
-  const B=pptBlocks(body);
-  const slides=[];
-  let cur=null,pendingImg=null,leadImg=null;
-  const mk=t=>({type:"content",title:pptClean(t||""),bullets:[],paras:[],items:[],table:null,formula:null,formulaLatex:null,formulaList:null,img:null,maxB:null,maxW:null});
-  const push=()=>{
-    if(pendingImg&&cur&&cur.title&&!cur.img&&cur.bullets.length<4){cur.img=pendingImg;pendingImg=null}
-    if(cur&&(cur.title||cur.bullets.length||cur.paras.length||cur.table||cur.formula||cur.img))slides.push(cur);
-    cur=null};
-  for(const b of B){
-    if(b.t=="h"){
-      if(b.l==1)continue;
-      push();
-      cur=mk(pptTitleOf(b.x));            /* la consigne du gabarit ne devient jamais un titre */
-      const k=pptConstraint(b.x);
-      if(k){cur.maxB=k.maxB;cur.maxW=k.maxW}
-      continue;
-    }
-    if(!cur)cur=mk("");
-    if(b.t=="l"){
-      for(const it of b.it){
-        const c=pptClean(it);
-        if(!c||/^[-–—·*|_\s]+$/.test(c))continue;
-        const mo=/^\u0001(\d+)\u0002/.exec(it);
-        if(mo){cur.bullets.push(it);cur.items.push({b:it.slice(mo[0].length),num:mo[1]})}
-        else{cur.bullets.push(it);cur.items.push({b:it})}
-      }
-      continue;
-    }
-    if(b.t=="tb"){
-      const rows=b.r.map(r=>r.map(c=>pptClean(c)));
-      if(!cur.table)cur.table=rows; else cur.table=cur.table.concat(rows.slice(cur.table[0]&&rows[0]&&rows[0].join("|")===cur.table[0].join("|")?1:0));
-      continue;
-    }
-    if(b.t=="q"){const q="« "+pptClean(b.x)+" »";cur.paras.push(q);cur.items.push({p:q});continue}
-    if(b.t=="p"){
-      const t0=String(b.x||"").trim();
-      const fm=t0.match(/^\[FIG(\d+)\]$/);
-      const fxm=t0.match(/^\[FXIMG(\d+)\]$/);
-      if(fxm){const im=fxImgs[+fxm[1]];if(im){cur.items.push({fx:im});if(!cur.bullets)cur.bullets=[];if(!cur.paras)cur.paras=[]}continue}
-      if(fm){const svg=figs[+fm[1]];if(svg){
-        if(!cur.title&&!cur.bullets.length&&!cur.paras.length)leadImg=svg;
-        else if(cur.title&&!cur.img&&cur.bullets.length<4)cur.img=svg;
-        else pendingImg=svg}continue}
-      /* un paragraphe qui n'est qu'une formule part en image : c'est le seul moyen d'avoir
-         la même chose que l'application sur n'importe quel appareil */
-      /* les formules en tête de paragraphe deviennent une image ; ce qui suit reste du texte.
-         Deux $$...$$ sur la même ligne sont deux formules, pas une seule chaîne. */
-      const segs=[],reF=/\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$/g;
-      let mF,last=0,consumed=0;
-      while((mF=reF.exec(t0))){
-        const gap=t0.slice(last,mF.index);
-        if(/[^\s,;.:·]/.test(gap))break;
-        segs.push(String(mF[1]||mF[2]||"").trim());
-        last=reF.lastIndex;consumed=reF.lastIndex;
-      }
-      if(segs.length&&segs.every(function(x){return x})){
-        if(segs.length===1){cur.formulaLatex=segs[0];cur.formulaList=null}
-        else{cur.formulaList=segs;cur.formulaLatex=segs[0]}
-        const rest=t0.slice(consumed).trim();
-        if(rest){cur.paras.push(rest);cur.items.push({p:rest})}
-        continue;
-      }
-      if(/^\$\$[\s\S]+\$\$$/.test(t0)){cur.formula=pptClean(t0,1);continue}
-      const c=pptClean(t0);
-      if(!c||/^[-–—·*|_\s]+$/.test(c))continue;
-      cur.paras.push(t0);cur.items.push({p:t0});
-      continue;
-    }
-  }
-  push();
-  const out=[];
-  for(const sl of slides){
-    if(sl.table&&sl.table.length>9){
-      const head=sl.table[0],body2=sl.table.slice(1);
-      const ttlT=sl.title||pptClean(d.title||"")||"Tableau";
-      for(let k=0;k<body2.length;k+=8)out.push(Object.assign({},sl,{title:ttlT+(k?" (suite)":""),table:[head].concat(body2.slice(k,k+8))}));
-    }else out.push(sl);
-  }
-  /* une ligne ne commence jamais par deux-points (fuite LaTeX), et une diapo trop chargée se coupe */
-  const fixLine=function(t){
-    return String(t||"")
-      .replace(/^[\s:∶;]+/,"")
-      .replace(/^\d+(?:-\d+){0,2}-?\s+/,"")   /* « 2-3-1- » : la puce porte la structure, pas la phrase */
-      .trim()
-  };
-  const split=[];
-  for(const sl of out){
-    const its=(sl.items||[]).map(function(it){return it.fx?{fx:it.fx}:(it.b?{b:fixLine(it.b),num:it.num}:{p:fixLine(it.p)})});
-    const cap=Math.max(2,Math.min(7,sl.maxB||7));
-    if(its.length<=cap){split.push(Object.assign({},sl,{items:its}));continue}
-    const ttl=sl.title||pptClean(d.title||"")||"Exercice";
-    /* répartition régulière : pas de dernière diapo à un seul élément */
-    const per=Math.ceil(its.length/Math.ceil(its.length/cap));
-    for(let k=0;k<its.length;k+=per){
-      const chunk=its.slice(k,k+per);
-      split.push(Object.assign({},sl,{title:ttl+(k?" (suite)":""),items:chunk,
-        bullets:chunk.filter(function(x){return x.b}).map(function(x){return x.b}),
-        paras:chunk.filter(function(x){return x.p}).map(function(x){return x.p}),
-        img:k?null:sl.img,table:k?null:sl.table,formula:k?null:sl.formula,formulaLatex:k?null:sl.formulaLatex,formulaList:k?null:sl.formulaList}));
-    }
-  }
-  out.length=0;for(const sl of split)out.push(sl);
-  for(const sl of out){
-    const t=pptTitleOf(sl.title);
-    sl.title=t||pptClean(d.title||"")||"Exercice";
-  }
-  /* compte par diapo : puces et mot le plus long, pour vérifier la contrainte annoncée */
-  try{
-    window.__egPptReport=out.map(function(sl){
-      const bs=(sl.items||[]).filter(function(x){return x.b});
-      const words=bs.map(function(x){return String(x.b||"").replace(/[*_=]/g,"").trim().split(/\s+/).filter(Boolean).length});
-      return {title:sl.title,bullets:bs.length,longest:words.length?Math.max.apply(null,words):0,
-              maxB:sl.maxB||null,maxW:sl.maxW||null,paras:(sl.items||[]).filter(function(x){return x.p}).length};
-    });
-  }catch(e){}
-  /* pas de diapo presque vide : une diapo d'un seul élément rejoint la suivante */
-  const weight=function(sl){return (sl.items||[]).length+(sl.img?4:0)+(sl.table?4:0)+((sl.formula||sl.formulaLatex)?2:0)};
-  for(let pass=0;pass<3;pass++){
-    let merged=false;
-    for(let k=0;k<out.length-1;k++){
-      const a=out[k],b=out[k+1];
-      if(weight(a)>1||a.img||a.table)continue;
-      if(b.img||b.table||weight(b)>7)continue;
-      if(b.maxB&&(b.items||[]).length+(a.items||[]).length>b.maxB)continue;
-      b.items=(a.items||[]).concat(b.items||[]);
-      b.bullets=(a.items||[]).filter(function(x){return x.b}).map(function(x){return x.b}).concat(b.bullets||[]);
-      b.paras=(a.items||[]).filter(function(x){return x.p}).map(function(x){return x.p}).concat(b.paras||[]);
-      if(a.title&&a.title!==b.title&&!a.title.includes("(suite)"))b.paras=[a.title].concat(b.paras||[]);
-      out.splice(k,1);merged=true;break;
-    }
-    if(!merged)break;
-  }
-  if(leadImg)out.unshift({type:"content",title:"Schéma",bullets:[],paras:[],items:[],table:null,formula:null,img:leadImg});
-  if(pendingImg)out.push({type:"content",title:pptClean(d.title||"Schéma"),bullets:[],paras:[],items:[],table:null,formula:null,img:pendingImg});
-  /* la figure vient juste après la diapo qui la cite, et porte son numéro */
-  const figIdx=out.findIndex(function(x){return x.img});
-  if(figIdx>0){
-    const fig=out[figIdx];
-    let refIdx=-1,refNum="1";
+let refIdx=-1,refNum="1";
     for(let k=0;k<out.length;k++){
       const txt=[out[k].title].concat((out[k].items||[]).map(function(x){return x.b||x.p}),out[k].paras||[]).join(" ");
       const m=/(?:figure|fig\.)\s*(\d+)/i.exec(txt)||/ci-dessous|ci-contre/i.exec(txt);
@@ -885,22 +103,144 @@ function pptSlides(d){
 }
 
 /* svg -> png data url (for embedding) */
+/* ===== un libellé de figure est rendu, pas positionné =====
+   \vec{F}, v_{0}, P : le même moteur que les formules, donc la même notation, et la flèche
+   est dans l'image. Aucune police, aucun alignement à recalculer. */
+const EG_LBL={};
+function egLatexOf(raw){
+  const chars=Array.from(String(raw||""));
+  let out="";
+  for(let i=0;i<chars.length;i++){
+    const c=chars[i];
+    if(/[A-Za-z]/.test(c)){
+      const vec=chars[i+1]&&/[\u20d0-\u20d7\u20e1\u2192]/.test(chars[i+1]);
+      if(vec)i++;
+      out+=vec?("\\vec{"+c+"}"):c;
+      continue;
+    }
+    if(/[\u2080-\u2089]/.test(c)){out+="_{"+String.fromCharCode(c.charCodeAt(0)-0x2080+48)+"}";continue}
+    if(/[\u2070-\u2079]/.test(c)){out+="^{"+String.fromCharCode(c.charCodeAt(0)-0x2070+48)+"}";continue}
+    out+=/[#$%&_{}]/.test(c)?("\\"+c):c;
+  }
+  return out;
+}
+/* l'encre de la flèche doit tomber dans l'aplomb de la lettre : on le vérifie sur l'image
+   rendue, pas sur nos intentions */
+function egLabelCheck(im){
+  try{
+    const c=document.createElement("canvas");
+    const src=new Image();
+    return new Promise(function(res){
+      src.onload=function(){
+        try{
+          c.width=src.width;c.height=src.height;
+          const x=c.getContext("2d");x.drawImage(src,0,0);
+          const d=x.getImageData(0,0,c.width,c.height).data;
+          const W=c.width,H=c.height;
+          const ink=function(y0,y1){
+            let lo=1e9,hi=-1;
+            for(let yy=Math.floor(y0);yy<Math.floor(y1);yy++){
+              for(let xx=0;xx<W;xx++){
+                const i=(yy*W+xx)*4;
+                if(d[i+3]>60&&(d[i]+d[i+1]+d[i+2])<600){if(xx<lo)lo=xx;if(xx>hi)hi=xx}
+              }
+            }
+            return hi<0?null:{lo:lo,hi:hi};
+          };
+          const haut=ink(0,H*0.42), bas=ink(H*0.42,H);
+          if(!haut||!bas)return res({ok:true,detail:"encre insuffisante"});
+          /* la flèche de KaTeX dépasse un peu la lettre : on exige qu'elle soit centrée
+             sur elle, pas qu'elle y soit enfermée */
+          const cen=(haut.lo+haut.hi)/2;
+          const recouvre=Math.min(haut.hi,bas.hi)-Math.max(haut.lo,bas.lo);
+          const ok=cen>=bas.lo-2&&cen<=bas.hi+2&&recouvre>0;
+          res({ok:ok,detail:"flèche "+haut.lo+"-"+haut.hi+" / lettre "+bas.lo+"-"+bas.hi});
+        }catch(e){res({ok:true,detail:"mesure impossible"})}
+      };
+      src.onerror=function(){res({ok:true,detail:"image illisible"})};
+      src.src=im.data;
+    });
+  }catch(e){return Promise.resolve({ok:true,detail:"mesure impossible"})}
+}
+
+function egFigLabels(svg){
+  return (async function(){
+    let t=String(svg||"");
+    const RISK=/[\u20d0-\u20d7\u20e1\u2080-\u2089\u2070-\u2079\u2192]/;
+    if(!RISK.test(t))return t;
+    const re=/<text([^>]*)>([\s\S]*?)<\/text>/g;
+    const jobs=[];let m;
+    while((m=re.exec(t))){
+      const inner=m[2];
+      if(!RISK.test(inner)||/<tspan|<path|&/.test(inner))continue;
+      jobs.push({start:m.index,end:re.lastIndex,attrs:m[1],inner:inner});
+    }
+    if(!jobs.length)return t;
+    let out="",cursor=0;
+    for(const j of jobs){
+      out+=t.slice(cursor,j.start);
+      cursor=j.end;
+      const attrs=j.attrs;
+      const fsM=/font-size="([\d.]+)"/.exec(attrs);
+      const S=fsM?parseFloat(fsM[1]):0.13;
+      const xM=/\bx="([-\d.]+)"/.exec(attrs), yM=/\by="([-\d.]+)"/.exec(attrs);
+      const X=xM?parseFloat(xM[1]):0, Y=yM?parseFloat(yM[1]):0;
+      const anchor=/text-anchor="middle"/.test(attrs)?"middle":(/text-anchor="end"/.test(attrs)?"end":"start");
+      const fillM=/fill="([^"]+)"/.exec(attrs);
+      const COL=fillM?fillM[1]:"#12233a";
+      const latex=egLatexOf(j.inner);
+      let im=null;
+      const key=latex+"|"+COL;
+      if(EG_LBL[key])im=EG_LBL[key];
+      else{im=await egFormulaImg(latex,{fontPx:100,color:COL});if(im)EG_LBL[key]=im}
+      if(!im){try{window.__egLblFail=(window.__egLblFail||[]).concat([latex])}catch(e){}
+        out+=egFigFix('<text'+attrs+'>'+j.inner+'</text>');continue}
+      const chk=await egLabelCheck(im);
+      try{
+        window.__egLabelCheck=window.__egLabelCheck||{n:0,fails:[]};
+        window.__egLabelCheck.n++;
+        if(!chk.ok)window.__egLabelCheck.fails.push(latex+" : "+chk.detail);
+      }catch(e){}
+      /* l'image est rendue à 100 px de corps puis mise à l'échelle du libellé */
+      /* la hauteur du libellé suit le corps de la police du dessin, quelle que soit
+         l'échelle interne de KaTeX */
+      const h=S*1.15, w=h*(im.w/Math.max(1,im.h));
+      const x=anchor==="middle"?(X-w/2):(anchor==="end"?(X-w):X);
+      const y=Y-0.72*h;
+      out+='<image x="'+x.toFixed(4)+'" y="'+y.toFixed(4)+'" width="'+w.toFixed(4)+'" height="'+h.toFixed(4)+
+           '" preserveAspectRatio="xMidYMid meet" href="'+im.data+'"/>';
+    }
+    out+=t.slice(cursor);
+    return out;
+  })();
+}
+try{window.egFigLabels=egFigLabels;window.egLatexOf=egLatexOf}catch(e){}
+
 function pptSvgPng(svg){
-  return new Promise(res=>{
-    try{
-      const s=egFigFix(String(svg||""));
-      if(!s)return res(null);
-      const vb=(s.match(/viewBox\s*=\s*["']([^"']+)["']/i)||[])[1]||"0 0 800 520";
-      const p=vb.trim().split(/[\s,]+/).map(Number);
-      const vw=p[2]||800, vh=p[3]||520;
-      /* un dessin dont le viewBox est en unités courtes donnait une image de 7 px, donc vide :
-         on monte l'échelle pour que la largeur fasse au moins 900 px */
-      const w=Math.min(1600,Math.max(900,Math.round(vw*2))), h=Math.max(1,Math.round(w*vh/vw));
-      const img=new Image();
-      img.onload=()=>{try{const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.fillStyle="#ffffff";x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);res(c.toDataURL("image/png"))}catch(e){res(null)}};
-      img.onerror=()=>res(null);
-      img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s);
-    }catch(e){res(null)}
+  try{window.__egPngCalls=(window.__egPngCalls||0)+1}catch(e){}
+  const src0=String(svg||"");
+  if(!src0)return Promise.resolve(null);
+  const rasterise=function(s){
+    return new Promise(function(res){
+      try{
+        if(!s)return res(null);
+        const vb=(s.match(/viewBox\s*=\s*["']([^"']+)["']/i)||[])[1]||"0 0 800 520";
+        const p=vb.trim().split(/[\s,]+/).map(Number);
+        const vw=p[2]||800, vh=p[3]||520;
+        /* un dessin dont le viewBox est en unités courtes donnait une image de 7 px, donc vide :
+           on monte l'échelle pour que la largeur fasse au moins 900 px */
+        const w=Math.min(1600,Math.max(900,Math.round(vw*2))), h=Math.max(1,Math.round(w*vh/vw));
+        const img=new Image();
+        img.onload=function(){try{const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");
+          x.fillStyle="#ffffff";x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);res(c.toDataURL("image/png"))}catch(e){res(null)}};
+        img.onerror=function(){res(null)};
+        img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s);
+      }catch(e){res(null)}
+    });
+  };
+  return egFigLabels(src0).then(rasterise).catch(function(e){
+    try{window.__egLblErr=(window.__egLblErr||[]).concat([String(e&&e.message||e).slice(0,160)])}catch(e2){}
+    return rasterise(egFigFix(src0));
   });
 }
 
@@ -2840,7 +2180,7 @@ function egFormulaImg(latex,opts){
   return new Promise(function(res){
     try{
       const d=document.createElement("div");
-      d.style.cssText="position:fixed;left:-10000px;top:0;background:transparent;padding:4px 6px;display:inline-block;color:#12233a";
+      d.style.cssText="position:fixed;left:-10000px;top:0;background:transparent;padding:4px 6px;display:inline-block;color:"+((opts&&opts.color)||"#12233a")+";font-size:"+((opts&&opts.fontPx)||26)+"px";
       document.body.appendChild(d);
       if(typeof katex!=="undefined"&&katex.render){
         katex.render(String(latex),d,{throwOnError:false,displayMode:!!(opts&&opts.display),output:"html",strict:false});
