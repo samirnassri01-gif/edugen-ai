@@ -1,3 +1,9 @@
+  if(pendingImg)out.push({type:"content",title:pptClean(d.title||"Schéma"),bullets:[],paras:[],items:[],table:null,formula:null,img:pendingImg});
+  /* la figure vient juste après la diapo qui la cite, et porte son numéro */
+  const figIdx=out.findIndex(function(x){return x.img});
+  if(figIdx>0){
+    const fig=out[figIdx];
+    let refIdx=-1,refNum="1";
     for(let k=0;k<out.length;k++){
       const txt=[out[k].title].concat((out[k].items||[]).map(function(x){return x.b||x.p}),out[k].paras||[]).join(" ");
       const m=/(?:figure|fig\.)\s*(\d+)/i.exec(txt)||/ci-dessous|ci-contre/i.exec(txt);
@@ -164,7 +170,10 @@ function egLabelCheck(im){
 
 function egFigLabels(svg){
   return (async function(){
-    let t=String(svg||"");
+    /* l'étape de collage du texte insère des espaces invisibles (U+2060) partout, y compris
+       dans les attributs SVG : « points="1.7,⁠3.05" » n'est plus une liste de nombres et le
+       rasteriseur abandonne la forme sans rien dire. On les retire avant de dessiner. */
+    let t=String(svg||"").replace(/[\u2060\u200b\u200c\u200d\ufeff]/g,"");
     const RISK=/[\u20d0-\u20d7\u20e1\u2080-\u2089\u2070-\u2079\u2192]/;
     if(!RISK.test(t))return t;
     const re=/<text([^>]*)>([\s\S]*?)<\/text>/g;
