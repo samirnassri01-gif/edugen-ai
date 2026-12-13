@@ -1,0 +1,1726 @@
+function pptSvgPng(svg){
+  return new Promise(res=>{
+    try{
+      const s=String(svg||"");
+      if(!s)return res(null);
+      const vb=(s.match(/viewBox\s*=\s*["']([^"']+)["']/i)||[])[1]||"0 0 800 520";
+      const p=vb.trim().split(/[\s,]+/).map(Number);
+      const vw=p[2]||800, vh=p[3]||520;
+      const k=2, w=Math.min(1600,Math.round(vw*k)), h=Math.round(w*vh/vw);
+      const img=new Image();
+      img.onload=()=>{try{const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.fillStyle="#ffffff";x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);res(c.toDataURL("image/png"))}catch(e){res(null)}};
+      img.onerror=()=>res(null);
+      img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s);
+    }catch(e){res(null)}
+  });
+}
+
+/* largeur approchée d'un texte en gras Arial : 0,55 em par caractère.
+   Un titre se réduit par paliers jusqu'à tenir sur une ligne, et seulement ensuite il se coupe. */
+function pptOneLine(t,maxIn,hi,lo){
+  const n=String(t||"").length;
+  if(!n)return hi;
+  let fs=hi;
+  while(fs>lo && (n*fs*0.585)/72>maxIn)fs-=1;   /* 0,585 em : Arial gras */
+  return fs;
+}
+function pptLastLineWords(t,maxIn,fs){
+  const n=String(t||"").length;
+  const cpl=Math.max(8,(maxIn*72)/(fs*0.55));
+  const lines=Math.ceil(n/cpl);
+  if(lines<2)return 0;
+  return Math.ceil((n-(lines-1)*cpl)/8);      /* ~8 caractères par mot : moins d'un mot restant */
+}
+/* date du jour en français, au fuseau du Maroc, jamais une chaîne écrite d'avance */
+function egDateFR(){
+  const M=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+  try{
+    const p=new Intl.DateTimeFormat("fr-FR",{timeZone:"Africa/Casablanca",day:"numeric",month:"numeric",year:"numeric"}).formatToParts(new Date());
+    const g=function(t){const x=p.find(function(k){return k.type===t});return x?x.value:""};
+    const d=parseInt(g("day"),10), mo=parseInt(g("month"),10), y=g("year");
+    if(d&&mo&&y)return d+" "+M[mo-1]+" "+y;
+  }catch(e){}
+  const n=new Date();
+  return n.getDate()+" "+M[n.getMonth()]+" "+n.getFullYear();
+}
+/* ===== situation-problème : une seule source pour la fiche et le diaporama =====
+   La fiche porte la « Mise en situation » (paragraphe déclenchant + questions). Le diaporama
+   ne la régénère pas : il reprend mot pour mot celle de la fiche de la même leçon, lue dans DB.
+   Pas de fiche pour cette leçon : pas de diapo, plutôt qu'un texte différent de celui de la fiche. */
+/* Extraction de la mise en situation d'une fiche, tolérante à la forme réelle d'une fiche :
+   titre en ##, ### ou ####, en gras sans dièse, avec deux-points ou parenthèse après,
+   majuscules, « situation problème », et l'arabe « وضعية الانطلاق ». */
+function egSitText(md){
+  const lines=String(md==null?"":md).split(/\r?\n/);
+  const isHead=function(l){return /^\s*#{1,6}\s+\S/.test(l)||/^\s*\*\*[^*]+\*\*\s*$/.test(l)};
+  const headTxt=function(l){return l.replace(/^\s*#{1,6}\s+/,"").replace(/^\s*\*\*/,"").replace(/\*\*\s*$/,"").trim()};
+  const nrm=function(x){return String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")};
+  const KEY=[/mise en situation/,/situation\s*[- ]?\s*probleme/,/situation d.apprentissage/,/\u0648\u0636\u0639\u064a\u0629 \u0627\u0644\u0627\u0646\u0637\u0644\u0627\u0642/];
+  let start=-1;
+  for(let i=0;i<lines.length;i++){
+    if(!isHead(lines[i]))continue;
+    const t=nrm(headTxt(lines[i]));
+    if(KEY.some(function(k){return k.test(t)})){start=i;break}
+  }
+  if(start<0)return "";
+  const out=[];
+  for(let i=start+1;i<lines.length;i++){
+    if(isHead(lines[i]))break;
+    out.push(lines[i]);
+  }
+  return out.join("\n").trim();
+}
+function egSituationFor(d){
+  try{
+    const n=function(x){return String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").replace(/\s+/g," ").trim()};
+    const key=n(d&&d.title), lvl=n(d&&d.level);
+    if(!key)return "";
+    const pick=function(list){
+      return (list||[]).filter(function(x){
+        return x&&String(x.kind||"")==="fiche"&&n(x.title)===key&&(!x.level||!lvl||egLvlCode(x.level)===egLvlCode(d&&d.level));
+      });
+    };
+    let cand=[];
+    try{if(typeof DB!=="undefined"&&DB&&DB.length)cand=pick(DB)}catch(e){}
+    if(!cand.length){
+      /* la fiche peut n'être que dans le stockage local : on regarde là aussi */
+      try{
+        for(let i=0;i<localStorage.length;i++){
+          const k=localStorage.key(i);
+          if(!k||k.indexOf("edugen_")!==0)continue;
+          let v=null;try{v=JSON.parse(localStorage.getItem(k))}catch(e){continue}
+          if(!v)continue;
+          if(Object.prototype.toString.call(v)==="[object Array]")cand=cand.concat(pick(v));
+          else if(v&&typeof v==="object"&&String(v.kind||"")==="fiche")cand=cand.concat(pick([v]));
+        }
+      }catch(e){}
+    }
+    if(!cand.length){
+      /* le niveau ne correspond à aucune fiche : si une seule fiche porte ce titre, c'est elle */
+      const same=[];
+      const scan=function(list){for(const x of (list||[])){if(x&&String(x.kind||"")==="fiche"&&n(x.title)===key)same.push(x)}};
+      try{if(typeof DB!=="undefined"&&DB)scan(DB)}catch(e){}
+      try{
+        for(let i=0;i<localStorage.length;i++){
+          const k=localStorage.key(i);
+          if(!k||k.indexOf("edugen_")!==0)continue;
+          let v=null;try{v=JSON.parse(localStorage.getItem(k))}catch(e){continue}
+          if(Object.prototype.toString.call(v)==="[object Array]")scan(v);
+          else if(v&&typeof v==="object")scan([v]);
+        }
+      }catch(e){}
+      if(same.length===1)cand=same;
+    }
+    const chosen=egPickFiche(cand,"mise en situation du diaporama");
+    if(!chosen)return "";
+    const md=String(chosen.md||"");
+    EG_FICHE_MEMO={key:String(d&&d.title||"").toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g," ").trim()+"|"+egLvlCode(d&&d.level),md:md};
+    return egSitText(md);
+  }catch(e){return ""}
+}
+/* La ligne de niveau ne répète pas deux fois la même chose : « 3AC (Collège) · Tronc commun collège »
+   disait le collège deux fois. On garde le niveau, et la filière seulement si elle ajoute une information. */
+function egKicker(d){
+  const base=(DN(d.kind,"fr")||"Document").toUpperCase();
+  const lvl=d.level?LV(d.level):"";
+  const n=function(x){return String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim()};
+  let stream=String(d.stream||"").trim();
+  const nl=n(lvl), ns=n(stream);
+  if(stream){
+    const collDefault=/^tronc commun( college)?$/.test(ns);
+    const sameAsLevel=ns===nl||nl.indexOf(ns)>=0||ns.indexOf(nl)>=0;
+    const CYCLE=["college","lycee","qualifiant","primaire"];
+    const sharedCycle=CYCLE.some(function(c){return nl.indexOf(c)>=0&&ns.indexOf(c)>=0});
+    const tcLevel=/^tronc commun/.test(ns)&&(nl==="tc"||nl.indexOf("tronc commun")>=0);
+    if(sameAsLevel||sharedCycle||tcLevel)stream="";
+  }
+  return base+(lvl?" · "+lvl:"")+(stream?" · "+stream:"");
+}
+
+
+
+/* « 3AC » et « 3AC (Collège) » désignent le même niveau : comparer sur le code, sinon le même
+   document peut être trouvé par un chemin et pas par l'autre (provenance mélangée dans un diaporama). */
+function egLvlCode(x){
+  const n=String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+  return n?n.split(" ")[0]:"";
+}
+/* une seule fiche par génération : la consigne et le rendu doivent lire le même document */
+var EG_FICHE_MEMO=null;
+function egFicheResolved(title,level,why){
+  const key=String(title||"").toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g," ").trim()+"|"+egLvlCode(level);
+  if(EG_FICHE_MEMO&&EG_FICHE_MEMO.key===key)return EG_FICHE_MEMO.md;
+  const md=egFicheMdFor(title,level,why);
+  EG_FICHE_MEMO={key:key,md:md};
+  return md;
+}
+/* Deux fiches peuvent porter le même titre et le même niveau (il en a deux sur son appareil).
+   Prendre « la dernière trouvée » est arbitraire et silencieux : on prend la plus récemment
+   enregistrée et on note laquelle, pour qu'un mauvais choix se voie dans le rapport. */
+function egPickFiche(cand,why){
+  try{
+    if(!cand||!cand.length)return null;
+    const ts=function(x){const t=Number(x&&x.ts);return isFinite(t)?t:0};
+    const sorted=cand.slice().sort(function(a,b){return ts(b)-ts(a)});
+    const pick=sorted[0];
+    /* plusieurs fiches portent ce titre : on le dit, pour que le choix ne soit pas silencieux */
+    if(sorted.length>1){
+      try{
+        const dt=new Date(ts(pick));
+        const jour=isFinite(dt.getTime())?dt.toLocaleDateString("fr-FR",{day:"2-digit",month:"long",year:"numeric"}):"date inconnue";
+        toast(egUpdL?egUpdL("Diaporama construit à partir de la fiche du "+jour+" ("+sorted.length+" fiches portent ce titre).","تم بناء العرض من الجذاذة بتاريخ "+jour+"."):("Fiche du "+jour));
+      }catch(e){}
+    }
+    try{
+      window.__egFichePick=(window.__egFichePick||[]).concat([{
+        demande:why||"", choisie:{id:String(pick&&pick.id||""),titre:String(pick&&pick.title||""),niveau:String(pick&&pick.level||""),ts:ts(pick)},
+        candidates:sorted.map(function(x){return {id:String(x&&x.id||""),ts:ts(x)}})
+      }]);
+    }catch(e){}
+    return pick;
+  }catch(e){return cand[cand.length-1]}
+}
+/* ===== le plan du diaporama EST le déroulement de la fiche =====
+   La fiche est le plan de la leçon ; le diaporama en est la version projetée. On lit les étapes
+   du déroulement de la fiche de la même leçon et on les impose, dans leur ordre, à la génération.
+   Une étape sautée ou inversée est un défaut ; une diapo en plus (résumé, exemple, exercice) est permise,
+   à condition qu'elle n'invente aucun fait et aucun nombre. */
+function egFicheMdFor(title,level){
+  try{
+    const n=function(x){return String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").replace(/\s+/g," ").trim()};
+    const key=n(title), lvl=n(level);
+    if(!key)return "";
+    const ok=function(x){return x&&String(x.kind||"")==="fiche"&&n(x.title)===key&&(!x.level||!lvl||egLvlCode(x.level)===egLvlCode(level))};
+    let cand=[];
+    try{if(typeof DB!=="undefined"&&DB&&DB.length)cand=DB.filter(ok)}catch(e){}
+    if(!cand.length){
+      try{
+        for(let i=0;i<localStorage.length;i++){
+          const k=localStorage.key(i);
+          if(!k||k.indexOf("edugen_")!==0)continue;
+          let v=null;try{v=JSON.parse(localStorage.getItem(k))}catch(e){continue}
+          if(!v)continue;
+          if(Object.prototype.toString.call(v)==="[object Array]")cand=cand.concat(v.filter(ok));
+          else if(ok(v))cand.push(v);
+        }
+      }catch(e){}
+    }
+    if(!cand.length){
+      const same=[];
+      const scan=function(list){for(const x of (list||[])){if(x&&String(x.kind||"")==="fiche"&&n(x.title)===key)same.push(x)}};
+      try{if(typeof DB!=="undefined"&&DB)scan(DB)}catch(e){}
+      try{
+        for(let i=0;i<localStorage.length;i++){
+          const k=localStorage.key(i);
+          if(!k||k.indexOf("edugen_")!==0)continue;
+          let v=null;try{v=JSON.parse(localStorage.getItem(k))}catch(e){continue}
+          if(!v)continue;
+          if(Object.prototype.toString.call(v)==="[object Array]")scan(v);
+          else scan([v]);
+        }
+      }catch(e){}
+      if(same.length===1)cand=same;
+    }
+    const chosen=egPickFiche(cand,"déroulement du diaporama");
+    if(!chosen)return "";
+    return String(chosen.md||"");
+  }catch(e){return ""}
+}
+/* étapes du déroulement, dans l'ordre : « I. Introduction et rappels », « 1.1 Notion d'ion », … */
+function egStages(md){
+  const out=[];
+  try{
+    const lines=String(md||"").split(/\r?\n/);
+    let on=false;
+    for(const raw of lines){
+      const l=raw.trim();
+      if(/^#{2,4}\s+/.test(l)){
+        const t=l.replace(/^#{2,4}\s+/,"").toLowerCase();
+        if(/d[ée]roulement|سير الدرس/.test(t)){on=true;continue}
+        if(on)break;
+        continue;
+      }
+      if(!on)continue;
+      if(!/^\|/.test(l))continue;
+      if(/^\|[\s:\-|]+\|?$/.test(l))continue;
+      const cell=l.replace(/^\|/,"").split("|")[0].trim().replace(/\*\*/g,"").trim();
+      if(!cell)continue;
+      if(/^(étapes?|etapes?|المراحل?)$/i.test(cell))continue;
+      const m=/^([IVX]+\.|\d+(?:\.\d+)*\.?)\s*(.+)$/.exec(cell);
+      const label=m?(m[1].replace(/\.$/,"")+" "+m[2].trim()):cell;
+      if(label&&out.indexOf(label)<0)out.push(label);
+    }
+  }catch(e){}
+  return out;
+}
+function egStagesBlock(ctx){
+  try{
+    const md=egFicheResolved(ctx&&ctx.title,ctx&&ctx.level,"déroulement du diaporama");
+    const st=md?egStages(md):[];
+    let b="\nPLAN IMPOSÉ — le diaporama suit le déroulement de la fiche pédagogique de cette leçon :\n";
+    if(st.length){
+      b+=st.map(function(x,i){return (i+1)+". "+x}).join("\n")+"\n";
+      b+="Reprends ces étapes dans cet ordre, sans en sauter et sans les inverser : le titre de chaque diapositive est le titre de l'étape (ou son sous-titre), et une étape donne une ou deux diapositives selon ce qu'elle contient. Garde la numérotation de la fiche telle quelle : ne renumérote pas, ne fusionne pas deux étapes, et n'ajoute aucune étape numérotée que la fiche n'a pas.\n";
+    }else{
+      b+="(Aucune fiche de cette leçon n'est enregistrée : construis le plan dans l'ordre logique de la leçon.)\n";
+    }
+    b+="Tu peux AJOUTER un résumé, un exemple et un exercice, car le diaporama est un support projeté et non une copie du plan. Tu ne peux jamais inventer : chaque fait vient de la fiche ou de la leçon, et chaque valeur chiffrée doit être calculable à partir des données de la leçon. Un exemple sans données à calculer donne l'observation et le raisonnement, jamais une mesure inventée.\n";
+    return b;
+  }catch(e){return ""}
+}
+
+async function pptBuild(d){
+  if(typeof PptxGenJS==="undefined")throw new Error("pptxgenjs absent");
+  const pptx=new PptxGenJS();
+  pptx.defineLayout({name:"EG16x9",width:PPT_W,height:PPT_H});
+  pptx.layout="EG16x9";
+  pptx.author="EduGen AI";pptx.company="EduGen AI";pptx.title=String(d.title||"");
+  const kick=egKicker(d);
+  const prof=(typeof PROF!=="undefined")?String(PROF||""):"";
+  const foot=(s,n)=>{s.addText(prof,{x:0.9,y:6.95,w:7,h:0.3,fontSize:10,color:PPTC.muted,fontFace:PPT_FONT});
+    s.addText(String(n),{x:11.9,y:6.95,w:0.6,h:0.3,fontSize:10,color:PPTC.muted,fontFace:PPT_FONT,align:"right"})};
+
+  /* cover */
+  let s=pptx.addSlide();
+  s.background={color:PPTC.bg};
+  /* emblème officiel : hauteur imposée, largeur déduite du rapport, jamais étiré */
+  const LOGO_H=1.15, LOGO_AR=1;             /* fichier 400x400 : rapport 1 */
+  let logoX=0.40, logoRight=logoX;
+  try{
+    if(typeof EG_LOGO==="string"&&EG_LOGO.indexOf("data:image")===0){
+      const lw=LOGO_H*LOGO_AR;
+      s.addImage({data:EG_LOGO,x:logoX,y:0.40,w:lw,h:LOGO_H,sizing:{type:"contain",w:lw,h:LOGO_H}});
+      logoRight=logoX+lw;
+    }
+  }catch(e){}
+  /* la ligne de niveau se décale à droite de l'emblème pour ne pas le heurter */
+  const kickX=(logoRight>logoX)?(logoRight+0.22):0.9;
+  s.addText(kick,{x:kickX,y:0.82,w:12.4-kickX,h:0.35,fontSize:13,bold:true,color:PPTC.accent,fontFace:PPT_FONT,charSpacing:1});
+  const covT=pptClean(d.title||"");
+  const covFs=pptOneLine(covT,11.4,42,32);     /* une ligne, jamais un mot orphelin, plancher 32 pt */
+  s.addText(covT,{x:0.9,y:1.80,w:11.5,h:0.80,fontSize:covFs,bold:true,color:PPTC.ink,fontFace:PPT_FONT,valign:"top"});
+  /* nom du professeur à gauche, date du jour à droite ; jamais de date écrite en dur */
+  {
+    const nm=String(prof||"").trim();
+    if(nm)s.addText(nm,{x:0.9,y:2.74,w:7.2,h:0.34,fontSize:16,bold:true,color:PPTC.ink,fontFace:PPT_FONT,valign:"middle"});
+    s.addText(egDateFR(),{x:8.4,y:2.76,w:4.0,h:0.32,fontSize:14,color:PPTC.muted,fontFace:PPT_FONT,align:"right",valign:"middle"});
+  }
+  s.addShape(pptx.ShapeType.rect,{x:0.9,y:2.46,w:1.7,h:0.07,fill:{color:PPTC.accent},line:{color:PPTC.accent,width:0}});
+  s.addText(pptClean(DN(d.kind,"fr")||"")+(d.stream?" — "+d.stream:""),{x:0.9,y:3.36,w:11.5,h:0.5,fontSize:18,color:PPTC.muted,fontFace:PPT_FONT});
+  foot(s,1);
+
+  const slides=pptSlides(d);
+  let n=1;
+  for(const sl of slides){
+    n++;
+    s=pptx.addSlide();
+    s.background={color:PPTC.bg};
+    s.addText(kick,{x:0.9,y:0.55,w:11.5,h:0.3,fontSize:11,bold:true,color:PPTC.accent,fontFace:PPT_FONT,charSpacing:1});
+    /* titre de diapo de contenu : 32 pt fixe. S'il ne tient pas sur une ligne, il passe à la ligne
+       plutôt que de rétrécir — un titre qui rapetisse d'une diapo à l'autre ne hiérarchise plus rien. */
+    const tfs=32;
+    try{
+      const cpl32=Math.max(10,(11.6*72)/(32*0.60));           /* caractères par ligne à 32 pt */
+      const nl=Math.ceil(String(sl.title||"").length/cpl32);
+      if(nl>1){
+        window.__egPptWrapped=window.__egPptWrapped||[];
+        window.__egPptWrapped.push({t:String(sl.title||""),lignes:nl});
+      }
+    }catch(e){}
+    s.addText(sl.title||"",{x:0.9,y:0.92,w:11.6,h:1.05,fontSize:tfs,bold:true,color:PPTC.ink,fontFace:PPT_FONT,valign:"top"});
+    s.addShape(pptx.ShapeType.line,{x:0.9,y:1.86,w:11.5,h:0,line:{color:PPTC.rule,width:1}});
+
+    if(sl.img){
+      const png=/^data:image\//.test(String(sl.img))?sl.img:await pptSvgPng(sl.img);
+      s.addShape(pptx.ShapeType.rect,{x:0.9,y:2.0,w:11.5,h:4.35,fill:{color:PPTC.panel},line:{color:PPTC.pedge,width:1}});
+      if(png){
+        s.addShape(pptx.ShapeType.rect,{x:1.35,y:2.2,w:10.6,h:3.95,fill:{color:"FFFFFF"},line:{color:"FFFFFF",width:0}});
+        s.addImage({data:png,x:1.5,y:2.3,w:10.3,h:3.75,sizing:{type:"contain",w:10.3,h:3.75}});
+      }
+      if(sl.paras.length)s.addText(pptRuns(sl.paras.join(" "),{fontSize:13,color:PPTC.muted}),{x:0.9,y:6.42,w:11.5,h:0.42,fontFace:PPT_FONT});
+      foot(s,n);continue;
+    }
+    if(sl.table){
+      s.addShape(pptx.ShapeType.rect,{x:0.9,y:2.0,w:11.5,h:4.6,fill:{color:PPTC.panel},line:{color:PPTC.pedge,width:1}});
+      const rows=sl.table.map((r,i)=>r.map(c=>({text:c,options:{
+        fill:{color:i===0?PPTC.pedge:PPTC.panel},color:PPTC.ink,bold:i===0,fontSize:13,fontFace:PPT_FONT,valign:"top"
+      }})));
+      s.addTable(rows,{x:1.05,y:2.15,w:11.2,fontSize:13,fontFace:PPT_FONT,color:PPTC.ink,border:{type:"solid",color:PPTC.rule,pt:1}});
+      foot(s,n);continue;
+    }
+    if(sl.formula){
+      s.addShape(pptx.ShapeType.rect,{x:0.9,y:2.05,w:11.5,h:1.9,fill:{color:PPTC.panel},line:{color:PPTC.pedge,width:1}});
+      s.addShape(pptx.ShapeType.rect,{x:0.9,y:2.05,w:0.08,h:1.9,fill:{color:PPTC.accent},line:{color:PPTC.accent,width:0}});
+      s.addText(sl.formula,{x:1.2,y:2.3,w:10.9,h:1.4,fontSize:34,bold:true,color:PPTC.ink,fontFace:PPT_FONT,align:"center",valign:"middle"});
+    }
+    const seq=(sl.items&&sl.items.length)?sl.items:sl.bullets.map(b=>({b})).concat(sl.paras.map(p=>({p})));
+    const top=sl.formula?4.15:2.05, bottom=sl.fig?6.28:6.86;   /* la colonne étroite s'arrête avant le pied de page */
+    /* texte de la diapo, dans l'ordre, avec l'énoncé imprimé à sa place dans la suite */
+    const txts=seq.filter(function(x){return !x.fx}).map(function(x){return pptClean(x.b||x.p)}).filter(function(t){return t});
+    const chars=txts.reduce(function(a,t){return a+t.length},0);
+    let fsN=22;                                  /* corps de texte à 22 pt : le titre garde la main */
+    if(chars>900)fsN=Math.max(16,fsN-3);
+    else if(chars>640)fsN=Math.max(17,fsN-2);
+    const textW=sl.fig?7.45:11.4;              /* figure à droite : la colonne de texte s'arrête à 8,4 po */
+    const cpl=function(fs2){return Math.max(14,(textW*72)/(fs2*0.60))};
+    const hLine=function(t,fs2){return (Math.max(1,Math.ceil(String(t).length/cpl(fs2)))*(fs2*1.32)+10)/72};
+    /* hauteur de la découpe : son texte imprimé prend la taille du texte de la diapo */
+    const fxH=function(fx,fs2){
+      let h=(Number(fx.h)||26)/(Number(fx.fs)||11)*fs2/72;
+      h=Math.max(0.42,Math.min(1.30,h));
+      const ar=Number(fx.ar)||6;
+      if(h*ar>11.4)h=11.4/ar;
+      return h;
+    };
+    const need=function(fs2){
+      let y=0,run=0;
+      const flush=function(){if(run){y+=run;run=0}};
+      for(const x of seq){
+        if(x.fx){flush();y+=fxH(x.fx,fs2)+0.20}
+        else run+=hLine(sl.raw?String(x.b||x.p).replace(/\*\*/g,""):pptClean(x.b||x.p),fs2);
+      }
+      flush();return y;
+    };
+    while(fsN>13&&need(fsN)>bottom-top)fsN-=1;
+    if(seq.length){
+      let y=top,run=[];
+      const flush=function(){
+        if(!run.length)return;
+        const hh=run.reduce(function(a,t){return a+hLine(t,fsN)},0)+0.10;
+        s.addText(run,{x:0.95,y:y,w:textW,h:hh,fontSize:fsN,bold:true,color:PPTC.ink,fontFace:PPT_FONT,valign:"top",lineSpacingMultiple:1.22,paraSpaceAfter:10});
+        y+=hh;run=[];
+      };
+      for(const it of seq){
+        if(it.fx){
+          flush();
+          const h=fxH(it.fx,fsN), w=Math.min(11.4,h*(Number(it.fx.ar)||6));
+          s.addShape(pptx.ShapeType.rect,{x:0.9,y:y,w:Math.min(11.5,w+0.24),h:h+0.16,fill:{color:"FFFFFF"},line:{color:PPTC.pedge,width:0.75}});
+          s.addImage({data:it.fx.u,x:0.95,y:y+0.08,w:w,h:h});
+          y+=h+0.16+0.16;
+          continue;
+        }
+        const t=sl.raw?String(it.b||it.p).replace(/\*\*/g,""):pptClean(it.b||it.p);
+        if(it.num)run.push({text:it.num+". "+t,options:{breakLine:true}});
+        else run.push(it.b?{text:t,options:{bullet:{code:"25CF"},breakLine:true}}:{text:t,options:{breakLine:true}});
+      }
+      flush();
+    }
+    try{
+      window.__egFigRender=window.__egFigRender||[];
+      const bad=(sl.figChecks||[]).filter(function(c){return !c.ok});
+      window.__egFigRender.push({n:n,t:sl.title,fig:sl.fig||null,svg:!!sl.figSvg,box:sl.figBox||null,
+        failed:bad.map(function(c){return c.name+" : "+c.detail}),why:sl.figWhy||""});
+    }catch(e){}
+    if(sl.fig){
+      try{
+        const png=await pptSvgPngT(sl.figSvg||"");
+        try{const R=window.__egFigRender[window.__egFigRender.length-1];R.png=png?1:0;
+          if(!png)R.failed=(R.failed||[]).concat(["encodage PNG : échec"]);}catch(e){}
+        if(png){
+          /* la colonne 8,9 -> 12,5 po : l'image garde la forme du dessin et se cale en haut */
+          const vb=(window.__egFigRender&&window.__egFigRender[window.__egFigRender.length-1]||{}).box||[0,0,3.6,4.4];
+          const ar=Math.max(0.2,vb[2]/vb[3]);
+          let fw=3.6,fh=fw/ar;if(fh>4.4){fh=4.4;fw=fh*ar}
+          s.addImage({data:png,x:8.9+(3.6-fw)/2,y:1.95,w:fw,h:fh});
+        }
+      }catch(e){}
+    }
+    foot(s,n);
+  }
+  const blob=await pptx.write({outputType:"blob"});
+  return blob;
+}
+async function ui_ppt(id){
+  const d=DB.find(x=>x.id==id);if(!d)return;
+  try{
+    let issues=[];try{if(typeof egCoherence==="function")issues=egCoherence(d.md)||[]}catch(e){}
+    if(issues.length)toast("Cohérence : "+issues.length+" point(s) à vérifier avant de projeter");
+    toast("PPT…");const b=await pptBuild(d);
+    const nm=(String(d.title||"Diaporama").replace(/[\\/:*?"<>|]/g,"-").slice(0,80)||"Diaporama")+".pptx";
+    await dl(b,nm);
+  }catch(e){toast("PPT : "+(e&&e.message||e))}
+}
+
+/* ===== EduGen AI — Expérience animée (look A) ===== */
+const AN_W=1280,AN_H=720;
+const ANC={bg:"#0D1525",panel:"#162238",pedge:"#283A58",ink:"#EAF1FA",muted:"#98A8C0",
+  accent:"#3FC1CE",accent2:"#70DEE8",amber:"#F0A24A",rule:"#2E3E5A",plane:"#96A8C2",
+  base:"#4A5C7A",dot:"#70829C",blockf:"#1E2D48"};
+const AN_F='Nunito, "DejaVu Sans", Arial, sans-serif';
+const AN_WPS=1.7;            /* débit de la voix (mots/s) mesuré sur les vidéos validées */
+const AN_MAX=75;             /* plafond de durée (s) : enregistrement temps réel sur téléphone */
+
+function anNum(x,dv,lo,hi){const n=parseFloat(String(x).replace(",","."));if(!isFinite(n))return dv;return Math.max(lo,Math.min(hi,n))}
+function anWords(s){return String(s||"").trim().split(/\s+/).filter(Boolean).length}
+function anCaption(t){
+  const s=String(t||"").replace(/\s+/g," ").trim();
+  if(!s)return "";
+  const m=s.match(/^(.{15,110}?[.!?])(\s|$)/);
+  if(m)return m[1];
+  return s.length>110?s.slice(0,107).replace(/\s+\S*$/,"")+"\u2026":s;
+}
+const AN_LABEL=/^(ce que montre|ce qu.il faut|observations?|conclusion|protocole|montage|sch[e\u00e9]ma|mat[e\u00e9]riel|bilan)\b/i;
+
+function anNormBeat(b){
+  if(!b||typeof b!=="object")return null;
+  const cap=pptClean(b.caption||b.cap||"");
+  const nar=pptClean(b.narration||b.nar||"");
+  if(!cap&&!nar)return null;
+  const f=b.figure||b.fig||{};
+  const want=String(f.kind||"").trim().toLowerCase();
+  const KIND=["incline","table","titration","phcurve","none"];
+  const kind=KIND.includes(want)?want:"none";
+  const cap2=(!cap||AN_LABEL.test(cap))?(anCaption(nar)||cap):cap;
+  const arr=(Array.isArray(f.arrows)?f.arrows:["P","R"]).filter(a=>["P","R","RN","f"].includes(a));
+  const p=b.panel||{};
+  return {
+    caption:cap2.slice(0,400),narration:nar.slice(0,400),
+    figure:{kind,want,angle:anNum(f.angle,15,5,60),marks:Math.round(anNum(f.marks,6,0,8)),
+      s:anNum(f.s,0.1,0,1),s2:anNum(f.s2===undefined?f.s:f.s2,0.1,0,1),
+      arrows:arr,alpha:f.alpha!==false,arrowP:anNum(f.arrowP,140,100,170)},
+    panel:{speed:p.speed===null?"":String(p.speed||"").slice(0,24),
+      sum:p.sum===null?"":String(p.sum||"").slice(0,24),
+      vals:(Array.isArray(p.vals)?p.vals:[]).map(v=>pptClean(v)).filter(Boolean).slice(0,4)},
+    dur:0
+  };
+}
+function anParse(d){
+  const md=String(d.md||"");
+  let sb=null;
+  const m=md.match(/```anim[ \t]*\r?\n([\s\S]*?)```/);
+  if(m){try{sb=JSON.parse(m[1].trim())}catch(e){try{sb=parseJson(m[1])}catch(e2){sb=null}}}
+  let beats=[];
+  if(sb&&Array.isArray(sb.beats))beats=sb.beats.map(anNormBeat).filter(Boolean);
+  if(beats.length<2)beats=anBeatsFromMd(d);
+  beats=beats.slice(0,8);
+  /* aucun dispositif reconnu : on le déduit du texte du document, sinon la figure resterait vide */
+  try{
+    if(beats.length&&beats.every(x=>!x.figure||x.figure.kind==="none")){
+      const txt=String((sb&&sb.title)||"")+" "+String(d.title||"")+" "+String(d.md||"").slice(0,1500);
+      const k=/courbe\s+ph|ph\s*=\s*f/i.test(txt)?"phcurve":(/dosage|titrage|burette|ph-?m[eè]tre|acide|base|b[eé]cher/i.test(txt)?"titration":(/plan\s+inclin|pente/i.test(txt)?"incline":(/table\s+horizont/i.test(txt)?"table":"none")));
+      if(k!=="none")beats.forEach(x=>{x.figure.kind=k;x.figure.want=k});
+    }
+  }catch(e){}
+  for(const b of beats){const w=anWords(b.narration||b.caption);b.dur=Math.max(3,Math.min(16,Math.round((w/AN_WPS+0.9)*10)/10))}
+  let total=beats.reduce((a,b)=>a+b.dur,0);
+  if(total>AN_MAX){const k=AN_MAX/total;for(const b of beats)b.dur=Math.max(2.5,b.dur*k);total=beats.reduce((a,b)=>a+b.dur,0)}
+  const fch=(beats.find(b=>b.figure&&(b.figure.kind==="titration"||b.figure.kind==="phcurve"))||{}).figure||null;
+  return {title:pptClean((sb&&sb.title)||d.title||""),kicker:(sb&&sb.kicker)||("PHYSIQUE-CHIMIE · "+LV(d.level||"")),
+    chem:anChem(sb,fch),beats,total:Math.round(total*10)/10};
+}
+function anBeatsFromMd(d){
+  const B=parseMd(normMd(String(d.md||"")));
+  const out=[];let cur=null;
+  const kindOf=t=>/courbe\s+ph|ph\s*=\s*f|tangente|e?quivalence|point\s+\u00e9quivalent/i.test(t)?"phcurve":/dosage|titrage|burette|phm|ph\s*m|acide|base|b[e\u00e9]cher|agitateur/i.test(t)?"titration":/plan\s+inclin|pente|descend/i.test(t)?"incline":/table\s+horizont|horizontal/i.test(t)?"table":"none";
+  for(const b of B){
+    if(b.t=="h"&&b.l>=2){if(cur)out.push(cur);cur={caption:pptClean(b.x),narration:"",figure:{kind:kindOf(b.x),angle:15,marks:6,s:0.15,s2:0.15,arrows:["P","R"],alpha:true,arrowP:150},panel:{speed:"",sum:"",vals:[]}};continue}
+    if(!cur)continue;
+    if(b.t=="p"){const t0=pptClean(b.x);if(t0)cur.narration=(cur.narration?cur.narration+" ":"")+t0}
+    else if(b.t=="l"){for(const it of b.it){cur.narration=(cur.narration?cur.narration+" ":"")+pptClean(it);if(cur.panel.vals.length<4&&/=/.test(it))cur.panel.vals.push(pptClean(it))}}
+  }
+  if(cur)out.push(cur);
+  for(const b of out){
+    b.figure.want=b.figure.kind;
+    if((!b.caption||AN_LABEL.test(b.caption))&&b.narration)b.caption=anCaption(b.narration)||b.caption;
+  }
+  return out.filter(x=>x.caption).slice(0,8);
+}
+
+/* ---------- dessin ---------- */
+function anWrap(ctx,txt,maxW,maxLines){
+  const words=String(txt||"").split(/\s+/).filter(Boolean);
+  const lines=[];let cur="";
+  for(const w of words){
+    const t=cur?cur+" "+w:w;
+    if(!cur||ctx.measureText(t).width<=maxW)cur=t;
+    else{lines.push(cur);cur=w}
+  }
+  if(cur)lines.push(cur);
+  if(lines.length>maxLines){const keep=lines.slice(0,maxLines);keep[maxLines-1]=keep[maxLines-1].replace(/\s+\S*$/,"")+"…";return keep}
+  return lines;
+}
+function anArrow(ctx,bx,by,tx,ty,color,w,head){
+  ctx.strokeStyle=color;ctx.lineWidth=w;ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(tx,ty);ctx.stroke();
+  const a=Math.atan2(ty-by,tx-bx);
+  for(const sg of [1,-1]){
+    const a2=a+Math.PI+sg*22*Math.PI/180;
+    ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(tx+head*Math.cos(a2),ty+head*Math.sin(a2));ctx.stroke();
+  }
+}
+function anDrawRig(ctx,st,x,y,w,h){
+  const S=ANC.ink;
+  const V=(st&&isFinite(st.V))?st.V:0;
+  const ch=(st&&st.chem)||null;
+  const vmax=ch?1.6*ch.VE:20;
+  const BUR=20;                                    /* burette de 20 mL */
+  const t=(st&&isFinite(st.t))?st.t:0;
+  const bw=Math.max(18,Math.round(w*0.072));
+  const bx=x+Math.round(w*0.36);
+  const btop=y+Math.round(h*0.05), bbot=y+Math.round(h*0.50);
+  const rodX=x+Math.round(w*0.10), baseY=y+h-8;
+  /* support : socle, montant, pince qui tient la burette */
+  ctx.strokeStyle=ANC.plane;ctx.lineWidth=5;
+  ctx.beginPath();ctx.moveTo(x+4,baseY);ctx.lineTo(x+Math.round(w*0.62),baseY);ctx.stroke();
+  ctx.lineWidth=4;
+  ctx.beginPath();ctx.moveTo(rodX,y+12);ctx.lineTo(rodX,baseY);ctx.stroke();
+  const clampY=btop+Math.round((bbot-btop)*0.22);
+  ctx.lineWidth=3.4;
+  ctx.beginPath();ctx.moveTo(rodX,clampY);ctx.lineTo(bx-bw/2-2,clampY);ctx.stroke();
+  /* mâchoires de la pince : elles serrent le tube, elles ne l'entourent pas */
+  ctx.lineWidth=2.6;
+  ctx.beginPath();
+  ctx.moveTo(bx-bw/2-2,clampY-7);ctx.lineTo(bx+bw/2+3,clampY-7);
+  ctx.moveTo(bx-bw/2-2,clampY+7);ctx.lineTo(bx+bw/2+3,clampY+7);
+  ctx.moveTo(bx-bw/2-2,clampY-7);ctx.lineTo(bx-bw/2-2,clampY+7);
+  ctx.stroke();
+  /* burette */
+  ctx.strokeStyle=S;ctx.lineWidth=2.6;
+  ctx.beginPath();ctx.rect(bx-bw/2,btop,bw,bbot-btop);ctx.stroke();
+  /* graduations : 1 mL, trait long et nombre tous les 5 mL, échelle 0 en haut / 20 en bas */
+  const gy=function(v){return btop+(bbot-btop)*(v/BUR)};
+  for(let v=0;v<=BUR;v++){
+    const yy=gy(v),big=(v%5===0);
+    ctx.strokeStyle=big?S:ANC.muted;ctx.lineWidth=big?1.8:1.1;
+    ctx.beginPath();ctx.moveTo(bx-bw/2-(big?13:8),yy);ctx.lineTo(bx-bw/2-1,yy);ctx.stroke();
+    if(big){
+      ctx.fillStyle=ANC.muted;ctx.font="bold 11px "+AN_F;ctx.textAlign="right";
+      ctx.fillText(String(v),bx-bw/2-16,yy+4);
+    }
+  }
+  /* niveau : colonne pleine au départ, 1 - V/20 (à 10 mL la colonne est à moitié) */
+  const frac=Math.max(0,Math.min(1,1-V/BUR));
+  const lvl=btop+(bbot-btop)*(1-frac);
+  ctx.fillStyle="rgba(63,193,206,.42)";
+  ctx.fillRect(bx-bw/2+2,lvl,bw-4,Math.max(0,bbot-2-lvl));
+  ctx.strokeStyle=ANC.accent;ctx.lineWidth=2.2;
+  ctx.beginPath();ctx.moveTo(bx-bw/2+1,lvl);ctx.lineTo(bx+bw/2-1,lvl);ctx.stroke();
+  /* robinet entre le tube et la pointe */
+  const swY=bbot+3;
+  ctx.strokeStyle=S;ctx.lineWidth=2.4;
+  ctx.beginPath();ctx.rect(bx-bw*0.55,swY,bw*1.1,Math.round(h*0.030));ctx.stroke();
+  ctx.fillStyle=ANC.amber;
+  ctx.beginPath();ctx.arc(bx,swY+Math.round(h*0.015),6,0,7);ctx.fill();
+  ctx.strokeStyle=ANC.amber;ctx.lineWidth=2.6;
+  ctx.beginPath();ctx.moveTo(bx-12,swY+Math.round(h*0.015));ctx.lineTo(bx+12,swY+Math.round(h*0.015));ctx.stroke();
+  const tipTop=swY+Math.round(h*0.030), tipY=tipTop+Math.round(h*0.026);
+  ctx.strokeStyle=S;ctx.lineWidth=2.2;
+  ctx.beginPath();ctx.moveTo(bx-bw*0.30,tipTop);ctx.lineTo(bx,tipY);ctx.lineTo(bx+bw*0.30,tipTop);ctx.stroke();
+  /* bécher large et bas : environ la moitié de la hauteur de la burette */
+  const cw=Math.round(w*0.44),cx0=bx-Math.round(cw*0.42);
+  const ctop=y+Math.round(h*0.64),cbot=y+Math.round(h*0.86);
+  ctx.strokeStyle=S;ctx.lineWidth=2.8;
+  ctx.beginPath();ctx.moveTo(cx0,ctop);ctx.lineTo(cx0,cbot);ctx.lineTo(cx0+cw,cbot);ctx.lineTo(cx0+cw,ctop);ctx.stroke();
+  const bf=0.18+0.62*Math.max(0,Math.min(1,V/Math.max(0.001,vmax)));
+  const blvl=cbot-(cbot-ctop)*bf;
+  ctx.fillStyle="rgba(63,193,206,.30)";
+  ctx.fillRect(cx0+2,blvl,cw-4,Math.max(0,cbot-2-blvl));
+  ctx.strokeStyle=ANC.accent;ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(cx0+1,blvl);ctx.lineTo(cx0+cw-1,blvl);ctx.stroke();
+  /* agitateur magnétique : plateau, voyant, barreau qui tourne */
+  const sy=cbot+4,sh=Math.round(h*0.036);
+  ctx.fillStyle=ANC.blockf;ctx.strokeStyle=ANC.plane;ctx.lineWidth=2;
+  ctx.beginPath();
+  if(ctx.roundRect)ctx.roundRect(cx0-6,sy,cw+12,sh,4);else ctx.rect(cx0-6,sy,cw+12,sh);
+  ctx.fill();ctx.stroke();
+  ctx.fillStyle=ANC.accent2;
+  ctx.beginPath();ctx.arc(cx0+cw+2,sy+sh/2,3.2,0,7);ctx.fill();
+  const rot=t*Math.PI*6;
+  ctx.strokeStyle=ANC.accent2;ctx.lineWidth=3;
+  ctx.beginPath();
+  ctx.moveTo(cx0+cw/2-20*Math.cos(rot),cbot-12);
+  ctx.lineTo(cx0+cw/2+20*Math.cos(rot),cbot-12);
+  ctx.stroke();
+  /* gouttes : elles quittent la pointe, cadence sur l'horloge */
+  if(V>0.05&&V<vmax*0.999){
+    const ph=(t*1.8)%1;
+    for(let d=0;d<2;d++){
+      const f2=(ph+d*0.5)%1, yy=tipY+3+f2*(ctop-tipY-8);
+      ctx.fillStyle=ANC.accent;ctx.beginPath();ctx.arc(bx,yy,3.4,0,7);ctx.fill();
+    }
+  }
+  /* sonde + pH-mètre */
+  const pw=Math.round(w*0.40),ph2=Math.round(h*0.15);
+  const px=x+w-pw, py=y+Math.round(h*0.07);
+  ctx.fillStyle=ANC.blockf;ctx.strokeStyle=ANC.plane;ctx.lineWidth=2;
+  ctx.beginPath();ctx.rect(px,py,pw,ph2);ctx.fill();ctx.stroke();
+  ctx.fillStyle=ANC.accent;ctx.font="bold 13px "+AN_F;ctx.textAlign="left";
+  ctx.fillText("pH-mètre",px+8,py+16);
+  ctx.fillStyle=ANC.ink;ctx.font="bold 22px "+AN_F;ctx.textAlign="center";
+  ctx.fillText("pH "+(st&&isFinite(st.pH)?anFR(st.pH):"—"),px+pw/2,py+ph2-10);
+  ctx.strokeStyle=ANC.plane;ctx.lineWidth=2.4;
+  ctx.beginPath();ctx.moveTo(px+8,py+ph2);ctx.lineTo(px+8,ctop+10);ctx.lineTo(cx0+cw-12,ctop+10);ctx.lineTo(cx0+cw-12,blvl+6);ctx.stroke();
+  ctx.fillStyle=ANC.accent2;ctx.beginPath();ctx.arc(cx0+cw-12,blvl+6,4,0,7);ctx.fill();
+  /* étiquettes */
+  ctx.fillStyle=ANC.muted;ctx.font="bold 13px "+AN_F;ctx.textAlign="left";
+  ctx.fillText("burette",bx+bw/2+8,btop-2);
+  ctx.fillText("bécher + agitateur",cx0+cw+10,sy+sh-1);
+}
+function anDrawFigure(ctx,f,prog,st){
+  const x0=200,y0=468;
+  if(f.kind==="none")return;
+  const LP=Math.max(100,Math.min(170,f.arrowP||140));
+  const rad=16;
+  if(f.kind==="incline"){
+    const a=f.angle*Math.PI/180,LEN=540;
+    const fx=x0,fy=y0;
+    const ex=fx+LEN*Math.cos(a),ey=fy-LEN*Math.sin(a);
+    ctx.strokeStyle=ANC.plane;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(fx,fy);ctx.lineTo(ex,ey);ctx.stroke();
+    ctx.strokeStyle=ANC.base;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(fx-40,fy);ctx.lineTo(ex+30,fy);ctx.stroke();
+    if(f.alpha){
+      ctx.strokeStyle=ANC.accent;ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(fx,fy,44,-a,0);ctx.stroke();
+      ctx.fillStyle=ANC.accent;ctx.font="bold 26px "+AN_F;ctx.textAlign="left";ctx.textBaseline="alphabetic";
+      ctx.fillText("α",fx+50,fy-16);
+    }
+    const N=[-Math.sin(a),-Math.cos(a)],U=[Math.cos(a),-Math.sin(a)];
+    const pt=dist=>[fx+dist*Math.cos(a),fy-dist*Math.sin(a)];   /* dist depuis le pied du plan */
+    /* repères : M0 en haut du plan, Mn vers le pied */
+    if(f.marks>0){
+      for(let n=0;n<=f.marks;n++){
+        const q=pt(LEN*(0.04+0.96*(1-n/Math.max(1,f.marks))));
+        const mx=q[0]+rad*N[0],my=q[1]+rad*N[1];
+        ctx.fillStyle=ANC.dot;ctx.beginPath();ctx.arc(mx,my,3.4,0,7);ctx.fill();
+        ctx.fillStyle=ANC.muted;ctx.font="bold 17px "+AN_F;ctx.textAlign="center";
+        ctx.fillText("M"+n,mx,my-22);
+      }
+    }
+    const s=f.s+(f.s2-f.s)*prog;                       /* s : 0 = haut, 1 = pied */
+    const p=pt(LEN*(1-s)),cx=p[0]+rad*N[0],cy=p[1]+rad*N[1];
+    ctx.fillStyle=ANC.blockf;ctx.strokeStyle=ANC.ink;ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(cx,cy,rad,0,7);ctx.fill();ctx.stroke();
+    ctx.fillStyle=ANC.ink;ctx.beginPath();ctx.arc(cx,cy,4,0,7);ctx.fill();
+    ctx.fillStyle=ANC.ink;ctx.font="bold 18px "+AN_F;ctx.textAlign="left";ctx.fillText("(M)",cx+24,cy+24);
+    const LR=LP*Math.cos(a),LF=LP*Math.sin(a);
+    if(f.arrows.includes("P")){
+      anArrow(ctx,cx,cy,cx,cy+LP,ANC.ink,5,20);
+      ctx.fillStyle=ANC.ink;ctx.font="bold 26px "+AN_F;ctx.textAlign="left";ctx.fillText("P",cx+16,cy+LP-14);
+    }
+    if(f.arrows.includes("R")){
+      anArrow(ctx,cx,cy,cx+LP*N[0],cy+LP*N[1],ANC.accent,5,20);
+      ctx.fillStyle=ANC.accent;ctx.font="bold 26px "+AN_F;ctx.textAlign="left";ctx.fillText("R",cx+LP*N[0]+16,cy+LP*N[1]+30);
+    }
+    if(f.arrows.includes("RN")){
+      anArrow(ctx,cx,cy,cx+LR*N[0],cy+LR*N[1],ANC.accent2,5,18);
+      ctx.fillStyle=ANC.accent2;ctx.font="bold 26px "+AN_F;ctx.textAlign="left";ctx.fillText("RN",cx+LR*N[0]-26,cy+LR*N[1]-16);
+    }
+    if(f.arrows.includes("f")){
+      anArrow(ctx,cx,cy,cx-LF*U[0],cy-LF*U[1],ANC.amber,4,12);
+      ctx.fillStyle=ANC.amber;ctx.font="bold 20px "+AN_F;ctx.textAlign="right";ctx.fillText("f",cx-LF*U[0]-14,cy-LF*U[1]-14);
+    }
+    return;
+  }
+  if(f.kind==="table"){
+    ctx.strokeStyle=ANC.plane;ctx.lineWidth=4;
+    ctx.beginPath();ctx.moveTo(x0-90,y0);ctx.lineTo(x0+680,y0);ctx.stroke();
+    if(f.marks>0){
+      for(let n=0;n<=f.marks;n++){
+        const mx=x0-60+(680)*n/Math.max(1,f.marks),my=y0-rad;
+        ctx.fillStyle=ANC.dot;ctx.beginPath();ctx.arc(mx,my,3.4,0,7);ctx.fill();
+        ctx.fillStyle=ANC.muted;ctx.font="bold 17px "+AN_F;ctx.textAlign="center";ctx.fillText("M"+n,mx,my-22);
+      }
+    }
+    const s=f.s+(f.s2-f.s)*prog;
+    const cx=x0-60+680*s,cy=y0-rad;
+    ctx.fillStyle=ANC.blockf;ctx.strokeStyle=ANC.ink;ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(cx,cy,rad,0,7);ctx.fill();ctx.stroke();
+    ctx.fillStyle=ANC.ink;ctx.beginPath();ctx.arc(cx,cy,4,0,7);ctx.fill();
+    ctx.fillStyle=ANC.ink;ctx.font="bold 18px "+AN_F;ctx.textAlign="left";ctx.fillText("(M)",cx+24,cy+24);
+    if(f.arrows.includes("P")){anArrow(ctx,cx,cy,cx,cy+LP,ANC.ink,5,20);ctx.fillStyle=ANC.ink;ctx.font="bold 26px "+AN_F;ctx.textAlign="left";ctx.fillText("P",cx+16,cy+LP-14)}
+    if(f.arrows.includes("R")){anArrow(ctx,cx,cy,cx,cy-LP,ANC.accent,5,20);ctx.fillStyle=ANC.accent;ctx.font="bold 26px "+AN_F;ctx.textAlign="left";ctx.fillText("R",cx+16,cy-LP+30)}
+  }
+  if(f.kind==="titration"){
+    const bx=380, btop=170, bbot=396, bw=34;
+    ctx.strokeStyle=ANC.plane;ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(bx-bw/2,btop);ctx.lineTo(bx-bw/2,bbot);ctx.moveTo(bx+bw/2,btop);ctx.lineTo(bx+bw/2,bbot);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(bx-bw/2,btop);ctx.lineTo(bx+bw/2,btop);ctx.stroke();
+    ctx.fillStyle=ANC.muted;ctx.font="bold 16px "+AN_F;ctx.textAlign="left";ctx.textBaseline="alphabetic";
+    ctx.fillText("burette",bx+bw/2+14,btop+8);
+    for(let i=0;i<=8;i++){
+      const gy=btop+22+i*26;
+      ctx.strokeStyle=ANC.rule;ctx.lineWidth=1.4;
+      ctx.beginPath();ctx.moveTo(bx-bw/2,gy);ctx.lineTo(bx-bw/2+(i%2?8:14),gy);ctx.stroke();
+    }
+    const gv=st&&st.kind==="titration"?st.g:prog;
+    const lvl=btop+40+(bbot-btop-70)*(1-Math.max(0,Math.min(1,gv)));
+    ctx.fillStyle="rgba(63,193,206,.35)";
+    ctx.fillRect(bx-bw/2+3,lvl,bw-6,Math.max(0,bbot-6-lvl));
+    ctx.strokeStyle=ANC.accent;ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(bx-bw/2+3,lvl);ctx.lineTo(bx+bw/2-3,lvl);ctx.stroke();
+    /* robinet */
+    ctx.strokeStyle=ANC.plane;ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(bx,bbot);ctx.lineTo(bx,bbot+18);ctx.stroke();
+    ctx.fillStyle=ANC.amber;ctx.beginPath();ctx.arc(bx,bbot+10,9,0,7);ctx.fill();
+    ctx.strokeStyle=ANC.amber;ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(bx-14,bbot+10);ctx.lineTo(bx+14,bbot+10);ctx.stroke();
+    /* gouttes */
+    const gph=(prog*3)%1;
+    if(gv>0.02&&gv<0.98){
+      ctx.fillStyle=ANC.accent;
+      for(let d=0;d<3;d++){
+        const gy=bbot+24+((gph+d/3)%1)*(430-(bbot+24));
+        ctx.beginPath();ctx.arc(bx,gy,4.5,0,7);ctx.fill();
+      }
+    }
+    /* bécher */
+    const cx0=290,cw=180,ctop=430,cbot=520;
+    ctx.strokeStyle=ANC.plane;ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(cx0,ctop);ctx.lineTo(cx0,cbot);ctx.lineTo(cx0+cw,cbot);ctx.lineTo(cx0+cw,ctop);ctx.stroke();
+    const blvl=cbot-14-(cbot-ctop-30)*Math.max(0,Math.min(1,gv*0.95));
+    ctx.fillStyle="rgba(63,193,206,.30)";
+    ctx.fillRect(cx0+2,blvl,cw-4,Math.max(0,cbot-2-blvl));
+    ctx.fillStyle=ANC.muted;ctx.font="bold 16px "+AN_F;ctx.textAlign="center";
+    ctx.textAlign="left";ctx.fillText("solution à doser",cx0+cw+16,cbot-6);ctx.textAlign="center";
+    /* agitateur magnétique */
+    ctx.fillStyle=ANC.blockf;ctx.strokeStyle=ANC.plane;ctx.lineWidth=2;
+    ctx.beginPath();ctx.roundRect?ctx.roundRect(cx0-6,cbot+8,cw+12,20,5):ctx.rect(cx0-6,cbot+8,cw+12,20);ctx.fill();ctx.stroke();
+    const rot=prog*Math.PI*8;
+    ctx.strokeStyle=ANC.accent2;ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(cx0+cw/2-22*Math.cos(rot),cbot-18);ctx.lineTo(cx0+cw/2+22*Math.cos(rot),cbot-18);ctx.stroke();
+    /* pH-mètre + sonde */
+    const px=610,py=250,pw=200,ph=100;
+    ctx.fillStyle=ANC.blockf;ctx.strokeStyle=ANC.plane;ctx.lineWidth=2;
+    ctx.beginPath();ctx.rect(px,py,pw,ph);ctx.fill();ctx.stroke();
+    ctx.fillStyle=ANC.accent;ctx.font="bold 15px "+AN_F;ctx.textAlign="left";
+    ctx.fillText("pH-mètre",px+14,py+26);
+    const phv=(st&&st.pH)?st.pH:7;
+    ctx.fillStyle=ANC.ink;ctx.font="bold 40px "+AN_F;ctx.textAlign="center";
+    ctx.fillText("pH "+anFR(phv),px+pw/2,py+72);
+    ctx.strokeStyle=ANC.plane;ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(px+20,py+ph);ctx.lineTo(px+20,ctop+30);ctx.lineTo(cx0+cw-24,ctop+30);ctx.lineTo(cx0+cw-24,blvl+16);ctx.stroke();
+    ctx.fillStyle=ANC.accent2;ctx.beginPath();ctx.arc(cx0+cw-24,blvl+16,5,0,7);ctx.fill();
+    return;
+  }
+  if(f.kind==="phcurve"){
+    const ch=(st&&st.chem)||anChem(null,f);
+    const ve=ch.VE,vmax=1.6*ve;
+    /* le montage à gauche, la courbe à droite : les deux lisibles sur un téléphone */
+    const hasRig=!!(st&&st.chem);
+    if(hasRig)anDrawRig(ctx,st,70,158,330,444);
+    const ax=hasRig?470:200,ay=560,w=hasRig?432:560,h=hasRig?330:306;
+    const X=v=>ax+(v/vmax)*w, Y=p=>ay-(Math.max(0,Math.min(14,p))/14)*h;
+    ctx.strokeStyle=ANC.base;ctx.lineWidth=2.4;
+    ctx.beginPath();ctx.moveTo(ax,ay-h);ctx.lineTo(ax,ay);ctx.lineTo(ax+w,ay);ctx.stroke();
+    /* graduations pH (axe vertical) */
+    for(let i=0;i<=14;i+=2){
+      const gy=ay-(i/14)*h;
+      ctx.strokeStyle=ANC.rule;ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(ax-7,gy);ctx.lineTo(ax,gy);ctx.stroke();
+      ctx.fillStyle=ANC.muted;ctx.font="13px "+AN_F;ctx.textAlign="right";
+      ctx.fillText(String(i),ax-12,gy+5);
+    }
+    /* graduations V_B (axe horizontal) */
+    for(let k=0;k<=4;k++){
+      const v=vmax*k/4,gx=X(v);
+      ctx.strokeStyle=ANC.rule;ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(gx,ay);ctx.lineTo(gx,ay+7);ctx.stroke();
+      ctx.fillStyle=ANC.muted;ctx.font="13px "+AN_F;ctx.textAlign="center";
+      ctx.fillText(k?anFR(v):"0",gx,ay+24);
+    }
+    /* étiquettes des axes */
+    ctx.fillStyle=ANC.muted;ctx.textAlign="left";
+    ctx.font="bold 17px "+AN_F;const t1="V",t2="B",t3=" (mL)";
+    const lx=ax+w/2-32;
+    ctx.fillText(t1,lx,ay+44);
+    const w1=ctx.measureText(t1).width;
+    ctx.font="bold 12px "+AN_F;ctx.fillText(t2,lx+w1,ay+46);
+    const w2=ctx.measureText(t2).width;
+    ctx.font="bold 17px "+AN_F;ctx.fillText(t3,lx+w1+w2,ay+44);
+    ctx.fillText("pH",ax-16,ay-h-14);
+    /* courbe calculée à partir des données de l'énoncé */
+    ctx.strokeStyle=ANC.accent;ctx.lineWidth=3.4;ctx.beginPath();
+    for(let i=0;i<=320;i++){const v=vmax*i/320;const px=X(v),py=Y(anPH(ch,v));i?ctx.lineTo(px,py):ctx.moveTo(px,py)}
+    ctx.stroke();
+    /* point courant (mesure en direct, aucune valeur d'équivalence affichée) */
+    const vp=(st&&st.chem)?Math.max(0,Math.min(vmax,st.V)):vmax*Math.max(0,Math.min(1,prog));
+    ctx.fillStyle=ANC.amber;ctx.beginPath();ctx.arc(X(vp),Y(anPH(ch,vp)),6,0,7);ctx.fill();
+    return;
+  }
+}
+function anDrawPanel(ctx,p,st){
+  const x=960;
+  let y=186;
+  ctx.textAlign="left";
+  if(p.speed){
+    ctx.fillStyle=ANC.muted;ctx.font="bold 15px "+AN_F;ctx.fillText("VITESSE",x,y);
+    ctx.fillStyle=ANC.ink;ctx.font="bold 28px "+AN_F;ctx.fillText("v",x,y+30);
+    ctx.fillStyle=ANC.rule;ctx.fillRect(x+50,y+16,118,14);
+    const k=p.speed==="constante"?0.75:p.speed==="augmente"?1:0.45;
+    ctx.fillStyle=ANC.accent;ctx.fillRect(x+50,y+16,118*k,14);
+    ctx.fillStyle=ANC.muted;ctx.font="16px "+AN_F;ctx.fillText(p.speed,x,y+62);
+    y+=96;
+  }
+  if(p.sum){
+    ctx.strokeStyle=ANC.rule;ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(x,y-16);ctx.lineTo(x+240,y-16);ctx.stroke();
+    ctx.fillStyle=ANC.muted;ctx.font="bold 15px "+AN_F;ctx.fillText("SOMME DES FORCES",x,y+2);
+    const bad=/≠|!=/.test(p.sum);
+    ctx.fillStyle=bad?ANC.amber:ANC.ink;ctx.font="bold 38px "+AN_F;ctx.fillText(p.sum,x,y+44);
+    y+=86;
+  }
+  let vals=(p.vals||[]);
+  if(st&&st.kind==="titration")vals=["V_B versé = "+anFR(st.V)+" mL","pH mesuré = "+anFR(st.pH),st.label];
+  else if(st&&st.kind==="phcurve")vals=["V_B versé = "+anFR(st.V)+" mL","pH mesuré = "+anFR(st.pH),st.label];
+  if(vals.length){
+    ctx.strokeStyle=ANC.rule;ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(x,y-16);ctx.lineTo(x+240,y-16);ctx.stroke();
+    ctx.fillStyle=ANC.muted;ctx.font="bold 15px "+AN_F;ctx.fillText("VALEURS",x,y+2);
+    ctx.fillStyle=ANC.ink;ctx.font="20px "+AN_F;
+    vals.forEach((v,i)=>ctx.fillText(v,x,y+32+i*26));
+  }
+}
+function anFR(x){return (Math.round(x*10)/10).toFixed(1).replace(".",",")}
+function anChem(SB,f){
+  const pick=k=>{
+    for(const o of [SB||{},f||{}]){
+      if(!o||typeof o!=="object")continue;
+      for(const kk of [k,k.toLowerCase(),k.replace("_","")]){
+        if(!Object.prototype.hasOwnProperty.call(o,kk))continue;
+        const v=o[kk];
+        if(v===undefined||v===null||v==="")continue;
+        const n=parseFloat(String(v).replace(",","."));
+        if(isFinite(n))return n;
+      }
+    }
+    return NaN;
+  };
+  let CA=pick("C_A");if(!isFinite(CA)||CA<=0)CA=1e-2;
+  let VA=pick("V_A");if(!isFinite(VA)||VA<=0)VA=20;
+  let CB=pick("C_B");if(!isFinite(CB)||CB<=0)CB=2.5e-2;
+  let pKa=pick("pK_A");
+  if(!isFinite(pKa)){const Ka=pick("K_A");pKa=(isFinite(Ka)&&Ka>0)?-Math.log10(Ka):3.75}
+  const VE=CA*VA/CB;                     /* volume équivalent, mL */
+  const Cs=CA*VA/(VA+VE);                /* concentration à l'équivalence */
+  var o={CA,VA,CB,pKa,VE,Cs};o.pHE=(function(){try{return anPH(o,o.VE)}catch(e){return 7}})();return o;
+}
+function anPH(ch,V){
+  /* même modèle que le document : équilibre acide faible + base forte, résolu par dichotomie */
+  var Kw=1e-14, v=Math.max(0,V), vt=ch.VA+v;
+  if(!(vt>0))return 7;
+  var Ct=ch.CA*ch.VA/vt, Cb=ch.CB*v/vt, Ka=Math.pow(10,-ch.pKa);
+  var f=function(pH){var H=Math.pow(10,-pH);var A=Ct*Ka/(Ka+H);return A+Kw/H-Cb-H;};
+  var lo=0,hi=14,mid;
+  for(var i=0;i<60;i++){mid=(lo+hi)/2;if(f(mid)<0)lo=mid;else hi=mid}
+  return (lo+hi)/2;
+}
+function anPHE(ch){return anPH(ch,ch.VE)}
+window.__anPH=anPH;
+function anRegion(ch,pH){
+  /* l'étiquette suit la valeur calculée, jamais le volume versé */
+  var pe=ch.pHE;
+  if(Math.abs(pH-pe)<0.12)return "équivalence";
+  if(pH<ch.pKa)return "milieu acide";
+  if(pH<pe)return "zone tampon";
+  return "milieu basique";
+}
+function anVof(ch,prog,dur){
+  /* versement 0 -> V_E, arrêt de 2 s à V_E, puis V_E -> 1,6 V_E */
+  var total=Math.max(0.5,dur||10), HOLD=2.0;
+  var hold=Math.min(HOLD,total*0.35);
+  var t=Math.max(0,Math.min(1,prog))*total;
+  var t1=Math.max(0.2,(total-hold)*0.55), t3=Math.max(0.2,total-hold-t1);
+  var vmax=1.6*ch.VE, V;
+  if(t<t1)V=(t/t1)*ch.VE;
+  else if(t<t1+hold)V=ch.VE;
+  else V=ch.VE+((t-t1-hold)/t3)*(vmax-ch.VE);
+  return Math.max(0,Math.min(vmax,V));
+}
+function anState(SB,b,prog){
+  const st={kind:"",g:0,V:0,pH:0,label:"",chem:null};
+  const ch=(SB&&SB.chem)||anChem(SB,null);
+  const titr=SB.beats.filter(x=>x.figure&&x.figure.kind==="titration");
+  if(b.figure&&b.figure.kind==="titration"&&titr.length){
+    const k=Math.max(0,titr.indexOf(b));
+    const g=Math.max(0,Math.min(1,(k+prog)/titr.length));
+    st.kind="titration";st.g=g;st.chem=ch;st.V=g*1.6*ch.VE;st.pH=anPH(ch,st.V);
+    st.label=anRegion(ch,st.pH);
+    return st;
+  }
+  if(b.figure&&b.figure.kind==="phcurve"){
+    const g=Math.max(0,Math.min(1,prog));
+    st.kind="phcurve";st.g=g;st.chem=ch;st.V=anVof(ch,g,b.dur);st.pH=anPH(ch,st.V);
+    st.label=anRegion(ch,st.pH);
+    return st;
+  }
+  return st;
+}
+function anFrame(ctx,t,SB){
+  const W=AN_W,H=AN_H;
+  ctx.save();
+  ctx.fillStyle=ANC.bg;ctx.fillRect(0,0,W,H);
+  /* bandeau */
+  ctx.textAlign="left";ctx.textBaseline="alphabetic";
+  ctx.fillStyle=ANC.accent;ctx.font="bold 16px "+AN_F;ctx.fillText(SB.kicker,70,64);
+  ctx.fillStyle=ANC.ink;ctx.font="bold 31px "+AN_F;ctx.fillText(SB.title,70,112);
+  ctx.strokeStyle=ANC.rule;ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(70,132);ctx.lineTo(1210,132);ctx.stroke();
+  /* panneau figure */
+  ctx.fillStyle=ANC.panel;ctx.fillRect(56,146,884,466);
+  ctx.strokeStyle=ANC.pedge;ctx.lineWidth=1.5;ctx.strokeRect(56,146,884,466);
+  /* beat courant */
+  let acc=0,b=SB.beats[0],bt=0;
+  for(const x of SB.beats){if(t<acc+x.dur){b=x;bt=t-acc;break}acc+=x.dur;b=x;bt=x.dur}
+  const prog=Math.max(0,Math.min(1,bt/Math.max(0.001,b.dur)));
+  const st=anState(SB,b,prog);
+  st.t=t;                      /* horloge unique : gouttes, niveaux et point de courbe */
+  ctx.save();ctx.beginPath();ctx.rect(56,146,884,466);ctx.clip();
+  anDrawFigure(ctx,b.figure,prog,st);
+  ctx.restore();
+  anDrawPanel(ctx,b.panel,st);
+  /* légende */
+  ctx.strokeStyle=ANC.rule;ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(70,628);ctx.lineTo(1210,628);ctx.stroke();
+  ctx.fillStyle=ANC.ink;ctx.textAlign="left";
+  const capTxt=String(b.caption||"").trim()||anCaption(b.narration||"");
+  let fs=26,lines=[],lh=0,y0=0;
+  for(;fs>=13;fs-=1){
+    ctx.font="bold "+fs+"px "+AN_F;
+    lines=anWrap(ctx,capTxt,1140,40);
+    lh=Math.round(fs*1.26);
+    y0=628+fs+6;
+    if(y0+(lines.length-1)*lh<=H-8)break;
+  }
+  if(y0+(lines.length-1)*lh>H-8){                 /* cas extrême : on garde ce qui tient, coupé sur un mot */
+    const n=Math.max(1,Math.floor((H-8-y0)/lh)+1);
+    lines=anWrap(ctx,capTxt,1140,n);
+  }
+  lines.forEach((ln,i)=>ctx.fillText(ln,70,y0+i*lh));
+  ctx.restore();
+}
+
+/* ===== EduGen AI — enregistrement de l'expérience animée ===== */
+function anL(fr,ar){return (typeof L8!=="undefined"&&L8==="ar")?ar:fr}
+
+function anMime(hasAudio){
+  const c=hasAudio
+    ?['video/mp4;codecs="avc1.42E01E,mp4a.40.2"','video/mp4;codecs="avc1.4D401E,mp4a.40.2"','video/webm;codecs="h264,opus"','video/webm;codecs="vp9,opus"','video/webm;codecs="vp8,opus"','video/webm']
+    :['video/mp4;codecs="avc1.42E01E"','video/mp4;codecs="avc1.4D401E"','video/webm;codecs="h264"','video/webm;codecs="vp9"','video/webm'];
+  for(const m of c){try{if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m))return m}catch(e){}}
+  return "";
+}
+async function anRecord(d,onStep){
+  const SB=anParse(d);
+  if(!SB.beats.length)throw new Error(anL("Aucun contenu à animer","لا يوجد محتوى للتحريك"));
+  if(!window.MediaRecorder||!document.createElement("canvas").captureStream)
+    throw new Error(anL("Enregistrement vidéo non pris en charge sur cet appareil.","تسجيل الفيديو غير مدعوم على هذا الجهاز."));
+  const drawable=SB.beats.filter(b=>b.figure&&b.figure.kind&&b.figure.kind!=="none");
+  const unknown=SB.beats.filter(b=>b.figure&&b.figure.want&&b.figure.want!=="none"&&b.figure.kind==="none");
+  if(!drawable.length||unknown.length)
+    throw new Error(anL("Cette leçon n'a pas encore d'animation : le schéma demandé ne peut pas être dessiné. Aucune vidéo n'a été enregistrée.",
+                        "لا يوجد تحريك لهذا الدرس: الشكل المطلوب لا يمكن رسمه. لم يتم تسجيل أي فيديو."));
+  if(document.hidden)
+    throw new Error(anL("Gardez l'application ouverte pendant l'enregistrement.","أبقِ التطبيق مفتوحا أثناء التسجيل."));
+  const cv=document.createElement("canvas");cv.width=AN_W;cv.height=AN_H;
+  const ctx=cv.getContext("2d");
+  anFrame(ctx,0,SB);
+
+  /* voix : préparation avant l'enregistrement (aucune attente pendant la capture) */
+  let actx=null,dest=null,bufs=[];
+  const hasTTS=(cfg&&cfg.order||[]).some(p=>cfg.provs[p]&&cfg.provs[p].on&&cfg.provs[p].key);
+  if(hasTTS){
+    try{
+      actx=new (window.AudioContext||window.webkitAudioContext)();
+      dest=actx.createMediaStreamDestination();
+      for(let i=0;i<SB.beats.length;i++){
+        const b=SB.beats[i];
+        if(onStep)onStep(anL("Préparation de la voix ","تحضير الصوت ")+(i+1)+"/"+SB.beats.length);
+        try{
+          const r=await vidTtsFetch(b.narration||b.caption);
+          const bin=atob(r.data||"");const u8=new Uint8Array(bin.length);
+          for(let k=0;k<bin.length;k++)u8[k]=bin.charCodeAt(k);
+          const bytes=r.wav?u8:pcmWav(r.data,24000);
+          const ab=await actx.decodeAudioData(bytes.buffer.slice(0));
+          bufs.push({i,ab});
+        }catch(e){bufs.push({i,ab:null})}
+      }
+    }catch(e){actx=null;dest=null;bufs=[]}
+  }
+  const stream=cv.captureStream(0);
+  const vtrack=stream.getVideoTracks()[0];
+  let wl=null;
+  try{if(navigator.wakeLock&&navigator.wakeLock.request)wl=await navigator.wakeLock.request("screen")}catch(e){}
+  if(dest){const tr=dest.stream.getAudioTracks()[0];if(tr)stream.addTrack(tr)}
+  const mime=anMime(!!dest);
+  const rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:4000000}:undefined);
+  const chunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  const stopped=new Promise(r=>{rec.onstop=r});
+  rec.start(200);
+
+  /* audio planifié à partir de maintenant */
+  let acc=0.2;
+  if(dest&&actx){
+    for(const b of SB.beats){
+      const hit=bufs.find(x=>x.i===SB.beats.indexOf(b));
+      if(hit&&hit.ab){
+        const src=actx.createBufferSource();src.buffer=hit.ab;src.connect(dest);
+        try{src.start(actx.currentTime+acc)}catch(e){}
+      }
+      acc+=b.dur;
+    }
+  }
+  if(onStep)onStep(anL("Enregistrement ","جارٍ التسجيل ")+SB.total.toFixed(1)+" s");
+
+  const t0=performance.now(),total=SB.total;
+  let frames=0,aborted=false;
+  await new Promise(res=>{
+    const step=()=>{
+      if(document.hidden){aborted=true;return res()}
+      const t=(performance.now()-t0)/1000;
+      anFrame(ctx,Math.min(t,total-0.001),SB);
+      try{if(vtrack&&vtrack.requestFrame)vtrack.requestFrame()}catch(e){}
+      frames++;
+      if(t>=total)return res();
+      requestAnimationFrame(step);
+    };
+    step();
+  });
+  try{if(wl&&wl.release)wl.release()}catch(e){}
+  rec.stop();
+  await stopped;
+  try{if(actx)actx.close()}catch(e){}
+  if(aborted)throw new Error(anL("Enregistrement interrompu (application passée en arrière-plan) : aucune vidéo n'a été enregistrée.",
+                                  "توقف التسجيل (خرج التطبيق إلى الخلفية): لم يتم تسجيل أي فيديو."));
+  const fps=frames/Math.max(0.001,total);
+  const blob=new Blob(chunks,{type:(mime||"video/webm").split(";")[0]});
+  let isMp4=false;
+  try{const h=new Uint8Array(await blob.slice(0,12).arrayBuffer());isMp4=(h[4]===0x66&&h[5]===0x74&&h[6]===0x79&&h[7]===0x70)}catch(e){isMp4=/mp4/i.test(mime||"")}
+  const ext=isMp4?"mp4":"webm";
+  return {blob,ext,SB,fps,frames};
+}
+async function ui_anim(id){
+  const d=DB.find(x=>x.id==id);if(!d)return;
+  let SB;
+  try{SB=anParse(d)}catch(e){return toast("Anim : "+(e&&e.message||e))}
+  const old=el("anov");if(old)old.remove();
+  const o=document.createElement("div");o.id="anov";o.className="vidov";o.style.alignItems="center";
+  o.innerHTML=`<div class="card" style="max-width:1000px;width:96%;max-height:94%;overflow:auto">
+  <div class="cardh">${ic("play",18)} ${anL("Expérience animée","تجربة متحركة")}</div>
+  <canvas id="ancv" width="${AN_W}" height="${AN_H}" style="width:100%;height:auto;border-radius:12px;display:block;background:#0D1525"></canvas>
+  <p class="mu" id="anstep" style="margin:8px 0 0;font-size:13px">${anL("Durée","المدة")} : ${SB.total.toFixed(1)} s · ${SB.beats.length} ${anL("scènes","مشاهد")}</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+  <button class="btn sm" id="anrec">${ic("download",16)} ${anL("Enregistrer la vidéo","تسجيل الفيديو")}</button>
+  <button class="btn sec sm" id="anpp">${ic("pause",16)} ${anL("Pause","توقف")}</button>
+  <button class="btn ghost sm" id="anno">${t("cancel")}</button></div></div>`;
+  document.body.appendChild(o);
+  const cv=el("ancv"),ctx=cv.getContext("2d");
+  let playing=true,t0=performance.now(),raf=0;
+  const loop=()=>{
+    if(!playing)return;
+    const t=((performance.now()-t0)/1000)%Math.max(0.1,SB.total);
+    anFrame(ctx,t,SB);
+    raf=requestAnimationFrame(loop);
+  };
+  anFrame(ctx,0,SB);loop();
+  const close=()=>{playing=false;try{cancelAnimationFrame(raf)}catch(e){}o.remove()};
+  el("anno").onclick=close;
+  el("anpp").onclick=()=>{playing=!playing;if(playing){t0=performance.now();loop()}el("anpp").innerHTML=ic(playing?"pause":"play",16)+" "+(playing?anL("Pause","توقف"):anL("Lecture","تشغيل"))};
+  el("anrec").onclick=async ev=>{
+    const b=ev.currentTarget;b.disabled=true;playing=false;try{cancelAnimationFrame(raf)}catch(e){}
+    const st=el("anstep");
+    try{
+      const r=await anRecord(d,m=>{if(st)st.textContent=m});
+      const nm=(String(d.title||"Experience").replace(/[\\/:*?"<>|]/g,"-").slice(0,70)||"Experience")+"."+r.ext;
+      await dl(r.blob,nm);
+      if(st)st.textContent=anL("Vidéo enregistrée : ","تم تسجيل الفيديو: ")+r.SB.total.toFixed(1)+" s"+(r.fps<12?anL(" · image saccadée ("+r.fps.toFixed(0)+" i/s) : gardez l'application ouverte pendant l'enregistrement"," · "):"");
+    }catch(e){toast("Anim : "+(e&&e.message||e));if(st)st.textContent="…"}
+    b.disabled=false;playing=true;t0=performance.now();loop();
+  };
+}
+
+/* ===== EduGen AI — nouveaux types : Diaporama (PPT) et Expérience animée ===== */
+(function(){
+if(typeof DOCS==="undefined")return;
+
+DOCS.ppt={n:"Diaporama (PPT)",na:"عرض تقديمي (PPT)",ic:"list",p:`Génère un DIAPORAMA prêt à projeter en classe (PowerPoint), pour des élèves marocains, sur la leçon demandée. Le document est un PLAN DE DIAPOSITIVES : chaque titre de niveau 2 (##) est UNE diapositive, et rien ne doit dépasser ce qui tient sur une diapositive.
+Structure exacte, dans cet ordre, sans autre section :
+# Diaporama : <titre de la leçon>
+## Objectifs : 3 à 4 puces courtes (ce que l'élève saura faire à la fin).
+## Prérequis : 3 puces courtes.
+## Mise en situation : 2 phrases maximum, puis une question.
+## <une diapositive par notion importante> : 3 à 5 puces, 12 mots maximum par puce ; la relation physique seule sur sa ligne en $$...$$ quand elle existe.
+## Exemple chiffré : SEULEMENT si la leçon donne des valeurs à calculer — 4 à 5 puces (données, relation, calcul, résultat avec unité) ; sans valeurs dans la leçon, la diapo donne l'observation et le raisonnement, jamais une mesure inventée.
+## À retenir : 3 à 5 puces, le mot clé en **gras** au début de chaque puce.
+## Exercice : un énoncé de 2 phrases maximum, puis 2 questions numérotées.
+Règles : quand une diapositive décrit un test ou une expérience, nomme le matériel réellement utilisé (tube à essai, solution de soude, nitrate d'argent, bécher, pipette) : l'application dessine la figure à partir de ces noms ; ne nomme jamais un matériel que la diapositive n'utilise pas, et n'en nomme aucun sur une diapositive de cours (notion, objectifs, prérequis, synthèse) ; le plan suit le déroulement de la fiche pédagogique de la leçon, dans son ordre ; aucune valeur chiffrée qui ne soit calculable à partir des données de la leçon (jamais une mesure inventée) ; 8 à 12 diapositives au total ; jamais de titre de niveau 3 ; jamais de tableau de plus de 4 colonnes ni de plus de 5 lignes ; pas de bloc de code ; pas de SVG ; formules en LaTeX ; reste strictement dans le programme du niveau indiqué.`};
+
+DOCS.anim={n:"Expérience animée",na:"تجربة متحركة",ic:"play",p:`Génère une EXPÉRIENCE ANIMÉE (courte vidéo pédagogique, image + voix off) sur la leçon demandée, pour des élèves marocains. La vidéo montre UN dispositif ou UNE expérience de la leçon (mobile, forces, positions) et la voix raconte ce que l'image montre au même moment.
+Structure exacte :
+# Expérience animée : <titre de la leçon>
+## Ce que montre la vidéo : 2 à 4 puces courtes (le dispositif, les grandeurs mesurées, la conclusion).
+Puis UN SEUL bloc de code dont le contenu est un JSON strict, sans commentaire et sans texte autour, de cette forme exacte :
+{"title":"<titre court>","kicker":"PHYSIQUE-CHIMIE · <niveau>","C_A":0.010,"V_A":20,"C_B":0.025,"pK_A":3.75,"beats":[{"caption":"<légende affichée en bas, 110 caractères maximum>","narration":"<phrase dite par la voix, 15 à 30 mots, ton de professeur>","figure":{"kind":"titration","angle":15,"marks":6,"s":0.1,"s2":0.55,"arrows":["P","R"],"alpha":true},"panel":{"speed":"constante","sum":"ΣF = 0","vals":["P = 5,0 N","R = 5,0 N"]}}]}
+Règles du JSON :
+- 3 à 6 beats ; chaque beat a une caption, une narration, une figure et un panneau.
+- "kind" vaut "incline" (plan incliné), "table" (table horizontale), "titration" (dosage : burette, bécher, agitateur, pH-mètre), "phcurve" (courbe pH = f(V_B)) ou "none" (pas de figure).
+- "C_A" (mol/L), "V_A" (mL), "C_B" (mol/L) et "pK_A" (ou "K_A") sont les données du dosage : la courbe et le pH affiché sont CALCULÉS à partir de ces valeurs, jamais recopiés d'une figure. Écris-les exactement comme dans l'énoncé, sans les arrondir.
+- sur une figure "phcurve", ne montre que les axes, les graduations et la courbe : jamais V_E, ni pH_E, ni tangente, ni point d'équivalence, ni construction en pointillés — c'est à l'élève de les trouver.
+- "angle" en degrés (0 pour une table horizontale) ; "marks" = nombre de repères, 0 à 8 ; "s" et "s2" = position du mobile entre 0 (haut ou gauche) et 1 (bas ou droite) au début et à la fin du beat.
+- "arrows" est un sous-ensemble de ["P","R","RN","f"] : P = poids vers le bas, R = réaction, RN = réaction normale perpendiculaire au plan, f = frottement le long du plan.
+- "panel.speed" vaut "constante", "augmente" ou "diminue" ; "panel.sum" vaut "ΣF = 0" ou "ΣF ≠ 0" ; "panel.vals" contient 0 à 4 lignes de valeurs avec leurs unités, écrites exactement comme dans la leçon.
+Physique : ne montre que des forces qui existent réellement dans la situation décrite ; aucune force inventée ; les valeurs numériques doivent être cohérentes entre la légende, la voix et le panneau. La narration décrit ce que l'image montre, sans lire la légende mot pour mot et sans épeler un symbole.`};
+
+/* la consigne du diaporama reçoit les étapes de la fiche au moment de la génération */
+try{
+  if(typeof buildPrompt==="function"){
+    const _egBP=buildPrompt;
+    buildPrompt=function(kind,ctx){
+      let out=_egBP(kind,ctx);
+      if(String(kind)==="ppt")out=out+egStagesBlock(ctx||{});
+      return out;
+    };
+  }
+}catch(e){}
+
+/* --- page document : boutons PPT / anim --- */
+const _pgDoc=pgDoc;
+pgDoc=function(){
+  let h=_pgDoc();
+  if(typeof h!=="string"||!h)return h;
+  const d=DB.find(x=>x.id==CUR);
+  if(!d)return h;
+  const ppt=`<button class="btn sec sm" onclick="ui_ppt('${d.id}')">${ic("download",16)} PPT</button>`;
+  const anim=d.kind==="anim"?`<button class="btn sm" onclick="ui_anim('${d.id}')">${ic("play",16)} ${anL("Lire l'expérience","تشغيل التجربة")}</button>`:"";
+  const anchor=`<button class="btn sec sm" onclick="ui_shr('${d.id}','pdf')">`;
+  if(h.indexOf(anchor)<0)return h;
+  return h.replace(anchor,ppt+anim+anchor);
+};
+
+/* --- rendu du document anim : pas de JSON brut à l'écran --- */
+const _docHtml=docHtml;
+docHtml=function(d){
+  try{
+    if(d&&d.kind==="anim"&&/```anim/.test(String(d.md||""))){
+      const md=String(d.md).replace(/```anim[ \t]*\r?\n[\s\S]*?```/g,"");
+      const clean=Object.assign({},d,{md:md.trim()||"# "+String(d.title||"")});
+      let SB=null;try{SB=anParse(d)}catch(e){}
+      let card="";
+      if(SB&&SB.beats.length){
+        card=`<div class="card noprint" style="margin:12px 0"><div class="cardh">${ic("play",18)} ${anL("Déroulé de l'animation","تسلسل التحريك")} · ${SB.total.toFixed(1)} s</div>`+
+          SB.beats.map((b,i)=>`<div class="sec"><span class="badge">${i+1}</span><span style="flex:1">${esc(b.caption||"")}<br><span class="mu" style="font-size:12px">${esc(b.narration||"")}</span></span></div>`).join("")+
+          `<div class="toolbar" style="margin-top:8px"><button class="btn sm" onclick="ui_anim('${d.id}')">${ic("play",16)} ${anL("Lire l'expérience","تشغيل التجربة")}</button></div></div>`;
+      }
+      return card+_docHtml(clean);
+    }
+  }catch(e){}
+  return _docHtml(d);
+};
+
+try{render()}catch(e){}
+})();
+
+
+window.ui_ppt=ui_ppt;window.ui_anim=ui_anim;window.pptBuild=pptBuild;window.anParse=anParse;window.anFrame=anFrame;window.anRecord=anRecord;
+
+/* ===== page des mises à jour (Réglages) =====
+   Les alertes renvoyaient à un écran de versions qui n'avait jamais été construit. Il existe maintenant,
+   et elle liste la version publiée avec un bouton d'installation explicite, pour qu'un « plus tard »
+   ne rende jamais une mise à jour inatteignable. */
+function egUpdL(fr,ar){try{return anL(fr,ar)}catch(e){return fr}}
+function egUpdCard(){
+  return '<div class="card" id="egupd"><div class="cardh">'+ic("download",18)+' '+egUpdL("Mises à jour","التحديثات")+'</div>'
+   +'<p class="mu" style="margin-top:0">'+egUpdL("Installée","المثبتة")+' : <b id="egupd_mine">…</b> · '+egUpdL("publiée","المنشورة")+' : <b id="egupd_pub">…</b></p>'
+   +'<div class="toolbar"><button class="btn sm" id="egupd_btn" onclick="egUpdInstall()">'+ic("download",16)+' '+egUpdL("Installer","تثبيت")+'</button>'
+   +'<button class="btn sec sm" onclick="egUpdRefresh()">'+ic("check",16)+' '+egUpdL("Vérifier","تحقق")+'</button></div>'
+   +'<p class="mu" id="egupd_note"></p></div>';
+}
+window.egUpdRefresh=function(){
+  var mine=document.getElementById("egupd_mine"),pub=document.getElementById("egupd_pub"),
+      note=document.getElementById("egupd_note"),btn=document.getElementById("egupd_btn");
+  if(!note)return;
+  if(!window.egUpdater){note.textContent=egUpdL("La mise à jour automatique n'est disponible que dans l'application installée.","التحديث التلقائي متوفر فقط في التطبيق المثبت.");if(btn)btn.style.display="none";return}
+  window.egUpdater.state().then(function(st){
+    if(mine)mine.textContent=st.mine?("build "+st.mine):"—";
+    if(pub)pub.textContent=st.published?("build "+st.published):"—";
+    if(!st.can){if(btn)btn.style.display="none";note.textContent=egUpdL("Hors application : installe la version publiée depuis la page de téléchargement.","خارج التطبيق: ثبّت النسخة المنشورة من صفحة التحميل.");return}
+    if(st.ready){if(btn)btn.style.display="";note.textContent=egUpdL("Build "+st.published+" téléchargé et vérifié : le bouton ouvre l'écran d'installation d'Android.","تم تحميل الإصدار "+st.published+" والتحقق منه: الزر يفتح شاشة التثبيت في أندرويد.");return}
+    if(st.progress!==null&&st.progress!==undefined&&st.progress>0&&st.progress<1){if(btn)btn.style.display="none";note.textContent=egUpdL("Téléchargement en cours : "+Math.round(st.progress*100)+" %.","جارٍ التحميل: "+Math.round(st.progress*100)+" %.");return}
+    if(st.published>st.mine){if(btn)btn.style.display="";note.textContent=egUpdL("Nouvelle version disponible. Le bouton installe le build "+st.published+".","نسخة جديدة متوفرة. الزر يثبّت الإصدار "+st.published+".")}
+    else if(st.published&&st.published===st.mine){if(btn)btn.style.display="none";note.textContent=egUpdL("À jour.","محدّث.")}
+    else {if(btn)btn.style.display="";note.textContent=egUpdL("La version publiée n'a pas pu être lue (le serveur peut servir une copie ancienne quelques minutes après une publication).","تعذّرت قراءة النسخة المنشورة.")}
+  }).catch(function(){note.textContent=egUpdL("Vérification impossible pour le moment.","تعذّر التحقق حاليًا.")});
+};
+window.egUpdInstall=function(){
+  var note=document.getElementById("egupd_note");
+  if(!window.egUpdater)return;
+  window.egUpdater.state().then(function(st){
+    if(st.published>st.mine&&st.version){window.egUpdater.install(st.version);if(note)note.textContent=egUpdL("Téléchargement du build "+st.published+"…","جارٍ تحميل الإصدار "+st.published+"…")}
+    else if(note)note.textContent=egUpdL("Rien à installer : la version publiée est celle qui est déjà installée.","لا شيء للتثبيت.")
+  }).catch(function(){if(note)note.textContent=egUpdL("Vérification impossible pour le moment.","تعذّر التحقق حاليًا.")});
+};
+try{
+  if(typeof pgSet==="function"){
+    var _egPgSet=pgSet;
+    pgSet=function(){
+      var h=_egPgSet();
+      if(typeof h!=="string"||!h)return h;
+      setTimeout(function(){try{egUpdRefresh()}catch(e){}},60);
+      return h+egUpdCard();
+    };
+  }
+}catch(e){}
+
+/* ===== mise à jour de l'application =====
+   Le numéro installé vient de build.json (écrit par le build), le numéro publié de version.json
+   (écrit par le même build, avec l'URL et l'empreinte de l'APK). La vérification se fait au
+   lancement et au retour dans l'application, au plus une fois toutes les trois heures, sur l'API
+   GitHub (pas de copie en cache). Rien ne s'installe sans un appui explicite : Android exige
+   l'écran du programme d'installation, et sans root ni Play aucun procédé ne le contourne. */
+(function(){
+  var API="https://api.github.com/repos/samirnassri01-gif/edugen-ai/contents/version.json?ref=main";
+  var LINK="https://github.com/samirnassri01-gif/edugen-ai/releases/download/builds/out.apk";
+  var EVERY=3*3600*1000;                 /* au plus une vérification toutes les 3 h */
+  var K_LAST="egupd.last", K_MOB="egupd.mobile";   /* dernière vérification ; réponse « données mobiles » */
+  var st={busy:"",mine:0,pub:0,pct:0,ready:"",v:null,waitPerm:false,err:""};
+
+  function tr(fr,ar){try{return anL(fr,ar)}catch(e){return fr}}
+  function P(){return (window.Capacitor&&window.Capacitor.Plugins)||{}}
+  function ls(k,d){try{var v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}}
+  function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+  function localBuild(){return fetch("build.json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){return parseInt(j.build,10)||0}).catch(function(){return 0})}
+  /* l'API GitHub n'est pas servie depuis un cache : la version publiée lue ici est celle du dépôt */
+  function remote(){
+    return fetch(API,{cache:"no-store",headers:{"Accept":"application/vnd.github.raw"}}).then(function(r){
+      if(!r.ok)throw new Error("HTTP "+r.status);return r.text();
+    }).then(function(t){return JSON.parse(t)});
+  }
+  function b64bytes(s){var bin=atob(s),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u}
+  function toB64(u){var s="",CH=0x8000;for(var i=0;i<u.length;i+=CH)s+=String.fromCharCode.apply(null,u.subarray(i,i+CH));return btoa(s)}
+  function sha256hex(u){return crypto.subtle.digest("SHA-256",u).then(function(d){
+    var b=new Uint8Array(d),s="";for(var i=0;i<b.length;i++)s+=("0"+b[i].toString(16)).slice(-2);return s})}
+  function fs(){return P().Filesystem}
+  function rm(name){try{return fs().deleteFile({path:name,directory:"CACHE"}).catch(function(){})}catch(e){return Promise.resolve()}}
+
+  /* --- la barre : le seul endroit où il voit ce qui se passe --- */
+  function bar(){
+    var d=document.getElementById("egupdbar");
+    if(d)return d;
+    d=document.createElement("div");
+    d.id="egupdbar";
+    d.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#0B3A8A;color:#fff;padding:10px 14px;font:14px/1.35 system-ui,-apple-system,sans-serif;display:none;box-shadow:0 -2px 12px rgba(0,0,0,.25)";
+    d.innerHTML='<div id="egupd_msg" style="margin-bottom:6px"></div>'
+      +'<div id="egupd_track" style="height:6px;background:rgba(255,255,255,.25);border-radius:3px;overflow:hidden"><i id="egupd_fill" style="display:block;height:100%;width:0;background:#22D3EE"></i></div>'
+      +'<div id="egupd_acts" style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"></div>';
+    document.body.appendChild(d);
+    return d;
+  }
+  function show(msg,pct,acts){
+    var d=bar();
+    d.style.display="block";
+    var m=document.getElementById("egupd_msg");if(m)m.textContent=msg||"";
+    var t=document.getElementById("egupd_track"),f=document.getElementById("egupd_fill");
+    if(typeof pct==="number"&&pct>=0){t.style.display="block";f.style.width=Math.max(2,Math.round(pct*100))+"%"}
+    else {t.style.display="block";f.style.width="30%";f.style.opacity=".6"}
+    var a=document.getElementById("egupd_acts");
+    a.innerHTML="";
+    (acts||[]).forEach(function(x){
+      var b=document.createElement("button");
+      b.textContent=x.t;
+      b.style.cssText="background:"+(x.primary?"#22D3EE":"rgba(255,255,255,.16)")+";color:"+(x.primary?"#06213F":"#fff")+";border:0;border-radius:8px;padding:8px 14px;font:600 14px system-ui;cursor:pointer";
+      b.onclick=x.f;a.appendChild(b);
+    });
+  }
+  function hide(){var d=document.getElementById("egupdbar");if(d)d.style.display="none"}
+
+  /* --- téléchargement : XHR pour la progression, HTTP natif en secours (pas de CORS) --- */
+  function getApk(url,onp){
+    return new Promise(function(res,rej){
+      try{
+        var x=new XMLHttpRequest();
+        x.open("GET",url,true);x.responseType="arraybuffer";
+        x.onprogress=function(e){if(e&&e.lengthComputable&&e.total)onp(e.loaded/e.total)};
+        x.onload=function(){
+          if(x.status>=200&&x.status<300&&x.response&&x.response.byteLength)res(new Uint8Array(x.response));
+          else rej(new Error("HTTP "+x.status));
+        };
+        x.onerror=function(){rej(new Error("réseau"))};
+        x.send();
+      }catch(e){rej(e)}
+    });
+  }
+  function getApkNative(url){
+    return P().CapacitorHttp.get({url:url,responseType:"arraybuffer"}).then(function(r){
+      var d=r&&r.data;if(!d)throw new Error(tr("téléchargement vide","تحميل فارغ"));
+      return b64bytes(d);
+    });
+  }
+
+  function start(v){
+    if(st.busy)return;
+    st.v=v;st.busy="dl";st.pct=0;st.err="";st.ready="";
+    show(tr("Téléchargement du build "+v.build+"…","جارٍ تحميل الإصدار "+v.build+"…"),0,[]);
+    var onp=function(f){st.pct=f;show(tr("Téléchargement du build "+v.build+"…","جارٍ تحميل الإصدار "+v.build+"…"),f,[])};
+    rm("update.tmp.apk").then(function(){return rm("update.apk")})
+    .then(function(){return getApk(v.url,onp).catch(function(){return getApkNative(v.url)})})
+    .then(function(u){
+      if(!u||!u.length)throw new Error(tr("téléchargement vide","تحميل فارغ"));
+      return sha256hex(u).then(function(h){
+        /* l'empreinte est vérifiée AVANT d'écrire : un fichier douteux ne touche jamais le disque */
+        if(String(v.sha256||"").toLowerCase()!==h)throw new Error("hash");
+        return fs().writeFile({path:"update.tmp.apk",data:toB64(u),directory:"CACHE",recursive:true}).then(function(){
+          return fs().stat({path:"update.tmp.apk",directory:"CACHE"}).then(function(s){
+            if(v.size&&s&&s.size&&Number(s.size)!==Number(v.size))throw new Error("taille");
+            return fs().rename({from:"update.tmp.apk",to:"update.apk",directory:"CACHE"});
+          });
+        });
+      });
+    })
+    .then(function(){return fs().getUri({path:"update.apk",directory:"CACHE"}).then(function(r){return r.uri}).catch(function(){return "update.apk"})})
+    .then(function(uri){
+      st.ready=uri;st.busy="";st.pct=1;
+      show(tr("Build "+v.build+" prêt. Il ne reste que l'écran d'installation d'Android.","الإصدار "+v.build+" جاهز. تبقّى فقط شاشة التثبيت في أندرويد."),1,
+        [{t:tr("Installer","تثبيت"),primary:true,f:install},{t:tr("Plus tard","لاحقًا"),f:hide}]);
+    })
+    .catch(function(e){
+      st.busy="";st.err=String((e&&e.message)||e);
+      var m=st.err,msg;
+      if(m==="hash")msg=tr("Le fichier téléchargé ne correspond pas à l'empreinte publiée : il a été jeté, rien n'a été installé.","الملف المحمّل لا يطابق البصمة المنشورة: تم حذفه ولم يُثبّت شيء.");
+      else if(m==="taille")msg=tr("Le téléchargement s'est arrêté avant la fin : le fichier incomplet a été jeté.","توقف التحميل قبل نهايته: تم حذف الملف الناقص.");
+      else msg=tr("Téléchargement impossible ("+m+").","تعذّر التحميل ("+m+").");
+      rm("update.tmp.apk");rm("update.apk");
+      show(msg,-1,[{t:tr("Télécharger depuis le site","التحميل من الموقع"),primary:true,f:openLink},{t:tr("Fermer","إغلاق"),f:hide}]);
+    });
+  }
+
+  function openLink(){try{window.open(LINK,"_system")}catch(e){location.href=LINK}}
+
+  function fire(){
+    var p=P();
+    if(!p.Updater){openLink();return}
+    p.Updater.install({path:st.ready}).then(function(){hide()}).catch(function(e){
+      var m=String((e&&e.message)||e);
+      var msg;
+      if(m==="signer")msg=tr("Cette version n'est pas signée avec la même clé que l'application : Android refuse de l'installer par-dessus. Ne désinstalle rien, tes documents seraient perdus.","هذه النسخة غير موقعة بنفس مفتاح التطبيق: يرفض أندرويد تثبيتها فوقه. لا تحذف التطبيق، ستفقد مستنداتك.");
+      else msg=tr("Android n'a pas ouvert l'écran d'installation ("+m+").","لم يفتح أندرويد شاشة التثبيت ("+m+").");
+      show(msg,-1,[{t:tr("Télécharger depuis le site","التحميل من الموقع"),primary:true,f:openLink},{t:tr("Fermer","إغلاق"),f:hide}]);
+    });
+  }
+
+  /* l'autorisation « installer des applications inconnues » : une phrase, un bouton, une seule fois */
+  function install(){
+    var p=P();
+    if(!st.ready){openLink();return}
+    if(!p.Updater){openLink();return}
+    p.Updater.canInstall().then(function(c){
+      if(c&&c.ok){fire();return}
+      st.waitPerm=true;
+      show(tr("Android demande une autorisation, une seule fois : autorise EduGen à installer ses mises à jour, puis reviens ici.","يطلب أندرويد إذنًا لمرة واحدة: اسمح لتطبيق EduGen بتثبيت تحديثاته ثم عُد إلى هنا."),1,
+        [{t:tr("Autoriser","السماح"),primary:true,f:function(){p.Updater.requestPermission().catch(function(){})}},{t:tr("Plus tard","لاحقًا"),f:function(){st.waitPerm=false;hide()}}]);
+    }).catch(function(){fire()});
+  }
+
+  function netType(){
+    var p=P();
+    if(p.Network&&p.Network.getStatus)return p.Network.getStatus().then(function(s){return (s&&s.connectionType)||"unknown"}).catch(function(){return "unknown"});
+    return Promise.resolve("unknown");
+  }
+  function fmtSize(n){
+    if(!n)return "";
+    if(n<1048576)return Math.max(1,Math.round(n/1024))+" Ko";
+    return (Math.round(n/1048576*10)/10)+" Mo";
+  }
+  function askMobile(v){
+    var sz=fmtSize(v.size);
+    show(tr("Build "+v.build+" disponible. Télécharger "+(sz||"le fichier")+" sur données mobiles ?","الإصدار "+v.build+" متوفر. تحميل "+(sz||"الملف")+" على بيانات الهاتف؟"),-1,
+      [{t:tr("Télécharger","تحميل"),primary:true,f:function(){lsSet(K_MOB,"yes");start(v)}},
+       {t:tr("Non, plus tard","لا، لاحقًا"),f:function(){lsSet(K_MOB,"no");hide()}}]);
+  }
+
+  function checkNow(force){
+    if(st.busy)return Promise.resolve();
+    if(!P().Updater)return Promise.resolve();          /* hors application : le chemin manuel reste */
+    if(!force){
+      var last=parseInt(ls(K_LAST,"0"),10);
+      if(last&&(Date.now()-last)<EVERY)return Promise.resolve();
+    }
+    lsSet(K_LAST,String(Date.now()));
+    return Promise.all([localBuild(),remote()]).then(function(a){
+      var mine=a[0],v=a[1]||{};
+      st.mine=mine;st.pub=parseInt(v.build,10)||0;
+      if(!st.pub||!v.url||!v.sha256)return;
+      if(st.pub<=mine)return;                          /* même build : ni téléchargement ni question */
+      return netType().then(function(t){
+        if(t==="cellular"){
+          var ans=ls(K_MOB,"");
+          if(ans==="no")return;
+          if(ans!=="yes"){askMobile(v);return}
+        }
+        start(v);
+      });
+    }).catch(function(){});
+  }
+
+  window.egUpdater={
+    state:function(){return Promise.all([localBuild(),remote()]).then(function(a){
+      return {mine:a[0],published:(a[1]&&parseInt(a[1].build,10))||0,version:a[1]||null,can:!!P().Updater,
+              progress:st.busy?st.pct:null,ready:!!st.ready,error:st.err};
+    })},
+    install:function(v){
+      if(st.ready){install();return true}
+      if(v&&v.url){start(v);return true}
+      return false;
+    },
+    check:function(){return checkNow(true)},
+    auto:function(){return checkNow(false)}
+  };
+
+  /* au retour de l'écran d'autorisation : on reprend l'installation, c'est le seul moment où on revérifie */
+  function onVisible(){
+    if(document.visibilityState!=="visible")return;
+    if(st.waitPerm){
+      var p=P();
+      p.Updater.canInstall().then(function(c){
+        if(c&&c.ok){st.waitPerm=false;fire()}
+        else show(tr("L'autorisation n'est pas encore accordée : Android ne peut pas installer la mise à jour.","لم يُمنح الإذن بعد: لا يستطيع أندرويد تثبيت التحديث."),-1,
+          [{t:tr("Ouvrir l'autorisation","فتح الإذن"),primary:true,f:function(){p.Updater.requestPermission().catch(function(){})}},{t:tr("Fermer","إغلاق"),f:function(){st.waitPerm=false;hide()}}]);
+      }).catch(function(){});
+      return;
+    }
+    checkNow(false);
+  }
+
+  function boot(){
+    document.addEventListener("visibilitychange",onVisible);
+    window.addEventListener("focus",function(){checkNow(false)});
+    rm("update.tmp.apk");                    /* un fichier interrompu ne survit pas au redémarrage */
+    setTimeout(function(){checkNow(false)},2000);
+  }
+  if(document.readyState==="complete")boot();else window.addEventListener("load",boot);
+})();
+
+/* ===== simulation =====
+   Une scène interactive par famille d'expérience, pilotée par les mêmes listes d'appareils que
+   la figure. Le professeur la projette et la conduit : curseurs, scène qui répond, valeurs lues.
+   Aucun score, aucune sauvegarde, aucun état par élève, aucun appel réseau. */
+(function(){
+  var S={scene:"",doc:"",t:0,raf:0,run:false,p:{}};
+  function L(fr,ar){try{return anL(fr,ar)}catch(e){return fr}}
+  function el(i){return document.getElementById(i)}
+  /* les valeurs se lisent à la française : la virgule décimale, partout */
+  function fr(v){return String(v).replace(/\./g,",")}
+  function esc2(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+
+  /* --- les scènes : une par expérience, chacune avec ses curseurs --- */
+  var SCENES={
+    chute:{fr:"Chute libre",ar:"السقوط الحر",fam:"mecanique",
+      sliders:[{k:"h",fr:"Hauteur",ar:"الارتفاع",min:0.5,max:5,step:0.1,val:2,unit:"m"},
+               {k:"g",fr:"Gravité",ar:"الجاذبية",min:1.6,max:9.8,step:0.1,val:9.8,unit:"m/s²"}],
+      read:function(p){var t=Math.sqrt(2*p.h/p.g);return [["t (s)",t.toFixed(2)],["v (m/s)",(p.g*t).toFixed(2)],["y (m)",p.h.toFixed(1)]]}},
+    projectile:{fr:"Projectile",ar:"قذيفة",fam:"mecanique",
+      sliders:[{k:"v0",fr:"Vitesse initiale",ar:"السرعة الابتدائية",min:5,max:30,step:1,val:15,unit:"m/s"},
+               {k:"a",fr:"Angle",ar:"الزاوية",min:15,max:75,step:5,val:45,unit:"°"},
+               {k:"g",fr:"Gravité",ar:"الجاذبية",min:1.6,max:9.8,step:0.1,val:9.8,unit:"m/s²"}],
+      read:function(p){var r=Math.PI*p.a/180,vx=p.v0*Math.cos(r),vy=p.v0*Math.sin(r);
+        return [["portée (m)",(2*vx*vy/p.g).toFixed(1)],["hauteur max (m)",(vy*vy/(2*p.g)).toFixed(1)],["vol (s)",(2*vy/p.g).toFixed(2)]]}},
+    plan:{fr:"Plan incliné",ar:"مستوٍ مائل",fam:"mecanique",
+      sliders:[{k:"ang",fr:"Angle",ar:"الزاوية",min:10,max:45,step:1,val:25,unit:"°"},
+               {k:"m",fr:"Masse",ar:"الكتلة",min:0.1,max:2,step:0.1,val:0.5,unit:"kg"},
+               {k:"f",fr:"Frottement",ar:"الاحتكاك",min:0,max:0.4,step:0.02,val:0,unit:""}],
+      read:function(p){var r=Math.PI*p.ang/180,a=9.8*(Math.sin(r)-p.f*Math.cos(r));
+        return [["a (m/s²)",a.toFixed(2)],["P (N)",(p.m*9.8).toFixed(2)],["f (N)",(p.f*p.m*9.8*Math.cos(r)).toFixed(2)]]}},
+    piles:{fr:"Piles et lampe",ar:"أعمدة ومصباح",fam:"circuit",
+      sliders:[{k:"n",fr:"Piles",ar:"الأعمدة",min:1,max:4,step:1,val:2,unit:""},
+               {k:"R",fr:"Résistance",ar:"المقاومة",min:5,max:50,step:1,val:15,unit:"Ω"}],
+      read:function(p){var U=1.5*p.n;return [["U (V)",U.toFixed(1)],["I (A)",(U/p.R).toFixed(3)],["P (W)",(U*U/p.R).toFixed(2)]]}},
+    rotation:{fr:"Rotation",ar:"الدوران",fam:"mecanique",
+      sliders:[{k:"T",fr:"Période",ar:"الدور",min:0.2,max:4,step:0.1,val:1,unit:"s"}],
+      read:function(p){return [["ω (rad/s)",(2*Math.PI/p.T).toFixed(2)],["N (tr/s)",(1/p.T).toFixed(2)]]}},
+    gravite:{fr:"Attraction universelle",ar:"التجاذب الكوني",fam:"mecanique",
+      sliders:[{k:"m1",fr:"Masse 1",ar:"الكتلة 1",min:1,max:100,step:1,val:50,unit:"kg"},
+               {k:"m2",fr:"Masse 2",ar:"الكتلة 2",min:1,max:100,step:1,val:50,unit:"kg"},
+               {k:"d",fr:"Distance",ar:"المسافة",min:0.5,max:5,step:0.1,val:2,unit:"m"}],
+      read:function(p){var F=6.67e-11*p.m1*p.m2/(p.d*p.d);return [["F (N)",F.toExponential(2)],["d² (m²)",(p.d*p.d).toFixed(2)]]}}
+  };
+
+  /* --- quel document ouvre quelle scène --- */
+  function sceneOf(d){
+    var txt=String((d&&(d.md||d.title))||"");
+    var t=egNorm?egNorm(txt):txt.toLowerCase();
+    if(/chute libre|sans vitesse initiale/.test(t))return "chute";
+    if(/projectile|vitesse initiale|portee|trajectoire/.test(t))return "projectile";
+    if(/plan incline|frottement|glisse/.test(t))return "plan";
+    if(/piles?|lampe|circuit/.test(t))return "piles";
+    if(/rotation|period|tourne/.test(t))return "rotation";
+    if(/gravitation|attraction|newton/.test(t))return "gravite";
+    return "";
+  }
+  function docsWithScene(){
+    var out=[];
+    for(var i=0;i<(DB||[]).length;i++){var d=DB[i];var s=sceneOf(d);if(s)out.push({d:d,s:s})}
+    return out;
+  }
+
+  function svgWrap(inner){
+    return '<svg viewBox="0 0 3.6 3.8" width="100%" height="auto" style="max-width:400px;max-height:340px;background:#fff;border-radius:12px;border:1px solid #d7dee8">'+inner+'</svg>';
+  }
+  var INK="#12233a",MUT="#8b98a8",ACC="#0B3A8A";
+
+  function sceneSvg(s,p,tt){
+    if(s==="chute"){
+      var H=3.2,y=Math.max(0.2,p.h-0.5*p.g*tt*tt);
+      var py=0.35+(3.2-y)/Math.max(p.h,0.001)*2.8;
+      var s1=Math.max(0.35,Math.min(3.15,py));
+      return svgWrap('<line x1="0.3" y1="3.35" x2="3.3" y2="3.35" stroke="'+INK+'" stroke-width="0.02"/>'
+        +'<line x1="0.55" y1="0.35" x2="0.55" y2="3.35" stroke="'+MUT+'" stroke-width="0.01" stroke-dasharray="0.06 0.04"/>'
+        +'<circle cx="1.75" cy="'+s1.toFixed(3)+'" r="0.16" fill="'+ACC+'"/>'
+        +'<text x="1.95" y="'+(s1-0.2).toFixed(3)+'" font-family="Arial" font-size="0.15" fill="'+INK+'">y = '+y.toFixed(2)+' m</text>'
+        +'<text x="0.6" y="0.28" font-family="Arial" font-size="0.13" fill="'+MUT+'">h = '+p.h.toFixed(1)+' m</text>');
+    }
+    if(s==="projectile"){
+      var r=Math.PI*p.a/180,vx=p.v0*Math.cos(r),vy=p.v0*Math.sin(r),T=2*vy/p.g;
+      var xm=Math.max(1,vx*T),ym=Math.max(1,vy*vy/(2*p.g));
+      var X=function(x){return 0.3+x/xm*3.0},Y=function(y){return 3.3-y/ym*2.6};
+      var pts=[];for(var k=0;k<=60;k++){var tk=T*k/60;pts.push(X(vx*tk).toFixed(3)+","+Y(vy*tk-0.5*p.g*tk*tk).toFixed(3))}
+      var tx=Math.min(tt,T),bx=X(vx*tx),by=Y(vy*tx-0.5*p.g*tx*tx);
+      return svgWrap('<line x1="0.2" y1="3.3" x2="3.4" y2="3.3" stroke="'+INK+'" stroke-width="0.02"/>'
+        +'<polyline points="'+pts.join(" ")+'" fill="none" stroke="'+MUT+'" stroke-width="0.012" stroke-dasharray="0.06 0.04"/>'
+        +'<circle cx="'+bx.toFixed(3)+'" cy="'+by.toFixed(3)+'" r="0.11" fill="'+ACC+'"/>'
+        +'<text x="0.25" y="0.3" font-family="Arial" font-size="0.13" fill="'+MUT+'">v₀ = '+p.v0+' m/s · '+p.a+'°</text>');
+    }
+    if(s==="plan"){
+      var ang=Math.PI*p.ang/180,x0=0.35,y0=3.05,L=2.5;
+      var x1=x0+L*Math.cos(ang),y1=y0-L*Math.sin(ang);
+      var a=9.8*(Math.sin(ang)-p.f*Math.cos(ang));
+      var prog=Math.min(1,0.5*a*tt*tt/L);
+      var bx=x0+(x1-x0)*prog,by=y0+(y1-y0)*prog;
+      var nx=Math.sin(ang),ny=Math.cos(ang);          /* normale au plan, vers le haut */
+      var cxb=bx+nx*0.13,cyb=by-ny*0.13;              /* centre du bloc, posé sur le plan */
+      return svgWrap('<polygon points="'+x0+','+y0+' '+x1.toFixed(3)+','+y1.toFixed(3)+' '+x1.toFixed(3)+','+y0+'" fill="#eef2f7" stroke="'+INK+'" stroke-width="0.018"/>'
+        +'<g transform="rotate('+(-p.ang)+' '+cxb.toFixed(3)+' '+cyb.toFixed(3)+')"><rect x="'+(cxb-0.15).toFixed(3)+'" y="'+(cyb-0.13).toFixed(3)+'" width="0.30" height="0.26" fill="'+ACC+'"/></g>'
+        +'<line x1="'+cxb.toFixed(3)+'" y1="'+cyb.toFixed(3)+'" x2="'+cxb.toFixed(3)+'" y2="'+(cyb+0.34).toFixed(3)+'" stroke="#c0392b" stroke-width="0.022"/>'
+        +'<text x="'+(cxb+0.06).toFixed(3)+'" y="'+(cyb+0.42).toFixed(3)+'" font-family="Arial" font-size="0.12" fill="#c0392b">P</text>'
+        +(p.f>0?('<line x1="'+cxb.toFixed(3)+'" y1="'+(cyb+0.02).toFixed(3)+'" x2="'+(cxb-0.36*Math.cos(ang)).toFixed(3)+'" y2="'+(cyb+0.02+0.36*Math.sin(ang)).toFixed(3)+'" stroke="#e67e22" stroke-width="0.022"/><text x="'+(cxb-0.42*Math.cos(ang)).toFixed(3)+'" y="'+(cyb+0.10+0.42*Math.sin(ang)).toFixed(3)+'" font-family="Arial" font-size="0.12" fill="#e67e22">f</text>'):"")
+        +'<text x="0.25" y="0.28" font-family="Arial" font-size="0.13" fill="'+MUT+'">α = '+p.ang+'° · '+(p.f>0?"avec frottement":"sans frottement")+'</text>');
+    }
+    if(s==="piles"){
+      var n=p.n,U=1.5*n,I=U/p.R,bright=Math.min(1,I/0.35);
+      /* les piles sont posées SUR le fil du bas, pas au milieu du cadre */
+      var cells="",cx0=1.75-(n*0.30)/2;
+      for(var c=0;c<n;c++){cells+='<rect x="'+(cx0+c*0.30).toFixed(3)+'" y="3.02" width="0.22" height="0.28" fill="#fff" stroke="'+INK+'" stroke-width="0.02"/><line x1="'+(cx0+c*0.30+0.06).toFixed(3)+'" y1="3.08" x2="'+(cx0+c*0.30+0.06).toFixed(3)+'" y2="3.24" stroke="'+INK+'" stroke-width="0.02"/><line x1="'+(cx0+c*0.30+0.16).toFixed(3)+'" y1="3.10" x2="'+(cx0+c*0.30+0.16).toFixed(3)+'" y2="3.22" stroke="'+INK+'" stroke-width="0.012"/>'}
+      return svgWrap('<rect x="0.3" y="0.7" width="3.0" height="2.6" fill="none" stroke="'+INK+'" stroke-width="0.02"/>'
+        +'<circle cx="1.0" cy="1.3" r="0.28" fill="#ffe9a8" opacity="'+bright.toFixed(2)+'"/>'
+        +'<circle cx="1.0" cy="1.3" r="0.18" fill="'+(bright>0.4?"#f1c40f":"#d8d8d8")+'" stroke="'+INK+'" stroke-width="0.02"/>'
+        +cells
+        +'<text x="1.0" y="1.95" text-anchor="middle" font-family="Arial" font-size="0.13" fill="'+INK+'">U = '+U.toFixed(1)+' V · I = '+I.toFixed(3)+' A</text>'
+        +'<text x="1.0" y="0.55" text-anchor="middle" font-family="Arial" font-size="0.13" fill="'+MUT+'">'+n+' pile'+(n>1?"s":"")+' · R = '+p.R+' Ω</text>');
+    }
+    if(s==="rotation"){
+      var w=2*Math.PI/p.T,ang2=w*tt;
+      return svgWrap('<circle cx="1.8" cy="2.2" r="1.1" fill="none" stroke="'+INK+'" stroke-width="0.02"/>'
+        +'<line x1="1.8" y1="2.2" x2="'+(1.8+1.0*Math.cos(ang2)).toFixed(3)+'" y2="'+(2.2-1.0*Math.sin(ang2)).toFixed(3)+'" stroke="'+ACC+'" stroke-width="0.03"/>'
+        +'<circle cx="1.8" cy="2.2" r="0.06" fill="'+INK+'"/>'
+        +'<text x="1.8" y="3.6" text-anchor="middle" font-family="Arial" font-size="0.13" fill="'+MUT+'">T = '+p.T.toFixed(1)+' s</text>');
+    }
+    if(s==="gravite"){
+      var F=6.67e-11*p.m1*p.m2/(p.d*p.d),d=p.d;
+      var xa=1.8-d/5*1.2,xb=1.8+d/5*1.2;
+      return svgWrap('<circle cx="'+xa.toFixed(3)+'" cy="2.2" r="'+(0.12+0.0016*p.m1).toFixed(3)+'" fill="'+ACC+'"/>'
+        +'<circle cx="'+xb.toFixed(3)+'" cy="2.2" r="'+(0.12+0.0016*p.m2).toFixed(3)+'" fill="#c0392b"/>'
+        +'<line x1="'+(xa+0.2).toFixed(3)+'" y1="2.2" x2="'+(xb-0.2).toFixed(3)+'" y2="2.2" stroke="'+MUT+'" stroke-width="0.012" stroke-dasharray="0.06 0.04"/>'
+        +'<text x="1.8" y="2.0" text-anchor="middle" font-family="Arial" font-size="0.12" fill="'+MUT+'">d = '+d.toFixed(1)+' m</text>'
+        +'<text x="1.8" y="3.4" text-anchor="middle" font-family="Arial" font-size="0.13" fill="'+INK+'">F = '+F.toExponential(2)+' N</text>');
+    }
+    return "";
+  }
+
+  function curDoc(id){for(var i=0;i<(DB||[]).length;i++)if(DB[i].id===id)return DB[i];return null}
+
+  window.simOpen=function(id,scene){
+    S.doc=id;S.scene=scene||sceneOf(curDoc(id));S.t=0;S.run=false;
+    var sc=SCENES[S.scene];if(!sc)return;
+    S.p={};for(var i=0;i<sc.sliders.length;i++)S.p[sc.sliders[i].k]=sc.sliders[i].val;
+    PG="sim";render();
+  };
+  window.simSet=function(k,v){S.p[k]=parseFloat(v);simPaint()};
+  window.simPlay=function(){
+    var sc=SCENES[S.scene];if(!sc)return;
+    if(S.run){S.run=false;cancelAnimationFrame(S.raf);simPaint();return}
+    S.run=true;S.t=0;var last=performance.now();
+    var step=function(now){
+      if(!S.run)return;
+      var dt=Math.min(0.05,(now-last)/1000);last=now;S.t+=dt;
+      var tmax=S.scene==="chute"?Math.sqrt(2*S.p.h/S.p.g):(S.scene==="projectile"?2*S.p.v0*Math.sin(Math.PI*S.p.a/180)/S.p.g:(S.scene==="plan"?2.4:4));
+      if(S.t>tmax){S.t=tmax;S.run=false;simPaint();return}
+      simPaint();S.raf=requestAnimationFrame(step);
+    };
+    S.raf=requestAnimationFrame(step);
+  };
+  window.simReset=function(){S.t=0;S.run=false;cancelAnimationFrame(S.raf);simPaint()};
+  window.simBack=function(){PG="sim";S.scene="";render()};
+
+  function simPaint(){
+    var sc=SCENES[S.scene];if(!sc)return;
+    var f=el("simfig"),r=el("simread");if(!f)return;
+    f.innerHTML=sceneSvg(S.scene,S.p,S.t);
+    if(r){var rows=sc.read(S.p);r.innerHTML=rows.map(function(x){return '<div class="sec" style="display:flex;justify-content:space-between"><span class="mu">'+esc2(x[0])+'</span><b>'+esc2(fr(x[1]))+'</b></div>'}).join("")}
+    var sl=document.querySelectorAll("#simsliders input[type=range]");
+    for(var i=0;i<sl.length;i++){var k=sl[i].getAttribute("data-k");var lab=el("simv_"+k);if(lab)lab.textContent=String(S.p[k])}
+  }
+
+  function pgSimScene(){
+    var sc=SCENES[S.scene];if(!sc)return pgSim();
+    var d=curDoc(S.doc);
+    var sl=sc.sliders.map(function(s){
+      return '<div style="margin:10px 0"><div style="display:flex;justify-content:space-between"><span>'+esc2(L(s.fr,s.ar))+'</span><b id="simv_'+s.k+'">'+S.p[s.k]+'</b></div>'
+        +'<input type="range" data-k="'+s.k+'" min="'+s.min+'" max="'+s.max+'" step="'+s.step+'" value="'+S.p[s.k]+'" oninput="simSet(\''+s.k+'\',this.value)" style="width:100%"></div>';
+    }).join("");
+    return '<div class="card"><div class="cardh">'+ic("play",18)+' '+esc2(L(sc.fr,sc.ar))+'</div>'
+      +'<p class="mu" style="margin-top:0">'+esc2(d?d.title:"")+'</p>'
+      +'<div id="simfig" style="display:flex;justify-content:center;margin:8px 0">'+sceneSvg(S.scene,S.p,0)+'</div>'
+      +'<div class="toolbar" style="gap:8px;margin:8px 0"><button class="btn sm" onclick="simPlay()">'+ic("play",16)+' '+esc2(L("Lecture","تشغيل"))+'</button>'
+      +'<button class="btn sec sm" onclick="simReset()">'+ic("check",16)+' '+esc2(L("Remise à zéro","إعادة"))+'</button>'
+      +'<button class="btn sec sm" onclick="simBack()">'+esc2(L("Autres simulations","محاكاة أخرى"))+'</button></div>'
+      +'<div id="simsliders">'+sl+'</div>'
+      +'<div id="simread" class="card" style="margin-top:10px">'+sc.read(S.p).map(function(x){return '<div class="sec" style="display:flex;justify-content:space-between"><span class="mu">'+esc2(x[0])+'</span><b>'+esc2(fr(x[1]))+'</b></div>'}).join("")+'</div>'
+      +'<p class="mu">'+esc2(L("La scène obéit aux curseurs. Rien n'est enregistré.","المشهد يتبع المؤشرات. لا شيء يُحفظ."))+'</p></div>';
+  }
+
+  window.pgSim=function(){
+    if(S.scene)return pgSimScene();
+    var list=docsWithScene();
+    if(!list.length)return '<div class="card"><div class="cardh">'+ic("play",18)+' '+esc2(L("Simulation","محاكاة"))+'</div>'
+      +'<p class="mu">'+esc2(L("Aucun document n'a encore d'expérience simulable. Génère une leçon avec une expérience, puis reviens ici.","لا يوجد مستند بتجربة قابلة للمحاكاة بعد."))+'</p></div>';
+    var by={};for(var i=0;i<list.length;i++){(by[list[i].s]=by[list[i].s]||[]).push(list[i])}
+    var out='<div class="card"><div class="cardh">'+ic("play",18)+' '+esc2(L("Simulation","محاكاة"))+'</div>';
+    for(var k in by){
+      var sc=SCENES[k];if(!sc)continue;
+      out+='<div class="sec"><b>'+esc2(L(sc.fr,sc.ar))+'</b><span class="badge">'+by[k].length+'</span></div>';
+      out+=by[k].map(function(x){
+        return '<div class="item" style="cursor:pointer" onclick="simOpen(\''+x.d.id+'\',\''+x.s+'\')"><div class="tx"><b>'+esc2(x.d.title)+'</b>'
+          +'<span class="mu">'+esc2(LV(x.d.level)||"")+'</span></div><span class="badge">'+esc2(L("Ouvrir","فتح"))+'</span></div>';
+      }).join("");
+    }
+    return out+'</div>';
+  };
+
+  /* --- brancher l'onglet : NAVS + traduction + rendu --- */
+  try{
+    if(typeof I18N!=="undefined"&&I18N){if(I18N.fr)I18N.fr.nav_sim="Simulation";if(I18N.ar)I18N.ar.nav_sim="محاكاة"}
+  }catch(e){}
+  try{
+    if(typeof NAVS!=="undefined"&&!NAVS.some(function(n){return n[0]==="sim"}))NAVS.splice(1,0,["sim","play"]);
+    /* neuf onglets ne tiennent pas sur un téléphone : la barre défile au lieu de couper le dernier */
+    try{var st=document.createElement("style");st.textContent="#tabs{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;flex-wrap:nowrap}#tabs button{flex:0 0 auto}";document.head.appendChild(st)}catch(e){}
+    /* la barre est redessinée tout de suite : sans cela l'onglet n'apparaît qu'au premier clic */
+    try{if(typeof render==="function")setTimeout(function(){try{render()}catch(e){}},0)}catch(e){}
+  }catch(e){}
+  try{
+    if(typeof render==="function"&&!window.__egSimHook){
+      window.__egSimHook=true;
+      var _egRender=render;
+      render=function(){
+        _egRender();
+        /* le libellé de l'onglet est écrit ici : la table de traduction n'est pas toujours
+           atteignable depuis ce fichier, et un onglet qui affiche « nav_sim » est un défaut */
+        try{
+          var lab=L("Simulation","محاكاة");
+          var bs=document.querySelectorAll("#tabs button,#side button.nv");
+          for(var i=0;i<bs.length;i++){
+            var oc=bs[i].getAttribute("onclick")||"";
+            if(oc.indexOf("'sim'")>=0)bs[i].innerHTML=(oc.indexOf("ui_go")>=0?'<span class="pill">'+ic("play")+'</span>':'')+lab;
+          }
+        }catch(e){}
+        if(typeof PG!=="undefined"&&PG==="sim"&&el("main"))el("main").innerHTML=pgSim();
+      };
+    }
+  }catch(e){}
+})();
+
+/* les huit appareils dessinés entrent dans la table des codes (faite plus haut dans le fichier) */
+try{Object.assign(EG_CODE_PART,{CHRONO:"chronometre",CELLULES:"cellules",CORDONS:"cordons",OSC:"oscilloscope",
+  GBF:"gbf",SUP_UNIV:"support_universel",BUNSEN:"bunsen",ENT_C:"entonnoir"})}catch(e){}
