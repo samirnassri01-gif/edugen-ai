@@ -1803,4 +1803,6 @@ function pptOneLine(t,maxIn,hi,lo){
   let fs=hi;
   while(fs>lo && (n*fs*0.585)/72>maxIn)fs-=1;   /* 0,585 em : Arial gras */
   return fs;
-  }
+}
+
+/* ---- fin de la partie A : le reste du module suit ---- */
