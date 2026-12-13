@@ -22,6 +22,170 @@ const EG_TEXSYM={cdot:"·",times:"×",div:"÷",pm:"±",mp:"∓",approx:"≈",neq
 const EG_FRAC={"1/2":"½","1/3":"⅓","2/3":"⅔","1/4":"¼","3/4":"¾","1/5":"⅕","1/8":"⅛","3/8":"⅜","5/8":"⅝","7/8":"⅞"};
 const EG_SUP={"0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹","-":"⁻","+":"⁺","n":"ⁿ","i":"ⁱ"};
 const EG_SUB={"0":"₀","1":"₁","2":"₂","3":"₃","4":"₄","5":"₅","6":"₆","7":"₇","8":"₈","9":"₉","-":"₋","+":"₊","a":"ₐ","e":"ₑ","o":"ₒ","x":"ₓ","i":"ᵢ","j":"ⱼ","k":"ₖ","l":"ₗ","m":"ₘ","n":"ₙ","p":"ₚ","s":"ₛ","t":"ₜ"};
+
+/* ===== banque des symboles et des unités =====
+   Recensement du programme marocain de physique-chimie, six niveaux, 266 grandeurs.
+   Chaque ligne : niveau, domaine, leçon, grandeur, symbole, unité, symbole de l'unité, drapeau.
+   Le drapeau vaut "1" quand une source n'atteste pas le symbole : la ligne reste, elle est
+   seulement signalée, pour que la réponse de l'enseignant ne demande pas de reconstruire. */
+const EG_SYM=[["1AC","Matière","Les trois états de la matière - la masse","masse","m","kilogramme (gramme)","kg (g)","0"],["1AC","Matière","Les trois états de la matière - le volume","volume","V","mètre cube (litre, millilitre, centimètre cube)","m^{3} (L, mL, cm^{3})","0"],["1AC","Matière","La masse volumique","masse volumique","ρ","kilogramme par mètre cube (gramme par centimètre cube, gramme par millilitre)","kg/m^{3} (g/cm^{3}, g/mL)","0"],["1AC","Matière","La masse volumique","densité (d'un corps par rapport à l'eau)","d","sans unité","—","0"],["1AC","Matière","Pression et pression atmosphérique","pression","P","pascal (hectopascal, bar)","Pa (hPa, bar)","0"],["1AC","Matière","Pression et pression atmosphérique","force pressante","F","newton","N","1"],["1AC","Matière","Pression et pression atmosphérique","surface (de la face pressée)","S","mètre carré","m^{2}","0"],["1AC","Matière","Chaleur et température","température (Celsius)","θ","degré Celsius","°C","0"],["1AC","Matière","Chaleur et température","température absolue","T","kelvin","K","0"],["1AC","Matière","Chaleur et température","quantité de chaleur","Q","joule (kilojoule)","J (kJ)","0"],["1AC","Matière","Chaleur et température","capacité thermique massique","c","joule par kilogramme par degré Celsius","J/(kg·°C)","1"],["1AC","Matière","Les mélanges - la dissolution","masse de soluté","m","gramme","g","0"],["1AC","Matière","Les mélanges - la dissolution","concentration massique","C_{m}","gramme par litre","g/L","0"],["1AC","Électricité","Le courant électrique continu","intensité du courant","I","ampère (milliampère)","A (mA)","0"],["1AC","Électricité","Loi des nœuds - additivité des tensions","tension électrique","U","volt (millivolt)","V (mV)","0"],["1AC","Électricité","Effet de la résistance sur l'intensité","résistance électrique","R","ohm (kiloohm)","Ω (kΩ)","0"],["1AC","Électricité","Loi des nœuds - additivité des tensions","intensité dans une branche (loi des nœuds)","I_{1}, I_{2}, I","ampère","A","0"],["2AC","Chimie","L'air autour de nous","volume d'air","V","litre (millilitre)","L (mL)","0"],["2AC","Chimie","Quelques propriétés de l'air et ses constituants","masse de l'air","m","gramme","g","0"],["2AC","Chimie","Quelques propriétés de l'air et ses constituants","masse volumique de l'air","ρ","kilogramme par mètre cube (gramme par litre)","kg/m^{3} (g/L)","0"],["2AC","Chimie","Quelques propriétés de l'air et ses constituants","pression de l'air","P","pascal (hectopascal)","Pa (hPa)","0"],["2AC","Chimie","Les molécules et les atomes","symbole chimique d'un atome","H, O, C, N, Fe, Cu…","sans unité","—","0"],["2AC","Chimie","Les molécules et les atomes","formule d'une molécule","H_{2}O, CO_{2}, O_{2}","sans unité","—","0"],["2AC","Chimie","La réaction chimique - notion de réaction","équation de la réaction","CH_{4} + 2 O_{2} → CO_{2} + 2 H_{2}O","sans unité","—","0"],["2AC","Chimie","La réaction chimique - lois de la réaction","masse des réactifs / des produits","m_{réactifs}, m_{produits}","gramme","g","0"],["2AC","Chimie","La réaction chimique - les combustions","volume de dioxygène consommé","V","litre","L","0"],["2AC","Lumière","Propagation de la lumière","célérité de la lumière","v","mètre par seconde (kilomètre par seconde)","m/s (km/s)","0"],["2AC","Lumière","Propagation de la lumière","distance parcourue par la lumière","d","mètre (kilomètre)","m (km)","0"],["2AC","Lumière","Propagation de la lumière","durée de propagation","t","seconde","s","0"],["2AC","Lumière","Lumière et couleurs - dispersion","longueur d'onde","λ","nanomètre (mètre)","nm (m)","0"],["2AC","Lumière","Lumière et couleurs - dispersion","fréquence","f","hertz","Hz","0"],["2AC","Lumière","Lumière et couleurs - dispersion","période","T","seconde","s","0"],["2AC","Optique","Les lentilles minces","distance focale","f","mètre (centimètre)","m (cm)","0"],["2AC","Optique","Les lentilles minces","vergence","C","dioptrie","δ","0"],["2AC","Optique","Applications - loupe et œil","grandissement","γ","sans unité","—","1"],["2AC","Électricité","Le courant alternatif sinusoïdal","période","T","seconde (milliseconde)","s (ms)","0"],["2AC","Électricité","Le courant alternatif sinusoïdal","fréquence","f","hertz","Hz","0"],["2AC","Électricité","Le courant alternatif sinusoïdal","tension maximale","U_{max}","volt","V","0"],["2AC","Électricité","Le courant alternatif sinusoïdal","tension efficace","U_{eff}","volt","V","0"],["2AC","Électricité","L'installation électrique domestique","puissance électrique","P","watt (kilowatt)","W (kW)","0"],["2AC","Électricité","L'installation électrique domestique","énergie électrique","E","joule (wattheure, kilowattheure)","J (Wh, kWh)","0"],["2AC","Électricité","L'installation électrique domestique","intensité du courant","I","ampère","A","0"],["3AC","Mécanique","Mouvement et repos","vitesse moyenne","v","mètre par seconde (kilomètre par heure)","m/s (km/h)","0"],["3AC","Mécanique","Mouvement et repos","distance parcourue","d","mètre (kilomètre)","m (km)","0"],["3AC","Mécanique","Mouvement et repos","durée","t (ou Δt)","seconde (minute, heure)","s (min, h)","0"],["3AC","Mécanique","Actions mécaniques - les forces","force (intensité)","F","newton","N","0"],["3AC","Mécanique","Poids et masse","poids","P","newton","N","0"],["3AC","Mécanique","Poids et masse","masse","m","kilogramme (gramme)","kg (g)","0"],["3AC","Mécanique","Poids et masse","intensité de la pesanteur","g","newton par kilogramme","N/kg","0"],["3AC","Mécanique","Équilibre d'un corps soumis à deux forces","résultante des forces","F_{1}, F_{2}","newton","N","0"],["3AC","Chimie","Materiaux et electricite - atomes et ions","numéro atomique","Z","sans unité","—","0"],["3AC","Chimie","Materiaux et electricite - atomes et ions","charge d'un ion","X^{n+}, X^{n−}","coulomb","C","0"],["3AC","Chimie","Reactions avec les solutions - pH et dilution","pH d'une solution","pH","sans unité","—","0"],["3AC","Chimie","Reactions avec les solutions - pH et dilution","facteur de dilution","F","sans unité","—","1"],["3AC","Chimie","Tests d'identification des ions","précipité (couleur, formule)","AgCl, BaSO_{4}…","sans unité","—","0"],["3AC","Électricité","Resistance electrique - loi d'Ohm","tension électrique","U","volt","V","0"],["3AC","Électricité","Resistance electrique - loi d'Ohm","intensité du courant","I","ampère","A","0"],["3AC","Électricité","Resistance electrique - loi d'Ohm","résistance","R","ohm (kiloohm)","Ω (kΩ)","0"],["3AC","Électricité","La puissance electrique","puissance électrique","P","watt (kilowatt)","W (kW)","0"],["3AC","Électricité","L'energie electrique","énergie électrique","E","joule (wattheure, kilowattheure)","J (Wh, kWh)","0"],["3AC","Électricité","L'energie electrique","durée de fonctionnement","t","seconde (heure)","s (h)","0"],["TC","Mécanique","Actions mécaniques interparticulaires (gravitation, poids)","force d'attraction gravitationnelle","F","newton","N","0"],["TC","Mécanique","Actions mécaniques interparticulaires (gravitation, poids)","constante de gravitation universelle","G","newton mètre carré par kilogramme carré","N·m^{2}/kg^{2}","0"],["TC","Mécanique","Actions mécaniques interparticulaires (gravitation, poids)","masse d'un corps","m","kilogramme","kg","0"],["TC","Mécanique","Actions mécaniques interparticulaires (gravitation, poids)","distance entre les centres","d","mètre","m","0"],["TC","Mécanique","Actions mécaniques interparticulaires (gravitation, poids)","poids","P","newton","N","0"],["TC","Mécanique","Actions mécaniques interparticulaires (gravitation, poids)","intensité de la pesanteur","g","newton par kilogramme","N/kg","0"],["TC","Mécanique","Le mouvement - vitesse, MRU, MCU","vitesse moyenne","v_{moy}","mètre par seconde","m/s","0"],["TC","Mécanique","Le mouvement - vitesse, MRU, MCU","vitesse instantanée","v_{i}","mètre par seconde","m/s","0"],["TC","Mécanique","Le mouvement - vitesse, MRU, MCU","durée entre deux positions","τ","seconde","s","0"],["TC","Mécanique","Le mouvement - vitesse, MRU, MCU","abscisse du mobile","x","mètre","m","0"],["TC","Mécanique","Le mouvement - vitesse, MRU, MCU","période (mouvement circulaire uniforme)","T","seconde","s","0"],["TC","Mécanique","Le mouvement - vitesse, MRU, MCU","fréquence","f","hertz","Hz","0"],["TC","Mécanique","Le mouvement - vitesse, MRU, MCU","vitesse angulaire (MCU)","ω","radian par seconde","rad/s","0"],["TC","Mécanique","Quantite de mouvement","quantité de mouvement","p","kilogramme mètre par seconde","kg·m/s","0"],["TC","Mécanique","Equilibre d'un solide - moments et couple de torsion","moment d'une force par rapport à un axe","M_{Δ}(F)","newton mètre","N·m","0"],["TC","Mécanique","Equilibre d'un solide - moments et couple de torsion","bras de levier","d","mètre","m","0"],["TC","Mécanique","Equilibre d'un solide - moments et couple de torsion","moment du couple de torsion","C","newton mètre","N·m","0"],["TC","Mécanique","Equilibre d'un solide - moments et couple de torsion","angle de torsion","θ","radian","rad","0"],["TC","Mécanique","Le principe d'inertie","somme vectorielle des forces","ΣF_{ext}","newton","N","0"],["TC","Électricité","Le courant electrique continu","intensité du courant","I","ampère (milliampère)","A (mA)","0"],["TC","Électricité","Le courant electrique continu","quantité d'électricité","Q","coulomb","C","0"],["TC","Électricité","La tension electrique","tension électrique","U","volt","V","0"],["TC","Électricité","Les circuits electriques - caracteristiques et point de fonctionnement","résistance","R","ohm","Ω","0"],["TC","Électricité","Les circuits electriques - caracteristiques et point de fonctionnement","force électromotrice","E","volt","V","0"],["TC","Électricité","Les circuits electriques - caracteristiques et point de fonctionnement","résistance interne","r","ohm","Ω","0"],["TC","Électricité","Les circuits electriques - caracteristiques et point de fonctionnement","puissance électrique","P","watt","W","0"],["TC","Électricité","Les circuits electriques - caracteristiques et point de fonctionnement","énergie électrique","W (ou E)","joule","J","0"],["TC","Électronique","Les circuits electroniques (transistor, amplificateur operationnel)","courant de base","I_{B}","ampère (microampère)","A (µA)","0"],["TC","Électronique","Les circuits electroniques (transistor, amplificateur operationnel)","courant de collecteur","I_{C}","ampère (milliampère)","A (mA)","0"],["TC","Électronique","Les circuits electroniques (transistor, amplificateur operationnel)","courant d'émetteur","I_{E}","ampère","A","0"],["TC","Électronique","Les circuits electroniques (transistor, amplificateur operationnel)","gain en courant du transistor","β","sans unité","—","0"],["TC","Électronique","Les circuits electroniques (transistor, amplificateur operationnel)","tension d'entrée (AOP)","V_{e}","volt","V","1"],["TC","Électronique","Les circuits electroniques (transistor, amplificateur operationnel)","tension de sortie (AOP)","V_{s}","volt","V","1"],["TC","Électronique","Les circuits electroniques (transistor, amplificateur operationnel)","tension différentielle d'entrée","ε","volt","V","0"],["TC","Chimie","Outils de description d'un systeme - mole, masse molaire, concentration","quantité de matière","n","mole (millimole)","mol (mmol)","0"],["TC","Chimie","Outils de description d'un systeme - mole, masse molaire, concentration","nombre d'entités","N","sans unité","—","0"],["TC","Chimie","Outils de description d'un systeme - mole, masse molaire, concentration","constante d'Avogadro","𝒩_{A}","par mole","mol^{−1}","0"],["TC","Chimie","Outils de description d'un systeme - mole, masse molaire, concentration","masse molaire","M","gramme par mole","g/mol","0"],["TC","Chimie","Outils de description d'un systeme - mole, masse molaire, concentration","masse","m","gramme (kilogramme)","g (kg)","0"],["TC","Chimie","Outils de description d'un systeme - mole, masse molaire, concentration","volume molaire","V_{m}","litre par mole","L/mol","0"],["TC","Chimie","Outils de description d'un systeme - mole, masse molaire, concentration","volume de la solution","V","litre (millilitre)","L (mL)","0"],["TC","Chimie","Outils de description d'un systeme - mole, masse molaire, concentration","concentration molaire","C","mole par litre","mol/L","0"],["TC","Chimie","Outils de description d'un systeme - mole, masse molaire, concentration","masse volumique","ρ","kilogramme par mètre cube (gramme par centimètre cube)","kg/m^{3} (g/cm^{3})","0"],["TC","Chimie","Outils de description d'un systeme - mole, masse molaire, concentration","concentration massique","C_{m}","gramme par litre","g/L","0"],["TC","Chimie","Le tableau periodique des elements","numéro atomique","Z","sans unité","—","0"],["TC","Chimie","Le tableau periodique des elements","nombre de masse","A","sans unité","—","0"],["TC","Chimie","Le tableau periodique des elements","nombre de neutrons","N","sans unité","—","0"],["TC","Chimie","La transformation chimique d'un systeme","avancement de la réaction","x","mole","mol","0"],["TC","Chimie","La transformation chimique d'un systeme","coefficient stœchiométrique","ν","sans unité","—","0"],["TC","Chimie","La transformation chimique d'un systeme","rendement d'une transformation","r","sans unité (pourcentage)","— (%)","1"],["1BAC","Mécanique","Mouvement de rotation d'un solide indeformable autour d'un axe fixe","abscisse angulaire","θ","radian","rad","0"],["1BAC","Mécanique","Mouvement de rotation d'un solide indeformable autour d'un axe fixe","vitesse angulaire","ω","radian par seconde","rad/s","0"],["1BAC","Mécanique","Mouvement de rotation d'un solide indeformable autour d'un axe fixe","fréquence de rotation","N","tour par seconde (tour par minute)","tr/s (tr/min)","0"],["1BAC","Mécanique","Mouvement de rotation d'un solide indeformable autour d'un axe fixe","vitesse linéaire d'un point","v","mètre par seconde","m/s","0"],["1BAC","Mécanique","Mouvement de rotation d'un solide indeformable autour d'un axe fixe","rayon de la trajectoire","R","mètre","m","0"],["1BAC","Mécanique","Mouvement de rotation d'un solide indeformable autour d'un axe fixe","moment d'inertie","J_{Δ}","kilogramme mètre carré","kg·m^{2}","0"],["1BAC","Mécanique","Mouvement de rotation d'un solide indeformable autour d'un axe fixe","moment d'une force par rapport à l'axe","M_{Δ}(F)","newton mètre","N·m","0"],["1BAC","Mécanique","Mouvement de rotation d'un solide indeformable autour d'un axe fixe","accélération angulaire","θ̈","radian par seconde carré","rad/s^{2}","0"],["1BAC","Mécanique","Travail et puissance des forces","travail d'une force","W(F)","joule","J","0"],["1BAC","Mécanique","Travail et puissance des forces","angle entre la force et le déplacement","α","radian (degré)","rad (°)","0"],["1BAC","Mécanique","Travail et puissance des forces","puissance d'une force","P","watt","W","0"],["1BAC","Mécanique","Le travail, forme de transfert d'energie - energie cinetique et mecanique","énergie cinétique (translation)","E_{c}","joule","J","0"],["1BAC","Mécanique","Le travail, forme de transfert d'energie - energie cinetique et mecanique","énergie cinétique (rotation)","E_{c}","joule","J","0"],["1BAC","Mécanique","Le travail, forme de transfert d'energie - energie cinetique et mecanique","énergie potentielle de pesanteur","E_{pp}","joule","J","0"],["1BAC","Mécanique","Le travail, forme de transfert d'energie - energie cinetique et mecanique","énergie potentielle élastique","E_{pe}","joule","J","0"],["1BAC","Mécanique","Le travail, forme de transfert d'energie - energie cinetique et mecanique","énergie mécanique","E_{m}","joule","J","0"],["1BAC","Mécanique","Le travail, forme de transfert d'energie - energie cinetique et mecanique","altitude","h","mètre","m","0"],["1BAC","Mécanique","Le travail, forme de transfert d'energie - energie cinetique et mecanique","raideur du ressort","K","newton par mètre","N/m","0"],["1BAC","Mécanique","Le travail, forme de transfert d'energie - energie cinetique et mecanique","allongement du ressort","x","mètre","m","0"],["1BAC","Thermique","Energie thermique - transfert thermique (calorimetrie)","quantité de chaleur","Q","joule (kilojoule)","J (kJ)","0"],["1BAC","Thermique","Energie thermique - transfert thermique (calorimetrie)","capacité thermique massique","c","joule par kilogramme par degré Celsius","J/(kg·°C)","0"],["1BAC","Thermique","Energie thermique - transfert thermique (calorimetrie)","capacité thermique d'un corps","C","joule par degré Celsius","J/°C","0"],["1BAC","Thermique","Energie thermique - transfert thermique (calorimetrie)","température","θ","degré Celsius","°C","0"],["1BAC","Thermique","Energie thermique - transfert thermique (calorimetrie)","chaleur latente massique de fusion","L_{f}","joule par kilogramme","J/kg","0"],["1BAC","Thermique","Energie thermique - transfert thermique (calorimetrie)","chaleur latente massique de vaporisation","L_{v}","joule par kilogramme","J/kg","0"],["1BAC","Thermique","Energie thermique - transfert thermique (calorimetrie)","valeur en eau du calorimètre","μ","kilogramme","kg","0"],["1BAC","Thermique","Travail et energie interne - premier principe","variation d'énergie interne","ΔU","joule","J","0"],["1BAC","Électricité","Transfert de l'energie dans un circuit - puissance electrique, effet Joule","puissance électrique","P","watt","W","0"],["1BAC","Électricité","Transfert de l'energie dans un circuit - puissance electrique, effet Joule","énergie transférée","W (ou E)","joule (kilowattheure)","J (kWh)","0"],["1BAC","Électricité","Comportement global d'un circuit - bilan energetique et rendement","rendement d'un circuit","r","sans unité (pourcentage)","— (%)","1"],["1BAC","Électricité","Comportement global d'un circuit - bilan energetique et rendement","force électromotrice","E","volt","V","0"],["1BAC","Électricité","Comportement global d'un circuit - bilan energetique et rendement","résistance interne du générateur","r","ohm","Ω","0"],["1BAC","Magnétisme","Magnetisme - champ magnetique, champ cree par un courant, loi de Laplace","champ magnétique","B","tesla (millitesla)","T (mT)","0"],["1BAC","Magnétisme","Magnetisme - champ magnetique, champ cree par un courant, loi de Laplace","perméabilité du vide","μ_{0}","tesla mètre par ampère","T·m/A","0"],["1BAC","Magnétisme","Magnetisme - champ magnetique, champ cree par un courant, loi de Laplace","nombre de spires","N","sans unité","—","0"],["1BAC","Magnétisme","Magnetisme - champ magnetique, champ cree par un courant, loi de Laplace","nombre de spires par mètre","n","par mètre","m^{−1}","0"],["1BAC","Magnétisme","Magnetisme - champ magnetique, champ cree par un courant, loi de Laplace","force de Laplace","F","newton","N","0"],["1BAC","Magnétisme","Magnetisme - champ magnetique, champ cree par un courant, loi de Laplace","flux magnétique","Φ","weber","Wb","0"],["1BAC","Magnétisme","Magnetisme - champ magnetique, champ cree par un courant, loi de Laplace","surface de la spire","S","mètre carré","m^{2}","0"],["1BAC","Optique","Conditions de visibilite d'un objet - reflexion et refraction","indice de réfraction","n","sans unité","—","0"],["1BAC","Optique","Conditions de visibilite d'un objet - reflexion et refraction","angle d'incidence","i","degré (radian)","° (rad)","0"],["1BAC","Optique","Conditions de visibilite d'un objet - reflexion et refraction","angle de réfraction","r","degré (radian)","° (rad)","0"],["1BAC","Optique","Obtention d'une image - miroir plan et lentille mince convergente","distance focale image","f'","mètre (centimètre)","m (cm)","0"],["1BAC","Optique","Obtention d'une image - miroir plan et lentille mince convergente","vergence","C","dioptrie","δ","0"],["1BAC","Optique","Obtention d'une image - miroir plan et lentille mince convergente","grandissement transversal","γ","sans unité","—","0"],["1BAC","Optique","Obtention d'une image - miroir plan et lentille mince convergente","position de l'objet / de l'image","OA, OA'","mètre","m","0"],["1BAC","Chimie","La mesure en chimie - mole, concentration, solutions electrolytiques","concentration molaire","C","mole par litre","mol/L","0"],["1BAC","Chimie","La mesure en chimie - mole, concentration, solutions electrolytiques","concentration des ions en solution","[X]","mole par litre","mol/L","0"],["1BAC","Chimie","Determination de quantites de matiere par mesure physique - conductimetrie","conductivité de la solution","σ","siemens par mètre","S/m","0"],["1BAC","Chimie","Determination de quantites de matiere par mesure physique - conductimetrie","conductance","G","siemens","S","0"],["1BAC","Chimie","Determination de quantites de matiere par mesure physique - conductimetrie","constante de la cellule","k","mètre","m","0"],["1BAC","Chimie","Determination de quantites de matiere par mesure physique - conductimetrie","conductivité molaire ionique","λ_{i}","siemens mètre carré par mole","S·m^{2}/mol","0"],["1BAC","Chimie","Determination de quantites de matiere par reaction chimique - dosages","concentration de la solution titrée","C_{A}, C_{B}","mole par litre","mol/L","0"],["1BAC","Chimie","Determination de quantites de matiere par reaction chimique - dosages","volume prélevé / versé","V_{A}, V_{B}","millilitre (litre)","mL (L)","0"],["1BAC","Chimie","Determination de quantites de matiere par reaction chimique - dosages","taux d'avancement final","τ","sans unité","—","0"],["1BAC","Chimie","Chimie organique - structure et proprietes","formule brute d'un alcane","C_{n}H_{2n+2}","sans unité","—","0"],["1BAC","Chimie","Chimie organique - structure et proprietes","groupe caractéristique","−OH, −CHO, −CO−, −COOH","sans unité","—","0"],["2BAC","Ondes","Ondes mecaniques progressives","célérité de l'onde","v","mètre par seconde","m/s","0"],["2BAC","Ondes","Ondes mecaniques progressives","retard temporel","τ","seconde (milliseconde)","s (ms)","0"],["2BAC","Ondes","Ondes mecaniques progressives","distance entre deux points","d","mètre","m","0"],["2BAC","Ondes","Ondes mecaniques progressives periodiques","longueur d'onde","λ","mètre (centimètre)","m (cm)","0"],["2BAC","Ondes","Ondes mecaniques progressives periodiques","période temporelle","T","seconde (milliseconde)","s (ms)","0"],["2BAC","Ondes","Ondes mecaniques progressives periodiques","fréquence","f","hertz","Hz","0"],["2BAC","Ondes","Ondes mecaniques progressives periodiques","élongation d'un point","y","mètre","m","0"],["2BAC","Optique","Propagation d'une onde lumineuse","longueur d'onde dans le vide","λ","nanomètre (mètre)","nm (m)","0"],["2BAC","Optique","Propagation d'une onde lumineuse","fréquence de l'onde lumineuse","ν","hertz","Hz","0"],["2BAC","Optique","Propagation d'une onde lumineuse","écart angulaire de diffraction","θ","radian","rad","0"],["2BAC","Optique","Propagation d'une onde lumineuse","largeur de la fente","a","mètre (millimètre)","m (mm)","0"],["2BAC","Optique","Propagation d'une onde lumineuse","largeur de la tache centrale","L","mètre (centimètre)","m (cm)","0"],["2BAC","Optique","Propagation d'une onde lumineuse","distance fente-écran","D","mètre","m","0"],["2BAC","Optique","Propagation d'une onde lumineuse","interfrange","i","mètre (millimètre)","m (mm)","0"],["2BAC","Optique","Propagation d'une onde lumineuse","différence de marche","δ","mètre","m","0"],["2BAC","Optique","Propagation d'une onde lumineuse","énergie d'un photon","E","joule (électronvolt)","J (eV)","0"],["2BAC","Optique","Propagation d'une onde lumineuse","constante de Planck","h","joule seconde","J·s","0"],["2BAC","Optique","Propagation d'une onde lumineuse","travail d'extraction","W_{0}","joule (électronvolt)","J (eV)","0"],["2BAC","Optique","Propagation d'une onde lumineuse","fréquence seuil photoélectrique","ν_{0} (ou f_{0})","hertz","Hz","1"],["2BAC","Nucléaire","Decroissance radioactive","nombre de masse","A","sans unité","—","0"],["2BAC","Nucléaire","Decroissance radioactive","numéro atomique","Z","sans unité","—","0"],["2BAC","Nucléaire","Decroissance radioactive","nombre de neutrons","N","sans unité","—","0"],["2BAC","Nucléaire","Decroissance radioactive","nombre de noyaux à l'instant t","N(t)","sans unité","—","0"],["2BAC","Nucléaire","Decroissance radioactive","constante radioactive","λ","par seconde","s^{−1}","0"],["2BAC","Nucléaire","Decroissance radioactive","demi-vie (période radioactive)","t_{1/2}","seconde (année)","s (an)","0"],["2BAC","Nucléaire","Decroissance radioactive","activité d'un échantillon","A(t)","becquerel","Bq","0"],["2BAC","Nucléaire","Noyaux, masse et energie","défaut de masse","Δm","unité de masse atomique (kilogramme)","u (kg)","0"],["2BAC","Nucléaire","Noyaux, masse et energie","énergie de liaison","E_{l}","joule (mégaélectronvolt)","J (MeV)","0"],["2BAC","Nucléaire","Noyaux, masse et energie","énergie de liaison par nucléon","E_{l}/A","mégaélectronvolt par nucléon","MeV/nucléon","0"],["2BAC","Nucléaire","Noyaux, masse et energie","énergie libérée par une réaction nucléaire","|ΔE|","joule (mégaélectronvolt)","J (MeV)","0"],["2BAC","Nucléaire","Noyaux, masse et energie","unité de masse atomique","u","kilogramme (équivalent énergétique)","kg (931,5 MeV/c^{2})","0"],["2BAC","Électricité","Dipole RC","capacité du condensateur","C","farad (microfarad, nanofarad)","F (µF, nF)","0"],["2BAC","Électricité","Dipole RC","charge du condensateur","q","coulomb","C","0"],["2BAC","Électricité","Dipole RC","tension aux bornes du condensateur","u_{C}","volt","V","0"],["2BAC","Électricité","Dipole RC","constante de temps du dipôle RC","τ","seconde (milliseconde)","s (ms)","0"],["2BAC","Électricité","Dipole RC","force électromotrice du générateur","E","volt","V","0"],["2BAC","Électricité","Dipole RC","énergie emmagasinée dans le condensateur","E_{C}","joule","J","0"],["2BAC","Électricité","Dipole RL","inductance de la bobine","L","henry (millihenry)","H (mH)","0"],["2BAC","Électricité","Dipole RL","constante de temps du dipôle RL","τ","seconde (milliseconde)","s (ms)","0"],["2BAC","Électricité","Dipole RL","énergie emmagasinée dans la bobine","E_{L}","joule","J","0"],["2BAC","Électricité","Circuit RLC serie - oscillations libres et forcees","pulsation propre","ω_{0}","radian par seconde","rad/s","0"],["2BAC","Électricité","Circuit RLC serie - oscillations libres et forcees","période propre","T_{0}","seconde (milliseconde)","s (ms)","0"],["2BAC","Électricité","Circuit RLC serie - oscillations libres et forcees","impédance du circuit RLC série","Z","ohm","Ω","0"],["2BAC","Électricité","Circuit RLC serie - oscillations libres et forcees","déphasage tension-intensité","φ","radian","rad","0"],["2BAC","Électricité","Circuit RLC serie - oscillations libres et forcees","tension maximale","U_{m}","volt","V","0"],["2BAC","Électricité","Circuit RLC serie - oscillations libres et forcees","tension efficace","U","volt","V","0"],["2BAC","Électricité","Circuit RLC serie - oscillations libres et forcees","intensité efficace","I","ampère","A","0"],["2BAC","Électricité","Circuit RLC serie - oscillations libres et forcees","puissance moyenne","P","watt","W","0"],["2BAC","Électricité","Circuit RLC serie - oscillations libres et forcees","facteur de qualité","Q","sans unité","—","0"],["2BAC","Électricité","Ondes electromagnetiques et modulation d'amplitude","fréquence de la porteuse","F","kilohertz (mégahertz)","kHz (MHz)","0"],["2BAC","Électricité","Ondes electromagnetiques et modulation d'amplitude","fréquence du signal modulant","f","hertz (kilohertz)","Hz (kHz)","0"],["2BAC","Électricité","Ondes electromagnetiques et modulation d'amplitude","taux de modulation","m","sans unité","—","0"],["2BAC","Électricité","Ondes electromagnetiques et modulation d'amplitude","amplitude de la porteuse","P_{m}","volt","V","0"],["2BAC","Électricité","Ondes electromagnetiques et modulation d'amplitude","amplitude du signal modulant","S_{m}","volt","V","0"],["2BAC","Électricité","Ondes electromagnetiques et modulation d'amplitude","composante continue","U_{0}","volt","V","0"],["2BAC","Électricité","Ondes electromagnetiques et modulation d'amplitude","coefficient du multiplieur","k","par volt","V^{−1}","0"],["2BAC","Électricité","Ondes electromagnetiques et modulation d'amplitude","fréquence propre du circuit d'antenne","F_{0}","hertz","Hz","0"],["2BAC","Mécanique","Lois de Newton","accélération du centre d'inertie","a","mètre par seconde carré","m/s^{2}","0"],["2BAC","Mécanique","Lois de Newton","vitesse","v","mètre par seconde","m/s","0"],["2BAC","Mécanique","Lois de Newton","position du centre d'inertie","x, y, z","mètre","m","0"],["2BAC","Mécanique","Lois de Newton","résultante des forces extérieures","ΣF_{ext}","newton","N","0"],["2BAC","Mécanique","Lois de Newton","quantité de mouvement","p","kilogramme mètre par seconde","kg·m/s","0"],["2BAC","Mécanique","Applications - chute libre et mouvements plans","vitesse en chute libre","v(t)","mètre par seconde","m/s","0"],["2BAC","Mécanique","Applications - chute libre et mouvements plans","altitude en chute libre","z(t)","mètre","m","0"],["2BAC","Mécanique","Relation entre la somme des moments et l'acceleration angulaire","moment d'inertie","J_{Δ}","kilogramme mètre carré","kg·m^{2}","0"],["2BAC","Mécanique","Relation entre la somme des moments et l'acceleration angulaire","accélération angulaire","θ̈","radian par seconde carré","rad/s^{2}","0"],["2BAC","Mécanique","Systemes oscillants - solide-ressort, pendules","période propre du pendule élastique","T_{0}","seconde","s","0"],["2BAC","Mécanique","Systemes oscillants - solide-ressort, pendules","raideur du ressort","K","newton par mètre","N/m","0"],["2BAC","Mécanique","Systemes oscillants - solide-ressort, pendules","période propre du pendule simple","T_{0}","seconde","s","0"],["2BAC","Mécanique","Systemes oscillants - solide-ressort, pendules","longueur du pendule","l","mètre","m","0"],["2BAC","Mécanique","Systemes oscillants - solide-ressort, pendules","période propre du pendule de torsion","T_{0}","seconde","s","0"],["2BAC","Mécanique","Aspects energetiques des oscillateurs","énergie cinétique","E_{c}","joule","J","0"],["2BAC","Mécanique","Aspects energetiques des oscillateurs","énergie potentielle élastique","E_{p}","joule","J","0"],["2BAC","Mécanique","Aspects energetiques des oscillateurs","énergie mécanique","E_{m}","joule","J","0"],["2BAC","Mécanique","Atome et mecanique de Newton - quantification","énergie d'un niveau de l'atome","E_{n}","électronvolt","eV","0"],["2BAC","Chimie","Transformations rapides et lentes - facteurs cinetiques","vitesse volumique de réaction","v","mole par litre par seconde","mol/(L·s)","0"],["2BAC","Chimie","Transformations rapides et lentes - facteurs cinetiques","avancement de la réaction","x","mole","mol","0"],["2BAC","Chimie","Suivi temporel d'une transformation - vitesse de reaction","temps de demi-réaction","t_{1/2}","seconde (minute)","s (min)","0"],["2BAC","Chimie","Transformations non totales - avancement final","avancement final","x_{f}","mole","mol","0"],["2BAC","Chimie","Transformations non totales - avancement final","taux d'avancement final","τ","sans unité","—","0"],["2BAC","Chimie","Etat d'equilibre - constante d'equilibre","quotient de réaction","Q_{r}","sans unité","—","0"],["2BAC","Chimie","Etat d'equilibre - constante d'equilibre","constante d'équilibre","K","sans unité","—","0"],["2BAC","Chimie","Reactions acido-basiques - titrage pH-metrique","pH d'une solution","pH","sans unité","—","0"],["2BAC","Chimie","Reactions acido-basiques - titrage pH-metrique","concentration en ions oxonium","[H_{3}O^{+}]","mole par litre","mol/L","0"],["2BAC","Chimie","Reactions acido-basiques - titrage pH-metrique","concentration en ions hydroxyde","[OH^{−}]","mole par litre","mol/L","0"],["2BAC","Chimie","Reactions acido-basiques - titrage pH-metrique","produit ionique de l'eau","K_{e}","sans unité","—","0"],["2BAC","Chimie","Reactions acido-basiques - titrage pH-metrique","constante d'acidité","K_{a}","sans unité","—","0"],["2BAC","Chimie","Reactions acido-basiques - titrage pH-metrique","pKa du couple","pK_{a}","sans unité","—","0"],["2BAC","Chimie","Reactions acido-basiques - titrage pH-metrique","concentration de la solution titrante","C_{B}","mole par litre","mol/L","0"],["2BAC","Chimie","Piles - evolution spontanee d'un systeme","quantité d'électricité débitée","Q","coulomb","C","0"],["2BAC","Chimie","Piles - evolution spontanee d'un systeme","quantité d'électrons échangés","n(e^{−})","mole","mol","0"],["2BAC","Chimie","Piles - evolution spontanee d'un systeme","quantité d'électricité maximale (capacité de la pile)","Q_{max}","coulomb","C","0"],["2BAC","Chimie","Piles - evolution spontanee d'un systeme","constante de Faraday","F","coulomb par mole","C/mol","0"],["2BAC","Chimie","Piles - evolution spontanee d'un systeme","énergie électrique fournie par la pile","W","joule","J","0"],["2BAC","Chimie","Transformations forcees - electrolyse","masse de métal déposée","m","gramme","g","0"],["2BAC","Chimie","Transformations forcees - electrolyse","nombre d'électrons échangés par mole","z (ou n)","sans unité","—","1"],["2BAC","Chimie","Esterification et hydrolyse","constante d'équilibre de l'estérification","K","sans unité","—","0"],["2BAC","Chimie","Controle de l'evolution - synthese d'un ester, saponification","rendement d'une synthèse","r","sans unité (pourcentage)","— (%)","0"]];
+
+const EG_SYM_NIV=["1AC","2AC","3AC","TC","1BAC","2BAC"];
+function egSymSlug(x){return String(x==null?"":x).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")}
+function egSymKey(r){return r[0]+"|"+egSymSlug(r[2])+"|"+egSymSlug(r[3])}
+function egSymRows(niv){return EG_SYM.filter(function(r){return !niv||r[0]===niv})}
+/* forme canonique d'un symbole : « E_{c} », « E_c » et « Ec » se rejoignent */
+const EG_SUB_REV=(function(){const m={};for(const k in EG_SUB)m[EG_SUB[k]]=k;return m})();
+const EG_SUP_REV=(function(){const m={};for(const k in EG_SUP)m[EG_SUP[k]]=k;return m})();
+function egSymCanon(str){
+  /* les indices et exposants Unicode reviennent à la forme _x / ^x : « v² » et « v^2 »
+     désignent la même ligne de la banque */
+  const tk=egTexParse(String(str==null?"":str)).map(function(r){
+    if(r.sub||r.sup)return r;
+    const t=String(r.t),o=[];
+    for(const ch of t){
+      if(EG_SUB_REV[ch]!==undefined)o.push({t:EG_SUB_REV[ch],sub:1});
+      else if(EG_SUP_REV[ch]!==undefined)o.push({t:EG_SUP_REV[ch],sup:1});
+      else o.push({t:ch});
+    }
+    return o.length===1?o[0]:{t:t};
+  });
+  let base="",sub="",sup="";
+  for(const r of tk){
+    if(r.sub){sub+=r.t;continue}
+    if(r.sup){sup+=r.t;continue}
+    base+=r.t;
+  }
+  base=base.replace(/\s+/g,"");
+  return base+(sub?"_"+sub:"")+(sup?"^"+sup:"");
+}
+/* la même chose, mais une lettre finale collée est essayée comme indice : « Ec » -> E_c */
+function egSymFind(sym,niv){
+  const k=egSymCanon(sym);
+  let rows=EG_SYM.filter(function(r){return egSymCanon(r[4])===k});
+  if(!rows.length&&/^[A-Za-z\u0370-\u03ff][A-Za-z0-9]{1,2}$/.test(k)){
+    const alt=k.slice(0,1)+"_"+k.slice(1);
+    rows=EG_SYM.filter(function(r){return egSymCanon(r[4])===alt});
+  }
+  if(niv)rows=rows.filter(function(r){return r[0]===niv});
+  return rows;
+}
+function egSymLabel(name,niv){
+  const rows=egSymByQty(name,niv);
+  return rows.length?egSymPlain(rows[0][4]):"";
+}
+/* les symboles d'unité de la table : Ω, δ, S/m, kg/m^{3}… Un Ω n'est jamais une grandeur,
+   mais il est connu de la banque et ne doit pas tomber dans la liste des symboles absents. */
+function egSymUnitTokens(su){
+  return String(su==null?"":su).split(/[(),;]/).map(function(x){return x.trim()})
+    .filter(function(x){return x&&x!=="—"&&x!=="-"}).map(function(x){return x.replace(/\s*\(.*$/,"")});
+}
+const EG_UNIT_IDX=(function(){
+  const m={};
+  for(const r of EG_SYM){
+    for(const t of egSymUnitTokens(r[6])){
+      const k=egSymCanon(t);
+      if(!k)continue;
+      (m[k]=m[k]||[]).push(r);
+    }
+  }
+  return m;
+})();
+/* résolution complète : grandeur d'abord, unité ensuite */
+function egSymLookup(sym,niv){
+  const rows=egSymFind(sym,niv);
+  if(rows.length)return {kind:"grandeur",lignes:rows};
+  const k=egSymCanon(sym);
+  const u=EG_UNIT_IDX[k]||[];
+  const l=niv?u.filter(function(r){return r[0]===niv}):u;
+  return {kind:(l.length||u.length)?"unite":"aucun",lignes:l.length?l:u};
+}
+function egSymByQty(name,niv){
+  const q=egSymSlug(name);
+  let rows=EG_SYM.filter(function(r){return egSymSlug(r[3])===q});
+  if(niv)rows=rows.filter(function(r){return r[0]===niv});
+  return rows;
+}
+/* HTML : les lettres latines en italique, indice et exposant réels */
+function egSymHtml(str){
+  return egTexParse(String(str==null?"":str)).map(function(r){
+    let t=String(r.t).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+    if(/^[A-Za-z]$/.test(t))t="<i>"+t+"</i>";
+    if(r.sub)return "<sub>"+t+"</sub>";
+    if(r.sup)return "<sup>"+t+"</sup>";
+    return t;
+  }).join("");
+}
+/* texte simple : Unicode quand il existe, sinon la lettre à la ligne de base */
+function egSymPlain(str){return egTexText(str,0)}
+/* runs pour pptxgenjs */
+function egSymRuns(str){
+  return egTexParse(String(str==null?"":str)).map(function(r){
+    const o={};
+    if(r.sub)o.baseline=-600;
+    if(r.sup)o.baseline=600;
+    return {text:r.t||" ",options:o};
+  });
+}
+/* une ligne de la banque, pour l'infobulle et pour le prompt */
+function egSymLine(r){return r[3]+" = "+r[4]+(r[6]&&r[6]!=="—"?" ("+r[6]+")":"")}
+/* le bloc de notation d'un niveau, destiné au prompt de génération */
+function egSymBlock(niv){
+  const rows=egSymRows(niv);
+  if(!rows.length)return "";
+  const head="NOTATION OFFICIELLE (banque de l'application, programme marocain) — niveau "+niv+".\n"+
+    "1. Une grandeur de cette liste s'écrit EXACTEMENT avec ce symbole et cette unité, tel quel.\n"+
+    "2. Une grandeur absente de cette liste : écris son nom en toutes lettres, jamais un symbole emprunté "+
+    "à une autre notation. L'application inscrit alors cette grandeur dans la liste des symboles à définir.\n"+
+    "3. La notation marocaine prime : n'écris jamais une notation internationale à la place.\n"+
+    "Grandeurs du niveau :";
+  return head+"\n"+rows.map(function(r){return "- "+egSymLine(r)}).join("\n");
+}
+/* le balayage : tout symbole d'un texte, rattaché à une ligne de la banque ou signalé */
+function egScanSymbols(text,niv){
+  const src=String(text==null?"":text);
+  const hit=[],unknown=[],seen={};
+  const push=function(sym){
+    const k=egSymCanon(sym);
+    if(!k||seen[k])return;
+    seen[k]=1;
+    const lk=egSymLookup(sym,niv);
+    if(lk.kind!=="aucun"&&lk.lignes.length)
+      hit.push({symbole:sym,canon:k,genre:lk.kind,lignes:lk.lignes.map(function(r){return {niveau:r[0],grandeur:r[3],symbole:r[4],unite:r[5],drapeau:r[7]==="1"}})});
+    else unknown.push({symbole:sym,canon:k});
+  };
+  /* 1. les segments mathématiques, où les symboles sont sûrs */
+  const re=/\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$/g;let m;
+  while((m=re.exec(src))){
+    const seg=m[1]||m[2]||"";
+    const tk=egTexParse(seg);
+    let base="",sub="",sup="";
+    for(const r of tk){
+      if(r.sub){sub+=r.t;continue}
+      if(r.sup){sup+=r.t;continue}
+      const ch=r.t;
+      if(/^[A-Za-z\u0370-\u03ff]$/.test(ch)){
+        if(base&&(sub||sup))push(base+(sub?"_"+sub:"")+(sup?"^"+sup:""));
+        base=ch;sub="";sup="";
+      }else{
+        if(base)push(base+(sub?"_"+sub:"")+(sup?"^"+sup:""));
+        base="";sub="";sup="";
+      }
+    }
+    if(base)push(base+(sub?"_"+sub:"")+(sup?"^"+sup:""));
+  }
+  /* 2. hors des segments mathématiques, une lettre isolée suivie d'un indice ou d'un exposant */
+  const plain=src.replace(re," ");
+  /* hors mathématiques, une lettre seule est du texte (« L'énergie ») : on ne retient
+     que celles qui portent un indice ou un exposant, sinon chaque mot produisait un faux positif */
+  const re2=/(?:^|[^A-Za-z\u0370-\u03ff])([A-Za-z\u0370-\u03ff])(?:_\{?([A-Za-z0-9\u0370-\u03ff]+)\}?|\^\{?([A-Za-z0-9]+)\}?)/g;
+  while((m=re2.exec(plain))){
+    const sym=m[1]+(m[2]?"_"+m[2]:"")+(m[3]?"^"+m[3]:"");
+    push(sym);
+  }
+  return {niveau:niv||null,total:Object.keys(seen).length,trouves:hit,inconnus:unknown};
+}
+
 function egTexReadGroup(s,i){
   /* {..} équilibré, ou un seul caractère si l'accolade manque */
   if(s[i]!=="{")return {txt:s[i]||"",next:i+1};
@@ -57,6 +221,13 @@ function egTexParse(src,st){
           i+=/^\s*/.exec(s.slice(i))[0].length;
           const A=egTexReadGroup(s,i);i=A.next;push(flat(A.txt));continue}
         if(name==="vec"||name==="overrightarrow"){i+=/^\s*/.exec(s.slice(i))[0].length;const A=egTexReadGroup(s,i);i=A.next;push(flat(A.txt)+"\u20D7");continue}
+        if(name==="dot"||name==="ddot"||name==="hat"||name==="bar"||name==="tilde"){
+          /* la marque est combinante et reste dans le MÊME run que la lettre : dans un run
+             séparé, le Word et le LibreOffice la posent à côté (θ¨) au lieu de dessus (θ̈) */
+          i+=/^\s*/.exec(s.slice(i))[0].length;
+          const A=egTexReadGroup(s,i);i=A.next;
+          const mk={dot:"\u0307",ddot:"\u0308",hat:"\u0302",bar:"\u0305",tilde:"\u0303"}[name];
+          push(flat(A.txt)+mk);continue}
         if(name==="overline"){i+=/^\s*/.exec(s.slice(i))[0].length;const A=egTexReadGroup(s,i);i=A.next;push(flat(A.txt));continue}
         if(name==="left"||name==="right"||name==="big"||name==="Big"||name==="bigl"||name==="bigr")continue;
         if(name==="sin"||name==="cos"||name==="tan"||name==="log"||name==="ln"||name==="exp"||name==="max"||name==="min"){
@@ -97,11 +268,16 @@ function egTexParse(src,st){
 /* texte plat : un exposant ou un indice qui n'a pas de caractère Unicode (J indice Δ)
    est balisé, pour que le PPT en fasse un vrai indice au lieu de coller les deux lettres */
 const EG_MK={subO:"\uE000",subC:"\uE001",supO:"\uE002",supC:"\uE003"};
-function egTexText(x){
-  /* texte plat : les indices et exposants sont déjà en caractères Unicode quand ils existent ;
-     ceux qui n'en ont pas (l'indice Δ) sortent à la ligne de base. Les rendre en vrai indice
-     demande des runs, c'est le rôle de pptRuns, pas d'une chaîne. */
-  return egTexParse(x).map(function(r){return r.t}).join("");
+function egTexText(x,keepMk){
+  /* texte plat : les indices et exposants déjà en Unicode (v², t₁) restent tels quels.
+     Ceux qui n'ont pas d'équivalent Unicode (J_Δ, E_c) ne peuvent être de vrais indices que
+     dans un run : avec keepMk, on garde une balise que pptRuns transforme en run ; sans,
+     on écrit à la ligne de base, ce qui est le défaut qu'on corrige. */
+  return egTexParse(x).map(function(r){
+    if(keepMk&&r.sub)return EG_MK.subO+r.t+EG_MK.subC;
+    if(keepMk&&r.sup)return EG_MK.supO+r.t+EG_MK.supC;
+    return r.t;
+  }).join("");
 }
 function egTexSplit(t){
   /* découpe un texte balisé en runs {text, options} */
@@ -133,8 +309,8 @@ function pptRuns(txt,base){
       const rs=egTexParse(inner,{});
       for(const r of rs){
         const o=Object.assign({},base,{italic:true});
-        if(r.sup)o.superscript=true;
-        if(r.sub)o.subscript=true;
+        if(r.sup)o.baseline=600;
+        if(r.sub)o.baseline=-600;
         out.push({text:r.t,options:o});
       }
     }
@@ -148,24 +324,26 @@ function pptRuns(txt,base){
     if(parts.length===1&&!parts[0].sub&&!parts[0].sup){fin.push(r);continue}
     for(const q of parts){
       const o=Object.assign({},r.options);
-      if(q.sub)o.subscript=true;
-      if(q.sup)o.superscript=true;
+      if(q.sub)o.baseline=-600;
+      if(q.sup)o.baseline=600;
       fin.push({text:q.text,options:o});
     }
   }
   return fin.length?fin:[{text:" ",options:Object.assign({},base)}];
 }
-function pptClean(x){
+function pptClean(x,keepMk){
   let t=String(x==null?"":x);
   t=t.replace(/[\u200B-\u200D\u2060\uFEFF\u00AD]/g,'');
   t=t.replace(/\$\$?/g,"");
   /* le LaTeX est interprété une seule fois, ici, pour toutes les diapos :
      \frac{1}{2} donne ½, \omega donne ω, v_2 donne v₂. Avant, cette étape effaçait
      les commandes et « un demi » sortait « 12 », et un indice perdait son underscore. */
-  t=egTexText(t);
+  t=egTexText(t,keepMk);
   t=t.replace(/\*\*|==|`/g,"").replace(/\[FIG\d+\]/g,"").replace(/\[FIGIMG:[\w-]+\]/g,"");
   /* puces et puces de liste importées au milieu d'une formule */
-  t=t.replace(/[•·●◦]/g," ");
+  /* les puces importées disparaissent, mais PAS le point médian des unités :
+     « kg·m⁻³ » perdait son point et devenait « kg m⁻³ » */
+  t=t.replace(/^\s*[·•●◦]\s*/gm,"").replace(/[•●◦]/g," ");
   /* notation scolaire sans accent circonflexe : 10-2 mol.L-1 */
   t=t.replace(/(\d)\s*-\s*(\d)(?=\s*(?:mol|m|cm|mm|g|L|l\b))/g,function(m,a,d){return a+"⁻"+(d==="1"?"¹":d==="2"?"²":d==="3"?"³":d==="4"?"⁴":d)});
   t=t.replace(/\bL\s*-\s*1\b/g,"L⁻¹");
@@ -1344,792 +1522,4 @@ function pptComposeCircuit(codes){
     used[z.code]=1;chosen.push(z);
     if(chosen.length>=5)break;
   }
-  if(chosen.length<2)return null;
-  const L=0.20,R=3.35,T=0.70,B=3.30;
-  const wire=pptPart({name:"circuit",scenery:true,w:3.4,h:3.4,anchors:{},
-    draw:function(s){const w=(PPT_SW*1.1/s).toFixed(4);
-      return '<rect x="'+L+'" y="'+T+'" width="'+(R-L)+'" height="'+(B-T)+'" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>'}});
-  const parts=[pptPlace(wire,0,0,1,{})],labels=[];
-  for(const z of chosen){
-    const part=pptBank(EG_CODE_PART[z.code]);
-    if(!part)continue;
-    const p=pptPlace(part,z.x,z.y,0.62,{state:z.code==="LAMPE_E10"?"off":"off"});
-    parts.push(p);
-    labels.push({x:Math.min(3.30,Math.max(0.30,z.x+part.w*0.31)),y:0,txt:z.label,size:0.16,box:p.box});
-  }
-  /* chaque nom se pose juste sous SA pièce : un rang sous la boucle entière étiquette la
-     mauvaise pièce (le nom de la lampe se retrouve sous l'alimentation) */
-  const rulesY=[T,B];
-  for(const q of parts){
-    const mm=String(q.part.draw(q.s,q.opt)||"").match(/<line[^>]*y1="([\d.]+)"[^>]*y2="([\d.]+)"/g)||[];
-    for(const ln of mm){
-      const y1=parseFloat((ln.match(/y1="([\d.]+)"/)||[])[1]),y2=parseFloat((ln.match(/y2="([\d.]+)"/)||[])[1]);
-      if(Math.abs(y1-y2)<0.001)rulesY.push(q.y+y1*s0(q));
-    }
-  }
-  const placed=[];
-  for(const L2 of labels){
-    const bb=L2.box||[0,0,0,0];
-    const w=String(L2.txt||"").length*(L2.size||0.16)*0.52;
-    let x=Math.max(0.24+w/2,Math.min(3.30-w/2,bb[0]+(bb[2]-bb[0])/2));
-    /* pièce du haut de la boucle : le nom se pose au-dessus d'elle ; pièce du bas : en dessous.
-       Jamais un rang unique sous la boucle, qui étiquette la pièce du dessous. */
-    let y,tries=0;
-    if(bb[3]<=1.30){y=Math.max(0.16,bb[1]-0.16);
-      while(tries++<6&&rulesY.some(function(ry){return ry>y-0.14&&ry<y+0.04}))y=Math.max(0.16,y-0.13);
-    }else if(bb[2]>2.40){
-      /* pièce du bas à droite : le nom se pose à sa gauche, dans la boucle, plutôt que
-         sous le cadran où il touche le coin du boîtier */
-      x=Math.max(0.24+w/2,bb[0]-0.08-w/2);
-      y=bb[1]+(bb[3]-bb[1])/2;
-      while(tries++<6&&rulesY.some(function(ry){return ry>y-0.14&&ry<y+0.04}))y=Math.min(4.30,y+0.14);
-    }else{y=Math.min(4.30,bb[3]+0.42);
-      while(tries++<6&&rulesY.some(function(ry){return ry>y-0.14&&ry<y+0.04}))y=Math.min(4.30,y+0.14);
-    }
-    let guard=0;
-    while(guard++<6&&placed.some(function(q){return Math.abs(q.y-y)<0.20&&x-w/2<q.x1+0.05&&q.x0<x+w/2+0.05}))x=Math.min(3.30-w/2,x+0.22);
-    L2.x=x;L2.y=y;
-    placed.push({y:y,x0:x-w/2,x1:x+w/2});
-  }
-  return {parts:parts,links:[],labels:labels};
-}
-function pptComposePrep(codes){
-  /* l'ordre décide de la place sur la paillasse : les grands récipients d'abord, la verrerie fine ensuite */
-  const PRIO=["BEC","ERL","FIO_J","EPROUV","BAL","ALIM","PISSETTE","PIP_J","BANC_MEC","AUTOPORTEUR","BANC_OPT",
-    "LAMPE_E10","INTERR","RESIST","CONDENS","BOBINE","RHEO","MOTEUR","AMP_A","VOLT_V","MULTI","DEL","THERMO","CHAUFFE","THERMOPL",
-    "CALORIMETRE","LENTILLE","ECRAN","LASER","PRISME","DYNAMO","MASSES","RESSORT","REGLE","MANO","SERINGUE",
-    "AIMANT","AIGUILLE","ELECTROSCOPE","MOD_MOL","PAP_PH","TAMPON","AGIT_MAG","COND","OEIL","ULTRASONS","RADIOACT","AOP","BUR","PH_M","TUB_E","PORTE_T",
-    "PAP_F","AMP_D","CRIST","BAL_R","REFRIG","STATIF","ENT_ROB","TUB_DEG",
-    "LOUPE","TRANSFO","TOURNEVIS_NEON","ORDI","INTERFACE","RADIOACT","WIMSHURST","DEFLEXION","ENS_ELECTRO",
-    "FENTES","POIRE","FLAC_COMB","SPAT","SPECTRO_S","VER_M",
-    "BAL_P","CHAMBRE_NOIRE","COUSSIN","CUVE_ONDES","MICRO","MIROIR","MOMENTS",
-    "POMPE","RESEAU","TORSION","TRANSISTOR","TREPIED","VASE_TROP","CHRONO","CELLULES","CORDONS","OSC","GBF","SUP_UNIV","BUNSEN","ENT_C"];
-  const seen={};
-  const picked=[];
-  for(const c of PRIO){
-    if(codes.indexOf(c)<0)continue;
-    const pk=EG_CODE_PART[c];
-    if(!pk||!pptBank(pk)||seen[pk])continue;
-    seen[pk]=1;picked.push([c,pk]);
-    if(picked.length>=4)break;
-  }
-  /* Un appareil nommé par la leçon, dessiné dans la banque, ne se perd pas parce qu'il est
-     absent de l'ordre ci-dessus : il prend la place qui reste. L'ordre range, il ne filtre pas. */
-  for(const c of codes){
-    if(picked.length>=4)break;
-    const pk=EG_CODE_PART[c];
-    if(!pk||!pptBank(pk)||seen[pk])continue;
-    seen[pk]=1;picked.push([c,pk]);
-  }
-  if(!picked.length)return null;
-  const gap=0.24;
-  const sumW=picked.reduce(function(a,x){return a+pptBank(x[1]).w},0);
-  const maxHnat=Math.max.apply(null,picked.map(function(x){return pptBank(x[1]).h}));
-  /* la scène remplit le cadre : une ou deux pièces grandissent, trois ou quatre se partagent la largeur */
-  /* la largeur se calcule avec une marge de chaque côté : sans elle la dernière pièce
-     touche le bord du cadre et se fait couper */
-  const k=Math.min(picked.length<=2?2.9:2.0,(3.24-gap*(picked.length-1))/sumW,3.00/maxHnat);
-  const nat=sumW*k+gap*(picked.length-1);
-  let x=Math.max(0.10,(3.50-nat)/2);
-  /* le plan de travail se pose sous la pièce la plus basse, comme sur une paillasse */
-  const topY=0.30;
-  let maxBottom=0;
-  const parts=[],labels=[];
-  for(const pk of picked){
-    const part=pptBank(pk[1]);
-    const y=topY+Math.max(0,(3.10-part.h*k));      /* les pièces sont posées sur la même ligne de base */
-    const p=pptPlace(part,x,y,k,{state:pk[0]==="BEC"?"filled":(pk[0]==="BAL"?"empty":"off")});
-    parts.push(p);
-    maxBottom=Math.max(maxBottom,y+part.h*k);
-    labels.push({x:Math.min(3.24,Math.max(0.36,x+part.w*k/2)),y:0,txt:EG_SHORT[pk[0]]||part.name,size:0.16,
-                 span:[x,x+part.w*k],ownX:x+part.w*k/2,ownBox:[x,y,x+part.w*k,y+part.h*k]});
-    x+=part.w*k+gap;
-  }
-  const benchY=Math.min(3.95,maxBottom+0.04);
-  /* un trait de paillasse ne se dessine que si quelque chose s'y pose : sous un œil ou une
-     loupe, il fait croire que l'objet est posé sur une table */
-  const surPaillasse=picked.some(function(x){const pt=pptBank(x[1]);return !(pt&&pt.nonPaillasse)});
-  if(surPaillasse){
-    const benchPart=pptBank("bench");if(benchPart)benchPart.scenery=true;
-    const bench=pptPlace(benchPart||{w:3.4,h:0.08,anchors:{},draw:function(){return ""}},Math.max(0.05,(3.60-3.4)/2),benchY,1,{});
-    parts.push(bench);
-  }
-  /* deux rangs de libellés : un nom long ne recouvre plus son voisin.
-     L'écart entre deux noms d'un même rang n'est pas un réglage de confort : sous MIN_GAP
-     deux noms voisins se lisent comme une seule phrase (« écran prisme »), ce qui est pire
-     que de descendre le second au rang suivant. */
-  const MIN_GAP=0.18;
-  const rows=[benchY+0.28,benchY+0.56,benchY+0.84];
-  const placed=[];
-  for(const L of labels){
-    const w=pptTextW(L.txt,L.size||0.16);
-    /* un nom ne sort pas du cadre : il glisse vers l'intérieur au lieu d'être coupé au bord */
-    L.x=Math.max(0.20+w/2,Math.min(3.36-w/2,L.x));
-    let r=0;
-    /* l'écart exigé dépend des deux noms : deux étiquettes courtes (Fe²⁺, Cu²⁺, 250 mL) ne
-       fusionnent pas à 0,08, deux mots de cinq lettres et plus se lisent comme une phrase
-       en dessous de 0,18 */
-    const besoin=function(q){return (Math.min(L.txt.length,q.len)>=5)?MIN_GAP:0.08};
-    while(r<rows.length-1&&placed.some(function(q){return q.r===r&&L.x-w/2<q.x1+besoin(q)&&q.x0<L.x+w/2+besoin(q)}))r++;
-    L.y=Math.min(4.34,rows[r]);
-    L.row=r;
-    placed.push({r:r,x0:L.x-w/2,x1:L.x+w/2,len:L.txt.length});
-  }
-  /* Un nom descendu au second rang se lit comme le nom de la pièce du dessus quand il tombe
-     juste sous elle. On le rattache à sa propre pièce par un filet vertical, tracé à un x où
-     le premier rang n'a pas de texte : un filet qui traverserait un nom serait pire. */
-  const libreX=function(a,b,want,row1){
-    /* Un nom descendu doit toujours avoir son filet : sans lui il se lit comme le nom de la
-       pièce du dessus (« pompe » sous la seringue). On cherche donc l'x libre le plus proche
-       dans toute l'emprise de la pièce, et à défaut le bord du nom qui gêne, au lieu de renoncer. */
-    const libre=function(x){return !row1.some(function(q){return x>q.x0-0.03&&x<q.x1+0.03})};
-    let best=null,bd=9e9;
-    for(let d=0;d<=1.60;d+=0.06){
-      for(const x of (d?(want-d>=a?[want-d]:[]).concat(want+d<=b?[want+d]:[]):(want>=a&&want<=b?[want]:[]))){
-        if(libre(x)){const dd=Math.abs(x-want);if(dd<bd){bd=dd;best=x}}
-      }
-    }
-    if(best!==null)return best;
-    for(const q of row1){
-      for(const x of [q.x0-0.03,q.x1+0.03]){
-        if(x>=a&&x<=b){const dd=Math.abs(x-want);if(dd<bd){bd=dd;best=x}}
-      }
-    }
-    return best;
-  };
-  const row1=placed.filter(function(q){return q.r===0});
-  for(const L of labels){
-    if(!L.row)continue;
-    const t=libreX(L.span[0]+0.05,L.span[1]-0.05,L.ownX,row1);
-    if(t===null)continue;
-    L.tie={x:t,y1:benchY+0.07,y2:L.y-L.size*1.05};
-  }
-  /* le dessin est centré verticalement : une paillasse posée au bas d'un cadre vide
-     apparaît décalée une fois posée sur la diapo */
-  let y0=9e9,y1=-9e9;
-  for(const q of parts){y0=Math.min(y0,q.box[1]);y1=Math.max(y1,q.box[3])}
-  for(const L of labels){y0=Math.min(y0,L.y-0.20);y1=Math.max(y1,L.y+0.08)}
-  const dy=(4.40-(y1-y0))/2-y0;
-  if(Math.abs(dy)>0.05){
-    for(const q of parts){q.y+=dy;q.box=[q.box[0],q.box[1]+dy,q.box[2],q.box[3]+dy]}
-    for(const L of labels){L.y+=dy;if(L.tie){L.tie.y1+=dy;L.tie.y2+=dy}
-      if(L.ownBox)L.ownBox=[L.ownBox[0],L.ownBox[1]+dy,L.ownBox[2],L.ownBox[3]+dy]}
-  }
-  return {parts:parts,links:[],labels:labels};
-}
-function s0(p){return p&&p.s?p.s:1}
-function pptFigBox(){return {x:0,y:0,w:3.6,h:4.4}}
-function pptCompose(choice){
-  if(!choice||!choice.kind)return null;
-  if(choice.kind==="prep"){
-    const c=pptComposePrep(choice.needs||[]);
-    if(!c)pptLog(choice.lesson||"",choice.needs||[],[]);
-    return c;
-  }
-  if(choice.kind==="chrono_cells"||choice.kind==="cells"){
-    const avec=choice.kind==="chrono_cells";
-    if(!pptBank("cellule")||(avec&&!pptBank("chrono"))){
-      pptLog(choice.lesson||"",avec?["CELLULES","CHRONO"]:["CELLULES"],[]);
-      return null;
-    }
-    return pptComposeChrono(avec,choice.needs||[]);
-  }
-  if(["optique","mecanique","thermique","mesure"].indexOf(choice.kind)>=0){
-    const c=pptComposeScene(choice.kind,choice.needs||[]);
-    const fb=pptComposePrep(choice.needs||[]);
-    /* une scène d'une seule pièce alors que la paillasse en montre plusieurs : c'est la
-       leçon qui perd ses appareils, donc la paillasse gagne */
-    if(c&&fb&&fb.parts.length>c.parts.length)return fb;
-    if(c)return c;
-    if(fb)return fb;
-  }
-  if(choice.kind==="circuit"){
-    const c=pptComposeCircuit(choice.needs||[]);
-    const fb=pptComposePrep(choice.needs||[]);
-    if(c&&fb&&fb.parts.length>c.parts.length)return fb;
-    if(c)return c;
-    if(fb)return fb;
-  }
-  if(choice.kind==="tubes"){
-    if(!pptBank("tube")||!pptBank("rack")||!pptBank("dropper")){
-      pptLog(choice.lesson||"",["TUB_E","PORTE_T","PIP_J"],[]);
-      return null;
-    }
-    return pptComposeTubes(choice.ions||[]);
-  }
-  /* un montage impossible ne laisse pas la diapo vide : on montre le matériel réel de la leçon */
-  if(choice.needs&&choice.needs.length){
-    const fallback=pptComposePrep(choice.needs);
-    if(fallback)return fallback;
-  }
-  const need=(choice.needs&&choice.needs.length)?choice.needs:[choice.kind];
-  pptLog(choice.lesson||"",need,[]);
-  return null;
-}
-/* dessin + validation : écarts d'ancrage, chevauchements, cadrage, épaisseur de trait, lisibilité */
-/* le cadre prend la forme du dessin : un banc large et bas remplit la largeur de la diapo
-   au lieu de flotter dans un cadre haut */
-function pptSvgBox(comp){
-  let x0=9e9,y0=9e9,x1=-9e9,y1=-9e9;
-  for(const q of comp.parts){x0=Math.min(x0,q.box[0]);y0=Math.min(y0,q.box[1]);x1=Math.max(x1,q.box[2]);y1=Math.max(y1,q.box[3])}
-  for(const L of (comp.labels||[])){
-    const w=pptTextW(L.txt,L.size||0.16);
-    x0=Math.min(x0,L.x-w/2);x1=Math.max(x1,L.x+w/2);
-    y0=Math.min(y0,L.y-(L.size||0.16)*0.82);y1=Math.max(y1,L.y+(L.size||0.16)*0.18);
-  }
-  if(!(x1>x0)||!(y1>y0))return [0,0,3.6,4.4];
-  const M=0.10;
-  const bx=Math.max(0,x0-M),by=Math.max(0,y0-M);
-  const bw=Math.min(3.6,x1+M)-bx,bh=Math.min(4.4,y1+M)-by;
-  return [bx,by,Math.max(0.6,bw),Math.max(0.4,bh)];
-}
-/* la composition est ramenée dans la zone de dessin : avec les étendues mesurées,
-   certaines scènes débordaient du cadre (4,49 po pour 3,60). On réduit d'un bloc
-   plutôt que de laisser une pièce sortir de la diapo. */
-function pptFitContent(comp){
-  const LIM=[0.05,0.05,3.55,4.35];
-  for(let pass=0;pass<3;pass++){
-    let x0=9e9,y0=9e9,x1=-9e9,y1=-9e9;
-    for(const p of comp.parts){x0=Math.min(x0,p.box[0]);y0=Math.min(y0,p.box[1]);x1=Math.max(x1,p.box[2]);y1=Math.max(y1,p.box[3])}
-    for(const L of (comp.labels||[])){
-      const w=pptTextW(L.txt,L.size||0.16);
-      x0=Math.min(x0,L.x-w/2);x1=Math.max(x1,L.x+w/2);
-      y0=Math.min(y0,L.y-(L.size||0.16)*0.86);y1=Math.max(y1,L.y+(L.size||0.16)*0.20);
-    }
-    if(!(x1>x0)||!(y1>y0))return;
-    const f=Math.min(1,(LIM[2]-LIM[0])/(x1-x0),(LIM[3]-LIM[1])/(y1-y0));
-    if(f>0.995)return;
-    for(const p of comp.parts){
-      p.x=x0+(p.x-x0)*f;p.y=y0+(p.y-y0)*f;p.s*=f;
-      const e=pptPartExtent(p.part);
-      p.box=[p.x+e.x*p.s,p.y+e.y*p.s,p.x+(e.x+e.w)*p.s,p.y+(e.y+e.h)*p.s];
-    }
-    for(const L of (comp.labels||[])){L.x=x0+(L.x-x0)*f;L.y=y0+(L.y-y0)*f;L.size=(L.size||0.16)*f}
-  }
-}
-function pptDraw(comp){
-  const B=pptFigBox();
-  if(!comp)return {svg:null,checks:[{name:"composition",ok:false,detail:"aucune pièce"}]};
-  const checks=[];
-  pptFitContent(comp);
-  /* le contenu est monté d'abord : le cadre se mesure sur ce qui est réellement dessiné */
-  let inner="";
-  /* l'échelle fait partie du dessin : sans le scale, la pièce sortait à sa taille naturelle
-     alors que sa boîte, ses ancres et ses câbles étaient calculés à l'échelle — d'où des pièces
-     coupées au bord et des chevauchements invisibles pour les contrôles */
-  for(const p of comp.parts){inner+='<g transform="translate('+p.x.toFixed(4)+','+p.y.toFixed(4)+') scale('+(p.s||1).toFixed(4)+')">'+p.part.draw(p.s,p.opt)+'</g>'}
-  for(const cb of (comp.cables||[])){
-    const a=cb.a.anchor(cb.an),b=cb.b.anchor(cb.bn);
-    if(a&&b)inner+='<polyline points="'+a.x.toFixed(3)+','+a.y.toFixed(3)+' '+a.x.toFixed(3)+','+((a.y+b.y)/2).toFixed(3)+' '+b.x.toFixed(3)+','+((a.y+b.y)/2).toFixed(3)+' '+b.x.toFixed(3)+','+b.y.toFixed(3)+'" fill="none" stroke="'+PPTP.muted+'" stroke-width="'+(PPT_SW*0.8).toFixed(4)+'" stroke-dasharray="0.05 0.04"/>';
-  }
-  for(const L of comp.labels){
-    if(L.tie)inner+='<line x1="'+L.tie.x.toFixed(3)+'" y1="'+L.tie.y1.toFixed(3)+'" x2="'+L.tie.x.toFixed(3)+'" y2="'+L.tie.y2.toFixed(3)+'" stroke="'+PPTP.muted+'" stroke-width="'+(PPT_SW*0.9).toFixed(4)+'"/>';
-    inner+='<text x="'+L.x.toFixed(3)+'" y="'+L.y.toFixed(3)+'" text-anchor="middle" font-family="Arial, sans-serif" font-size="'+L.size+'" fill="'+PPTP.ink+'">'+L.txt+'</text>';
-  }
-  /* le cadre prend l'étendue réelle du dessin (mesurée dans le DOM) plus une marge,
-     pas un cadre fixe dans lequel on fait tenir le contenu : sinon une pièce large
-     ou un nom long se fait couper au bord */
-  let VB=pptSvgBox(comp),vbSrc="estimation";
-  const mb=pptSvgExtent(inner);
-  if(mb&&mb.w>0.05&&mb.h>0.05){
-    const M=0.10;
-    VB=[Math.max(0,mb.x-M),Math.max(0,mb.y-M),mb.w+2*M,mb.h+2*M];
-    vbSrc="mesuré";
-  }
-  let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+VB.map(function(v){return v.toFixed(3)}).join(" ")+'" width="'+Math.round(360*VB[2]/3.6)+'" height="'+Math.round(440*VB[3]/4.4)+'">';
-  svg+=inner+'</svg>';
-  /* 1. connexions */
-  let worst=0,worstWhy="";
-  for(const k of comp.links){
-    const a=k.a.anchor(k.an),b=k.b.anchor(k.bn);
-    if(!a||!b){checks.push({name:"connexion",ok:false,detail:k.why+" : ancre inconnue"});continue}
-    const d=Math.hypot(a.x-b.x,a.y-b.y);
-    if(d>worst){worst=d;worstWhy=k.why}
-    if(d>0.02)checks.push({name:"connexion",ok:false,detail:k.why+" écart "+d.toFixed(3)+" po"});
-  }
-  checks.push({name:"connexions",ok:worst<=0.02,detail:comp.links.length+" liaison(s), écart max "+worst.toFixed(3)+" po"+(worst?(" ("+worstWhy+")"):"")});
-  /* 1bis. câbles : chaque extrémité doit tomber sur une ancre existante */
-  let cbBad=0;
-  for(const cb of (comp.cables||[])){if(!cb.a.anchor(cb.an)||!cb.b.anchor(cb.bn))cbBad++}
-  checks.push({name:"câbles",ok:cbBad===0,detail:(comp.cables||[]).length+" câble(s)"+(cbBad?(", "+cbBad+" extrémité(s) hors ancre"):"")});
-  /* 2. chevauchements, sauf contacts déclarés */
-  const allowed=function(p,q){
-    /* le décor (plan de travail, fil du circuit) se superpose par nature aux pièces posées dessus */
-    if(p.part.scenery||q.part.scenery)return true;
-    const nm=[p.part.name,q.part.name].sort().join("|");
-    if(nm==="pipette compte-gouttes|tube à essai"||nm==="porte-tubes|tube à essai")return true;
-    /* ce qui plonge dans un récipient le traverse : thermomètre, agitateur, pipette, burette */
-    const dip=["thermomètre","agitateur en verre","pipette jaugée","burette graduée","pH-mètre","seringue"];
-    const vessel=["bécher","erlenmeyer","fiole jaugée","calorimètre"];
-    return (vessel.indexOf(p.part.name)>=0&&dip.indexOf(q.part.name)>=0)||(vessel.indexOf(q.part.name)>=0&&dip.indexOf(p.part.name)>=0);
-  };
-  let ov=0,ovWhy="";
-  for(let i=0;i<comp.parts.length;i++)for(let j=i+1;j<comp.parts.length;j++){
-    const p=comp.parts[i],q=comp.parts[j];
-    if(allowed(p,q))continue;
-    const a=p.box,b=q.box;
-    const ox=Math.min(a[2],b[2])-Math.max(a[0],b[0]), oy=Math.min(a[3],b[3])-Math.max(a[1],b[1]);
-    if(ox>0.005&&oy>0.005){
-      /* un récipient posé sur un appareil le touche : contact de pose, pas collision.
-         Le petit est contenu dans le grand et n'entre que de 0,22 po au plus. */
-      const small=(a[2]-a[0])*(a[3]-a[1])<=(b[2]-b[0])*(b[3]-b[1])?a:b;
-      const big=small===a?b:a;
-      const contained=small[0]>=big[0]-0.02&&small[2]<=big[2]+0.02;
-      /* un récipient posé sur la plaque (ou sur la balance) la touche : contact déclaré */
-      const rest=["plaque chauffante","chauffe-ballon","balance"];
-      const posed=rest.indexOf(p.part.name)>=0||rest.indexOf(q.part.name)>=0;
-      if(!((contained&&oy<=0.22)||(posed&&oy<=0.26))){ov++;ovWhy=p.part.name+" / "+q.part.name}
-    }
-  }
-  checks.push({name:"chevauchement",ok:ov===0,detail:ov?ovWhy:"aucun"});
-  /* 3. cadrage */
-  let x0=9e9,y0=9e9,x1=-9e9,y1=-9e9;
-  for(const p of comp.parts){x0=Math.min(x0,p.box[0]);y0=Math.min(y0,p.box[1]);x1=Math.max(x1,p.box[2]);y1=Math.max(y1,p.box[3])}
-  for(const L of comp.labels){x0=Math.min(x0,L.x-0.3);x1=Math.max(x1,L.x+0.3);y1=Math.max(y1,L.y+0.06)}
-  const inside=(x0>=-0.001&&y0>=-0.001&&x1<=B.w+0.001&&y1<=B.h+0.001);
-  checks.push({name:"cadrage",ok:inside,detail:"assemblage "+x0.toFixed(2)+".."+x1.toFixed(2)+" x "+y0.toFixed(2)+".."+y1.toFixed(2)+" dans 0.."+B.w+" x 0.."+B.h});
-  /* 4. épaisseur de trait au tirage */
-  let wOk=true,wDetail="trait nominal "+PPT_SW+" po";
-  for(const p of comp.parts){const eff=PPT_SW;if(Math.abs(eff-PPT_SW)/PPT_SW>0.10)wOk=false}
-  checks.push({name:"épaisseur de trait",ok:wOk,detail:wDetail+" (compensé par l'échelle)"});
-  /* 5. lisibilité : 10 pt minimum */
-  let minPt=99;for(const L of comp.labels)minPt=Math.min(minPt,L.size*72);
-  checks.push({name:"lisibilité",ok:minPt>=10,detail:"plus petit libellé "+(minPt===99?"aucun":minPt.toFixed(1)+" pt")});
-  /* 6. aucun trait de la composition ne traverse un libellé */
-  const rules=[];
-  for(const p of comp.parts){
-    const m=String(p.part.draw(p.s,p.opt)||"").match(/<line[^>]*y1="([\d.]+)"[^>]*y2="([\d.]+)"/g)||[];
-    for(const ln of m){const y1=parseFloat((ln.match(/y1="([\d.]+)"/)||[])[1]),y2=parseFloat((ln.match(/y2="([\d.]+)"/)||[])[1]);
-      if(Math.abs(y1-y2)<0.001)rules.push({y:p.y+y1*s0(p)})}
-  }
-  let cross=0,crossWhy="";
-  for(const L of comp.labels){
-    const top=L.y-L.size*0.82, bot=L.y+L.size*0.18;
-    for(const r of rules){if(r.y>top&&r.y<bot){cross++;crossWhy="trait à "+r.y.toFixed(2)+" po traverse « "+L.txt+" »"}}
-  }
-  /* les câbles comptent aussi : un segment qui passe dans un libellé est un défaut */
-  let cbCross=0,cbWhy="";
-  for(const cb of (comp.cables||[])){
-    const a=cb.a.anchor(cb.an),b=cb.b.anchor(cb.bn);
-    if(!a||!b)continue;
-    const my=(a.y+b.y)/2;
-    const segs=[{v:1,x:a.x,y1:Math.min(a.y,my),y2:Math.max(a.y,my)},
-                {v:0,y:my,x1:Math.min(a.x,b.x),x2:Math.max(a.x,b.x)},
-                {v:1,x:b.x,y1:Math.min(my,b.y),y2:Math.max(my,b.y)}];
-    for(const L of comp.labels){
-      const lx0=L.x-0.30,lx1=L.x+0.30,ly0=L.y-L.size*0.82,ly1=L.y+L.size*0.18;
-      for(const g of segs){
-        if(g.v===1){if(g.x>lx0&&g.x<lx1&&g.y2>ly0&&g.y1<ly1){cbCross++;cbWhy="câble à "+g.x.toFixed(2)+" po traverse « "+L.txt+" »"}}
-        else{if(g.y>ly0&&g.y<ly1&&g.x2>lx0&&g.x1<lx1){cbCross++;cbWhy="câble à "+g.y.toFixed(2)+" po traverse « "+L.txt+" »"}}
-      }
-    }
-  }
-  checks.push({name:"câble et libellé",ok:cbCross===0,detail:cbCross?cbWhy:"aucun câble ne traverse un libellé"});
-  checks.push({name:"trait et libellé",ok:cross===0,detail:cross?crossWhy:"aucun trait ne traverse un libellé"});
-  /* 6 bis. deux libellés ne se chevauchent jamais : c'est un défaut qu'on voit en classe,
-     donc il fait échouer la figure au lieu d'être signalé. Largeur estimée : 0,52 x taille par caractère. */
-  {
-    const boxes=(comp.labels||[]).map(function(L){
-      const w=pptTextW(L.txt,L.size||0.16);
-      return {t:L.txt,x0:L.x-w/2,x1:L.x+w/2,y:L.y};
-    });
-    const clashes=[];
-    for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){
-      const a=boxes[i],b=boxes[j];
-      if(Math.abs(a.y-b.y)<(0.22)&&a.x0<b.x1+0.04&&b.x0<a.x1+0.04)clashes.push(a.t+" / "+b.t);
-    }
-    checks.push({name:"libellés",ok:!clashes.length,detail:clashes.length?("chevauchement : "+clashes.join(" ; ")):"aucun chevauchement"});
-  }
-  /* 6 ter. Deux noms voisins d'un même rang : sous 0,30 ils se lisent comme une seule phrase
-     (« écran prisme »), et le nom cesse d'être plus près de sa pièce que du nom d'à côté.
-     C'est un défaut qu'on voit en classe, donc il fait échouer la figure. */
-  {
-    const M=0.18,bad=[];
-    const bs=(comp.labels||[]).map(function(L){const w=pptTextW(L.txt,L.size||0.16);return {t:L.txt,x0:L.x-w/2,x1:L.x+w/2,y:L.y}});
-    for(let i=0;i<bs.length;i++)for(let j=i+1;j<bs.length;j++){
-      const a=bs[i],b=bs[j];
-      if(Math.abs(a.y-b.y)>0.06)continue;
-      const gap=(a.x1<b.x0)?b.x0-a.x1:(b.x1<a.x0?a.x0-b.x1:0);
-      const need=(Math.min(a.t.length,b.t.length)>=5)?M:0.08;
-      if(gap<need)bad.push(a.t+" / "+b.t+" : "+gap.toFixed(2)+" < "+need.toFixed(2));
-    }
-    checks.push({name:"écart des libellés",ok:!bad.length,detail:bad.length?bad.join(" ; "):"aucun nom voisin sous 0,18"});
-  }
-  /* 6 quater. Un nom descendu au second ou au troisième rang doit être rattaché à sa pièce par
-     son filet : sans filet il tombe sous la pièce voisine et la nomme. */
-  {
-    const ps=(comp.parts||[]).filter(function(q){return q.box&&!(q.part&&q.part.scenery)});
-    const sans=[];
-    for(const L of comp.labels||[]){
-      /* le principe : un nom se lit comme le nom de la pièce juste au-dessus de lui.
-         Une AUTRE pièce qui descend plus bas que la sienne, dans la bande du nom, prend sa
-         place : c'est le défaut (« pompe » sous « seringue »), avec ou sans filet. */
-      const ob=L.ownBox;if(!ob)continue;
-      for(const q of ps){
-        const b=q.box;
-        if(Math.abs(b[0]-ob[0])<1e-6&&Math.abs(b[1]-ob[1])<1e-6)continue;
-        if(!(b[3]<L.y-0.06))continue;
-        if(!(b[1]<L.y+0.05))continue;
-        if(!(b[2]>L.x-0.10&&b[0]<L.x+0.10))continue;
-        if(!(b[3]>ob[3]+0.06))continue;
-        sans.push(L.txt+" / "+(q.part&&q.part.name?q.part.name:"pièce"));break;
-      }
-    }
-    checks.push({name:"nom sous sa pièce",ok:!sans.length,detail:sans.length?("nom plus près d'une autre pièce : "+sans.join(" ; ")):"chaque nom est plus près de sa pièce que d'une autre"});
-  }
-  /* 7. contraste des traits sur le fond de la diapo : 3:1 minimum */
-  const lum=function(h){const c=String(h).replace("#","");const v=[0,2,4].map(function(i){const x=parseInt(c.substr(i,2),16)/255;return x<=0.03928?x/12.92:Math.pow((x+0.055)/1.055,2.4)});return 0.2126*v[0]+0.7152*v[1]+0.0722*v[2]};
-  const ratio=function(a,b){const L1=lum(a),L2=lum(b);const hi=Math.max(L1,L2),lo=Math.min(L1,L2);return (hi+0.05)/(lo+0.05)};
-  const bgHex="#"+String(PPTC.bg||"FFFFFF");
-  const cols=[PPTP.plane,PPTP.edge,PPTP.accent,PPTP.ink,PPTP.dot];
-  let minR=99,minC="";
-  for(const c of cols){const r=ratio(c,bgHex);if(r<minR){minR=r;minC=c}}
-  checks.push({name:"contraste",ok:minR>=3,detail:"minimum "+minR.toFixed(1)+":1 ("+minC+" sur "+bgHex+")"});
-  return {svg:svg,checks:checks,box:VB,boxSrc:vbSrc};
-}
-function pptSvgPngT(svg){
-  return new Promise(function(res){
-    try{
-      const s=String(svg||"");if(!s)return res(null);
-      const img=new Image();
-      img.onload=function(){try{const c=document.createElement("canvas");c.width=720;c.height=880;const x=c.getContext("2d");x.drawImage(img,0,0,720,880);res(c.toDataURL("image/png"))}catch(e){res(null)}};
-      img.onerror=function(){res(null)};
-      img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s);
-    }catch(e){res(null)}
-  });
-}
-
-function pptSlides(d){
-  /* le journal appartient au diaporama courant : on repart vide à chaque génération */
-  PPT_MISSING.length=0;PPT_CANDS.length=0;
-  try{if(window.__egFigRender)window.__egFigRender.length=0}catch(e){}
-  let md=String(d.md||"");
-  try{md=pptPUA(md)}catch(e){}
-  try{md=pptGlue(md)}catch(e){}
-  /* même filtre que le document : filigranes et lignes d'identité étrangères tombent */
-  try{if(typeof txtFix==="function")md=txtFix(md)}catch(e){}
-  let body=md,figs=[],fxImgs=[];
-  try{const F=figExtract(md);body=F.md||md;figs=(F.figs||[]).slice()}catch(e){}
-  /* figures d'un PDF importé : ⟦eqN⟧ + les découpes stockées dans le document */
-  try{
-    const eqc=(d&&d.eqc)||[];
-    if(eqc.length){
-      body=body.replace(/\u27E6eq(\d+)\u27E7(?:\u27E6fig\d+:[^\u27E7]*\u27E7)?/g,function(m,k){
-        const c=eqc[+k];
-        if(!c||!c.u)return "";
-        if(c.fx){                                  /* énoncé imprimé : reste sur la diapo de la question */
-          fxImgs.push(c);
-          return "\n\n[FXIMG"+(fxImgs.length-1)+"]\n\n";
-        }
-        figs.push(c.u);
-        return "\n\n[FIG"+(figs.length-1)+"]\n\n";
-      });
-    }
-  }catch(e){}
-  const B=pptBlocks(body);
-  const slides=[];
-  let cur=null,pendingImg=null,leadImg=null;
-  const mk=t=>({type:"content",title:pptClean(t||""),bullets:[],paras:[],items:[],table:null,formula:null,img:null,maxB:null,maxW:null});
-  const push=()=>{
-    if(pendingImg&&cur&&cur.title&&!cur.img&&cur.bullets.length<4){cur.img=pendingImg;pendingImg=null}
-    if(cur&&(cur.title||cur.bullets.length||cur.paras.length||cur.table||cur.formula||cur.img))slides.push(cur);
-    cur=null};
-  for(const b of B){
-    if(b.t=="h"){
-      if(b.l==1)continue;
-      push();
-      cur=mk(pptTitleOf(b.x));            /* la consigne du gabarit ne devient jamais un titre */
-      const k=pptConstraint(b.x);
-      if(k){cur.maxB=k.maxB;cur.maxW=k.maxW}
-      continue;
-    }
-    if(!cur)cur=mk("");
-    if(b.t=="l"){
-      for(const it of b.it){
-        const c=pptClean(it);
-        if(!c||/^[-–—·*|_\s]+$/.test(c))continue;
-        const mo=/^\u0001(\d+)\u0002/.exec(it);
-        if(mo){cur.bullets.push(it);cur.items.push({b:it.slice(mo[0].length),num:mo[1]})}
-        else{cur.bullets.push(it);cur.items.push({b:it})}
-      }
-      continue;
-    }
-    if(b.t=="tb"){
-      const rows=b.r.map(r=>r.map(c=>pptClean(c)));
-      if(!cur.table)cur.table=rows; else cur.table=cur.table.concat(rows.slice(cur.table[0]&&rows[0]&&rows[0].join("|")===cur.table[0].join("|")?1:0));
-      continue;
-    }
-    if(b.t=="q"){const q="« "+pptClean(b.x)+" »";cur.paras.push(q);cur.items.push({p:q});continue}
-    if(b.t=="p"){
-      const t0=String(b.x||"").trim();
-      const fm=t0.match(/^\[FIG(\d+)\]$/);
-      const fxm=t0.match(/^\[FXIMG(\d+)\]$/);
-      if(fxm){const im=fxImgs[+fxm[1]];if(im){cur.items.push({fx:im});if(!cur.bullets)cur.bullets=[];if(!cur.paras)cur.paras=[]}continue}
-      if(fm){const svg=figs[+fm[1]];if(svg){
-        if(!cur.title&&!cur.bullets.length&&!cur.paras.length)leadImg=svg;
-        else if(cur.title&&!cur.img&&cur.bullets.length<4)cur.img=svg;
-        else pendingImg=svg}continue}
-      if(/^\$\$[\s\S]+\$\$$/.test(t0)){cur.formula=pptClean(t0);continue}
-      const c=pptClean(t0);
-      if(!c||/^[-–—·*|_\s]+$/.test(c))continue;
-      cur.paras.push(t0);cur.items.push({p:t0});
-      continue;
-    }
-  }
-  push();
-  const out=[];
-  for(const sl of slides){
-    if(sl.table&&sl.table.length>9){
-      const head=sl.table[0],body2=sl.table.slice(1);
-      const ttlT=sl.title||pptClean(d.title||"")||"Tableau";
-      for(let k=0;k<body2.length;k+=8)out.push(Object.assign({},sl,{title:ttlT+(k?" (suite)":""),table:[head].concat(body2.slice(k,k+8))}));
-    }else out.push(sl);
-  }
-  /* une ligne ne commence jamais par deux-points (fuite LaTeX), et une diapo trop chargée se coupe */
-  const fixLine=function(t){
-    return String(t||"")
-      .replace(/^[\s:∶;]+/,"")
-      .replace(/^\d+(?:-\d+){0,2}-?\s+/,"")   /* « 2-3-1- » : la puce porte la structure, pas la phrase */
-      .trim()
-  };
-  const split=[];
-  for(const sl of out){
-    const its=(sl.items||[]).map(function(it){return it.fx?{fx:it.fx}:(it.b?{b:fixLine(it.b),num:it.num}:{p:fixLine(it.p)})});
-    const cap=Math.max(2,Math.min(7,sl.maxB||7));
-    if(its.length<=cap){split.push(Object.assign({},sl,{items:its}));continue}
-    const ttl=sl.title||pptClean(d.title||"")||"Exercice";
-    /* répartition régulière : pas de dernière diapo à un seul élément */
-    const per=Math.ceil(its.length/Math.ceil(its.length/cap));
-    for(let k=0;k<its.length;k+=per){
-      const chunk=its.slice(k,k+per);
-      split.push(Object.assign({},sl,{title:ttl+(k?" (suite)":""),items:chunk,
-        bullets:chunk.filter(function(x){return x.b}).map(function(x){return x.b}),
-        paras:chunk.filter(function(x){return x.p}).map(function(x){return x.p}),
-        img:k?null:sl.img,table:k?null:sl.table,formula:k?null:sl.formula}));
-    }
-  }
-  out.length=0;for(const sl of split)out.push(sl);
-  for(const sl of out){
-    const t=pptTitleOf(sl.title);
-    sl.title=t||pptClean(d.title||"")||"Exercice";
-  }
-  /* compte par diapo : puces et mot le plus long, pour vérifier la contrainte annoncée */
-  try{
-    window.__egPptReport=out.map(function(sl){
-      const bs=(sl.items||[]).filter(function(x){return x.b});
-      const words=bs.map(function(x){return String(x.b||"").replace(/[*_=]/g,"").trim().split(/\s+/).filter(Boolean).length});
-      return {title:sl.title,bullets:bs.length,longest:words.length?Math.max.apply(null,words):0,
-              maxB:sl.maxB||null,maxW:sl.maxW||null,paras:(sl.items||[]).filter(function(x){return x.p}).length};
-    });
-  }catch(e){}
-  /* pas de diapo presque vide : une diapo d'un seul élément rejoint la suivante */
-  const weight=function(sl){return (sl.items||[]).length+(sl.img?4:0)+(sl.table?4:0)+(sl.formula?2:0)};
-  for(let pass=0;pass<3;pass++){
-    let merged=false;
-    for(let k=0;k<out.length-1;k++){
-      const a=out[k],b=out[k+1];
-      if(weight(a)>1||a.img||a.table)continue;
-      if(b.img||b.table||weight(b)>7)continue;
-      if(b.maxB&&(b.items||[]).length+(a.items||[]).length>b.maxB)continue;
-      b.items=(a.items||[]).concat(b.items||[]);
-      b.bullets=(a.items||[]).filter(function(x){return x.b}).map(function(x){return x.b}).concat(b.bullets||[]);
-      b.paras=(a.items||[]).filter(function(x){return x.p}).map(function(x){return x.p}).concat(b.paras||[]);
-      if(a.title&&a.title!==b.title&&!a.title.includes("(suite)"))b.paras=[a.title].concat(b.paras||[]);
-      out.splice(k,1);merged=true;break;
-    }
-    if(!merged)break;
-  }
-  if(leadImg)out.unshift({type:"content",title:"Schéma",bullets:[],paras:[],items:[],table:null,formula:null,img:leadImg});
-  if(pendingImg)out.push({type:"content",title:pptClean(d.title||"Schéma"),bullets:[],paras:[],items:[],table:null,formula:null,img:pendingImg});
-  /* la figure vient juste après la diapo qui la cite, et porte son numéro */
-  const figIdx=out.findIndex(function(x){return x.img});
-  if(figIdx>0){
-    const fig=out[figIdx];
-    let refIdx=-1,refNum="1";
-    for(let k=0;k<out.length;k++){
-      const txt=[out[k].title].concat((out[k].items||[]).map(function(x){return x.b||x.p}),out[k].paras||[]).join(" ");
-      const m=/(?:figure|fig\.)\s*(\d+)/i.exec(txt)||/ci-dessous|ci-contre/i.exec(txt);
-      if(m&&k!==figIdx){refIdx=k;if(m[1])refNum=m[1]}
-    }
-    if(refIdx>=0&&refIdx!==figIdx-1){
-      out.splice(figIdx,1);out.splice(refIdx+1,0,fig);
-    }
-    fig.title="Figure "+refNum;
-  }
-  /* Bach : une diapo « Exemple chiffré » a le droit d'exister ; ce qu'elle n'a pas le droit de faire,
-     c'est d'affirmer une mesure que rien ne donne. Sans instrument de mesure dans la leçon, aucune
-     valeur chiffrée de résultat n'est calculable : on retire la valeur, jamais la diapo ni la phrase. */
-  {
-    const QUANT=["BAL","EPROUV","BUR","FIO_J","CHRONO","REGLE","MASSES","MULTI","AMP_A","VOLT_V","THERMO","PH_M","CALORIMETRE"];
-    let quant=false;
-    try{const hits=egScan(String(d.md||""));quant=hits.some(function(h){return QUANT.indexOf(h.v.code)>=0})}catch(e){quant=true}
-    if(!quant){
-      const MEAS=/(?:\s*(?:,\s*)?(?:de\s+|d'une\s+|d'un\s+)?masse\s+(?:de\s+|d'environ\s+)?\d+(?:[.,]\d+)?\s*(?:g|mg|kg)\b)/gi;
-      const touched=[];
-      for(const sl of out){
-        const fix=function(x){
-          if(typeof x!=="string")return x;
-          const nv=x.replace(/[\u200B-\u200D\u2060\uFEFF]/g,"").replace(MEAS,"").replace(/\s{2,}/g," ").replace(/\s+([,.;:])/g,"$1").trim();
-          if(nv!==x)touched.push(String(sl.title||""));
-          return nv;
-        };
-        sl.title=fix(sl.title);
-        if(Array.isArray(sl.bullets))sl.bullets=sl.bullets.map(fix);
-        if(Array.isArray(sl.paras))sl.paras=sl.paras.map(fix);
-        if(Array.isArray(sl.items))sl.items=sl.items.map(function(it){return it&&typeof it.p==="string"?Object.assign({},it,{p:fix(it.p)}):it});
-      }
-      if(touched.length){
-        try{window.__egPptValues=(window.__egPptValues||[]).concat([{diapos:Array.from(new Set(touched)),pourquoi:"leçon sans instrument de mesure : une masse de résultat n'est calculable à partir de rien"}])}catch(e){}
-      }
-    }
-  }
-  /* la mise en situation de la fiche, mot pour mot, à la place que la fiche lui donne : après le cadre
-     pédagogique (Objectifs et Prérequis), avant le déroulement. Elle n'ouvre donc plus le diaporama. */
-  {
-    const sit=egSituationFor(d);
-    if(sit){
-      const lines=sit.split(/\n+/).map(function(x){return x.replace(/^\s*[-*•]\s*/,"").trim()}).filter(Boolean);
-      const sl={type:"content",title:"Mise en situation",bullets:[],items:[],table:null,formula:null,img:null,
-        paras:lines,raw:true};
-      let at=0;
-      for(let i=0;i<out.length;i++){
-        if(/^(objectifs|pr[ée]requis)\b/i.test(String(out[i].title||"")))at=i+1;
-      }
-      out.splice(at,0,sl);
-    }
-  }
-  /* figures d'expérience : seulement là où la diapo décrit vraiment une expérience */
-  const withFig=[];
-  for(const sl of out){
-    if(sl.img||sl.table||sl.formula){sl.fig=null;sl.figWhy="diapo de figure ou de tableau";withFig.push(sl);continue}
-    const ch=pptFigChoice(sl);
-    /* le journal se remplit pour toute diapo qui décrit du matériel, figure ou pas */
-    pptLog(sl.title||"",ch.needs,ch.cands);
-    if(!ch.kind){
-      sl.fig=null;sl.figWhy=ch.why;
-      withFig.push(sl);continue;
-    }
-    const items=(sl.items||[]);
-    const fitsNarrow=function(list){
-      let lines=0;
-      for(const x of list){const t=String(x.b||x.p||"");lines+=Math.max(1,Math.ceil(t.length/48))}
-      return (lines*19*1.32+list.length*10)/72<=4.20;
-    };
-    if(items.length>1&&!fitsNarrow(items)){
-      /* la colonne de texte rétrécit : on coupe la diapo plutôt que de réduire le corps */
-      const half=Math.ceil(items.length/2);
-      const mk2=function(list,ttl,why){
-        const o=Object.assign({},sl,{title:ttl,items:list,fig:null,figWhy:why});
-        o.bullets=list.filter(function(x){return x.b}).map(function(x){return x.b});
-        o.paras=list.filter(function(x){return x.p}).map(function(x){return x.p});
-        return o;
-      };
-      const a=mk2(items.slice(0,half),sl.title,"figure sur cette diapo");
-      const b=mk2(items.slice(half),(sl.title||"")+" (suite)","suite sans figure");
-      a.fig=ch.kind;a.figIons=ch.ions||[];a.figWhy=ch.why;
-      const da=pptDraw(pptCompose({kind:ch.kind,ions:ch.ions,needs:ch.needs,lesson:sl.title}));
-      a.figSvg=da.svg;a.figChecks=da.checks;a.figBox=da.box;
-      if(!da.svg){a.fig=null;a.figWhy="composition impossible"}
-      withFig.push(a,b);continue;
-    }
-    sl.fig=ch.kind;sl.figIons=ch.ions||[];sl.figWhy=ch.why;
-    const dc=pptDraw(pptCompose({kind:ch.kind,ions:ch.ions,needs:ch.needs,lesson:sl.title}));
-    sl.figSvg=dc.svg;sl.figChecks=dc.checks;sl.figBox=dc.box;
-    if(!dc.svg){sl.fig=null;sl.figWhy="composition impossible : "+ch.why}
-    withFig.push(sl);
-  }
-  out.length=0;for(const sl of withFig)out.push(sl);
-  try{
-    window.__egPptFigs=out.map(function(sl){return {title:sl.title,kind:sl.fig||null,why:sl.figWhy||"",
-      ions:(sl.figIons||[]).map(function(x){return x.label}),checks:sl.figChecks||[]}});
-    window.__egPptMissing=PPT_MISSING.slice(0);
-    window.__egPptCands=PPT_CANDS.slice(0);
-    window.__egVocab={n:EG_VOCAB.length,aliases:EG_ALIAS.length};
-  }catch(e){}
-  return out.slice(0,16);
-}
-
-/* svg -> png data url (for embedding) */
-function pptSvgPng(svg){
-  return new Promise(res=>{
-    try{
-      const s=String(svg||"");
-      if(!s)return res(null);
-      const vb=(s.match(/viewBox\s*=\s*["']([^"']+)["']/i)||[])[1]||"0 0 800 520";
-      const p=vb.trim().split(/[\s,]+/).map(Number);
-      const vw=p[2]||800, vh=p[3]||520;
-      const k=2, w=Math.min(1600,Math.round(vw*k)), h=Math.round(w*vh/vw);
-      const img=new Image();
-      img.onload=()=>{try{const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.fillStyle="#ffffff";x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);res(c.toDataURL("image/png"))}catch(e){res(null)}};
-      img.onerror=()=>res(null);
-      img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s);
-    }catch(e){res(null)}
-  });
-}
-
-/* largeur approchée d'un texte en gras Arial : 0,55 em par caractère.
-   Un titre se réduit par paliers jusqu'à tenir sur une ligne, et seulement ensuite il se coupe. */
-function pptOneLine(t,maxIn,hi,lo){
-  const n=String(t||"").length;
-  if(!n)return hi;
-  let fs=hi;
-  while(fs>lo && (n*fs*0.585)/72>maxIn)fs-=1;   /* 0,585 em : Arial gras */
-  return fs;
-}
-
-/* ---- fin de la partie A : le reste du module suit ---- */
-
-function pptLastLineWords(t,maxIn,fs){
-  const n=String(t||"").length;
-  const cpl=Math.max(8,(maxIn*72)/(fs*0.55));
-  const lines=Math.ceil(n/cpl);
-  if(lines<2)return 0;
-  return Math.ceil((n-(lines-1)*cpl)/8);      /* ~8 caractères par mot : moins d'un mot restant */
-}
-/* date du jour en français, au fuseau du Maroc, jamais une chaîne écrite d'avance */
-function egDateFR(){
-  const M=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
-  try{
-    const p=new Intl.DateTimeFormat("fr-FR",{timeZone:"Africa/Casablanca",day:"numeric",month:"numeric",year:"numeric"}).formatToParts(new Date());
-    const g=function(t){const x=p.find(function(k){return k.type===t});return x?x.value:""};
-    const d=parseInt(g("day"),10), mo=parseInt(g("month"),10), y=g("year");
-    if(d&&mo&&y)return d+" "+M[mo-1]+" "+y;
-  }catch(e){}
-  const n=new Date();
-  return n.getDate()+" "+M[n.getMonth()]+" "+n.getFullYear();
-}
-/* ===== situation-problème : une seule source pour la fiche et le diaporama =====
-   La fiche porte la « Mise en situation » (paragraphe déclenchant + questions). Le diaporama
-   ne la régénère pas : il reprend mot pour mot celle de la fiche de la même leçon, lue dans DB.
-   Pas de fiche pour cette leçon : pas de diapo, plutôt qu'un texte différent de celui de la fiche. */
-/* Extraction de la mise en situation d'une fiche, tolérante à la forme réelle d'une fiche :
-   titre en ##, ### ou ####, en gras sans dièse, avec deux-points ou parenthèse après,
-   majuscules, « situation problème », et l'arabe « وضعية الانطلاق ». */
-function egSitText(md){
-  const lines=String(md==null?"":md).split(/\r?\n/);
-  const isHead=function(l){return /^\s*#{1,6}\s+\S/.test(l)||/^\s*\*\*[^*]+\*\*\s*$/.test(l)};
-  const headTxt=function(l){return l.replace(/^\s*#{1,6}\s+/,"").replace(/^\s*\*\*/,"").replace(/\*\*\s*$/,"").trim()};
-  const nrm=function(x){return String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")};
-  const KEY=[/mise en situation/,/situation\s*[- ]?\s*probleme/,/situation d.apprentissage/,/\u0648\u0636\u0639\u064a\u0629 \u0627\u0644\u0627\u0646\u0637\u0644\u0627\u0642/];
-  let start=-1;
-  for(let i=0;i<lines.length;i++){
-    if(!isHead(lines[i]))continue;
-    const t=nrm(headTxt(lines[i]));
-    if(KEY.some(function(k){return k.test(t)})){start=i;break}
-  }
-  if(start<0)return "";
-  const out=[];
-  for(let i=start+1;i<lines.length;i++){
-    if(isHead(lines[i]))break;
-    out.push(lines[i]);
-  }
-  return out.join("\n").trim();
-}
-function egSituationFor(d){
-  try{
-    const n=function(x){return String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").replace(/\s+/g," ").trim()};
-    const key=n(d&&d.title), lvl=n(d&&d.level);
-    if(!key)return "";
-    const pick=function(list){
-      return (list||[]).filter(function(x){
-        return x&&String(x.kind||"")==="fiche"&&n(x.title)===key&&(!x.level||!lvl||egLvlCode(x.level)===egLvlCode(d&&d.level));
+  if(chosen.length<2)return nu
