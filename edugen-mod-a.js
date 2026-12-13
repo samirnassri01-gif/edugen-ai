@@ -21,7 +21,7 @@ const EG_TEXSYM={rightleftharpoons:"⟺",Longleftrightarrow:"⟺",Longleftarrow:
   ",":" ", ";":" ", "!":"", "%":"%"};
 const EG_FRAC={"1/2":"½","1/3":"⅓","2/3":"⅔","1/4":"¼","3/4":"¾","1/5":"⅕","1/8":"⅛","3/8":"⅜","5/8":"⅝","7/8":"⅞"};
 const EG_SUP={"0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹","-":"⁻","+":"⁺","n":"ⁿ","i":"ⁱ"};
-const EG_SUB={"0":"₀","1":"₁","2":"₂","3":"₃","4":"₄","5":"₅","6":"₆","7":"₇","8":"₈","9":"₉","-":"₋","+":"₊","a":"ₐ","e":"ₑ","o":"ₒ","x":"ₓ","i":"ᵢ","j":"ⱼ","k":"ₖ","l":"ₗ","m":"ₘ","n":"ₙ","p":"ₚ","s":"ₛ","t":"ₜ"};
+const EG_SUB={ "0":"₀","1":"₁","2":"₂","3":"₃","4":"₄","5":"₅","6":"₆","7":"₇","8":"₈","9":"₉","-":"₋","+":"₊","a":"ₐ","e":"ₑ","o":"ₒ","x":"ₓ","i":"ᵢ","j":"ⱼ","k":"ₖ","l":"ₗ","m":"ₘ","n":"ₙ","p":"ₚ","s":"ₛ","t":"ₜ"};
 
 /* ===== banque des symboles et des unités =====
    Recensement du programme marocain de physique-chimie, six niveaux, 266 grandeurs.
@@ -398,6 +398,7 @@ function pptRuns(txt,base){
   return fin.length?fin:[{text:" ",options:Object.assign({},base)}];
 }
 function pptClean(x,keepMk){
+  x=String(x==null?"":x).replace(/\u20d7/g,"");
   let t=String(x==null?"":x);
   t=t.replace(/[\u200B-\u200D\u2060\uFEFF\u00AD]/g,'');
   t=t.replace(/\$\$?/g,"");
@@ -1514,4 +1515,3 @@ function pptComposeScene(kind,codes){
     let best=null,bd=9;
     for(const q of parts){if(q.part.scenery)continue;
       const cx=q.x+q.part.w*q.s/2,d=Math.abs(cx-L.x);
-      if(d<bd){bd=d;best=q}}
