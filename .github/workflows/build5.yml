@@ -20,6 +20,12 @@ jobs:
         with:
           node-version: 20
 
+      - name: Controle du vocabulaire du materiel
+        run: node check-vocab.js
+
+      - name: Controle du niveau des lecons
+        run: node check-levels.js
+
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
@@ -31,9 +37,12 @@ jobs:
 
       - name: Create project config
         run: |
-          printf '%s\n' '{"name":"edugen-ai","version":"1.0.0","private":true}' > package.json
-          printf '%s\n' '{"appId":"com.bachsam.edugen","appName":"EduGen AI","webDir":"www","server":{"androidScheme":"https"},"plugins":{"CapacitorHttp":{"enabled":true}}}' > capacitor.config.json
-          cat package.json capacitor.config.json
+          cat > package.json <<'JSON'
+          {"name":"edugen-ai","version":"1.0.0","private":true}
+          JSON
+          cat > capacitor.config.json <<'JSON'
+          {"appId":"com.bachsam.edugen","appName":"EduGen AI","webDir":"www","server":{"androidScheme":"https"},"plugins":{"CapacitorHttp":{"enabled":true}}}
+          JSON
 
       - name: Copy web app into www
         run: |
@@ -45,10 +54,9 @@ jobs:
           fi
           mkdir -p www
           cp "${f[0]}" www/index.html
+          printf '{"build": %s}' "${{ github.run_number }}" > www/build.json
+          cat www/build.json
           echo "OK: ${f[0]} -> www/index.html"
-
-      - name: Install dependencies
-        run: npm install @capacitor/core@^6 @capacitor/cli@^6 @capacitor/android@^6 @capacitor/filesystem@^6 @capacitor/share@^6 jspdf html2canvas pptxgenjs@3.12.0 katex@0.16.11
 
       - name: Reconstruire edugen-mod.js depuis ses parties
         run: |
@@ -67,6 +75,9 @@ jobs:
             exit 1
           fi
 
+      - name: Install dependencies
+        run: npm install @capacitor/core@^6 @capacitor/cli@^6 @capacitor/android@^6 @capacitor/filesystem@^6 @capacitor/share@^6 @capacitor/network@^6 jspdf html2canvas pptxgenjs@3.12.0 katex@0.16.11 pdfjs-dist@3.11.174
+
       - name: Add Android platform
         run: |
           set -e
@@ -74,10 +85,16 @@ jobs:
           cp node_modules/html2canvas/dist/html2canvas.min.js www/
           cp node_modules/pptxgenjs/dist/pptxgen.bundle.js www/
           cp edugen-mod.js www/
+          cp eg-logo.js www/
           cp edugen-fix.js www/
+          mkdir -p www/pdfjs
+          cp node_modules/pdfjs-dist/build/pdf.min.js www/pdfjs/
+          cp node_modules/pdfjs-dist/build/pdf.worker.min.js www/pdfjs/
+          cp -r node_modules/pdfjs-dist/standard_fonts www/pdfjs/ 2>/dev/null || true
+          cp -r node_modules/pdfjs-dist/cmaps www/pdfjs/ 2>/dev/null || true
           mkdir -p www/katex
           cp -r node_modules/katex/dist/* www/katex/
-          TAG=$(printf '\x3Cscript src="pptxgen.bundle.js"\x3E\x3C/script\x3E\x3Cscript src="edugen-mod.js"\x3E\x3C/script\x3E\x3Cscript src="edugen-fix.js"\x3E\x3C/script\x3E')
+          TAG=$(printf '\x3Cscript src="pptxgen.bundle.js"\x3E\x3C/script\x3E\x3Cscript src="eg-logo.js"\x3E\x3C/script\x3E\x3Cscript src="edugen-mod.js"\x3E\x3C/script\x3E\x3Cscript src="edugen-fix.js"\x3E\x3C/script\x3E')
           python3 -c "import io,sys;p='www/index.html';h=io.open(p,encoding='utf-8').read();i=h.rindex('\x3C/body\x3E');io.open(p,'w',encoding='utf-8').write(h[:i]+sys.argv[1]+h[i:]);t=io.open(p,encoding='utf-8').read();print('tags',t.count('edugen-mod.js'));assert t.count('edugen-mod.js')==1;assert t.count('edugen-fix.js')==1" "$TAG"
           npx cap add android
 
@@ -103,31 +120,227 @@ jobs:
             convert logo-round.png -resize "${px}x${px}" "android/app/src/main/res/mipmap-$dir/ic_launcher_round.png"
           done
 
-      - name: Storage permission (Android 9 and below)
-        run: sed -i 's|<application| \n <application|' android/app/src/main/AndroidManifest.xml
+      - name: Storage permission (Android 9 and below) + installation de mise a jour
+        run: |
+          set -e
+          sed -i 's|<application|<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />\n    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n    <application|' android/app/src/main/AndroidManifest.xml
+          grep -c REQUEST_INSTALL_PACKAGES android/app/src/main/AndroidManifest.xml
+          # FileProvider : sans lui l'ecran d'installation d'Android ne peut pas s'ouvrir sur le fichier telecharge
+          mkdir -p android/app/src/main/res/xml
+          cat > android/app/src/main/res/xml/file_paths.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <paths xmlns:android="http://schemas.android.com/apk/res/android">
+              <cache-path name="cache" path="." />
+              <files-path name="files" path="." />
+          </paths>
+          XML
+          python3 -c "import io;p='android/app/src/main/AndroidManifest.xml';s=io.open(p,encoding='utf-8').read();prov='<provider android:name=\"androidx.core.content.FileProvider\" android:authorities=\"com.bachsam.edugen.fileprovider\" android:exported=\"false\" android:grantUriPermissions=\"true\"><meta-data android:name=\"android.support.FILE_PROVIDER_PATHS\" android:resource=\"@xml/file_paths\" /></provider>';i=s.rindex('</application>');s=s[:i]+prov+s[i:];io.open(p,'w',encoding='utf-8').write(s);t=io.open(p,encoding='utf-8').read();print('fileprovider',t.count('com.bachsam.edugen.fileprovider'));assert t.count('com.bachsam.edugen.fileprovider')==1"
+
+      - name: Greffon natif de mise a jour
+        run: |
+          set -e
+          D=android/app/src/main/java/com/bachsam/edugen
+          mkdir -p "$D"
+          cat > "$D/UpdaterPlugin.java" <<'JAVA'
+          package com.bachsam.edugen;
+
+          import android.content.Intent;
+          import android.content.pm.PackageInfo;
+          import android.content.pm.PackageManager;
+          import android.content.pm.Signature;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.provider.Settings;
+          import androidx.core.content.FileProvider;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import java.io.File;
+          import java.security.MessageDigest;
+
+          @CapacitorPlugin(name = "Updater")
+          public class UpdaterPlugin extends Plugin {
+
+              private static String sha256(byte[] data) throws Exception {
+                  MessageDigest md = MessageDigest.getInstance("SHA-256");
+                  byte[] d = md.digest(data);
+                  StringBuilder sb = new StringBuilder();
+                  for (int i = 0; i < d.length; i++) sb.append(String.format("%02x", d[i]));
+                  return sb.toString();
+              }
+
+              @SuppressWarnings("deprecation")
+              private String apkSigner(String path) {
+                  try {
+                      PackageManager pm = getContext().getPackageManager();
+                      PackageInfo pi = pm.getPackageArchiveInfo(path, PackageManager.GET_SIGNATURES);
+                      if (pi == null || pi.signatures == null || pi.signatures.length == 0) return "";
+                      return sha256(pi.signatures[0].toByteArray());
+                  } catch (Exception e) {
+                      return "";
+                  }
+              }
+
+              @SuppressWarnings("deprecation")
+              private String mySigner() {
+                  try {
+                      PackageManager pm = getContext().getPackageManager();
+                      PackageInfo pi = pm.getPackageInfo(getContext().getPackageName(), PackageManager.GET_SIGNATURES);
+                      if (pi == null || pi.signatures == null || pi.signatures.length == 0) return "";
+                      return sha256(pi.signatures[0].toByteArray());
+                  } catch (Exception e) {
+                      return "";
+                  }
+              }
+
+              @PluginMethod
+              public void canInstall(PluginCall call) {
+                  JSObject o = new JSObject();
+                  boolean ok = true;
+                  if (Build.VERSION.SDK_INT >= 26) ok = getContext().getPackageManager().canRequestPackageInstalls();
+                  o.put("ok", ok);
+                  call.resolve(o);
+              }
+
+              @PluginMethod
+              public void requestPermission(PluginCall call) {
+                  try {
+                      if (Build.VERSION.SDK_INT >= 26) {
+                          Intent i = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES);
+                          i.setData(Uri.parse("package:" + getContext().getPackageName()));
+                          i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                          getContext().startActivity(i);
+                      }
+                      call.resolve();
+                  } catch (Exception e) {
+                      call.reject(String.valueOf(e.getMessage()));
+                  }
+              }
+
+              @PluginMethod
+              public void install(PluginCall call) {
+                  String path = call.getString("path", "");
+                  if (path.startsWith("file://")) path = path.substring(7);
+                  File f = new File(path);
+                  if (!f.exists() || f.length() == 0) { call.reject("fichier absent"); return; }
+                  String mine = mySigner();
+                  String theirs = apkSigner(f.getAbsolutePath());
+                  if (mine.length() == 0 || theirs.length() == 0 || !mine.equals(theirs)) {
+                      f.delete();
+                      call.reject("signer");
+                      return;
+                  }
+                  try {
+                      Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", f);
+                      Intent i = new Intent(Intent.ACTION_VIEW);
+                      i.setDataAndType(uri, "application/vnd.android.package-archive");
+                      i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                      i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                      getContext().startActivity(i);
+                      call.resolve();
+                  } catch (Exception e) {
+                      call.reject(String.valueOf(e.getMessage()));
+                  }
+              }
+          }
+          JAVA
+          cat > "$D/MainActivity.java" <<'JMAIN'
+          package com.bachsam.edugen;
+
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  registerPlugin(UpdaterPlugin.class);
+                  super.onCreate(savedInstanceState);
+              }
+          }
+          JMAIN
+          ls -l "$D"
 
       - name: Sync Capacitor
         run: npx cap sync android
 
-      - name: Build APK
+      - name: Prepare release signing
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
         run: |
+          set -e
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "Pas de cle de release : signature debug."
+            exit 0
+          fi
+          printf '%s' "$KEYSTORE_B64" | base64 -d > android/app/release.jks
+          test -s android/app/release.jks
+          cat >> android/app/build.gradle <<'GRADLE'
+
+          android {
+              signingConfigs {
+                  release {
+                      storeFile file("release.jks")
+                      storePassword System.getenv("KS_PASS")
+                      keyAlias "edugen"
+                      keyPassword System.getenv("KEY_PASS")
+                  }
+              }
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.release
+                  }
+              }
+          }
+          GRADLE
+          echo "Cle de release en place."
+
+      - name: Build APK
+        env:
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.KEY_ALIAS_PASSWORD }}
+        run: |
+          set -e
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          if [ -n "$KS_PASS" ] && [ -f app/release.jks ]; then
+            ./gradlew assembleRelease
+            cp app/build/outputs/apk/release/app-release.apk ../out.apk
+            echo "APK signe avec la cle de release."
+          else
+            ./gradlew assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk ../out.apk
+            echo "APK signe en debug."
+          fi
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: EduGen-AI-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: out.apk
 
       - name: Publish APK to release (builds)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete builds --yes --cleanup-tag 2>/dev/null || true
-          gh release create builds android/app/build/outputs/apk/debug/app-debug.apk \
+          gh release create builds out.apk \
             --title "EduGen AI - builds" \
-            --notes "APK debug, construit automatiquement depuis main."
-          sha256sum android/app/build/outputs/apk/debug/app-debug.apk
-          stat -c%s android/app/build/outputs/apk/debug/app-debug.apk
+            --notes "APK signe, construit automatiquement depuis main."
+          sha256sum out.apk
+          stat -c%s out.apk
+
+      - name: Publier version.json (numero, URL, empreinte)
+        run: |
+          set -e
+          SHA=$(sha256sum out.apk | cut -d' ' -f1)
+          SIZE=$(stat -c%s out.apk)
+          printf '{"build": %s, "url": "https://github.com/samirnassri01-gif/edugen-ai/releases/download/builds/out.apk", "sha256": "%s", "size": %s}\n' "${{ github.run_number }}" "$SHA" "$SIZE" > version.json
+          cat version.json
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add version.json
+          git commit -m "version.json : build ${{ github.run_number }}" || true
+          git pull --rebase --autostash || true
+          git push || true
