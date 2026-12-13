@@ -1,4 +1,3 @@
-ll;
   const L=0.20,R=3.35,T=0.70,B=3.30;
   const wire=pptPart({name:"circuit",scenery:true,w:3.4,h:3.4,anchors:{},
     draw:function(s){const w=(PPT_SW*1.1/s).toFixed(4);
