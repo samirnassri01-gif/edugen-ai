@@ -1739,8 +1739,8 @@ Object.assign(PPT_BANK_TOOLS,{
       o+='<circle cx="0.30" cy="0.30" r="0.21" fill="none" stroke="'+PPTP.muted+'" stroke-width="'+(PPT_SW*0.6/s).toFixed(4)+'"/>';
       /* manche en coordonnees absolues : une rotation SVG sortait de la boite declaree
          et le bout arrondi se faisait couper au bord du cadre */
-      o+='<polygon points="0.462,0.565 0.537,0.435 1.077,0.745 1.002,0.875" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'" stroke-linejoin="round"/>';
-      o+='<line x1="0.478" y1="0.530" x2="1.060" y2="0.810" stroke="'+PPTP.plane+'" stroke-width="'+(PPT_SW*1.6/s).toFixed(4)+'" stroke-linecap="round"/>';
+      o+='<polygon points="0.478,0.539 0.709,0.702 0.989,0.856 1.061,0.724 0.781,0.570 0.522,0.461" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'" stroke-linejoin="round"/>';
+      o+='<line x1="0.709" y1="0.702" x2="0.781" y2="0.570" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
       return o}}),
   transformateur:pptPart({name:"transformateur",w:1.30,h:0.92,anchors:{p1:{x:0.18,y:0.10},p2:{x:0.44,y:0.10},s1:{x:0.86,y:0.10},s2:{x:1.12,y:0.10}},
     draw:function(s){const w=(PPT_SW/s).toFixed(4);
