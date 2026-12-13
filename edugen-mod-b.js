@@ -2072,8 +2072,11 @@ try{
       read:function(p){
         var tau=p.R*p.C/1000;
         var ph=((S&&S.t)?S.t:0)%(12*tau),chg=ph<6*tau,t1=chg?ph:ph-6*tau;
-        var uc=chg?p.E*(1-Math.exp(-t1/tau)):p.E*Math.exp(-t1/tau);
-        var i=(chg?1:-1)*(p.E/(p.R*1000))*Math.exp(-t1/tau);
+        /* u_C est CONTINU a l'ouverture de K : la decharge part de la ou la charge est arrivee,
+           E(1-e^-6), et non de E ; c'est i qui saute, pas la tension */
+        var u6=p.E*(1-Math.exp(-6));
+        var uc=chg?p.E*(1-Math.exp(-t1/tau)):u6*Math.exp(-t1/tau);
+        var i=chg?(p.E/(p.R*1000))*Math.exp(-t1/tau):-(u6/(p.R*1000))*Math.exp(-t1/tau);
         return [["τ = R·C",(tau*1000).toFixed(1)+" ms"],
                 ["phase",chg?"charge (K fermé)":"décharge (K ouvert)"],
                 ["u<sub>C</sub>",uc.toFixed(2)+" V"],
@@ -2084,8 +2087,9 @@ try{
       draw:function(p,tt){
         var tau=p.R*p.C/1000;
         var ph=(tt||0)%(12*tau),chg=ph<6*tau,t1=chg?ph:ph-6*tau;
-        var uc=chg?p.E*(1-Math.exp(-t1/tau)):p.E*Math.exp(-t1/tau);
-        var iN=(chg?1:-1)*Math.exp(-t1/tau);
+        var u6=p.E*(1-Math.exp(-6));
+        var uc=chg?p.E*(1-Math.exp(-t1/tau)):u6*Math.exp(-t1/tau);
+        var iN=chg?Math.exp(-t1/tau):-((u6/p.E))*Math.exp(-t1/tau);
         var o="",x0=0.25,y0=0.55,x1=1.70,y1=2.45;
         o+='<rect x="'+x0+'" y="'+y0+'" width="'+(x1-x0).toFixed(2)+'" height="'+(y1-y0).toFixed(2)+'" fill="none" stroke="'+INK+'" stroke-width="0.02"/>';
         o+='<rect x="'+(x0-0.10).toFixed(2)+'" y="1.38" width="0.20" height="0.20" fill="#fff" stroke="none"/>';
@@ -2116,8 +2120,8 @@ try{
         for(var k=0;k<=N;k++){
           var tk=12*tau*k/N,x=gx0+(gx1-gx0)*k/N;
           var c=tk<6*tau,t2=c?tk:tk-6*tau;
-          var u=c?(1-Math.exp(-t2/tau)):Math.exp(-t2/tau);
-          var ii=(c?1:-1)*Math.exp(-t2/tau);
+          var u=c?(1-Math.exp(-t2/tau)):(1-Math.exp(-6))*Math.exp(-t2/tau);
+          var ii=c?Math.exp(-t2/tau):-(1-Math.exp(-6))*Math.exp(-t2/tau);
           var yu=gm-(gm-gy0)*u;
           var yi=gm+(gy1-gm)*Math.max(-1,Math.min(1,-ii));
           pu+=(k?" L ":"M ")+x.toFixed(3)+" "+yu.toFixed(3);
@@ -2131,7 +2135,7 @@ try{
         o+='<circle cx="'+xm.toFixed(3)+'" cy="'+(gm+(gy1-gm)*Math.max(-1,Math.min(1,-iN))).toFixed(3)+'" r="0.028" fill="'+INK+'"/>';
         o+='<text x="'+(gx1-0.02).toFixed(2)+'" y="'+(gy0-0.10).toFixed(2)+'" text-anchor="end" font-family="Arial" font-size="0.11" fill="'+ACC+'">u<tspan font-size="0.08" dy="0.035">C</tspan></text>';
         o+='<text x="'+(gx1-0.02).toFixed(2)+'" y="'+(gy1-0.02).toFixed(2)+'" text-anchor="end" font-family="Arial" font-size="0.11" fill="'+INK+'">i</text>';
-        o+='<text x="'+(gx1-0.02).toFixed(2)+'" y="'+(gy0-0.26).toFixed(2)+'" text-anchor="end" font-family="Arial" font-size="0.11" fill="'+MUT+'">t</text>';
+        o+='<text x="'+(gx1+0.02).toFixed(2)+'" y="'+(gy1+0.34).toFixed(2)+'" text-anchor="end" font-family="Arial" font-size="0.11" fill="'+MUT+'">t</text>';
         o+='<text x="'+(gx0-0.04).toFixed(2)+'" y="'+(gy1+0.18).toFixed(2)+'" text-anchor="end" font-family="Arial" font-size="0.10" fill="'+MUT+'">0</text>';
         o+='<text x="'+((gx0+gx1)/2).toFixed(2)+'" y="'+(gy1+0.18).toFixed(2)+'" text-anchor="middle" font-family="Arial" font-size="0.09" fill="'+MUT+'">6τ</text>';
         o+='<text x="'+(gx1+0.02).toFixed(2)+'" y="'+(gy1+0.18).toFixed(2)+'" text-anchor="start" font-family="Arial" font-size="0.10" fill="'+MUT+'">12τ</text>';
@@ -2363,9 +2367,13 @@ window.simVideo=function(){
   var dur=(S.scene==="chute"||S.scene==="projectile"||S.scene==="plan")?4.0:5.0;
   /* la video doit couvrir le cycle entier : une charge lente filmee cinq secondes ne montre
      que le debut de la courbe */
+  var tScale=1;
   if(S.scene==="rc"&&SCENES.rc){
     var tauV=(S.p.R*S.p.C)/1000;
-    dur=Math.max(4,Math.min(40,12*tauV));
+    /* le clip dure ce qu'il faut pour couvrir un cycle entier, et le temps passe dans la
+       scene est normalise : quel que soit le reglage, la video va de 0 a 12 tau */
+    dur=Math.max(4,Math.min(30,12*tauV));
+    tScale=(12*tauV)/dur;
   }
   var stream=cv.captureStream(25);
   var rec=null,chunks=[];
@@ -2382,7 +2390,7 @@ window.simVideo=function(){
     /* sceneSvg rend un fragment pour la page, sans xmlns et avec width="100%" :
        une image SVG autonome a besoin de l'espace de noms et d'une taille en pixels,
        sinon elle ne se charge pas et la vidéo sortait vide */
-    var svg=sceneSvg(S.scene,S.p,tt).replace(/^<svg([^>]*)>/,function(m,at){
+    var svg=sceneSvg(S.scene,S.p,tt*tScale).replace(/^<svg([^>]*)>/,function(m,at){
       at=String(at).replace(/\s(?:width|height|style)="[^"]*"/g,"");
       return '<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'"'+at+'>';
     });
@@ -3507,4 +3515,4 @@ function egNbHtml(h){
     if(seg.charAt(0)==="<")return seg;
     return seg.replace(/(\d+(?:,\d+)+)/g,'<span class="egnb">$1</span>');
   }).join("");
-      }
+}
