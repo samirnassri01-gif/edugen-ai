@@ -1,3 +1,31 @@
+function pptSvgPng(svg){
+  return new Promise(res=>{
+    try{
+      const s=String(svg||"");
+      if(!s)return res(null);
+      const vb=(s.match(/viewBox\s*=\s*["']([^"']+)["']/i)||[])[1]||"0 0 800 520";
+      const p=vb.trim().split(/[\s,]+/).map(Number);
+      const vw=p[2]||800, vh=p[3]||520;
+      const k=2, w=Math.min(1600,Math.round(vw*k)), h=Math.round(w*vh/vw);
+      const img=new Image();
+      img.onload=()=>{try{const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.fillStyle="#ffffff";x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);res(c.toDataURL("image/png"))}catch(e){res(null)}};
+      img.onerror=()=>res(null);
+      img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s);
+    }catch(e){res(null)}
+  });
+}
+
+/* largeur approchée d'un texte en gras Arial : 0,55 em par caractère.
+   Un titre se réduit par paliers jusqu'à tenir sur une ligne, et seulement ensuite il se coupe. */
+function pptOneLine(t,maxIn,hi,lo){
+  const n=String(t||"").length;
+  if(!n)return hi;
+  let fs=hi;
+  while(fs>lo && (n*fs*0.585)/72>maxIn)fs-=1;   /* 0,585 em : Arial gras */
+  return fs;
+}
+
+/* ---- fin de la partie A : le reste du module suit ---- */
 
 function pptLastLineWords(t,maxIn,fs){
   const n=String(t||"").length;
@@ -1705,12 +1733,14 @@ try{Object.assign(EG_CODE_PART,{CHRONO:"chronometre",CELLULES:"cellules",CORDONS
    détecteur de radioactivité, machine de Wimshurst, tube à déflexion, ensemble électrostatique. */
 try{
 Object.assign(PPT_BANK_TOOLS,{
-  loupe:pptPart({name:"loupe",w:1.50,h:0.80,anchors:{lens:{x:0.34,y:0.34},grip:{x:1.05,y:0.66}},
+  loupe:pptPart({name:"loupe",w:1.25,h:1.00,anchors:{lens:{x:0.30,y:0.30},grip:{x:1.00,y:0.80}},
     draw:function(s){const w=(PPT_SW/s).toFixed(4);
-      let o='<circle cx="0.34" cy="0.34" r="0.27" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
-      o+='<circle cx="0.34" cy="0.34" r="0.22" fill="none" stroke="'+PPTP.muted+'" stroke-width="'+(PPT_SW*0.6/s).toFixed(4)+'"/>';
-      o+='<line x1="0.53" y1="0.53" x2="0.72" y2="0.66" stroke="'+PPTP.plane+'" stroke-width="'+(PPT_SW*2.4/s).toFixed(4)+'" stroke-linecap="round"/>';
-      o+='<rect x="0.70" y="0.58" width="0.66" height="0.16" rx="0.07" transform="rotate(20 0.70 0.58)" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      let o='<circle cx="0.30" cy="0.30" r="0.26" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<circle cx="0.30" cy="0.30" r="0.21" fill="none" stroke="'+PPTP.muted+'" stroke-width="'+(PPT_SW*0.6/s).toFixed(4)+'"/>';
+      /* manche en coordonnees absolues : une rotation SVG sortait de la boite declaree
+         et le bout arrondi se faisait couper au bord du cadre */
+      o+='<polygon points="0.462,0.565 0.537,0.435 1.077,0.745 1.002,0.875" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'" stroke-linejoin="round"/>';
+      o+='<line x1="0.478" y1="0.530" x2="1.060" y2="0.810" stroke="'+PPTP.plane+'" stroke-width="'+(PPT_SW*1.6/s).toFixed(4)+'" stroke-linecap="round"/>';
       return o}}),
   transformateur:pptPart({name:"transformateur",w:1.30,h:0.92,anchors:{p1:{x:0.18,y:0.10},p2:{x:0.44,y:0.10},s1:{x:0.86,y:0.10},s2:{x:1.12,y:0.10}},
     draw:function(s){const w=(PPT_SW/s).toFixed(4);
@@ -1769,9 +1799,13 @@ Object.assign(PPT_BANK_TOOLS,{
     draw:function(s){const w=(PPT_SW/s).toFixed(4);
       let o='<circle cx="0.46" cy="0.62" r="0.34" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
       o+='<circle cx="1.02" cy="0.62" r="0.34" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      /* les secteurs du disque de gauche s'arretent avant la zone de recouvrement :
+         deux hachures qui se croisent la donnaient pour un gribouillis en projection */
       for(let i=0;i<12;i++){const a=i*Math.PI/6;
+        if(Math.cos(a)>0.30)continue;
         o+='<line x1="'+(0.46+0.20*Math.cos(a)).toFixed(3)+'" y1="'+(0.62+0.20*Math.sin(a)).toFixed(3)+'" x2="'+(0.46+0.32*Math.cos(a)).toFixed(3)+'" y2="'+(0.62+0.32*Math.sin(a)).toFixed(3)+'" stroke="'+PPTP.muted+'" stroke-width="'+(PPT_SW*0.5/s).toFixed(4)+'"/>'}
       for(let i=0;i<12;i++){const a=i*Math.PI/6+Math.PI/12;
+        if(Math.cos(a)<-0.30)continue;
         o+='<line x1="'+(1.02+0.20*Math.cos(a)).toFixed(3)+'" y1="'+(0.62+0.20*Math.sin(a)).toFixed(3)+'" x2="'+(1.02+0.32*Math.cos(a)).toFixed(3)+'" y2="'+(0.62+0.32*Math.sin(a)).toFixed(3)+'" stroke="'+PPTP.muted+'" stroke-width="'+(PPT_SW*0.5/s).toFixed(4)+'"/>'}
       o+='<line x1="0.46" y1="0.62" x2="0.62" y2="0.20" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
       o+='<line x1="1.02" y1="0.62" x2="0.96" y2="0.20" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
@@ -1791,21 +1825,101 @@ Object.assign(PPT_BANK_TOOLS,{
       o+='<line x1="0.62" y1="0.36" x2="0.98" y2="0.36" stroke="'+PPTP.muted+'" stroke-width="'+(PPT_SW*0.5/s).toFixed(4)+'" stroke-dasharray="0.04 0.03"/>';
       o+='<line x1="0.62" y1="0.68" x2="0.98" y2="0.68" stroke="'+PPTP.muted+'" stroke-width="'+(PPT_SW*0.5/s).toFixed(4)+'" stroke-dasharray="0.04 0.03"/>';
       return o}}),
-  ensemble_electro:pptPart({name:"ensemble électrostatique",w:1.50,h:1.10,anchors:{stand:{x:0.44,y:0.98},rod:{x:1.12,y:0.80}},
+  ensemble_electro:pptPart({name:"ensemble électrostatique",w:1.50,h:1.16,anchors:{stand:{x:0.44,y:0.98},rod:{x:1.12,y:0.80}},
     draw:function(s){const w=(PPT_SW/s).toFixed(4);
       let o='<line x1="0.16" y1="0.98" x2="0.74" y2="0.98" stroke="'+PPTP.plane+'" stroke-width="'+(PPT_SW*1.8/s).toFixed(4)+'"/>';
       o+='<line x1="0.44" y1="0.98" x2="0.44" y2="0.22" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
       o+='<line x1="0.44" y1="0.24" x2="0.74" y2="0.62" stroke="'+PPTP.muted+'" stroke-width="'+(PPT_SW*0.7/s).toFixed(4)+'" stroke-dasharray="0.05 0.04"/>';
       o+='<circle cx="0.76" cy="0.66" r="0.06" fill="'+PPTP.accent+'"/>';
-      o+='<rect x="0.88" y="0.66" width="0.54" height="0.09" rx="0.045" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
-      o+='<rect x="0.88" y="0.82" width="0.54" height="0.09" rx="0.045" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
-      o+='<text x="1.15" y="1.04" text-anchor="middle" font-family="Arial" font-size="0.08" fill="'+PPTP.muted+'">ébonite / verre</text>';
+      /* les deux tiges ne se ressemblent plus : l'ebonite est pleine, le verre est un contour,
+         et chacune porte son nom — sans quoi la figure ne dit pas laquelle attire */
+      o+='<rect x="0.88" y="0.60" width="0.54" height="0.10" rx="0.05" fill="'+PPTP.plane+'" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<rect x="0.88" y="0.82" width="0.54" height="0.10" rx="0.05" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<text x="1.15" y="0.80" text-anchor="middle" font-family="Arial" font-size="0.09" fill="'+PPTP.muted+'">ébonite</text>';
+      o+='<text x="1.15" y="1.02" text-anchor="middle" font-family="Arial" font-size="0.09" fill="'+PPTP.muted+'">verre</text>';
       return o}})
 });
 Object.assign(EG_CODE_PART,{LOUPE:"loupe",TRANSFO:"transformateur",TOURNEVIS_NEON:"tournevis",ORDI:"ordinateur",
   INTERFACE:"interface",RADIOACT:"radioactivite",WIMSHURST:"wimshurst",DEFLEXION:"deflexion",ENS_ELECTRO:"ensemble_electro"});
 Object.assign(EG_SHORT,{LOUPE:"loupe",TRANSFO:"transformateur",TOURNEVIS_NEON:"tournevis",ORDI:"ordinateur",
   INTERFACE:"interface",RADIOACT:"détecteur",WIMSHURST:"Wimshurst",DEFLEXION:"tube à déflexion",ENS_ELECTRO:"ensemble"});
+}catch(e){}
+
+
+/* ===== huit pièces de filtration et de montage (leçon « Mélanges - séparation des constituants ») ===== */
+try{
+Object.assign(PPT_BANK_TOOLS,{
+  papier_filtre:pptPart({name:"papier filtre",w:1.10,h:1.00,anchors:{cone:{x:0.55,y:0.60},top:{x:0.55,y:0.28}},
+    draw:function(s){const w=(PPT_SW/s).toFixed(4);
+      let o='<path d="M 0.14 0.30 Q 0.55 0.18 0.96 0.30 L 0.55 0.94 Z" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<path d="M 0.24 0.32 Q 0.55 0.24 0.86 0.32" fill="none" stroke="'+PPTP.muted+'" stroke-width="'+(PPT_SW*0.6/s).toFixed(4)+'"/>';
+      const fold=[[0.30,0.66],[0.50,0.72],[0.70,0.66]];
+      for(let i=0;i<fold.length;i++){const xr=0.14+0.82*fold[i][0];
+        o+='<line x1="'+xr.toFixed(3)+'" y1="0.315" x2="'+(0.55+(xr-0.55)*0.10).toFixed(3)+'" y2="'+(0.30+fold[i][1]*0.90).toFixed(3)+'" stroke="'+PPTP.muted+'" stroke-width="'+(PPT_SW*0.45/s).toFixed(4)+'"/>'}
+      return o}}),
+  ampoule_decanter:pptPart({name:"ampoule à décanter",w:1.00,h:1.60,anchors:{top:{x:0.50,y:0.10},tip:{x:0.50,y:1.54}},
+    draw:function(s){const w=(PPT_SW/s).toFixed(4);
+      let o='<path d="M 0.44 0.31 C 0.20 0.38 0.13 0.68 0.19 0.94 C 0.23 1.09 0.44 1.06 0.44 1.06 L 0.56 1.06 C 0.56 1.06 0.77 1.09 0.81 0.94 C 0.87 0.68 0.80 0.38 0.56 0.31" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<line x1="0.44" y1="0.12" x2="0.44" y2="0.31" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<line x1="0.56" y1="0.12" x2="0.56" y2="0.31" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<line x1="0.36" y1="0.12" x2="0.64" y2="0.12" stroke="'+PPTP.plane+'" stroke-width="'+(PPT_SW*1.6/s).toFixed(4)+'"/>';
+      o+='<line x1="0.235" y1="0.72" x2="0.765" y2="0.72" stroke="'+PPTP.accent+'" stroke-width="'+(PPT_SW*1.1/s).toFixed(4)+'"/>';
+      o+='<rect x="0.44" y="1.06" width="0.12" height="0.14" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<line x1="0.50" y1="1.20" x2="0.50" y2="1.46" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<line x1="0.56" y1="1.13" x2="0.68" y2="1.08" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      return o}}),
+  cristallisoir:pptPart({name:"cristallisoir",w:1.20,h:0.66,anchors:{base:{x:0.60,y:0.58},rim:{x:0.60,y:0.16}},
+    draw:function(s){const w=(PPT_SW/s).toFixed(4);
+      let o='<path d="M 0.055 0.165 L 0.10 0.165 L 0.10 0.30 Q 0.10 0.56 0.30 0.58 L 0.90 0.58 Q 1.10 0.56 1.10 0.30 L 1.10 0.165 L 1.145 0.165" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<path d="M 0.10 0.32 Q 0.60 0.26 1.10 0.32" fill="none" stroke="'+PPTP.accent+'" stroke-width="'+(PPT_SW*1.0/s).toFixed(4)+'"/>';
+      return o}}),
+  ballon_fond_rond:pptPart({name:"ballon fond rond",w:0.90,h:1.20,anchors:{mouth:{x:0.45,y:0.10},base:{x:0.45,y:1.16}},
+    draw:function(s){const w=(PPT_SW/s).toFixed(4);
+      let o='<circle cx="0.45" cy="0.80" r="0.34" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<line x1="0.37" y1="0.14" x2="0.37" y2="0.4696" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<line x1="0.53" y1="0.14" x2="0.53" y2="0.4696" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<line x1="0.30" y1="0.14" x2="0.60" y2="0.14" stroke="'+PPTP.plane+'" stroke-width="'+(PPT_SW*1.5/s).toFixed(4)+'"/>';
+      o+='<path d="M 0.122 0.90 Q 0.45 0.99 0.778 0.90" fill="none" stroke="'+PPTP.accent+'" stroke-width="'+(PPT_SW*1.0/s).toFixed(4)+'"/>';
+      return o}}),
+  refrigerant:pptPart({name:"réfrigérant de Liebig",w:1.50,h:0.62,anchors:{in:{x:0.10,y:0.31},out:{x:1.40,y:0.31}},
+    draw:function(s){const w=(PPT_SW/s).toFixed(4);
+      let o='<rect x="0.22" y="0.16" width="1.06" height="0.30" rx="0.06" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<line x1="0.06" y1="0.31" x2="1.44" y2="0.31" stroke="'+PPTP.plane+'" stroke-width="'+(PPT_SW*1.3/s).toFixed(4)+'"/>';
+      o+='<line x1="0.40" y1="0.16" x2="0.40" y2="0.04" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<line x1="1.10" y1="0.46" x2="1.10" y2="0.58" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<rect x="0.02" y="0.24" width="0.06" height="0.14" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<rect x="1.42" y="0.24" width="0.06" height="0.14" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      return o}}),
+  statif:pptPart({name:"statif",w:1.10,h:1.60,anchors:{base:{x:0.45,y:1.52},clamp:{x:0.72,y:0.70}},
+    draw:function(s){const w=(PPT_SW/s).toFixed(4);
+      let o='<rect x="0.10" y="1.44" width="0.70" height="0.10" rx="0.03" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<line x1="0.34" y1="1.44" x2="0.34" y2="0.10" stroke="'+PPTP.plane+'" stroke-width="'+(PPT_SW*1.7/s).toFixed(4)+'"/>';
+      o+='<rect x="0.28" y="0.62" width="0.14" height="0.16" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<line x1="0.42" y1="0.70" x2="0.66" y2="0.70" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<path d="M 0.66 0.62 Q 0.80 0.70 0.66 0.78" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<line x1="0.66" y1="0.62" x2="0.74" y2="0.60" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<line x1="0.66" y1="0.78" x2="0.74" y2="0.80" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      return o}}),
+  entonnoir_robinet:pptPart({name:"entonnoir à robinet",w:0.90,h:1.40,anchors:{top:{x:0.45,y:0.10},tip:{x:0.45,y:1.34}},
+    draw:function(s){const w=(PPT_SW/s).toFixed(4);
+      let o='<path d="M 0.14 0.10 L 0.76 0.10 L 0.76 0.52 L 0.50 0.52 L 0.50 0.74 L 0.40 0.74 L 0.40 0.52 L 0.14 0.52 Z" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<line x1="0.14" y1="0.10" x2="0.76" y2="0.10" stroke="'+PPTP.plane+'" stroke-width="'+(PPT_SW*1.6/s).toFixed(4)+'"/>';
+      o+='<rect x="0.34" y="0.74" width="0.22" height="0.14" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<line x1="0.45" y1="0.88" x2="0.45" y2="1.24" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<line x1="0.45" y1="0.80" x2="0.64" y2="0.74" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<line x1="0.22" y1="0.24" x2="0.68" y2="0.24" stroke="'+PPTP.accent+'" stroke-width="'+(PPT_SW*0.9/s).toFixed(4)+'"/>';
+      return o}}),
+  tube_degagement:pptPart({name:"tube à dégagement",w:1.30,h:0.80,anchors:{in:{x:0.10,y:0.14},out:{x:1.20,y:0.66}},
+    draw:function(s){const w=(PPT_SW/s).toFixed(4);
+      let o='<path d="M 0.08 0.12 L 0.08 0.56 Q 0.08 0.68 0.22 0.68 L 1.18 0.68" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+(PPT_SW*1.5/s).toFixed(4)+'"/>';
+      o+='<line x1="0.02" y1="0.12" x2="0.14" y2="0.12" stroke="'+PPTP.plane+'" stroke-width="'+(PPT_SW*1.9/s).toFixed(4)+'"/>';
+      o+='<line x1="1.18" y1="0.60" x2="1.18" y2="0.76" stroke="'+PPTP.plane+'" stroke-width="'+(PPT_SW*1.5/s).toFixed(4)+'"/>';
+      return o}})
+});
+Object.assign(EG_CODE_PART,{PAP_F:"papier_filtre",AMP_D:"ampoule_decanter",CRIST:"cristallisoir",BAL_R:"ballon_fond_rond",
+  REFRIG:"refrigerant",STATIF:"statif",ENT_ROB:"entonnoir_robinet",TUB_DEG:"tube_degagement"});
+Object.assign(EG_SHORT,{PAP_F:"papier filtre",AMP_D:"ampoule à décanter",CRIST:"cristallisoir",BAL_R:"ballon",
+  REFRIG:"réfrigérant",STATIF:"statif",ENT_ROB:"entonnoir à robinet",TUB_DEG:"tube à dégagement"});
 }catch(e){}
 
 /* ---- fin du module ---- */
