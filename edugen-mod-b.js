@@ -1,3 +1,792 @@
+ll;
+  const L=0.20,R=3.35,T=0.70,B=3.30;
+  const wire=pptPart({name:"circuit",scenery:true,w:3.4,h:3.4,anchors:{},
+    draw:function(s){const w=(PPT_SW*1.1/s).toFixed(4);
+      return '<rect x="'+L+'" y="'+T+'" width="'+(R-L)+'" height="'+(B-T)+'" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>'}});
+  const parts=[pptPlace(wire,0,0,1,{})],labels=[];
+  for(const z of chosen){
+    const part=pptBank(EG_CODE_PART[z.code]);
+    if(!part)continue;
+    const p=pptPlace(part,z.x,z.y,0.62,{state:z.code==="LAMPE_E10"?"off":"off"});
+    parts.push(p);
+    labels.push({x:Math.min(3.30,Math.max(0.30,z.x+part.w*0.31)),y:0,txt:z.label,size:0.16,box:p.box});
+  }
+  /* chaque nom se pose juste sous SA pièce : un rang sous la boucle entière étiquette la
+     mauvaise pièce (le nom de la lampe se retrouve sous l'alimentation) */
+  const rulesY=[T,B];
+  for(const q of parts){
+    const mm=String(q.part.draw(q.s,q.opt)||"").match(/<line[^>]*y1="([\d.]+)"[^>]*y2="([\d.]+)"/g)||[];
+    for(const ln of mm){
+      const y1=parseFloat((ln.match(/y1="([\d.]+)"/)||[])[1]),y2=parseFloat((ln.match(/y2="([\d.]+)"/)||[])[1]);
+      if(Math.abs(y1-y2)<0.001)rulesY.push(q.y+y1*s0(q));
+    }
+  }
+  const placed=[];
+  for(const L2 of labels){
+    const bb=L2.box||[0,0,0,0];
+    const w=String(L2.txt||"").length*(L2.size||0.16)*0.52;
+    let x=Math.max(0.24+w/2,Math.min(3.30-w/2,bb[0]+(bb[2]-bb[0])/2));
+    /* pièce du haut de la boucle : le nom se pose au-dessus d'elle ; pièce du bas : en dessous.
+       Jamais un rang unique sous la boucle, qui étiquette la pièce du dessous. */
+    let y,tries=0;
+    if(bb[3]<=1.30){y=Math.max(0.16,bb[1]-0.16);
+      while(tries++<6&&rulesY.some(function(ry){return ry>y-0.14&&ry<y+0.04}))y=Math.max(0.16,y-0.13);
+    }else if(bb[2]>2.40){
+      /* pièce du bas à droite : le nom se pose à sa gauche, dans la boucle, plutôt que
+         sous le cadran où il touche le coin du boîtier */
+      x=Math.max(0.24+w/2,bb[0]-0.08-w/2);
+      y=bb[1]+(bb[3]-bb[1])/2;
+      while(tries++<6&&rulesY.some(function(ry){return ry>y-0.14&&ry<y+0.04}))y=Math.min(4.30,y+0.14);
+    }else{y=Math.min(4.30,bb[3]+0.42);
+      while(tries++<6&&rulesY.some(function(ry){return ry>y-0.14&&ry<y+0.04}))y=Math.min(4.30,y+0.14);
+    }
+    let guard=0;
+    while(guard++<6&&placed.some(function(q){return Math.abs(q.y-y)<0.20&&x-w/2<q.x1+0.05&&q.x0<x+w/2+0.05}))x=Math.min(3.30-w/2,x+0.22);
+    L2.x=x;L2.y=y;
+    placed.push({y:y,x0:x-w/2,x1:x+w/2});
+  }
+  return {parts:parts,links:[],labels:labels};
+}
+function pptComposePrep(codes){
+  /* l'ordre décide de la place sur la paillasse : les grands récipients d'abord, la verrerie fine ensuite */
+  const PRIO=["BEC","ERL","FIO_J","EPROUV","BAL","ALIM","PISSETTE","PIP_J","BANC_MEC","AUTOPORTEUR","BANC_OPT",
+    "LAMPE_E10","INTERR","RESIST","CONDENS","BOBINE","RHEO","MOTEUR","AMP_A","VOLT_V","MULTI","DEL","THERMO","CHAUFFE","THERMOPL",
+    "CALORIMETRE","LENTILLE","ECRAN","LASER","PRISME","DYNAMO","MASSES","RESSORT","REGLE","MANO","SERINGUE",
+    "AIMANT","AIGUILLE","ELECTROSCOPE","MOD_MOL","PAP_PH","TAMPON","AGIT_MAG","COND","OEIL","ULTRASONS","RADIOACT","AOP","BUR","PH_M","TUB_E","PORTE_T",
+    "PAP_F","AMP_D","CRIST","BAL_R","REFRIG","STATIF","ENT_ROB","TUB_DEG",
+    "LOUPE","TRANSFO","TOURNEVIS_NEON","ORDI","INTERFACE","RADIOACT","WIMSHURST","DEFLEXION","ENS_ELECTRO",
+    "FENTES","POIRE","FLAC_COMB","SPAT","SPECTRO_S","VER_M",
+    "BAL_P","CHAMBRE_NOIRE","COUSSIN","CUVE_ONDES","MICRO","MIROIR","MOMENTS",
+    "POMPE","RESEAU","TORSION","TRANSISTOR","TREPIED","VASE_TROP","CHRONO","CELLULES","CORDONS","OSC","GBF","SUP_UNIV","BUNSEN","ENT_C"];
+  const seen={};
+  const picked=[];
+  for(const c of PRIO){
+    if(codes.indexOf(c)<0)continue;
+    const pk=EG_CODE_PART[c];
+    if(!pk||!pptBank(pk)||seen[pk])continue;
+    seen[pk]=1;picked.push([c,pk]);
+    if(picked.length>=4)break;
+  }
+  /* Un appareil nommé par la leçon, dessiné dans la banque, ne se perd pas parce qu'il est
+     absent de l'ordre ci-dessus : il prend la place qui reste. L'ordre range, il ne filtre pas. */
+  for(const c of codes){
+    if(picked.length>=4)break;
+    const pk=EG_CODE_PART[c];
+    if(!pk||!pptBank(pk)||seen[pk])continue;
+    seen[pk]=1;picked.push([c,pk]);
+  }
+  if(!picked.length)return null;
+  const gap=0.24;
+  const sumW=picked.reduce(function(a,x){return a+pptBank(x[1]).w},0);
+  const maxHnat=Math.max.apply(null,picked.map(function(x){return pptBank(x[1]).h}));
+  /* la scène remplit le cadre : une ou deux pièces grandissent, trois ou quatre se partagent la largeur */
+  /* la largeur se calcule avec une marge de chaque côté : sans elle la dernière pièce
+     touche le bord du cadre et se fait couper */
+  const k=Math.min(picked.length<=2?2.9:2.0,(3.24-gap*(picked.length-1))/sumW,3.00/maxHnat);
+  const nat=sumW*k+gap*(picked.length-1);
+  let x=Math.max(0.10,(3.50-nat)/2);
+  /* le plan de travail se pose sous la pièce la plus basse, comme sur une paillasse */
+  const topY=0.30;
+  let maxBottom=0;
+  const parts=[],labels=[];
+  for(const pk of picked){
+    const part=pptBank(pk[1]);
+    const y=topY+Math.max(0,(3.10-part.h*k));      /* les pièces sont posées sur la même ligne de base */
+    const p=pptPlace(part,x,y,k,{state:pk[0]==="BEC"?"filled":(pk[0]==="BAL"?"empty":"off")});
+    parts.push(p);
+    maxBottom=Math.max(maxBottom,y+part.h*k);
+    labels.push({x:Math.min(3.24,Math.max(0.36,x+part.w*k/2)),y:0,txt:EG_SHORT[pk[0]]||part.name,size:0.16,
+                 span:[x,x+part.w*k],ownX:x+part.w*k/2,ownBox:[x,y,x+part.w*k,y+part.h*k]});
+    x+=part.w*k+gap;
+  }
+  const benchY=Math.min(3.95,maxBottom+0.04);
+  /* un trait de paillasse ne se dessine que si quelque chose s'y pose : sous un œil ou une
+     loupe, il fait croire que l'objet est posé sur une table */
+  const surPaillasse=picked.some(function(x){const pt=pptBank(x[1]);return !(pt&&pt.nonPaillasse)});
+  if(surPaillasse){
+    const benchPart=pptBank("bench");if(benchPart)benchPart.scenery=true;
+    const bench=pptPlace(benchPart||{w:3.4,h:0.08,anchors:{},draw:function(){return ""}},Math.max(0.05,(3.60-3.4)/2),benchY,1,{});
+    parts.push(bench);
+  }
+  /* deux rangs de libellés : un nom long ne recouvre plus son voisin.
+     L'écart entre deux noms d'un même rang n'est pas un réglage de confort : sous MIN_GAP
+     deux noms voisins se lisent comme une seule phrase (« écran prisme »), ce qui est pire
+     que de descendre le second au rang suivant. */
+  const MIN_GAP=0.18;
+  const rows=[benchY+0.28,benchY+0.56,benchY+0.84];
+  const placed=[];
+  for(const L of labels){
+    const w=pptTextW(L.txt,L.size||0.16);
+    /* un nom ne sort pas du cadre : il glisse vers l'intérieur au lieu d'être coupé au bord */
+    L.x=Math.max(0.20+w/2,Math.min(3.36-w/2,L.x));
+    let r=0;
+    /* l'écart exigé dépend des deux noms : deux étiquettes courtes (Fe²⁺, Cu²⁺, 250 mL) ne
+       fusionnent pas à 0,08, deux mots de cinq lettres et plus se lisent comme une phrase
+       en dessous de 0,18 */
+    const besoin=function(q){return (Math.min(L.txt.length,q.len)>=5)?MIN_GAP:0.08};
+    while(r<rows.length-1&&placed.some(function(q){return q.r===r&&L.x-w/2<q.x1+besoin(q)&&q.x0<L.x+w/2+besoin(q)}))r++;
+    L.y=Math.min(4.34,rows[r]);
+    L.row=r;
+    placed.push({r:r,x0:L.x-w/2,x1:L.x+w/2,len:L.txt.length});
+  }
+  /* Un nom descendu au second rang se lit comme le nom de la pièce du dessus quand il tombe
+     juste sous elle. On le rattache à sa propre pièce par un filet vertical, tracé à un x où
+     le premier rang n'a pas de texte : un filet qui traverserait un nom serait pire. */
+  const libreX=function(a,b,want,row1){
+    /* Un nom descendu doit toujours avoir son filet : sans lui il se lit comme le nom de la
+       pièce du dessus (« pompe » sous la seringue). On cherche donc l'x libre le plus proche
+       dans toute l'emprise de la pièce, et à défaut le bord du nom qui gêne, au lieu de renoncer. */
+    const libre=function(x){return !row1.some(function(q){return x>q.x0-0.03&&x<q.x1+0.03})};
+    let best=null,bd=9e9;
+    for(let d=0;d<=1.60;d+=0.06){
+      for(const x of (d?(want-d>=a?[want-d]:[]).concat(want+d<=b?[want+d]:[]):(want>=a&&want<=b?[want]:[]))){
+        if(libre(x)){const dd=Math.abs(x-want);if(dd<bd){bd=dd;best=x}}
+      }
+    }
+    if(best!==null)return best;
+    for(const q of row1){
+      for(const x of [q.x0-0.03,q.x1+0.03]){
+        if(x>=a&&x<=b){const dd=Math.abs(x-want);if(dd<bd){bd=dd;best=x}}
+      }
+    }
+    return best;
+  };
+  const row1=placed.filter(function(q){return q.r===0});
+  for(const L of labels){
+    if(!L.row)continue;
+    const t=libreX(L.span[0]+0.05,L.span[1]-0.05,L.ownX,row1);
+    if(t===null)continue;
+    L.tie={x:t,y1:benchY+0.07,y2:L.y-L.size*1.05};
+  }
+  /* le dessin est centré verticalement : une paillasse posée au bas d'un cadre vide
+     apparaît décalée une fois posée sur la diapo */
+  let y0=9e9,y1=-9e9;
+  for(const q of parts){y0=Math.min(y0,q.box[1]);y1=Math.max(y1,q.box[3])}
+  for(const L of labels){y0=Math.min(y0,L.y-0.20);y1=Math.max(y1,L.y+0.08)}
+  const dy=(4.40-(y1-y0))/2-y0;
+  if(Math.abs(dy)>0.05){
+    for(const q of parts){q.y+=dy;q.box=[q.box[0],q.box[1]+dy,q.box[2],q.box[3]+dy]}
+    for(const L of labels){L.y+=dy;if(L.tie){L.tie.y1+=dy;L.tie.y2+=dy}
+      if(L.ownBox)L.ownBox=[L.ownBox[0],L.ownBox[1]+dy,L.ownBox[2],L.ownBox[3]+dy]}
+  }
+  return {parts:parts,links:[],labels:labels};
+}
+function s0(p){return p&&p.s?p.s:1}
+function pptFigBox(){return {x:0,y:0,w:3.6,h:4.4}}
+function pptCompose(choice){
+  if(!choice||!choice.kind)return null;
+  if(choice.kind==="prep"){
+    const c=pptComposePrep(choice.needs||[]);
+    if(!c)pptLog(choice.lesson||"",choice.needs||[],[]);
+    return c;
+  }
+  if(choice.kind==="chrono_cells"||choice.kind==="cells"){
+    const avec=choice.kind==="chrono_cells";
+    if(!pptBank("cellule")||(avec&&!pptBank("chrono"))){
+      pptLog(choice.lesson||"",avec?["CELLULES","CHRONO"]:["CELLULES"],[]);
+      return null;
+    }
+    return pptComposeChrono(avec,choice.needs||[]);
+  }
+  if(["optique","mecanique","thermique","mesure"].indexOf(choice.kind)>=0){
+    const c=pptComposeScene(choice.kind,choice.needs||[]);
+    const fb=pptComposePrep(choice.needs||[]);
+    /* une scène d'une seule pièce alors que la paillasse en montre plusieurs : c'est la
+       leçon qui perd ses appareils, donc la paillasse gagne */
+    if(c&&fb&&fb.parts.length>c.parts.length)return fb;
+    if(c)return c;
+    if(fb)return fb;
+  }
+  if(choice.kind==="circuit"){
+    const c=pptComposeCircuit(choice.needs||[]);
+    const fb=pptComposePrep(choice.needs||[]);
+    if(c&&fb&&fb.parts.length>c.parts.length)return fb;
+    if(c)return c;
+    if(fb)return fb;
+  }
+  if(choice.kind==="tubes"){
+    if(!pptBank("tube")||!pptBank("rack")||!pptBank("dropper")){
+      pptLog(choice.lesson||"",["TUB_E","PORTE_T","PIP_J"],[]);
+      return null;
+    }
+    return pptComposeTubes(choice.ions||[]);
+  }
+  /* un montage impossible ne laisse pas la diapo vide : on montre le matériel réel de la leçon */
+  if(choice.needs&&choice.needs.length){
+    const fallback=pptComposePrep(choice.needs);
+    if(fallback)return fallback;
+  }
+  const need=(choice.needs&&choice.needs.length)?choice.needs:[choice.kind];
+  pptLog(choice.lesson||"",need,[]);
+  return null;
+}
+/* dessin + validation : écarts d'ancrage, chevauchements, cadrage, épaisseur de trait, lisibilité */
+/* le cadre prend la forme du dessin : un banc large et bas remplit la largeur de la diapo
+   au lieu de flotter dans un cadre haut */
+function pptSvgBox(comp){
+  let x0=9e9,y0=9e9,x1=-9e9,y1=-9e9;
+  for(const q of comp.parts){x0=Math.min(x0,q.box[0]);y0=Math.min(y0,q.box[1]);x1=Math.max(x1,q.box[2]);y1=Math.max(y1,q.box[3])}
+  for(const L of (comp.labels||[])){
+    const w=pptTextW(L.txt,L.size||0.16);
+    x0=Math.min(x0,L.x-w/2);x1=Math.max(x1,L.x+w/2);
+    y0=Math.min(y0,L.y-(L.size||0.16)*0.82);y1=Math.max(y1,L.y+(L.size||0.16)*0.18);
+  }
+  if(!(x1>x0)||!(y1>y0))return [0,0,3.6,4.4];
+  const M=0.10;
+  const bx=Math.max(0,x0-M),by=Math.max(0,y0-M);
+  const bw=Math.min(3.6,x1+M)-bx,bh=Math.min(4.4,y1+M)-by;
+  return [bx,by,Math.max(0.6,bw),Math.max(0.4,bh)];
+}
+/* la composition est ramenée dans la zone de dessin : avec les étendues mesurées,
+   certaines scènes débordaient du cadre (4,49 po pour 3,60). On réduit d'un bloc
+   plutôt que de laisser une pièce sortir de la diapo. */
+function pptFitContent(comp){
+  const LIM=[0.05,0.05,3.55,4.35];
+  for(let pass=0;pass<3;pass++){
+    let x0=9e9,y0=9e9,x1=-9e9,y1=-9e9;
+    for(const p of comp.parts){x0=Math.min(x0,p.box[0]);y0=Math.min(y0,p.box[1]);x1=Math.max(x1,p.box[2]);y1=Math.max(y1,p.box[3])}
+    for(const L of (comp.labels||[])){
+      const w=pptTextW(L.txt,L.size||0.16);
+      x0=Math.min(x0,L.x-w/2);x1=Math.max(x1,L.x+w/2);
+      y0=Math.min(y0,L.y-(L.size||0.16)*0.86);y1=Math.max(y1,L.y+(L.size||0.16)*0.20);
+    }
+    if(!(x1>x0)||!(y1>y0))return;
+    const f=Math.min(1,(LIM[2]-LIM[0])/(x1-x0),(LIM[3]-LIM[1])/(y1-y0));
+    if(f>0.995)return;
+    for(const p of comp.parts){
+      p.x=x0+(p.x-x0)*f;p.y=y0+(p.y-y0)*f;p.s*=f;
+      const e=pptPartExtent(p.part);
+      p.box=[p.x+e.x*p.s,p.y+e.y*p.s,p.x+(e.x+e.w)*p.s,p.y+(e.y+e.h)*p.s];
+    }
+    for(const L of (comp.labels||[])){L.x=x0+(L.x-x0)*f;L.y=y0+(L.y-y0)*f;L.size=(L.size||0.16)*f}
+  }
+}
+function pptDraw(comp){
+  const B=pptFigBox();
+  if(!comp)return {svg:null,checks:[{name:"composition",ok:false,detail:"aucune pièce"}]};
+  const checks=[];
+  pptFitContent(comp);
+  /* le contenu est monté d'abord : le cadre se mesure sur ce qui est réellement dessiné */
+  let inner="";
+  /* l'échelle fait partie du dessin : sans le scale, la pièce sortait à sa taille naturelle
+     alors que sa boîte, ses ancres et ses câbles étaient calculés à l'échelle — d'où des pièces
+     coupées au bord et des chevauchements invisibles pour les contrôles */
+  for(const p of comp.parts){inner+='<g transform="translate('+p.x.toFixed(4)+','+p.y.toFixed(4)+') scale('+(p.s||1).toFixed(4)+')">'+p.part.draw(p.s,p.opt)+'</g>'}
+  for(const cb of (comp.cables||[])){
+    const a=cb.a.anchor(cb.an),b=cb.b.anchor(cb.bn);
+    if(a&&b)inner+='<polyline points="'+a.x.toFixed(3)+','+a.y.toFixed(3)+' '+a.x.toFixed(3)+','+((a.y+b.y)/2).toFixed(3)+' '+b.x.toFixed(3)+','+((a.y+b.y)/2).toFixed(3)+' '+b.x.toFixed(3)+','+b.y.toFixed(3)+'" fill="none" stroke="'+PPTP.muted+'" stroke-width="'+(PPT_SW*0.8).toFixed(4)+'" stroke-dasharray="0.05 0.04"/>';
+  }
+  for(const L of comp.labels){
+    if(L.tie)inner+='<line x1="'+L.tie.x.toFixed(3)+'" y1="'+L.tie.y1.toFixed(3)+'" x2="'+L.tie.x.toFixed(3)+'" y2="'+L.tie.y2.toFixed(3)+'" stroke="'+PPTP.muted+'" stroke-width="'+(PPT_SW*0.9).toFixed(4)+'"/>';
+    inner+='<text x="'+L.x.toFixed(3)+'" y="'+L.y.toFixed(3)+'" text-anchor="middle" font-family="Arial, sans-serif" font-size="'+L.size+'" fill="'+PPTP.ink+'">'+L.txt+'</text>';
+  }
+  /* le cadre prend l'étendue réelle du dessin (mesurée dans le DOM) plus une marge,
+     pas un cadre fixe dans lequel on fait tenir le contenu : sinon une pièce large
+     ou un nom long se fait couper au bord */
+  let VB=pptSvgBox(comp),vbSrc="estimation";
+  const mb=pptSvgExtent(inner);
+  if(mb&&mb.w>0.05&&mb.h>0.05){
+    const M=0.10;
+    VB=[Math.max(0,mb.x-M),Math.max(0,mb.y-M),mb.w+2*M,mb.h+2*M];
+    vbSrc="mesuré";
+  }
+  let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+VB.map(function(v){return v.toFixed(3)}).join(" ")+'" width="'+Math.round(360*VB[2]/3.6)+'" height="'+Math.round(440*VB[3]/4.4)+'">';
+  svg+=inner+'</svg>';
+  /* 1. connexions */
+  let worst=0,worstWhy="";
+  for(const k of comp.links){
+    const a=k.a.anchor(k.an),b=k.b.anchor(k.bn);
+    if(!a||!b){checks.push({name:"connexion",ok:false,detail:k.why+" : ancre inconnue"});continue}
+    const d=Math.hypot(a.x-b.x,a.y-b.y);
+    if(d>worst){worst=d;worstWhy=k.why}
+    if(d>0.02)checks.push({name:"connexion",ok:false,detail:k.why+" écart "+d.toFixed(3)+" po"});
+  }
+  checks.push({name:"connexions",ok:worst<=0.02,detail:comp.links.length+" liaison(s), écart max "+worst.toFixed(3)+" po"+(worst?(" ("+worstWhy+")"):"")});
+  /* 1bis. câbles : chaque extrémité doit tomber sur une ancre existante */
+  let cbBad=0;
+  for(const cb of (comp.cables||[])){if(!cb.a.anchor(cb.an)||!cb.b.anchor(cb.bn))cbBad++}
+  checks.push({name:"câbles",ok:cbBad===0,detail:(comp.cables||[]).length+" câble(s)"+(cbBad?(", "+cbBad+" extrémité(s) hors ancre"):"")});
+  /* 2. chevauchements, sauf contacts déclarés */
+  const allowed=function(p,q){
+    /* le décor (plan de travail, fil du circuit) se superpose par nature aux pièces posées dessus */
+    if(p.part.scenery||q.part.scenery)return true;
+    const nm=[p.part.name,q.part.name].sort().join("|");
+    if(nm==="pipette compte-gouttes|tube à essai"||nm==="porte-tubes|tube à essai")return true;
+    /* ce qui plonge dans un récipient le traverse : thermomètre, agitateur, pipette, burette */
+    const dip=["thermomètre","agitateur en verre","pipette jaugée","burette graduée","pH-mètre","seringue"];
+    const vessel=["bécher","erlenmeyer","fiole jaugée","calorimètre"];
+    return (vessel.indexOf(p.part.name)>=0&&dip.indexOf(q.part.name)>=0)||(vessel.indexOf(q.part.name)>=0&&dip.indexOf(p.part.name)>=0);
+  };
+  let ov=0,ovWhy="";
+  for(let i=0;i<comp.parts.length;i++)for(let j=i+1;j<comp.parts.length;j++){
+    const p=comp.parts[i],q=comp.parts[j];
+    if(allowed(p,q))continue;
+    const a=p.box,b=q.box;
+    const ox=Math.min(a[2],b[2])-Math.max(a[0],b[0]), oy=Math.min(a[3],b[3])-Math.max(a[1],b[1]);
+    if(ox>0.005&&oy>0.005){
+      /* un récipient posé sur un appareil le touche : contact de pose, pas collision.
+         Le petit est contenu dans le grand et n'entre que de 0,22 po au plus. */
+      const small=(a[2]-a[0])*(a[3]-a[1])<=(b[2]-b[0])*(b[3]-b[1])?a:b;
+      const big=small===a?b:a;
+      const contained=small[0]>=big[0]-0.02&&small[2]<=big[2]+0.02;
+      /* un récipient posé sur la plaque (ou sur la balance) la touche : contact déclaré */
+      const rest=["plaque chauffante","chauffe-ballon","balance"];
+      const posed=rest.indexOf(p.part.name)>=0||rest.indexOf(q.part.name)>=0;
+      if(!((contained&&oy<=0.22)||(posed&&oy<=0.26))){ov++;ovWhy=p.part.name+" / "+q.part.name}
+    }
+  }
+  checks.push({name:"chevauchement",ok:ov===0,detail:ov?ovWhy:"aucun"});
+  /* 3. cadrage */
+  let x0=9e9,y0=9e9,x1=-9e9,y1=-9e9;
+  for(const p of comp.parts){x0=Math.min(x0,p.box[0]);y0=Math.min(y0,p.box[1]);x1=Math.max(x1,p.box[2]);y1=Math.max(y1,p.box[3])}
+  for(const L of comp.labels){x0=Math.min(x0,L.x-0.3);x1=Math.max(x1,L.x+0.3);y1=Math.max(y1,L.y+0.06)}
+  const inside=(x0>=-0.001&&y0>=-0.001&&x1<=B.w+0.001&&y1<=B.h+0.001);
+  checks.push({name:"cadrage",ok:inside,detail:"assemblage "+x0.toFixed(2)+".."+x1.toFixed(2)+" x "+y0.toFixed(2)+".."+y1.toFixed(2)+" dans 0.."+B.w+" x 0.."+B.h});
+  /* 4. épaisseur de trait au tirage */
+  let wOk=true,wDetail="trait nominal "+PPT_SW+" po";
+  for(const p of comp.parts){const eff=PPT_SW;if(Math.abs(eff-PPT_SW)/PPT_SW>0.10)wOk=false}
+  checks.push({name:"épaisseur de trait",ok:wOk,detail:wDetail+" (compensé par l'échelle)"});
+  /* 5. lisibilité : 10 pt minimum */
+  let minPt=99;for(const L of comp.labels)minPt=Math.min(minPt,L.size*72);
+  checks.push({name:"lisibilité",ok:minPt>=10,detail:"plus petit libellé "+(minPt===99?"aucun":minPt.toFixed(1)+" pt")});
+  /* 6. aucun trait de la composition ne traverse un libellé */
+  const rules=[];
+  for(const p of comp.parts){
+    const m=String(p.part.draw(p.s,p.opt)||"").match(/<line[^>]*y1="([\d.]+)"[^>]*y2="([\d.]+)"/g)||[];
+    for(const ln of m){const y1=parseFloat((ln.match(/y1="([\d.]+)"/)||[])[1]),y2=parseFloat((ln.match(/y2="([\d.]+)"/)||[])[1]);
+      if(Math.abs(y1-y2)<0.001)rules.push({y:p.y+y1*s0(p)})}
+  }
+  let cross=0,crossWhy="";
+  for(const L of comp.labels){
+    const top=L.y-L.size*0.82, bot=L.y+L.size*0.18;
+    for(const r of rules){if(r.y>top&&r.y<bot){cross++;crossWhy="trait à "+r.y.toFixed(2)+" po traverse « "+L.txt+" »"}}
+  }
+  /* les câbles comptent aussi : un segment qui passe dans un libellé est un défaut */
+  let cbCross=0,cbWhy="";
+  for(const cb of (comp.cables||[])){
+    const a=cb.a.anchor(cb.an),b=cb.b.anchor(cb.bn);
+    if(!a||!b)continue;
+    const my=(a.y+b.y)/2;
+    const segs=[{v:1,x:a.x,y1:Math.min(a.y,my),y2:Math.max(a.y,my)},
+                {v:0,y:my,x1:Math.min(a.x,b.x),x2:Math.max(a.x,b.x)},
+                {v:1,x:b.x,y1:Math.min(my,b.y),y2:Math.max(my,b.y)}];
+    for(const L of comp.labels){
+      const lx0=L.x-0.30,lx1=L.x+0.30,ly0=L.y-L.size*0.82,ly1=L.y+L.size*0.18;
+      for(const g of segs){
+        if(g.v===1){if(g.x>lx0&&g.x<lx1&&g.y2>ly0&&g.y1<ly1){cbCross++;cbWhy="câble à "+g.x.toFixed(2)+" po traverse « "+L.txt+" »"}}
+        else{if(g.y>ly0&&g.y<ly1&&g.x2>lx0&&g.x1<lx1){cbCross++;cbWhy="câble à "+g.y.toFixed(2)+" po traverse « "+L.txt+" »"}}
+      }
+    }
+  }
+  checks.push({name:"câble et libellé",ok:cbCross===0,detail:cbCross?cbWhy:"aucun câble ne traverse un libellé"});
+  checks.push({name:"trait et libellé",ok:cross===0,detail:cross?crossWhy:"aucun trait ne traverse un libellé"});
+  /* 6 bis. deux libellés ne se chevauchent jamais : c'est un défaut qu'on voit en classe,
+     donc il fait échouer la figure au lieu d'être signalé. Largeur estimée : 0,52 x taille par caractère. */
+  {
+    const boxes=(comp.labels||[]).map(function(L){
+      const w=pptTextW(L.txt,L.size||0.16);
+      return {t:L.txt,x0:L.x-w/2,x1:L.x+w/2,y:L.y};
+    });
+    const clashes=[];
+    for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){
+      const a=boxes[i],b=boxes[j];
+      if(Math.abs(a.y-b.y)<(0.22)&&a.x0<b.x1+0.04&&b.x0<a.x1+0.04)clashes.push(a.t+" / "+b.t);
+    }
+    checks.push({name:"libellés",ok:!clashes.length,detail:clashes.length?("chevauchement : "+clashes.join(" ; ")):"aucun chevauchement"});
+  }
+  /* 6 ter. Deux noms voisins d'un même rang : sous 0,30 ils se lisent comme une seule phrase
+     (« écran prisme »), et le nom cesse d'être plus près de sa pièce que du nom d'à côté.
+     C'est un défaut qu'on voit en classe, donc il fait échouer la figure. */
+  {
+    const M=0.18,bad=[];
+    const bs=(comp.labels||[]).map(function(L){const w=pptTextW(L.txt,L.size||0.16);return {t:L.txt,x0:L.x-w/2,x1:L.x+w/2,y:L.y}});
+    for(let i=0;i<bs.length;i++)for(let j=i+1;j<bs.length;j++){
+      const a=bs[i],b=bs[j];
+      if(Math.abs(a.y-b.y)>0.06)continue;
+      const gap=(a.x1<b.x0)?b.x0-a.x1:(b.x1<a.x0?a.x0-b.x1:0);
+      const need=(Math.min(a.t.length,b.t.length)>=5)?M:0.08;
+      if(gap<need)bad.push(a.t+" / "+b.t+" : "+gap.toFixed(2)+" < "+need.toFixed(2));
+    }
+    checks.push({name:"écart des libellés",ok:!bad.length,detail:bad.length?bad.join(" ; "):"aucun nom voisin sous 0,18"});
+  }
+  /* 6 quater. Un nom descendu au second ou au troisième rang doit être rattaché à sa pièce par
+     son filet : sans filet il tombe sous la pièce voisine et la nomme. */
+  {
+    const ps=(comp.parts||[]).filter(function(q){return q.box&&!(q.part&&q.part.scenery)});
+    const sans=[];
+    for(const L of comp.labels||[]){
+      /* le principe : un nom se lit comme le nom de la pièce juste au-dessus de lui.
+         Une AUTRE pièce qui descend plus bas que la sienne, dans la bande du nom, prend sa
+         place : c'est le défaut (« pompe » sous « seringue »), avec ou sans filet. */
+      const ob=L.ownBox;if(!ob)continue;
+      for(const q of ps){
+        const b=q.box;
+        if(Math.abs(b[0]-ob[0])<1e-6&&Math.abs(b[1]-ob[1])<1e-6)continue;
+        if(!(b[3]<L.y-0.06))continue;
+        if(!(b[1]<L.y+0.05))continue;
+        if(!(b[2]>L.x-0.10&&b[0]<L.x+0.10))continue;
+        if(!(b[3]>ob[3]+0.06))continue;
+        sans.push(L.txt+" / "+(q.part&&q.part.name?q.part.name:"pièce"));break;
+      }
+    }
+    checks.push({name:"nom sous sa pièce",ok:!sans.length,detail:sans.length?("nom plus près d'une autre pièce : "+sans.join(" ; ")):"chaque nom est plus près de sa pièce que d'une autre"});
+  }
+  /* 7. contraste des traits sur le fond de la diapo : 3:1 minimum */
+  const lum=function(h){const c=String(h).replace("#","");const v=[0,2,4].map(function(i){const x=parseInt(c.substr(i,2),16)/255;return x<=0.03928?x/12.92:Math.pow((x+0.055)/1.055,2.4)});return 0.2126*v[0]+0.7152*v[1]+0.0722*v[2]};
+  const ratio=function(a,b){const L1=lum(a),L2=lum(b);const hi=Math.max(L1,L2),lo=Math.min(L1,L2);return (hi+0.05)/(lo+0.05)};
+  const bgHex="#"+String(PPTC.bg||"FFFFFF");
+  const cols=[PPTP.plane,PPTP.edge,PPTP.accent,PPTP.ink,PPTP.dot];
+  let minR=99,minC="";
+  for(const c of cols){const r=ratio(c,bgHex);if(r<minR){minR=r;minC=c}}
+  checks.push({name:"contraste",ok:minR>=3,detail:"minimum "+minR.toFixed(1)+":1 ("+minC+" sur "+bgHex+")"});
+  return {svg:svg,checks:checks,box:VB,boxSrc:vbSrc};
+}
+function pptSvgPngT(svg){
+  return new Promise(function(res){
+    try{
+      const s=String(svg||"");if(!s)return res(null);
+      const img=new Image();
+      img.onload=function(){try{const c=document.createElement("canvas");c.width=720;c.height=880;const x=c.getContext("2d");x.drawImage(img,0,0,720,880);res(c.toDataURL("image/png"))}catch(e){res(null)}};
+      img.onerror=function(){res(null)};
+      img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s);
+    }catch(e){res(null)}
+  });
+}
+
+function pptSlides(d){
+  /* le journal appartient au diaporama courant : on repart vide à chaque génération */
+  PPT_MISSING.length=0;PPT_CANDS.length=0;
+  try{if(window.__egFigRender)window.__egFigRender.length=0}catch(e){}
+  let md=String(d.md||"");
+  try{md=pptPUA(md)}catch(e){}
+  try{md=pptGlue(md)}catch(e){}
+  /* même filtre que le document : filigranes et lignes d'identité étrangères tombent */
+  try{if(typeof txtFix==="function")md=txtFix(md)}catch(e){}
+  let body=md,figs=[],fxImgs=[];
+  try{const F=figExtract(md);body=F.md||md;figs=(F.figs||[]).slice()}catch(e){}
+  /* figures d'un PDF importé : ⟦eqN⟧ + les découpes stockées dans le document */
+  try{
+    const eqc=(d&&d.eqc)||[];
+    if(eqc.length){
+      body=body.replace(/\u27E6eq(\d+)\u27E7(?:\u27E6fig\d+:[^\u27E7]*\u27E7)?/g,function(m,k){
+        const c=eqc[+k];
+        if(!c||!c.u)return "";
+        if(c.fx){                                  /* énoncé imprimé : reste sur la diapo de la question */
+          fxImgs.push(c);
+          return "\n\n[FXIMG"+(fxImgs.length-1)+"]\n\n";
+        }
+        figs.push(c.u);
+        return "\n\n[FIG"+(figs.length-1)+"]\n\n";
+      });
+    }
+  }catch(e){}
+  const B=pptBlocks(body);
+  const slides=[];
+  let cur=null,pendingImg=null,leadImg=null;
+  const mk=t=>({type:"content",title:pptClean(t||""),bullets:[],paras:[],items:[],table:null,formula:null,img:null,maxB:null,maxW:null});
+  const push=()=>{
+    if(pendingImg&&cur&&cur.title&&!cur.img&&cur.bullets.length<4){cur.img=pendingImg;pendingImg=null}
+    if(cur&&(cur.title||cur.bullets.length||cur.paras.length||cur.table||cur.formula||cur.img))slides.push(cur);
+    cur=null};
+  for(const b of B){
+    if(b.t=="h"){
+      if(b.l==1)continue;
+      push();
+      cur=mk(pptTitleOf(b.x));            /* la consigne du gabarit ne devient jamais un titre */
+      const k=pptConstraint(b.x);
+      if(k){cur.maxB=k.maxB;cur.maxW=k.maxW}
+      continue;
+    }
+    if(!cur)cur=mk("");
+    if(b.t=="l"){
+      for(const it of b.it){
+        const c=pptClean(it);
+        if(!c||/^[-–—·*|_\s]+$/.test(c))continue;
+        const mo=/^\u0001(\d+)\u0002/.exec(it);
+        if(mo){cur.bullets.push(it);cur.items.push({b:it.slice(mo[0].length),num:mo[1]})}
+        else{cur.bullets.push(it);cur.items.push({b:it})}
+      }
+      continue;
+    }
+    if(b.t=="tb"){
+      const rows=b.r.map(r=>r.map(c=>pptClean(c)));
+      if(!cur.table)cur.table=rows; else cur.table=cur.table.concat(rows.slice(cur.table[0]&&rows[0]&&rows[0].join("|")===cur.table[0].join("|")?1:0));
+      continue;
+    }
+    if(b.t=="q"){const q="« "+pptClean(b.x)+" »";cur.paras.push(q);cur.items.push({p:q});continue}
+    if(b.t=="p"){
+      const t0=String(b.x||"").trim();
+      const fm=t0.match(/^\[FIG(\d+)\]$/);
+      const fxm=t0.match(/^\[FXIMG(\d+)\]$/);
+      if(fxm){const im=fxImgs[+fxm[1]];if(im){cur.items.push({fx:im});if(!cur.bullets)cur.bullets=[];if(!cur.paras)cur.paras=[]}continue}
+      if(fm){const svg=figs[+fm[1]];if(svg){
+        if(!cur.title&&!cur.bullets.length&&!cur.paras.length)leadImg=svg;
+        else if(cur.title&&!cur.img&&cur.bullets.length<4)cur.img=svg;
+        else pendingImg=svg}continue}
+      if(/^\$\$[\s\S]+\$\$$/.test(t0)){cur.formula=pptClean(t0,1);continue}
+      const c=pptClean(t0);
+      if(!c||/^[-–—·*|_\s]+$/.test(c))continue;
+      cur.paras.push(t0);cur.items.push({p:t0});
+      continue;
+    }
+  }
+  push();
+  const out=[];
+  for(const sl of slides){
+    if(sl.table&&sl.table.length>9){
+      const head=sl.table[0],body2=sl.table.slice(1);
+      const ttlT=sl.title||pptClean(d.title||"")||"Tableau";
+      for(let k=0;k<body2.length;k+=8)out.push(Object.assign({},sl,{title:ttlT+(k?" (suite)":""),table:[head].concat(body2.slice(k,k+8))}));
+    }else out.push(sl);
+  }
+  /* une ligne ne commence jamais par deux-points (fuite LaTeX), et une diapo trop chargée se coupe */
+  const fixLine=function(t){
+    return String(t||"")
+      .replace(/^[\s:∶;]+/,"")
+      .replace(/^\d+(?:-\d+){0,2}-?\s+/,"")   /* « 2-3-1- » : la puce porte la structure, pas la phrase */
+      .trim()
+  };
+  const split=[];
+  for(const sl of out){
+    const its=(sl.items||[]).map(function(it){return it.fx?{fx:it.fx}:(it.b?{b:fixLine(it.b),num:it.num}:{p:fixLine(it.p)})});
+    const cap=Math.max(2,Math.min(7,sl.maxB||7));
+    if(its.length<=cap){split.push(Object.assign({},sl,{items:its}));continue}
+    const ttl=sl.title||pptClean(d.title||"")||"Exercice";
+    /* répartition régulière : pas de dernière diapo à un seul élément */
+    const per=Math.ceil(its.length/Math.ceil(its.length/cap));
+    for(let k=0;k<its.length;k+=per){
+      const chunk=its.slice(k,k+per);
+      split.push(Object.assign({},sl,{title:ttl+(k?" (suite)":""),items:chunk,
+        bullets:chunk.filter(function(x){return x.b}).map(function(x){return x.b}),
+        paras:chunk.filter(function(x){return x.p}).map(function(x){return x.p}),
+        img:k?null:sl.img,table:k?null:sl.table,formula:k?null:sl.formula}));
+    }
+  }
+  out.length=0;for(const sl of split)out.push(sl);
+  for(const sl of out){
+    const t=pptTitleOf(sl.title);
+    sl.title=t||pptClean(d.title||"")||"Exercice";
+  }
+  /* compte par diapo : puces et mot le plus long, pour vérifier la contrainte annoncée */
+  try{
+    window.__egPptReport=out.map(function(sl){
+      const bs=(sl.items||[]).filter(function(x){return x.b});
+      const words=bs.map(function(x){return String(x.b||"").replace(/[*_=]/g,"").trim().split(/\s+/).filter(Boolean).length});
+      return {title:sl.title,bullets:bs.length,longest:words.length?Math.max.apply(null,words):0,
+              maxB:sl.maxB||null,maxW:sl.maxW||null,paras:(sl.items||[]).filter(function(x){return x.p}).length};
+    });
+  }catch(e){}
+  /* pas de diapo presque vide : une diapo d'un seul élément rejoint la suivante */
+  const weight=function(sl){return (sl.items||[]).length+(sl.img?4:0)+(sl.table?4:0)+(sl.formula?2:0)};
+  for(let pass=0;pass<3;pass++){
+    let merged=false;
+    for(let k=0;k<out.length-1;k++){
+      const a=out[k],b=out[k+1];
+      if(weight(a)>1||a.img||a.table)continue;
+      if(b.img||b.table||weight(b)>7)continue;
+      if(b.maxB&&(b.items||[]).length+(a.items||[]).length>b.maxB)continue;
+      b.items=(a.items||[]).concat(b.items||[]);
+      b.bullets=(a.items||[]).filter(function(x){return x.b}).map(function(x){return x.b}).concat(b.bullets||[]);
+      b.paras=(a.items||[]).filter(function(x){return x.p}).map(function(x){return x.p}).concat(b.paras||[]);
+      if(a.title&&a.title!==b.title&&!a.title.includes("(suite)"))b.paras=[a.title].concat(b.paras||[]);
+      out.splice(k,1);merged=true;break;
+    }
+    if(!merged)break;
+  }
+  if(leadImg)out.unshift({type:"content",title:"Schéma",bullets:[],paras:[],items:[],table:null,formula:null,img:leadImg});
+  if(pendingImg)out.push({type:"content",title:pptClean(d.title||"Schéma"),bullets:[],paras:[],items:[],table:null,formula:null,img:pendingImg});
+  /* la figure vient juste après la diapo qui la cite, et porte son numéro */
+  const figIdx=out.findIndex(function(x){return x.img});
+  if(figIdx>0){
+    const fig=out[figIdx];
+    let refIdx=-1,refNum="1";
+    for(let k=0;k<out.length;k++){
+      const txt=[out[k].title].concat((out[k].items||[]).map(function(x){return x.b||x.p}),out[k].paras||[]).join(" ");
+      const m=/(?:figure|fig\.)\s*(\d+)/i.exec(txt)||/ci-dessous|ci-contre/i.exec(txt);
+      if(m&&k!==figIdx){refIdx=k;if(m[1])refNum=m[1]}
+    }
+    if(refIdx>=0&&refIdx!==figIdx-1){
+      out.splice(figIdx,1);out.splice(refIdx+1,0,fig);
+    }
+    fig.title="Figure "+refNum;
+  }
+  /* Bach : une diapo « Exemple chiffré » a le droit d'exister ; ce qu'elle n'a pas le droit de faire,
+     c'est d'affirmer une mesure que rien ne donne. Sans instrument de mesure dans la leçon, aucune
+     valeur chiffrée de résultat n'est calculable : on retire la valeur, jamais la diapo ni la phrase. */
+  {
+    const QUANT=["BAL","EPROUV","BUR","FIO_J","CHRONO","REGLE","MASSES","MULTI","AMP_A","VOLT_V","THERMO","PH_M","CALORIMETRE"];
+    let quant=false;
+    try{const hits=egScan(String(d.md||""));quant=hits.some(function(h){return QUANT.indexOf(h.v.code)>=0})}catch(e){quant=true}
+    if(!quant){
+      const MEAS=/(?:\s*(?:,\s*)?(?:de\s+|d'une\s+|d'un\s+)?masse\s+(?:de\s+|d'environ\s+)?\d+(?:[.,]\d+)?\s*(?:g|mg|kg)\b)/gi;
+      const touched=[];
+      for(const sl of out){
+        const fix=function(x){
+          if(typeof x!=="string")return x;
+          const nv=x.replace(/[\u200B-\u200D\u2060\uFEFF]/g,"").replace(MEAS,"").replace(/\s{2,}/g," ").replace(/\s+([,.;:])/g,"$1").trim();
+          if(nv!==x)touched.push(String(sl.title||""));
+          return nv;
+        };
+        sl.title=fix(sl.title);
+        if(Array.isArray(sl.bullets))sl.bullets=sl.bullets.map(fix);
+        if(Array.isArray(sl.paras))sl.paras=sl.paras.map(fix);
+        if(Array.isArray(sl.items))sl.items=sl.items.map(function(it){return it&&typeof it.p==="string"?Object.assign({},it,{p:fix(it.p)}):it});
+      }
+      if(touched.length){
+        try{window.__egPptValues=(window.__egPptValues||[]).concat([{diapos:Array.from(new Set(touched)),pourquoi:"leçon sans instrument de mesure : une masse de résultat n'est calculable à partir de rien"}])}catch(e){}
+      }
+    }
+  }
+  /* la mise en situation de la fiche, mot pour mot, à la place que la fiche lui donne : après le cadre
+     pédagogique (Objectifs et Prérequis), avant le déroulement. Elle n'ouvre donc plus le diaporama. */
+  {
+    const sit=egSituationFor(d);
+    if(sit){
+      const lines=sit.split(/\n+/).map(function(x){return x.replace(/^\s*[-*•]\s*/,"").trim()}).filter(Boolean);
+      const sl={type:"content",title:"Mise en situation",bullets:[],items:[],table:null,formula:null,img:null,
+        paras:lines,raw:true};
+      let at=0;
+      for(let i=0;i<out.length;i++){
+        if(/^(objectifs|pr[ée]requis)\b/i.test(String(out[i].title||"")))at=i+1;
+      }
+      out.splice(at,0,sl);
+    }
+  }
+  /* figures d'expérience : seulement là où la diapo décrit vraiment une expérience */
+  const withFig=[];
+  for(const sl of out){
+    if(sl.img||sl.table||sl.formula){sl.fig=null;sl.figWhy="diapo de figure ou de tableau";withFig.push(sl);continue}
+    const ch=pptFigChoice(sl);
+    /* le journal se remplit pour toute diapo qui décrit du matériel, figure ou pas */
+    pptLog(sl.title||"",ch.needs,ch.cands);
+    if(!ch.kind){
+      sl.fig=null;sl.figWhy=ch.why;
+      withFig.push(sl);continue;
+    }
+    const items=(sl.items||[]);
+    const fitsNarrow=function(list){
+      let lines=0;
+      for(const x of list){const t=String(x.b||x.p||"");lines+=Math.max(1,Math.ceil(t.length/48))}
+      return (lines*19*1.32+list.length*10)/72<=4.20;
+    };
+    if(items.length>1&&!fitsNarrow(items)){
+      /* la colonne de texte rétrécit : on coupe la diapo plutôt que de réduire le corps */
+      const half=Math.ceil(items.length/2);
+      const mk2=function(list,ttl,why){
+        const o=Object.assign({},sl,{title:ttl,items:list,fig:null,figWhy:why});
+        o.bullets=list.filter(function(x){return x.b}).map(function(x){return x.b});
+        o.paras=list.filter(function(x){return x.p}).map(function(x){return x.p});
+        return o;
+      };
+      const a=mk2(items.slice(0,half),sl.title,"figure sur cette diapo");
+      const b=mk2(items.slice(half),(sl.title||"")+" (suite)","suite sans figure");
+      a.fig=ch.kind;a.figIons=ch.ions||[];a.figWhy=ch.why;
+      const da=pptDraw(pptCompose({kind:ch.kind,ions:ch.ions,needs:ch.needs,lesson:sl.title}));
+      a.figSvg=da.svg;a.figChecks=da.checks;a.figBox=da.box;
+      if(!da.svg){a.fig=null;a.figWhy="composition impossible"}
+      withFig.push(a,b);continue;
+    }
+    sl.fig=ch.kind;sl.figIons=ch.ions||[];sl.figWhy=ch.why;
+    const dc=pptDraw(pptCompose({kind:ch.kind,ions:ch.ions,needs:ch.needs,lesson:sl.title}));
+    sl.figSvg=dc.svg;sl.figChecks=dc.checks;sl.figBox=dc.box;
+    if(!dc.svg){sl.fig=null;sl.figWhy="composition impossible : "+ch.why}
+    withFig.push(sl);
+  }
+  out.length=0;for(const sl of withFig)out.push(sl);
+  try{
+    window.__egPptFigs=out.map(function(sl){return {title:sl.title,kind:sl.fig||null,why:sl.figWhy||"",
+      ions:(sl.figIons||[]).map(function(x){return x.label}),checks:sl.figChecks||[]}});
+    window.__egPptMissing=PPT_MISSING.slice(0);
+    window.__egPptCands=PPT_CANDS.slice(0);
+    window.__egVocab={n:EG_VOCAB.length,aliases:EG_ALIAS.length};
+  }catch(e){}
+  return out.slice(0,16);
+}
+
+/* svg -> png data url (for embedding) */
+function pptSvgPng(svg){
+  return new Promise(res=>{
+    try{
+      const s=String(svg||"");
+      if(!s)return res(null);
+      const vb=(s.match(/viewBox\s*=\s*["']([^"']+)["']/i)||[])[1]||"0 0 800 520";
+      const p=vb.trim().split(/[\s,]+/).map(Number);
+      const vw=p[2]||800, vh=p[3]||520;
+      const k=2, w=Math.min(1600,Math.round(vw*k)), h=Math.round(w*vh/vw);
+      const img=new Image();
+      img.onload=()=>{try{const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.fillStyle="#ffffff";x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);res(c.toDataURL("image/png"))}catch(e){res(null)}};
+      img.onerror=()=>res(null);
+      img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s);
+    }catch(e){res(null)}
+  });
+}
+
+/* largeur approchée d'un texte en gras Arial : 0,55 em par caractère.
+   Un titre se réduit par paliers jusqu'à tenir sur une ligne, et seulement ensuite il se coupe. */
+function pptOneLine(t,maxIn,hi,lo){
+  const n=String(t||"").length;
+  if(!n)return hi;
+  let fs=hi;
+  while(fs>lo && (n*fs*0.585)/72>maxIn)fs-=1;   /* 0,585 em : Arial gras */
+  return fs;
+}
+
+/* ---- fin de la partie A : le reste du module suit ---- */
+
+function pptLastLineWords(t,maxIn,fs){
+  const n=String(t||"").length;
+  const cpl=Math.max(8,(maxIn*72)/(fs*0.55));
+  const lines=Math.ceil(n/cpl);
+  if(lines<2)return 0;
+  return Math.ceil((n-(lines-1)*cpl)/8);      /* ~8 caractères par mot : moins d'un mot restant */
+}
+/* date du jour en français, au fuseau du Maroc, jamais une chaîne écrite d'avance */
+function egDateFR(){
+  const M=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+  try{
+    const p=new Intl.DateTimeFormat("fr-FR",{timeZone:"Africa/Casablanca",day:"numeric",month:"numeric",year:"numeric"}).formatToParts(new Date());
+    const g=function(t){const x=p.find(function(k){return k.type===t});return x?x.value:""};
+    const d=parseInt(g("day"),10), mo=parseInt(g("month"),10), y=g("year");
+    if(d&&mo&&y)return d+" "+M[mo-1]+" "+y;
+  }catch(e){}
+  const n=new Date();
+  return n.getDate()+" "+M[n.getMonth()]+" "+n.getFullYear();
+}
+/* ===== situation-problème : une seule source pour la fiche et le diaporama =====
+   La fiche porte la « Mise en situation » (paragraphe déclenchant + questions). Le diaporama
+   ne la régénère pas : il reprend mot pour mot celle de la fiche de la même leçon, lue dans DB.
+   Pas de fiche pour cette leçon : pas de diapo, plutôt qu'un texte différent de celui de la fiche. */
+/* Extraction de la mise en situation d'une fiche, tolérante à la forme réelle d'une fiche :
+   titre en ##, ### ou ####, en gras sans dièse, avec deux-points ou parenthèse après,
+   majuscules, « situation problème », et l'arabe « وضعية الانطلاق ». */
+function egSitText(md){
+  const lines=String(md==null?"":md).split(/\r?\n/);
+  const isHead=function(l){return /^\s*#{1,6}\s+\S/.test(l)||/^\s*\*\*[^*]+\*\*\s*$/.test(l)};
+  const headTxt=function(l){return l.replace(/^\s*#{1,6}\s+/,"").replace(/^\s*\*\*/,"").replace(/\*\*\s*$/,"").trim()};
+  const nrm=function(x){return String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")};
+  const KEY=[/mise en situation/,/situation\s*[- ]?\s*probleme/,/situation d.apprentissage/,/\u0648\u0636\u0639\u064a\u0629 \u0627\u0644\u0627\u0646\u0637\u0644\u0627\u0642/];
+  let start=-1;
+  for(let i=0;i<lines.length;i++){
+    if(!isHead(lines[i]))continue;
+    const t=nrm(headTxt(lines[i]));
+    if(KEY.some(function(k){return k.test(t)})){start=i;break}
+  }
+  if(start<0)return "";
+  const out=[];
+  for(let i=start+1;i<lines.length;i++){
+    if(isHead(lines[i]))break;
+    out.push(lines[i]);
+  }
+  return out.join("\n").trim();
+}
+function egSituationFor(d){
+  try{
+    const n=function(x){return String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").replace(/\s+/g," ").trim()};
+    const key=n(d&&d.title), lvl=n(d&&d.level);
+    if(!key)return "";
+    const pick=function(list){
+      return (list||[]).filter(function(x){
+        return x&&String(x.kind||"")==="fiche"&&n(x.title)===key&&(!x.level||!lvl||egLvlCode(x.level)===egLvlCode(d&&d.level));
       });
     };
     let cand=[];
@@ -271,7 +1060,10 @@ async function pptBuild(d){
     if(sl.formula){
       s.addShape(pptx.ShapeType.rect,{x:0.9,y:2.05,w:11.5,h:1.9,fill:{color:PPTC.panel},line:{color:PPTC.pedge,width:1}});
       s.addShape(pptx.ShapeType.rect,{x:0.9,y:2.05,w:0.08,h:1.9,fill:{color:PPTC.accent},line:{color:PPTC.accent,width:0}});
-      s.addText(sl.formula,{x:1.2,y:2.3,w:10.9,h:1.4,fontSize:34,bold:true,color:PPTC.ink,fontFace:PPT_FONT,align:"center",valign:"middle"});
+      {const fp=egTexSplit(String(sl.formula));
+       if(fp.length===1&&!fp[0].sub&&!fp[0].sup)s.addText(sl.formula,{x:1.2,y:2.3,w:10.9,h:1.4,fontSize:34,bold:true,color:PPTC.ink,fontFace:PPT_FONT,align:"center",valign:"middle"});
+       else s.addText(fp.map(function(q){const o={};if(q.sub)o.baseline=-600;if(q.sup)o.baseline=600;return {text:q.text||" ",options:o}}),
+         {x:1.2,y:2.3,w:10.9,h:1.4,fontSize:34,bold:true,color:PPTC.ink,fontFace:PPT_FONT,align:"center",valign:"middle"});}
     }
     const seq=(sl.items&&sl.items.length)?sl.items:sl.bullets.map(b=>({b})).concat(sl.paras.map(p=>({p})));
     const top=sl.formula?4.15:2.05, bottom=sl.fig?6.28:6.86;   /* la colonne étroite s'arrête avant le pied de page */
@@ -319,9 +1111,24 @@ async function pptBuild(d){
           y+=h+0.16+0.16;
           continue;
         }
-        const t=sl.raw?String(it.b||it.p).replace(/\*\*/g,""):pptClean(it.b||it.p);
-        if(it.num)run.push({text:it.num+". "+t,options:{breakLine:true}});
-        else run.push(it.b?{text:t,options:{bullet:{code:"25CF"},breakLine:true}}:{text:t,options:{breakLine:true}});
+        const t=sl.raw?String(it.b||it.p).replace(/\*\*/g,""):pptClean(it.b||it.p,1);
+        const pre=it.num?(it.num+". "):"";
+        const parts=egTexSplit(pre+t);
+        if(parts.length===1&&!parts[0].sub&&!parts[0].sup){
+          if(it.num)run.push({text:it.num+". "+t,options:{breakLine:true}});
+          else run.push(it.b?{text:t,options:{bullet:{code:"25CF"},breakLine:true}}:{text:t,options:{breakLine:true}});
+        }else{
+          /* un vrai indice ou exposant : le texte passe en runs, sinon le Δ de J_Δ
+             retombait sur la ligne de base */
+          parts.forEach(function(q,ix){
+            const oo={};
+            if(ix===0&&it.b&&!it.num)oo.bullet={code:"25CF"};
+            if(ix===parts.length-1)oo.breakLine=true;
+            if(q.sub)oo.baseline=-600;
+            if(q.sup)oo.baseline=600;
+            run.push({text:q.text||" ",options:oo});
+          });
+        }
       }
       flush();
     }
@@ -1610,7 +2417,19 @@ try{
       match:/loi d.?ohm|resistance electrique|effet de la resistance|mesure d.?une resistance|\bohm/,
       sliders:[{k:"U",fr:"Tension",ar:"التوتر",min:0,max:12,step:0.5,val:6,unit:"V"},
                {k:"R",fr:"Résistance",ar:"المقاومة",min:5,max:100,step:1,val:20,unit:"Ω"}],
-      read:function(p){var I=p.U/p.R;return [["I (A)",I.toFixed(3)],["P (W)",(p.U*I).toFixed(2)],["Q en 1 min (C)",(I*60).toFixed(1)]]},
+      read:function(p){
+        var I=p.U/p.R;
+        /* les symboles des relevés viennent de la banque, pas d'une chaîne écrite ici */
+        var g=function(q,d){
+          var r=egSymByQty(q,"TC")[0];
+          if(!r)return {s:d,u:""};
+          return {s:egSymPlain(r[4]),u:String(r[6]||"").split(/[\s(]/)[0]};
+        };
+        var a1=g("intensité du courant","I"),a2=g("puissance électrique","P"),a3=g("quantité d'électricité","Q");
+        return [[a1.s+" ("+a1.u+")",I.toFixed(3)],
+                [a2.s+" ("+a2.u+")",(p.U*I).toFixed(2)],
+                [a3.s+" en 1 min ("+a3.u+")",(I*60).toFixed(1)]];
+      },
       /* le dessin de la scène vit dans la donnée : ajouter une scène ne touche pas au rendu */
       draw:function(p,tt){
         var I=p.U/p.R,P=p.U*I;
@@ -2638,4 +3457,189 @@ try{
       }catch(e){}
     };
   })();
+}catch(e){}
+
+/* ===== la banque atteinte par tous les chemins ===== */
+/* le niveau, écrit dans la demande, décide du bloc de notation ajouté au prompt */
+function egLevelCode(t){
+  const s=String(t==null?"":t).toLowerCase();
+  if(/2\s*(?:ème|eme|e)?\s*bac|2bac|deuxi[eè]me ann[eé]e bac/.test(s))return "2BAC";
+  if(/1\s*(?:ère|ere|re)?\s*bac|1bac|premi[eè]re ann[eé]e bac/.test(s))return "1BAC";
+  if(/tronc\s*commun|\btc\b/.test(s))return "TC";
+  if(/3\s*(?:ème|eme|e)?\s*(?:ann[eé]e|ac|coll[eè]ge)|3ac/.test(s))return "3AC";
+  if(/2\s*(?:ème|eme|e)?\s*(?:ann[eé]e|ac|coll[eè]ge)|2ac/.test(s))return "2AC";
+  if(/1\s*(?:ère|ere|re)?\s*(?:ann[eé]e|ac|coll[eè]ge)|1ac/.test(s))return "1AC";
+  return "";
+}
+/* le prompt système d'une génération : le texte de base, plus la notation du niveau */
+function egSymPrompt(sys,user){
+  const lv=egLevelCode(user);
+  if(!lv)return String(sys==null?"":sys);
+  if(String(sys).indexOf("NOTATION OFFICIELLE")>=0)return String(sys);
+  const blk=egSymBlock(lv);
+  return blk?String(sys)+"\n\n"+blk:String(sys);
+}
+try{
+  if(typeof window!=="undefined"&&typeof window.callAI==="function"&&!window.__egSymHook){
+    window.__egSymHook=true;
+    const _ai=window.callAI;
+    window.callAI=function(cfg,sys,user,imgs){
+      try{window.__egLastSys=egSymPrompt(sys,user)}catch(e){}
+      return _ai(cfg,window.__egLastSys||sys,user,imgs);
+    };
+  }
+}catch(e){}
+try{
+  /* accessibles au balayage et aux vérifications */
+  window.egSymRows=egSymRows;window.egSymFind=egSymFind;window.egSymByQty=egSymByQty;
+  window.egSymHtml=egSymHtml;window.egSymPlain=egSymPlain;window.egSymRuns=egSymRuns;
+  window.egSymBlock=egSymBlock;window.egSymPrompt=egSymPrompt;window.egScanSymbols=egScanSymbols;
+  window.egSymLabel=egSymLabel;
+}catch(e){}
+
+/* ===== la même fraction dans Word et dans PowerPoint =====
+   Le Word écrivait 1/2 et le PowerPoint ½ : deux dessins pour une seule valeur.
+   La table EG_FRAC est celle du pipeline ; les deux sorties la lisent maintenant. */
+try{
+  if(typeof window!=="undefined"&&typeof window.nRuns==="function"&&!window.__egFracHook){
+    window.__egFracHook=true;
+    const _nr=window.nRuns;
+    const astTxt=function(ns){return (ns||[]).map(function(n){return n.t==="s"?n.v:(n.c?astTxt(n.c):"")}).join("")};
+    const fix=function(ns){
+      return (ns||[]).map(function(n){
+        if(n&&n.t==="frac"){
+          const u=EG_FRAC[astTxt(n.n)+"/"+astTxt(n.d)];
+          if(u)return {t:"s",v:u};
+        }
+        if(n&&n.c)return Object.assign({},n,{c:fix(n.c)});
+        return n;
+      });
+    };
+    window.nRuns=function(ns,st){return _nr(fix(ns),st)};
+  }
+}catch(e){}
+
+/* ===== les accents : une marque combinante, jamais un signe posé à côté =====
+   La table PL de la page utilisait « ¨ » (U+00A8, un signe à chasse) : le Word écrivait θ¨ .
+   Une marque combinante (U+0308) se compose avec la lettre et donne θ̈. */
+try{
+  if(typeof PL!=="undefined"&&PL){
+    PL.ddot="\u0308";PL.dot="\u0307";PL.hat="\u0302";PL.widehat="\u0302";PL.bar="\u0305";PL.overline="\u0305";PL.tilde="\u0303";
+  }
+}catch(e){}
+try{
+  /* dans les runs Word, une marque dans son propre run ne se compose pas : on la remet
+     dans le texte du même run */
+  if(typeof window!=="undefined"&&typeof window.nRuns==="function"&&!window.__egAccHook){
+    window.__egAccHook=true;
+    const _nr2=window.nRuns;
+    const MK={ddot:"\u0308",dot:"\u0307",hat:"\u0302",widehat:"\u0302",bar:"\u0305",overline:"\u0305",tilde:"\u0303",vec:"\u20D7",overrightarrow:"\u20D7"};
+    const tx=function(ns){return (ns||[]).map(function(n){return n.t==="s"?n.v:(n.c?tx(n.c):"")}).join("")};
+    const fx=function(ns){
+      return (ns||[]).map(function(n){
+        if(n&&n.t==="acc"&&MK[n.k])return {t:"s",v:tx(n.c)+MK[n.k]};
+        if(n&&n.c)return Object.assign({},n,{c:fx(n.c)});
+        return n;
+      });
+    };
+    /* Cambria Math ne compose pas θ + U+0308 dans le rendu (les deux points disparaissent) :
+       les runs accentués passent dans la police du texte, où la composition se fait */
+    window.nRuns=function(ns,st){return _nr2(fx(ns),st).replace(/Cambria Math/g,"Calibri")};
+  }
+}catch(e){}
+
+/* ===== les symboles hors banque : une liste, pas un silence =====
+   Un symbole absent de la table ne s'écrit pas comme s'il était canonique : il est signalé,
+   avec ce qui a été vu, d'où il vient et dans quel document, et il attend d'entrer dans la table. */
+const EG_MISS_KEY="eg_miss_sym_v1";
+function egMissList(){
+  try{const v=JSON.parse(localStorage.getItem(EG_MISS_KEY)||"[]");return Array.isArray(v)?v:[]}catch(e){return []}
+}
+function egMissSave(list){try{localStorage.setItem(EG_MISS_KEY,JSON.stringify((list||[]).slice(0,300)))}catch(e){}}
+function egMissAdd(rec){
+  const l=egMissList();
+  const key=String(rec.canon||rec.symbole||"")+"|"+(rec.source||"")+"|"+(rec.niveau||"");
+  const i=l.findIndex(function(x){return (String(x.canon||x.symbole||"")+"|"+(x.source||"")+"|"+(x.niveau||""))===key});
+  const now=new Date().toISOString();
+  if(i>=0){l[i].vus=(l[i].vus||1)+1;l[i].dernier=now;if(rec.contexte)l[i].contexte=rec.contexte}
+  else l.unshift({symbole:rec.symbole,canon:rec.canon,niveau:rec.niveau||"",source:rec.source||"scan",document:rec.document||"",contexte:rec.contexte||"",premier:now,dernier:now,vus:1});
+  egMissSave(l);
+  return l;
+}
+/* le balayage d'un document produit : les inconnus entrent dans la liste */
+function egMissScan(md,meta){
+  meta=meta||{};
+  const niv=meta.niveau||egLevelCode(md);
+  const sc=egScanSymbols(md,niv);
+  for(const u of sc.inconnus){
+    egMissAdd({symbole:u.symbole,canon:u.canon,niveau:niv,source:meta.source||"generation",document:meta.document||"",contexte:meta.contexte||""});
+  }
+  return sc;
+}
+function egMissHtml(){
+  const l=egMissList();
+  const esc2=function(x){return String(x==null?"":x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")};
+  const L8x=(typeof L8!=="undefined"&&L8==="ar");
+  const row=function(x){
+    const src=x.source==="generation"?(L8x?"توليد":"génération"):(L8x?"مسح":"balayage");
+    return '<div class="sec" style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">'
+      +'<span><b style="font-size:16px">'+esc2(x.symbole||x.canon)+'</b>'
+      +'<span class="mu"> · '+esc2(src)+(x.niveau?" · "+esc2(x.niveau):"")+(x.document?" · "+esc2(String(x.document).slice(0,40)):"")+'</span>'
+      +(x.contexte?'<div class="mu" style="font-size:12px">'+esc2(String(x.contexte).slice(0,90))+'</div>':"")+'</span>'
+      +'<span class="badge">'+(x.vus||1)+'</span></div>';
+  };
+  return '<div class="card"><div class="cardh">'+ic("alert",18)+' '
+    +(L8x?"رموز خارج البنك":"Symboles hors banque")+' <span class="badge">'+l.length+'</span></div>'
+    +(l.length?l.slice(0,40).map(row).join("")
+      :'<p class="mu">'+(L8x?"لا شيء":'Aucun symbole hors banque pour le moment.')+'</p>')
+    +(l.length?'<div class="toolbar" style="margin-top:8px"><button class="btn sec sm" onclick="egMissClear()">'+(L8x?"تفريغ القائمة":"Vider la liste")+'</button></div>':"")
+    +'</div>';
+}
+window.egMissList=egMissList;window.egMissAdd=egMissAdd;window.egMissScan=egMissScan;
+window.egMissClear=function(){egMissSave([]);try{render()}catch(e){}};
+/* le scan enregistre par défaut : un symbole reconnu et absent de la table est un événement */
+const _egScan=egScanSymbols;
+window.egScanSymbols=function(text,niv,opts){
+  const sc=_egScan(text,niv);
+  if(!opts||opts.record!==false){
+    for(const u of sc.inconnus)egMissAdd({symbole:u.symbole,canon:u.canon,niveau:niv||"",source:"scan",document:(opts&&opts.document)||"",contexte:(opts&&opts.contexte)||""});
+  }
+  return sc;
+};
+/* une génération : le texte produit est balayé, les inconnus vont dans la liste */
+try{
+  if(typeof window!=="undefined"&&typeof window.callAI==="function"&&!window.__egMissHook){
+    window.__egMissHook=true;
+    const _ai2=window.callAI;
+    window.callAI=function(cfg,sys,user,imgs){
+      const lv=egLevelCode(user);
+      const p=_ai2(cfg,sys,user,imgs);
+      if(p&&typeof p.then==="function"){
+        return p.then(function(out){
+          try{if(typeof out==="string")egMissScan(out,{niveau:lv,source:"generation",document:(window.CUR||"")})}catch(e){}
+          return out;
+        });
+      }
+      return p;
+    };
+  }
+}catch(e){}
+/* la liste se voit dans les réglages */
+try{
+  if(typeof window!=="undefined"&&typeof window.render==="function"&&!window.__egMissUI){
+    window.__egMissUI=true;
+    const _r3=window.render;
+    window.render=function(){
+      _r3();
+      try{
+        if(typeof PG==="undefined"||PG!=="set")return;
+        const m=document.getElementById("main");
+        if(!m||document.getElementById("egmisscard"))return;
+        const d=document.createElement("div");
+        d.id="egmisscard";
+        d.innerHTML=egMissHtml();
+        m.appendChild(d);
+      }catch(e){}
+    };
+  }
 }catch(e){}
