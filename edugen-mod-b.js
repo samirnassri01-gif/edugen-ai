@@ -1,3 +1,7 @@
+    }
+    if(!merged)break;
+  }
+  if(leadImg)out.unshift({type:"content",title:"Schéma",bullets:[],paras:[],items:[],table:null,formula:null,img:leadImg});
   if(pendingImg)out.push({type:"content",title:pptClean(d.title||"Schéma"),bullets:[],paras:[],items:[],table:null,formula:null,img:pendingImg});
   /* la figure vient juste après la diapo qui la cite, et porte son numéro */
   const figIdx=out.findIndex(function(x){return x.img});
@@ -3106,12 +3110,16 @@ try{Object.assign(PPT_BANK_TOOLS,{
 
       o+='<line x1="1.34" y1="0.72" x2="1.34" y2="0.80" stroke="'+PPTP.plane+'" stroke-width="'+w2+'"/>';
       return o}}),
-  solenoide:pptPart({name:"solénoïde",w:1.40,h:0.60,anchors:{bobine:{x:0.70,y:0.28},bornes:{x:0.70,y:0.52}},
+  solenoide:pptPart({name:"solénoïde",w:1.40,h:0.60,anchors:{bobine:{x:0.70,y:0.33},bornes:{x:0.70,y:0.54}},
     draw:function(s){const w=(PPT_SW/s).toFixed(4),w2=(PPT_SW*0.55/s).toFixed(4);
-      let o='<rect x="0.18" y="0.18" width="1.04" height="0.22" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w2+'"/>';
-      for(let i=0;i<9;i++){const x=0.24+i*0.11;o+='<ellipse cx="'+x.toFixed(2)+'" cy="0.29" rx="0.035" ry="0.11" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w2+'"/>'}
-      o+='<line x1="0.34" y1="0.40" x2="0.34" y2="0.50" stroke="'+PPTP.plane+'" stroke-width="'+w2+'"/>';
-      o+='<line x1="1.06" y1="0.40" x2="1.06" y2="0.50" stroke="'+PPTP.plane+'" stroke-width="'+w2+'"/>';
+      /* le bobinage est UN fil continu : des bosses jointives, sans conducteur droit qui
+         passerait sous les spires (un fil droit sous une spire, c'est un autre circuit) */
+      let d='M 0.16 0.40';
+      for(let i=0;i<9;i++)d+=' a 0.060 0.140 0 0 1 0.120 0';
+      let o='<path d="'+d+'" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w2+'"/>';
+      /* les deux bornes partent des extrémités du fil, pas du milieu */
+      o+='<line x1="0.16" y1="0.40" x2="0.16" y2="0.54" stroke="'+PPTP.plane+'" stroke-width="'+w2+'"/>';
+      o+='<line x1="1.24" y1="0.40" x2="1.24" y2="0.54" stroke="'+PPTP.plane+'" stroke-width="'+w2+'"/>';
       return o}}),
   tesla:pptPart({name:"teslamètre",w:1.20,h:0.90,anchors:{boitier:{x:0.40,y:0.34},sonde:{x:1.00,y:0.30}},
     draw:function(s){const w=(PPT_SW/s).toFixed(4),w2=(PPT_SW*0.55/s).toFixed(4);
