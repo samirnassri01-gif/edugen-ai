@@ -1526,3 +1526,281 @@ function pptSvgPngT(svg){
     }catch(e){res(null)}
   });
 }
+
+function pptSlides(d){
+  /* le journal appartient au diaporama courant : on repart vide à chaque génération */
+  PPT_MISSING.length=0;PPT_CANDS.length=0;
+  try{if(window.__egFigRender)window.__egFigRender.length=0}catch(e){}
+  let md=String(d.md||"");
+  try{md=pptPUA(md)}catch(e){}
+  try{md=pptGlue(md)}catch(e){}
+  /* même filtre que le document : filigranes et lignes d'identité étrangères tombent */
+  try{if(typeof txtFix==="function")md=txtFix(md)}catch(e){}
+  let body=md,figs=[],fxImgs=[];
+  try{const F=figExtract(md);body=F.md||md;figs=(F.figs||[]).slice()}catch(e){}
+  /* figures d'un PDF importé : ⟦eqN⟧ + les découpes stockées dans le document */
+  try{
+    const eqc=(d&&d.eqc)||[];
+    if(eqc.length){
+      body=body.replace(/\u27E6eq(\d+)\u27E7(?:\u27E6fig\d+:[^\u27E7]*\u27E7)?/g,function(m,k){
+        const c=eqc[+k];
+        if(!c||!c.u)return "";
+        if(c.fx){                                  /* énoncé imprimé : reste sur la diapo de la question */
+          fxImgs.push(c);
+          return "\n\n[FXIMG"+(fxImgs.length-1)+"]\n\n";
+        }
+        figs.push(c.u);
+        return "\n\n[FIG"+(figs.length-1)+"]\n\n";
+      });
+    }
+  }catch(e){}
+  const B=pptBlocks(body);
+  const slides=[];
+  let cur=null,pendingImg=null,leadImg=null;
+  const mk=t=>({type:"content",title:pptClean(t||""),bullets:[],paras:[],items:[],table:null,formula:null,img:null,maxB:null,maxW:null});
+  const push=()=>{
+    if(pendingImg&&cur&&cur.title&&!cur.img&&cur.bullets.length<4){cur.img=pendingImg;pendingImg=null}
+    if(cur&&(cur.title||cur.bullets.length||cur.paras.length||cur.table||cur.formula||cur.img))slides.push(cur);
+    cur=null};
+  for(const b of B){
+    if(b.t=="h"){
+      if(b.l==1)continue;
+      push();
+      cur=mk(pptTitleOf(b.x));            /* la consigne du gabarit ne devient jamais un titre */
+      const k=pptConstraint(b.x);
+      if(k){cur.maxB=k.maxB;cur.maxW=k.maxW}
+      continue;
+    }
+    if(!cur)cur=mk("");
+    if(b.t=="l"){
+      for(const it of b.it){
+        const c=pptClean(it);
+        if(!c||/^[-–—·*|_\s]+$/.test(c))continue;
+        const mo=/^\u0001(\d+)\u0002/.exec(it);
+        if(mo){cur.bullets.push(it);cur.items.push({b:it.slice(mo[0].length),num:mo[1]})}
+        else{cur.bullets.push(it);cur.items.push({b:it})}
+      }
+      continue;
+    }
+    if(b.t=="tb"){
+      const rows=b.r.map(r=>r.map(c=>pptClean(c)));
+      if(!cur.table)cur.table=rows; else cur.table=cur.table.concat(rows.slice(cur.table[0]&&rows[0]&&rows[0].join("|")===cur.table[0].join("|")?1:0));
+      continue;
+    }
+    if(b.t=="q"){const q="« "+pptClean(b.x)+" »";cur.paras.push(q);cur.items.push({p:q});continue}
+    if(b.t=="p"){
+      const t0=String(b.x||"").trim();
+      const fm=t0.match(/^\[FIG(\d+)\]$/);
+      const fxm=t0.match(/^\[FXIMG(\d+)\]$/);
+      if(fxm){const im=fxImgs[+fxm[1]];if(im){cur.items.push({fx:im});if(!cur.bullets)cur.bullets=[];if(!cur.paras)cur.paras=[]}continue}
+      if(fm){const svg=figs[+fm[1]];if(svg){
+        if(!cur.title&&!cur.bullets.length&&!cur.paras.length)leadImg=svg;
+        else if(cur.title&&!cur.img&&cur.bullets.length<4)cur.img=svg;
+        else pendingImg=svg}continue}
+      if(/^\$\$[\s\S]+\$\$$/.test(t0)){cur.formula=pptClean(t0);continue}
+      const c=pptClean(t0);
+      if(!c||/^[-–—·*|_\s]+$/.test(c))continue;
+      cur.paras.push(t0);cur.items.push({p:t0});
+      continue;
+    }
+  }
+  push();
+  const out=[];
+  for(const sl of slides){
+    if(sl.table&&sl.table.length>9){
+      const head=sl.table[0],body2=sl.table.slice(1);
+      const ttlT=sl.title||pptClean(d.title||"")||"Tableau";
+      for(let k=0;k<body2.length;k+=8)out.push(Object.assign({},sl,{title:ttlT+(k?" (suite)":""),table:[head].concat(body2.slice(k,k+8))}));
+    }else out.push(sl);
+  }
+  /* une ligne ne commence jamais par deux-points (fuite LaTeX), et une diapo trop chargée se coupe */
+  const fixLine=function(t){
+    return String(t||"")
+      .replace(/^[\s:∶;]+/,"")
+      .replace(/^\d+(?:-\d+){0,2}-?\s+/,"")   /* « 2-3-1- » : la puce porte la structure, pas la phrase */
+      .trim()
+  };
+  const split=[];
+  for(const sl of out){
+    const its=(sl.items||[]).map(function(it){return it.fx?{fx:it.fx}:(it.b?{b:fixLine(it.b),num:it.num}:{p:fixLine(it.p)})});
+    const cap=Math.max(2,Math.min(7,sl.maxB||7));
+    if(its.length<=cap){split.push(Object.assign({},sl,{items:its}));continue}
+    const ttl=sl.title||pptClean(d.title||"")||"Exercice";
+    /* répartition régulière : pas de dernière diapo à un seul élément */
+    const per=Math.ceil(its.length/Math.ceil(its.length/cap));
+    for(let k=0;k<its.length;k+=per){
+      const chunk=its.slice(k,k+per);
+      split.push(Object.assign({},sl,{title:ttl+(k?" (suite)":""),items:chunk,
+        bullets:chunk.filter(function(x){return x.b}).map(function(x){return x.b}),
+        paras:chunk.filter(function(x){return x.p}).map(function(x){return x.p}),
+        img:k?null:sl.img,table:k?null:sl.table,formula:k?null:sl.formula}));
+    }
+  }
+  out.length=0;for(const sl of split)out.push(sl);
+  for(const sl of out){
+    const t=pptTitleOf(sl.title);
+    sl.title=t||pptClean(d.title||"")||"Exercice";
+  }
+  /* compte par diapo : puces et mot le plus long, pour vérifier la contrainte annoncée */
+  try{
+    window.__egPptReport=out.map(function(sl){
+      const bs=(sl.items||[]).filter(function(x){return x.b});
+      const words=bs.map(function(x){return String(x.b||"").replace(/[*_=]/g,"").trim().split(/\s+/).filter(Boolean).length});
+      return {title:sl.title,bullets:bs.length,longest:words.length?Math.max.apply(null,words):0,
+              maxB:sl.maxB||null,maxW:sl.maxW||null,paras:(sl.items||[]).filter(function(x){return x.p}).length};
+    });
+  }catch(e){}
+  /* pas de diapo presque vide : une diapo d'un seul élément rejoint la suivante */
+  const weight=function(sl){return (sl.items||[]).length+(sl.img?4:0)+(sl.table?4:0)+(sl.formula?2:0)};
+  for(let pass=0;pass<3;pass++){
+    let merged=false;
+    for(let k=0;k<out.length-1;k++){
+      const a=out[k],b=out[k+1];
+      if(weight(a)>1||a.img||a.table)continue;
+      if(b.img||b.table||weight(b)>7)continue;
+      if(b.maxB&&(b.items||[]).length+(a.items||[]).length>b.maxB)continue;
+      b.items=(a.items||[]).concat(b.items||[]);
+      b.bullets=(a.items||[]).filter(function(x){return x.b}).map(function(x){return x.b}).concat(b.bullets||[]);
+      b.paras=(a.items||[]).filter(function(x){return x.p}).map(function(x){return x.p}).concat(b.paras||[]);
+      if(a.title&&a.title!==b.title&&!a.title.includes("(suite)"))b.paras=[a.title].concat(b.paras||[]);
+      out.splice(k,1);merged=true;break;
+    }
+    if(!merged)break;
+  }
+  if(leadImg)out.unshift({type:"content",title:"Schéma",bullets:[],paras:[],items:[],table:null,formula:null,img:leadImg});
+  if(pendingImg)out.push({type:"content",title:pptClean(d.title||"Schéma"),bullets:[],paras:[],items:[],table:null,formula:null,img:pendingImg});
+  /* la figure vient juste après la diapo qui la cite, et porte son numéro */
+  const figIdx=out.findIndex(function(x){return x.img});
+  if(figIdx>0){
+    const fig=out[figIdx];
+    let refIdx=-1,refNum="1";
+    for(let k=0;k<out.length;k++){
+      const txt=[out[k].title].concat((out[k].items||[]).map(function(x){return x.b||x.p}),out[k].paras||[]).join(" ");
+      const m=/(?:figure|fig\.)\s*(\d+)/i.exec(txt)||/ci-dessous|ci-contre/i.exec(txt);
+      if(m&&k!==figIdx){refIdx=k;if(m[1])refNum=m[1]}
+    }
+    if(refIdx>=0&&refIdx!==figIdx-1){
+      out.splice(figIdx,1);out.splice(refIdx+1,0,fig);
+    }
+    fig.title="Figure "+refNum;
+  }
+  /* Bach : une diapo « Exemple chiffré » a le droit d'exister ; ce qu'elle n'a pas le droit de faire,
+     c'est d'affirmer une mesure que rien ne donne. Sans instrument de mesure dans la leçon, aucune
+     valeur chiffrée de résultat n'est calculable : on retire la valeur, jamais la diapo ni la phrase. */
+  {
+    const QUANT=["BAL","EPROUV","BUR","FIO_J","CHRONO","REGLE","MASSES","MULTI","AMP_A","VOLT_V","THERMO","PH_M","CALORIMETRE"];
+    let quant=false;
+    try{const hits=egScan(String(d.md||""));quant=hits.some(function(h){return QUANT.indexOf(h.v.code)>=0})}catch(e){quant=true}
+    if(!quant){
+      const MEAS=/(?:\s*(?:,\s*)?(?:de\s+|d'une\s+|d'un\s+)?masse\s+(?:de\s+|d'environ\s+)?\d+(?:[.,]\d+)?\s*(?:g|mg|kg)\b)/gi;
+      const touched=[];
+      for(const sl of out){
+        const fix=function(x){
+          if(typeof x!=="string")return x;
+          const nv=x.replace(/[\u200B-\u200D\u2060\uFEFF]/g,"").replace(MEAS,"").replace(/\s{2,}/g," ").replace(/\s+([,.;:])/g,"$1").trim();
+          if(nv!==x)touched.push(String(sl.title||""));
+          return nv;
+        };
+        sl.title=fix(sl.title);
+        if(Array.isArray(sl.bullets))sl.bullets=sl.bullets.map(fix);
+        if(Array.isArray(sl.paras))sl.paras=sl.paras.map(fix);
+        if(Array.isArray(sl.items))sl.items=sl.items.map(function(it){return it&&typeof it.p==="string"?Object.assign({},it,{p:fix(it.p)}):it});
+      }
+      if(touched.length){
+        try{window.__egPptValues=(window.__egPptValues||[]).concat([{diapos:Array.from(new Set(touched)),pourquoi:"leçon sans instrument de mesure : une masse de résultat n'est calculable à partir de rien"}])}catch(e){}
+      }
+    }
+  }
+  /* la mise en situation de la fiche, mot pour mot, à la place que la fiche lui donne : après le cadre
+     pédagogique (Objectifs et Prérequis), avant le déroulement. Elle n'ouvre donc plus le diaporama. */
+  {
+    const sit=egSituationFor(d);
+    if(sit){
+      const lines=sit.split(/\n+/).map(function(x){return x.replace(/^\s*[-*•]\s*/,"").trim()}).filter(Boolean);
+      const sl={type:"content",title:"Mise en situation",bullets:[],items:[],table:null,formula:null,img:null,
+        paras:lines,raw:true};
+      let at=0;
+      for(let i=0;i<out.length;i++){
+        if(/^(objectifs|pr[ée]requis)\b/i.test(String(out[i].title||"")))at=i+1;
+      }
+      out.splice(at,0,sl);
+    }
+  }
+  /* figures d'expérience : seulement là où la diapo décrit vraiment une expérience */
+  const withFig=[];
+  for(const sl of out){
+    if(sl.img||sl.table||sl.formula){sl.fig=null;sl.figWhy="diapo de figure ou de tableau";withFig.push(sl);continue}
+    const ch=pptFigChoice(sl);
+    /* le journal se remplit pour toute diapo qui décrit du matériel, figure ou pas */
+    pptLog(sl.title||"",ch.needs,ch.cands);
+    if(!ch.kind){
+      sl.fig=null;sl.figWhy=ch.why;
+      withFig.push(sl);continue;
+    }
+    const items=(sl.items||[]);
+    const fitsNarrow=function(list){
+      let lines=0;
+      for(const x of list){const t=String(x.b||x.p||"");lines+=Math.max(1,Math.ceil(t.length/48))}
+      return (lines*19*1.32+list.length*10)/72<=4.20;
+    };
+    if(items.length>1&&!fitsNarrow(items)){
+      /* la colonne de texte rétrécit : on coupe la diapo plutôt que de réduire le corps */
+      const half=Math.ceil(items.length/2);
+      const mk2=function(list,ttl,why){
+        const o=Object.assign({},sl,{title:ttl,items:list,fig:null,figWhy:why});
+        o.bullets=list.filter(function(x){return x.b}).map(function(x){return x.b});
+        o.paras=list.filter(function(x){return x.p}).map(function(x){return x.p});
+        return o;
+      };
+      const a=mk2(items.slice(0,half),sl.title,"figure sur cette diapo");
+      const b=mk2(items.slice(half),(sl.title||"")+" (suite)","suite sans figure");
+      a.fig=ch.kind;a.figIons=ch.ions||[];a.figWhy=ch.why;
+      const da=pptDraw(pptCompose({kind:ch.kind,ions:ch.ions,needs:ch.needs,lesson:sl.title}));
+      a.figSvg=da.svg;a.figChecks=da.checks;a.figBox=da.box;
+      if(!da.svg){a.fig=null;a.figWhy="composition impossible"}
+      withFig.push(a,b);continue;
+    }
+    sl.fig=ch.kind;sl.figIons=ch.ions||[];sl.figWhy=ch.why;
+    const dc=pptDraw(pptCompose({kind:ch.kind,ions:ch.ions,needs:ch.needs,lesson:sl.title}));
+    sl.figSvg=dc.svg;sl.figChecks=dc.checks;sl.figBox=dc.box;
+    if(!dc.svg){sl.fig=null;sl.figWhy="composition impossible : "+ch.why}
+    withFig.push(sl);
+  }
+  out.length=0;for(const sl of withFig)out.push(sl);
+  try{
+    window.__egPptFigs=out.map(function(sl){return {title:sl.title,kind:sl.fig||null,why:sl.figWhy||"",
+      ions:(sl.figIons||[]).map(function(x){return x.label}),checks:sl.figChecks||[]}});
+    window.__egPptMissing=PPT_MISSING.slice(0);
+    window.__egPptCands=PPT_CANDS.slice(0);
+    window.__egVocab={n:EG_VOCAB.length,aliases:EG_ALIAS.length};
+  }catch(e){}
+  return out.slice(0,16);
+}
+
+/* svg -> png data url (for embedding) */
+function pptSvgPng(svg){
+  return new Promise(res=>{
+    try{
+      const s=String(svg||"");
+      if(!s)return res(null);
+      const vb=(s.match(/viewBox\s*=\s*["']([^"']+)["']/i)||[])[1]||"0 0 800 520";
+      const p=vb.trim().split(/[\s,]+/).map(Number);
+      const vw=p[2]||800, vh=p[3]||520;
+      const k=2, w=Math.min(1600,Math.round(vw*k)), h=Math.round(w*vh/vw);
+      const img=new Image();
+      img.onload=()=>{try{const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.fillStyle="#ffffff";x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);res(c.toDataURL("image/png"))}catch(e){res(null)}};
+      img.onerror=()=>res(null);
+      img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s);
+    }catch(e){res(null)}
+  });
+}
+
+/* largeur approchée d'un texte en gras Arial : 0,55 em par caractère.
+   Un titre se réduit par paliers jusqu'à tenir sur une ligne, et seulement ensuite il se coupe. */
+function pptOneLine(t,maxIn,hi,lo){
+  const n=String(t||"").length;
+  if(!n)return hi;
+  let fs=hi;
+  while(fs>lo && (n*fs*0.585)/72>maxIn)fs-=1;   /* 0,585 em : Arial gras */
+  return fs;
+  }
