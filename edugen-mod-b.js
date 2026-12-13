@@ -1,55 +1,3 @@
-  const cpl=Math.max(8,(maxIn*72)/(fs*0.55));
-  const lines=Math.ceil(n/cpl);
-  if(lines<2)return 0;
-  return Math.ceil((n-(lines-1)*cpl)/8);      /* ~8 caractères par mot : moins d'un mot restant */
-}
-/* date du jour en français, au fuseau du Maroc, jamais une chaîne écrite d'avance */
-function egDateFR(){
-  const M=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
-  try{
-    const p=new Intl.DateTimeFormat("fr-FR",{timeZone:"Africa/Casablanca",day:"numeric",month:"numeric",year:"numeric"}).formatToParts(new Date());
-    const g=function(t){const x=p.find(function(k){return k.type===t});return x?x.value:""};
-    const d=parseInt(g("day"),10), mo=parseInt(g("month"),10), y=g("year");
-    if(d&&mo&&y)return d+" "+M[mo-1]+" "+y;
-  }catch(e){}
-  const n=new Date();
-  return n.getDate()+" "+M[n.getMonth()]+" "+n.getFullYear();
-}
-/* ===== situation-problème : une seule source pour la fiche et le diaporama =====
-   La fiche porte la « Mise en situation » (paragraphe déclenchant + questions). Le diaporama
-   ne la régénère pas : il reprend mot pour mot celle de la fiche de la même leçon, lue dans DB.
-   Pas de fiche pour cette leçon : pas de diapo, plutôt qu'un texte différent de celui de la fiche. */
-/* Extraction de la mise en situation d'une fiche, tolérante à la forme réelle d'une fiche :
-   titre en ##, ### ou ####, en gras sans dièse, avec deux-points ou parenthèse après,
-   majuscules, « situation problème », et l'arabe « وضعية الانطلاق ». */
-function egSitText(md){
-  const lines=String(md==null?"":md).split(/\r?\n/);
-  const isHead=function(l){return /^\s*#{1,6}\s+\S/.test(l)||/^\s*\*\*[^*]+\*\*\s*$/.test(l)};
-  const headTxt=function(l){return l.replace(/^\s*#{1,6}\s+/,"").replace(/^\s*\*\*/,"").replace(/\*\*\s*$/,"").trim()};
-  const nrm=function(x){return String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")};
-  const KEY=[/mise en situation/,/situation\s*[- ]?\s*probleme/,/situation d.apprentissage/,/\u0648\u0636\u0639\u064a\u0629 \u0627\u0644\u0627\u0646\u0637\u0644\u0627\u0642/];
-  let start=-1;
-  for(let i=0;i<lines.length;i++){
-    if(!isHead(lines[i]))continue;
-    const t=nrm(headTxt(lines[i]));
-    if(KEY.some(function(k){return k.test(t)})){start=i;break}
-  }
-  if(start<0)return "";
-  const out=[];
-  for(let i=start+1;i<lines.length;i++){
-    if(isHead(lines[i]))break;
-    out.push(lines[i]);
-  }
-  return out.join("\n").trim();
-}
-function egSituationFor(d){
-  try{
-    const n=function(x){return String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").replace(/\s+/g," ").trim()};
-    const key=n(d&&d.title), lvl=n(d&&d.level);
-    if(!key)return "";
-    const pick=function(list){
-      return (list||[]).filter(function(x){
-        return x&&String(x.kind||"")==="fiche"&&n(x.title)===key&&(!x.level||!lvl||egLvlCode(x.level)===egLvlCode(d&&d.level));
       });
     };
     let cand=[];
@@ -1465,6 +1413,8 @@ try{
   function el(i){return document.getElementById(i)}
   /* les valeurs se lisent à la française : la virgule décimale, partout */
   function fr(v){return String(v).replace(/\./g,",")}
+  /* une lecture peut être une phrase : la virgule décimale ne touche que les nombres */
+  function val2(v){var t=String(v);return /^-?\d+(\.\d+)?([eE][-+]?\d+)?$/.test(t)?fr(t):t}
   function esc2(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 
   /* --- les scènes : une par expérience, chacune avec ses curseurs --- */
@@ -1496,13 +1446,141 @@ try{
       sliders:[{k:"m1",fr:"Masse 1",ar:"الكتلة 1",min:1,max:100,step:1,val:50,unit:"kg"},
                {k:"m2",fr:"Masse 2",ar:"الكتلة 2",min:1,max:100,step:1,val:50,unit:"kg"},
                {k:"d",fr:"Distance",ar:"المسافة",min:0.5,max:5,step:0.1,val:2,unit:"m"}],
-      read:function(p){var F=6.67e-11*p.m1*p.m2/(p.d*p.d);return [["F (N)",F.toExponential(2)],["d² (m²)",(p.d*p.d).toFixed(2)]]}}
+      read:function(p){var F=6.67e-11*p.m1*p.m2/(p.d*p.d);return [["F (N)",F.toExponential(2)],["d² (m²)",(p.d*p.d).toFixed(2)]]}},
+    ions:{fr:"Tests d'identification des ions",ar:"اختبار الكشف عن الأيونات",fam:"chimie",
+      /* la leçon des tests d'identification ouvre cette scène */
+      match:/tests? d.?identification|identification des ions|reconnaissance des ions/,
+      /* les deux réactifs et les six solutions : on peut verser l'un ou l'autre sur n'importe laquelle,
+         et la plupart des croisements ne donnent rien. C'est ce qui en fait une manipulation. */
+      picks:[{k:"ion",fr:"Solution",ar:"المحلول",
+              opts:[{v:"Cu",fr:"Cu²⁺"},{v:"Fe2",fr:"Fe²⁺"},{v:"Fe3",fr:"Fe³⁺"},{v:"Zn",fr:"Zn²⁺"},{v:"Al",fr:"Al³⁺"},{v:"Cl",fr:"Cl⁻"}]},
+             {k:"rea",fr:"Réactif (quelques gouttes)",ar:"الكاشف",
+              opts:[{v:"naoh",fr:"Soude"},{v:"agno3",fr:"Nitrate d'argent"}]}],
+      sliders:[],
+      /* le tableau validé : réactif, ion, couleur du précipité. Vide = aucun précipité visible. */
+      table:{naoh:{Cu:"bleu",Fe2:"vert",Fe3:"brun rouille",Zn:"blanc",Al:"blanc",Cl:""},
+             agno3:{Cu:"",Fe2:"",Fe3:"",Zn:"",Al:"",Cl:"blanc"}},
+      /* ce que chaque case dit, dans les mots des sources de la leçon */
+      say:function(p){
+        var T=SCENES.ions.table[p.rea]||{},col=T[p.ion]||"";
+        if(p.rea==="agno3"&&p.ion==="Cl")return {col:"blanc qui noircit",
+          obs:"Il se forme un précipité blanc qui noircit à la lumière.",
+          concl:"L'ion chlorure Cl⁻ est présent."};
+        if(!col)return {col:"aucun",
+          obs:"Aucun précipité visible.",
+          concl:"On ne conclut pas : un résultat négatif n'exclut pas tous les ions."};
+        if(col==="blanc")return {col:"blanc",
+          obs:"Il se forme un précipité blanc.",
+          concl:"Zn²⁺ ou Al³⁺ : la soude seule ne les distingue pas."};
+        var n={Cu:"Cu²⁺",Fe2:"Fe²⁺",Fe3:"Fe³⁺"}[p.ion]||"";
+        return {col:col,obs:"Il se forme un précipité "+col+".",concl:"L'ion "+n+" est présent."};
+      },
+      read:function(p){var o=SCENES.ions.say(p);return [["Précipité",o.col],["Observation",o.obs],["Conclusion",o.concl]]},
+      draw:function(p,tt){
+        var o=SCENES.ions.say(p);
+        var T=S.run?tt:9;                                  /* à l'arrêt, la scène montre le résultat */
+        /* la couleur du compte rendu est un mot : « brun rouille » est la même teinte que « rouille » */
+        var C={bleu:"#1F5FB0",vert:"#3E8E41",rouille:"#A8481F","brun rouille":"#A8481F",blanc:"#FFFFFF"}[o.col]||"";
+        /* un bord plus sombre que le dépôt : c'est lui qui l'ancre dans le liquide.
+           Sans lui, un précipité blanc sur un liquide pâle se lit comme un fond vide. */
+        var shade=function(hex,k){
+          if(!/^#[0-9A-Fa-f]{6}$/.test(hex))return MUT;
+          var n=parseInt(hex.slice(1),16),r=Math.round(((n>>16)&255)*k),g=Math.round(((n>>8)&255)*k),b=Math.round((n&255)*k);
+          return "rgb("+r+","+g+","+b+")";
+        };
+        var x=1.80,y0=1.15,y1=3.05,W=0.325;               /* W : la demi-largeur INTÉRIEURE du tube */
+        var o1="";
+        /* le tube : parois verticales, fond arrondi */
+        o1+='<path d="M'+(x-W-0.005)+' '+y0+' L'+(x-W-0.005)+' '+(y1-0.22)+' Q'+(x-W-0.005)+' '+y1+' '+x+' '+y1+' Q'+(x+W+0.005)+' '+y1+' '+(x+W+0.005)+' '+(y1-0.22)+' L'+(x+W+0.005)+' '+y0+'" fill="none" stroke="'+INK+'" stroke-width="0.022"/>';
+        /* la solution : le remplissage touche les parois, et la surface suit le même chemin */
+        var yS=1.70;
+        o1+='<path d="M'+(x-W)+' '+yS+' L'+(x-W)+' '+(y1-0.22)+' Q'+(x-W)+' '+y1+' '+x+' '+y1+' Q'+(x+W)+' '+y1+' '+(x+W)+' '+(y1-0.22)+' L'+(x+W)+' '+yS+' Z" fill="#EAF1FA" stroke="none"/>';
+        o1+='<line x1="'+(x-W)+'" y1="'+yS+'" x2="'+(x+W)+'" y2="'+yS+'" stroke="'+MUT+'" stroke-width="0.01"/>';
+        /* la pipette au-dessus du tube */
+        o1+='<rect x="'+(x-0.07)+'" y="0.42" width="0.14" height="0.46" rx="0.05" fill="#fff" stroke="'+INK+'" stroke-width="0.018"/>';
+        o1+='<path d="M'+(x-0.03)+' 0.88 L'+(x+0.03)+' 0.88 L'+(x+0.012)+' 1.02 L'+(x-0.012)+' 1.02 Z" fill="'+INK+'" stroke="none"/>';
+        /* les gouttes : trois, qui tombent pendant la lecture */
+        for(var i=0;i<3;i++){
+          var t0=i*0.18,pr=Math.max(0,Math.min(1,(T-t0)/0.45));
+          if(pr<=0||pr>=1)continue;
+          var gy=1.06+pr*0.62;
+          o1+='<circle cx="'+x+'" cy="'+gy.toFixed(3)+'" r="0.035" fill="'+ACC+'"/>';
+        }
+        /* le précipité : un dépôt posé sur le fond, et une turbidité fine au-dessus.
+           Des billes de tailles différentes au milieu du tube se lisaient comme des bulles. */
+        var pa=Math.max(0,Math.min(1,(T-0.6)/0.5));
+        if(C&&pa>0){
+          var fill=C, edge=shade(C,0.72);
+          if(o.col==="blanc qui noircit"){
+            var dk=Math.max(0,Math.min(1,(T-2.4)/1.2));
+            var g=Math.round(247-120*dk),b=Math.round(252-130*dk);
+            fill="rgb("+g+","+g+","+b+")";
+          }
+          o1+='<g opacity="'+pa.toFixed(2)+'">';
+          /* le dépôt : même courbe de fond que le tube, hauteur fixe */
+          var yD=y1-0.26;
+          o1+='<path d="M'+(x-W)+' '+yD+' L'+(x+W)+' '+yD+' L'+(x+W)+' '+(y1-0.22)+' Q'+(x+W)+' '+y1+' '+x+' '+y1+' Q'+(x-W)+' '+y1+' '+(x-W)+' '+(y1-0.22)+' Z" fill="'+fill+'" stroke="'+edge+'" stroke-width="0.008"/>';
+          /* un liseré gris sous la surface du dépôt, puis le trait qui sépare le solide du liquide */
+          if(o.col==="blanc"||o.col==="blanc qui noircit")
+            o1+='<rect x="'+(x-W)+'" y="'+(yD+0.008).toFixed(3)+'" width="'+(2*W).toFixed(3)+'" height="0.05" fill="#DFE6EE" stroke="none" opacity="0.9"/>';
+          o1+='<line x1="'+(x-W)+'" y1="'+yD+'" x2="'+(x+W)+'" y2="'+yD+'" stroke="'+shade(C,0.62)+'" stroke-width="0.014"/>';
+          /* la turbidité : particules de même rayon, réparties dans le bas */
+          for(var k=0;k<14;k++){
+            var fx=x-0.27+((k*61)%53)/53*0.54, fy=y1-0.34-((k*37)%46)/46*0.30;
+            o1+='<circle cx="'+fx.toFixed(3)+'" cy="'+fy.toFixed(3)+'" r="0.024" fill="'+fill+'" stroke="'+edge+'" stroke-width="0.008"/>';
+          }
+          o1+='</g>';
+        }
+        /* les deux phrases qui comptent, sous le tube */
+        o1+='<text x="1.80" y="3.34" text-anchor="middle" font-family="Arial" font-size="0.125" fill="'+INK+'">'+esc2(o.obs)+'</text>';
+        o1+='<text x="1.80" y="3.58" text-anchor="middle" font-family="Arial" font-size="0.125" fill="'+MUT+'">'+esc2(o.concl)+'</text>';
+        return o1;
+      }},
+    ohm:{fr:"Loi d'Ohm",ar:"قانون أوم",fam:"circuit",
+      /* la leçon qui parle de résistance ou d'ohms ouvre cette scène plutôt que celle des piles :
+         ici la tension est un curseur continu, pas un nombre de piles */
+      match:/loi d.?ohm|resistance electrique|effet de la resistance|mesure d.?une resistance|\bohm/,
+      sliders:[{k:"U",fr:"Tension",ar:"التوتر",min:0,max:12,step:0.5,val:6,unit:"V"},
+               {k:"R",fr:"Résistance",ar:"المقاومة",min:5,max:100,step:1,val:20,unit:"Ω"}],
+      read:function(p){var I=p.U/p.R;return [["I (A)",I.toFixed(3)],["P (W)",(p.U*I).toFixed(2)],["Q en 1 min (C)",(I*60).toFixed(1)]]},
+      /* le dessin de la scène vit dans la donnée : ajouter une scène ne touche pas au rendu */
+      draw:function(p,tt){
+        var I=p.U/p.R,P=p.U*I;
+        var ang=-0.9+1.8*Math.max(0,Math.min(1,I/1));      /* aiguille de l'ampèremètre : 1 A pleine échelle */
+        var br=Math.max(0,Math.min(1,P/10));                /* la lampe s'allume avec la puissance dissipée */
+        var x0=0.45,y0=1.00,x1=3.15,y1=2.90,o="";
+        o+='<rect x="'+x0+'" y="'+y0+'" width="'+(x1-x0).toFixed(2)+'" height="'+(y1-y0).toFixed(2)+'" fill="none" stroke="'+INK+'" stroke-width="0.02"/>';
+        /* la pile, sur le côté gauche : la plaque longue est le pôle plus */
+        o+='<rect x="'+(x0-0.07).toFixed(2)+'" y="1.84" width="0.14" height="0.26" fill="#fff" stroke="none"/>';
+        o+='<line x1="'+(x0-0.15).toFixed(2)+'" y1="1.88" x2="'+(x0+0.15).toFixed(2)+'" y2="1.88" stroke="'+INK+'" stroke-width="0.025"/>';
+        o+='<line x1="'+(x0-0.09).toFixed(2)+'" y1="2.08" x2="'+(x0+0.09).toFixed(2)+'" y2="2.08" stroke="'+INK+'" stroke-width="0.025"/>';
+        /* le résistor, sur le haut : le cadre du circuit est le chemin du courant */
+        o+='<rect x="1.47" y="'+(y0-0.11).toFixed(2)+'" width="0.66" height="0.22" fill="#fff" stroke="'+INK+'" stroke-width="0.02"/>';
+        /* l'ampèremètre, sur le côté droit */
+        o+='<circle cx="'+x1+'" cy="1.95" r="0.27" fill="#fff" stroke="'+INK+'" stroke-width="0.02"/>';
+        o+='<line x1="'+x1+'" y1="1.95" x2="'+(x1+0.20*Math.sin(ang)).toFixed(3)+'" y2="'+(1.95-0.20*Math.cos(ang)).toFixed(3)+'" stroke="'+ACC+'" stroke-width="0.02"/>';
+        o+='<circle cx="'+x1+'" cy="1.95" r="0.03" fill="'+INK+'"/>';
+        o+='<text x="'+x1+'" y="2.36" text-anchor="middle" font-family="Arial" font-size="0.11" fill="'+MUT+'">A</text>';
+        /* la lampe, en bas : elle éclaire selon la puissance */
+        var lum=Math.round(232+23*br), g=Math.round(232-40*br), b=Math.round(232-140*br);
+        o+='<circle cx="1.80" cy="'+y1+'" r="0.20" fill="rgb('+lum+','+g+','+b+')" stroke="'+INK+'" stroke-width="0.02"/>';
+        o+='<line x1="1.66" y1="'+(y1-0.14).toFixed(2)+'" x2="1.94" y2="'+(y1+0.14).toFixed(2)+'" stroke="'+MUT+'" stroke-width="0.012"/>';
+        o+='<line x1="1.94" y1="'+(y1-0.14).toFixed(2)+'" x2="1.66" y2="'+(y1+0.14).toFixed(2)+'" stroke="'+MUT+'" stroke-width="0.012"/>';
+        /* les trois valeurs qui changent quand il bouge un curseur */
+        o+='<text x="0.20" y="1.60" font-family="Arial" font-size="0.13" fill="'+INK+'">U = '+fr(p.U.toFixed(1))+' V</text>';
+        o+='<text x="1.80" y="'+(y0-0.18).toFixed(2)+'" text-anchor="middle" font-family="Arial" font-size="0.13" fill="'+INK+'">R = '+fr(p.R.toFixed(0))+' Ω</text>';
+        o+='<text x="3.15" y="1.55" text-anchor="end" font-family="Arial" font-size="0.13" fill="'+INK+'">I = '+fr(I.toFixed(3))+' A</text>';
+        o+='<text x="1.80" y="3.32" text-anchor="middle" font-family="Arial" font-size="0.13" fill="'+MUT+'">P = '+fr(P.toFixed(2))+' W</text>';
+        return o;
+      }},
   };
 
   /* --- quel document ouvre quelle scène --- */
   function sceneOf(d){
     var txt=String((d&&(d.md||d.title))||"");
     var t=egNorm?egNorm(txt):txt.toLowerCase();
+    /* une scène peut nommer son motif : ajouter une scène ne se fait pas dans cette fonction */
+    for(var _k in SCENES){if(SCENES[_k].match&&SCENES[_k].match.test(t))return _k}
     if(/chute libre|sans vitesse initiale/.test(t))return "chute";
     if(/projectile|vitesse initiale|portee|trajectoire/.test(t))return "projectile";
     if(/plan incline|frottement|glisse/.test(t))return "plan";
@@ -1523,6 +1601,8 @@ try{
   var INK="#12233a",MUT="#8b98a8",ACC="#0B3A8A";
 
   function sceneSvg(s,p,tt){
+    var _sd=SCENES[s];
+    if(_sd&&_sd.draw)return svgWrap(_sd.draw(p,tt));
     if(s==="chute"){
       var H=3.2,y=Math.max(0.2,p.h-0.5*p.g*tt*tt);
       var py=0.35+(3.2-y)/Math.max(p.h,0.001)*2.8;
@@ -1595,10 +1675,15 @@ try{
   window.simOpen=function(id,scene){
     S.doc=id;S.scene=scene||sceneOf(curDoc(id));S.t=0;S.run=false;
     var sc=SCENES[S.scene];if(!sc)return;
-    S.p={};for(var i=0;i<sc.sliders.length;i++)S.p[sc.sliders[i].k]=sc.sliders[i].val;
+    S.p={};
+    for(var i=0;i<(sc.sliders||[]).length;i++)S.p[sc.sliders[i].k]=sc.sliders[i].val;
+    for(var j=0;j<(sc.picks||[]).length;j++)S.p[sc.picks[j].k]=sc.picks[j].opts[0].v;
     PG="sim";render();
   };
-  window.simSet=function(k,v){S.p[k]=parseFloat(v);simPaint()};
+  window.simSet=function(k,v){
+    /* un curseur envoie un nombre, un choix envoie un mot : ne pas transformer « Cu » en NaN */
+    S.p[k]=/^-?\d+(\.\d+)?$/.test(String(v))?parseFloat(v):String(v);simPaint()};
+  window.simPick=function(k,v){S.p[k]=String(v);render()};
   window.simPlay=function(){
     var sc=SCENES[S.scene];if(!sc)return;
     if(S.run){S.run=false;cancelAnimationFrame(S.raf);simPaint();return}
@@ -1619,7 +1704,7 @@ try{
     var sc=SCENES[S.scene];if(!sc)return;
     var f=el("simfig"),r=el("simread");if(!f)return;
     f.innerHTML=sceneSvg(S.scene,S.p,S.t);
-    if(r){var rows=sc.read(S.p);r.innerHTML=rows.map(function(x){return '<div class="sec" style="display:flex;justify-content:space-between"><span class="mu">'+esc2(x[0])+'</span><b>'+esc2(fr(x[1]))+'</b></div>'}).join("")}
+    if(r){var rows=sc.read(S.p);r.innerHTML=rows.map(function(x){return '<div class="sec" style="display:flex;justify-content:space-between"><span class="mu">'+esc2(x[0])+'</span><b>'+esc2(val2(x[1]))+'</b></div>'}).join("")}
     var sl=document.querySelectorAll("#simsliders input[type=range]");
     for(var i=0;i<sl.length;i++){var k=sl[i].getAttribute("data-k");var lab=el("simv_"+k);if(lab)lab.textContent=String(S.p[k])}
   }
@@ -1627,7 +1712,16 @@ try{
   function pgSimScene(){
     var sc=SCENES[S.scene];if(!sc)return pgSim();
     var d=curDoc(S.doc);
-    var sl=sc.sliders.map(function(s){
+    var pk=(sc.picks||[]).map(function(g){
+      return '<div style="margin:10px 0"><div style="display:flex;justify-content:space-between"><span>'+esc2(L(g.fr,g.ar||g.fr))+'</span></div>'
+        +'<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">'
+        +g.opts.map(function(op){
+            var on=String(S.p[g.k])===String(op.v);
+            return '<button class="btn sm '+(on?'':'sec')+'" onclick="simPick(\''+g.k+'\',\''+op.v+'\')">'+esc2(op.fr)+'</button>';
+          }).join("")
+        +'</div></div>';
+    }).join("");
+    var sl=(sc.sliders||[]).map(function(s){
       return '<div style="margin:10px 0"><div style="display:flex;justify-content:space-between"><span>'+esc2(L(s.fr,s.ar))+'</span><b id="simv_'+s.k+'">'+S.p[s.k]+'</b></div>'
         +'<input type="range" data-k="'+s.k+'" min="'+s.min+'" max="'+s.max+'" step="'+s.step+'" value="'+S.p[s.k]+'" oninput="simSet(\''+s.k+'\',this.value)" style="width:100%"></div>';
     }).join("");
@@ -1637,9 +1731,11 @@ try{
       +'<div class="toolbar" style="gap:8px;margin:8px 0"><button class="btn sm" onclick="simPlay()">'+ic("play",16)+' '+esc2(L("Lecture","تشغيل"))+'</button>'
       +'<button class="btn sec sm" onclick="simReset()">'+ic("check",16)+' '+esc2(L("Remise à zéro","إعادة"))+'</button>'
       +'<button class="btn sec sm" onclick="simBack()">'+esc2(L("Autres simulations","محاكاة أخرى"))+'</button></div>'
-      +'<div id="simsliders">'+sl+'</div>'
-      +'<div id="simread" class="card" style="margin-top:10px">'+sc.read(S.p).map(function(x){return '<div class="sec" style="display:flex;justify-content:space-between"><span class="mu">'+esc2(x[0])+'</span><b>'+esc2(fr(x[1]))+'</b></div>'}).join("")+'</div>'
-      +'<p class="mu">'+esc2(L("La scène obéit aux curseurs. Rien n'est enregistré.","المشهد يتبع المؤشرات. لا شيء يُحفظ."))+'</p></div>';
+      +'<div id="simsliders">'+pk+sl+'</div>'
+      +'<div id="simread" class="card" style="margin-top:10px">'+sc.read(S.p).map(function(x){return '<div class="sec" style="display:flex;justify-content:space-between"><span class="mu">'+esc2(x[0])+'</span><b>'+esc2(val2(x[1]))+'</b></div>'}).join("")+'</div>'
+      +'<p class="mu">'+esc2((sc.picks&&sc.picks.length&&!(sc.sliders||[]).length)
+          ? L("La scène obéit à vos choix. Rien n'est enregistré.","المشهد يتبع اختياراتك. لا شيء يُحفظ.")
+          : L("La scène obéit aux curseurs. Rien n'est enregistré.","المشهد يتبع المؤشرات. لا شيء يُحفظ."))+'</p></div>';
   }
 
   window.pgSim=function(){
