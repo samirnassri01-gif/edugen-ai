@@ -1825,37 +1825,257 @@ try{
   /* une lecture peut être une phrase : la virgule décimale ne touche que les nombres */
   function val2(v){var t=String(v);return /^-?\d+(\.\d+)?([eE][-+]?\d+)?$/.test(t)?fr(t):t}
   function esc2(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+  /* une etiquette de releve peut porter un indice : u_C s'ecrit <sub>C</sub> et doit sortir
+     en indice des le premier rendu, pas seulement apres le premier repeint */
+  function rdLabel(s){return esc2(s).replace(/&lt;(\/?sub)&gt;/g,"<$1>")}
 
   /* --- les scènes : une par expérience, chacune avec ses curseurs --- */
   var SCENES={
     chute:{fr:"Chute libre",ar:"السقوط الحر",fam:"mecanique",
       sliders:[{k:"h",fr:"Hauteur",ar:"الارتفاع",min:0.5,max:5,step:0.1,val:2,unit:"m"},
                {k:"g",fr:"Gravité",ar:"الجاذبية",min:1.6,max:9.8,step:0.1,val:9.8,unit:"m/s²"}],
-      read:function(p){var t=Math.sqrt(2*p.h/p.g);return [["t (s)",t.toFixed(2)],["v (m/s)",(p.g*t).toFixed(2)],["y (m)",p.h.toFixed(1)]]}},
+      /* y est la hauteur OU SE TROUVE la bille a l'instant t, pas la hauteur de chute :
+         le panneau doit pouvoir dire ou elle est pendant la chute */
+      fall:function(p){var tf=Math.sqrt(2*p.h/p.g);return {tf:tf,vf:p.g*tf}},
+      read:function(p){
+        var f=SCENES.chute.fall(p),t=Math.min((S&&S.t!=null)?S.t:f.tf,f.tf);
+        return [["t (s)",fr(t.toFixed(2))+" / "+fr(f.tf.toFixed(2))],
+                ["y (m)",fr(Math.max(0,p.h-0.5*p.g*t*t).toFixed(2))],
+                ["v (m/s)",fr((p.g*t).toFixed(2))]];
+      },
+      draw:function(p,tt){
+        var f=SCENES.chute.fall(p),t=Math.min(tt||0,f.tf);
+        var y=Math.max(0,p.h-0.5*p.g*t*t),v=p.g*t;
+        var xc=0.95,yTop=0.55,yBot=3.05;
+        var py=yTop+(p.h-y)/Math.max(p.h,0.001)*(yBot-yTop);
+        var o="";
+        o+='<line x1="0.30" y1="'+yBot+'" x2="3.35" y2="'+yBot+'" stroke="'+INK+'" stroke-width="0.02"/>';
+        o+='<line x1="'+xc+'" y1="'+yTop+'" x2="'+xc+'" y2="'+yBot+'" stroke="'+MUT+'" stroke-width="0.01" stroke-dasharray="0.06 0.04"/>';
+        o+='<line x1="'+(xc-0.13).toFixed(2)+'" y1="'+yTop+'" x2="'+(xc+0.13).toFixed(2)+'" y2="'+yTop+'" stroke="'+MUT+'" stroke-width="0.014"/>';
+        o+='<text x="'+(xc-0.20).toFixed(2)+'" y="'+(yTop-0.05).toFixed(2)+'" text-anchor="end" font-family="Arial" font-size="0.12" fill="'+MUT+'">h = '+fr(p.h.toFixed(1))+' m</text>';
+        o+='<circle cx="'+xc+'" cy="'+py.toFixed(3)+'" r="0.15" fill="'+ACC+'"/>';
+        /* la vitesse, vers le bas, longueur proportionnelle a v */
+        var vmax=Math.max(f.vf,0.001),vl=0.10+0.55*(v/vmax);
+        var ax=xc,ay=py+0.22;
+        o+='<line x1="'+ax.toFixed(3)+'" y1="'+ay.toFixed(3)+'" x2="'+ax.toFixed(3)+'" y2="'+(ay+vl).toFixed(3)+'" stroke="#c0392b" stroke-width="0.016"/>';
+        o+='<polygon points="'+(ax).toFixed(3)+','+(ay+vl+0.07).toFixed(3)+' '+(ax-0.045).toFixed(3)+','+(ay+vl).toFixed(3)+' '+(ax+0.045).toFixed(3)+','+(ay+vl).toFixed(3)+'" fill="#c0392b"/>';
+        o+='<text x="'+(ax+0.08).toFixed(3)+'" y="'+(ay+vl+0.05).toFixed(3)+'" font-family="Arial" font-size="0.12" fill="#c0392b">v</text>';
+        /* ou en est la bille, ecrit sur le dessin */
+        o+='<text x="'+(xc+0.30).toFixed(2)+'" y="'+(py-0.02).toFixed(3)+'" font-family="Arial" font-size="0.13" fill="'+INK+'">y = '+fr(y.toFixed(2))+' m</text>';
+        o+='<text x="'+(xc+0.30).toFixed(2)+'" y="'+(py+0.20).toFixed(3)+'" font-family="Arial" font-size="0.11" fill="'+MUT+'">v = '+fr(v.toFixed(2))+' m/s</text>';
+        o+='<text x="0.30" y="0.30" font-family="Arial" font-size="0.115" fill="'+MUT+'">chute sans vitesse initiale · g = '+fr(p.g.toFixed(1))+' m/s²</text>';
+        return o;
+      }},
     projectile:{fr:"Projectile",ar:"قذيفة",fam:"mecanique",
       sliders:[{k:"v0",fr:"Vitesse initiale",ar:"السرعة الابتدائية",min:5,max:30,step:1,val:15,unit:"m/s"},
                {k:"a",fr:"Angle",ar:"الزاوية",min:15,max:75,step:5,val:45,unit:"°"},
                {k:"g",fr:"Gravité",ar:"الجاذبية",min:1.6,max:9.8,step:0.1,val:9.8,unit:"m/s²"}],
-      read:function(p){var r=Math.PI*p.a/180,vx=p.v0*Math.cos(r),vy=p.v0*Math.sin(r);
-        return [["portée (m)",(2*vx*vy/p.g).toFixed(1)],["hauteur max (m)",(vy*vy/(2*p.g)).toFixed(1)],["vol (s)",(2*vy/p.g).toFixed(2)]]}},
+      /* la trajectoire se lit a l'instant t : position et vitesse, pas seulement les valeurs finales */
+      flight:function(p){
+        var r=Math.PI*p.a/180,vx=p.v0*Math.cos(r),vy=p.v0*Math.sin(r);
+        return {r:r,vx:vx,vy:vy,T:2*vy/p.g,range:2*vx*vy/p.g,hmax:vy*vy/(2*p.g)};
+      },
+      read:function(p){
+        var f=SCENES.projectile.flight(p),t=Math.min((S&&S.t!=null)?S.t:f.T,f.T);
+        var x=f.vx*t,y=Math.max(0,f.vy*t-0.5*p.g*t*t);
+        var v=Math.sqrt(f.vx*f.vx+Math.pow(f.vy-p.g*t,2));
+        return [["t (s)",fr(t.toFixed(2))+" / "+fr(f.T.toFixed(2))],
+                ["x (m)",fr(x.toFixed(1))+" / "+fr(f.range.toFixed(1))],
+                ["y (m)",fr(y.toFixed(2))],
+                ["v (m/s)",fr(v.toFixed(1))]];
+      },
+      draw:function(p,tt){
+        var f=SCENES.projectile.flight(p),t=Math.min(tt||0,f.T);
+        var xm=Math.max(1,f.range),ym=Math.max(1,f.hmax);
+        var X=function(x){return 0.35+x/xm*2.95},Y=function(y){return 3.05-y/ym*2.35};
+        var o="",pts=[],k;
+        for(k=0;k<=60;k++){var tk=f.T*k/60;pts.push(X(f.vx*tk).toFixed(3)+","+Y(f.vy*tk-0.5*p.g*tk*tk).toFixed(3))}
+        o+='<line x1="0.25" y1="3.05" x2="3.40" y2="3.05" stroke="'+INK+'" stroke-width="0.02"/>';
+        o+='<line x1="0.25" y1="3.05" x2="0.25" y2="0.45" stroke="'+INK+'" stroke-width="0.02"/>';
+        o+='<polyline points="'+pts.join(" ")+'" fill="none" stroke="'+MUT+'" stroke-width="0.012" stroke-dasharray="0.06 0.04"/>';
+        /* la portee, marquee au sol */
+        o+='<line x1="'+X(f.range).toFixed(3)+'" y1="3.05" x2="'+X(f.range).toFixed(3)+'" y2="3.16" stroke="'+MUT+'" stroke-width="0.012"/>';
+        o+='<text x="'+X(f.range).toFixed(3)+'" y="3.32" text-anchor="middle" font-family="Arial" font-size="0.10" fill="'+MUT+'">'+fr(f.range.toFixed(1))+' m</text>';
+        /* le sommet */
+        o+='<line x1="'+X(f.range/2).toFixed(3)+'" y1="'+Y(f.hmax).toFixed(3)+'" x2="'+X(f.range/2).toFixed(3)+'" y2="3.05" stroke="'+MUT+'" stroke-width="0.008" stroke-dasharray="0.04 0.04"/>';
+        o+='<text x="'+(X(f.range/2)+0.06).toFixed(3)+'" y="'+(Y(f.hmax)-0.05).toFixed(3)+'" font-family="Arial" font-size="0.10" fill="'+MUT+'">'+fr(f.hmax.toFixed(1))+' m</text>';
+        var bx=X(f.vx*t),by=Y(Math.max(0,f.vy*t-0.5*p.g*t*t));
+        o+='<circle cx="'+bx.toFixed(3)+'" cy="'+by.toFixed(3)+'" r="0.10" fill="'+ACC+'"/>';
+        o+='<text x="0.35" y="0.30" font-family="Arial" font-size="0.115" fill="'+MUT+'">v₀ = '+fr(p.v0.toFixed(0))+' m/s · α = '+fr(p.a.toFixed(0))+'° · g = '+fr(p.g.toFixed(1))+' m/s²</text>';
+        o+='<text x="0.35" y="0.52" font-family="Arial" font-size="0.11" fill="'+INK+'">t = '+fr(t.toFixed(2))+' s</text>';
+        return o;
+      }},
     plan:{fr:"Plan incliné",ar:"مستوٍ مائل",fam:"mecanique",
+      /* Un seul coefficient de frottement, servi comme statique ET comme cinetique : c'est une
+         simplification de cours, et elle est ecrite sur le dessin pour qu'elle se voie. */
       sliders:[{k:"ang",fr:"Angle",ar:"الزاوية",min:10,max:45,step:1,val:25,unit:"°"},
                {k:"m",fr:"Masse",ar:"الكتلة",min:0.1,max:2,step:0.1,val:0.5,unit:"kg"},
-               {k:"f",fr:"Frottement",ar:"الاحتكاك",min:0,max:0.4,step:0.02,val:0,unit:""}],
-      read:function(p){var r=Math.PI*p.ang/180,a=9.8*(Math.sin(r)-p.f*Math.cos(r));
-        return [["a (m/s²)",a.toFixed(2)],["P (N)",(p.m*9.8).toFixed(2)],["f (N)",(p.f*p.m*9.8*Math.cos(r)).toFixed(2)]]}},
+               {k:"f",fr:"Frottement μ",ar:"الاحتكاك",min:0,max:0.4,step:0.02,val:0,unit:""}],
+      /* Deux cas, pas une formule qui peut devenir negative : sous tan α = μ le bloc ne bouge
+         pas, le frottement vaut m g sin α et le tient ; au-dessus il glisse avec
+         a = g(sin α - μ cos α) et part du haut du plan. */
+      state:function(p){
+        var r=Math.PI*p.ang/180,tanA=Math.tan(r),holds=(tanA<=p.f+1e-9);
+        return {r:r,tanA:tanA,holds:holds,
+                a:holds?0:9.8*(Math.sin(r)-p.f*Math.cos(r)),
+                P:p.m*9.8,fric:p.m*9.8*Math.sin(r)};
+      },
+      read:function(p){
+        var st=SCENES.plan.state(p),t=(S&&S.t!=null)?S.t:0,run=2.21;
+        if(st.holds)return [["a (m/s²)","0,00"],
+                            ["état","immobile : le frottement le tient"],
+                            ["f (N)",fr(st.fric.toFixed(2))],
+                            ["P (N)",fr(st.P.toFixed(2))]];
+        var x=Math.min(run,0.5*st.a*t*t),v=Math.min(Math.sqrt(2*st.a*run),st.a*t);
+        return [["a (m/s²)",fr(st.a.toFixed(2))],
+                ["v (m/s)",fr(v.toFixed(2))],
+                ["x (m)",fr(x.toFixed(2))+" / "+fr(run.toFixed(2))],
+                ["P (N)",fr(st.P.toFixed(2))]];
+      },
+      draw:function(p,tt){
+        var st=SCENES.plan.state(p),ang=st.r;
+        var x0=0.35,y0=3.05,Lp=2.55;
+        var x1=x0+Lp*Math.cos(ang),y1=y0-Lp*Math.sin(ang);
+        var ca=Math.cos(ang),sa=Math.sin(ang);
+        var bw=0.34,bh=0.22,sMax=Lp-bw-0.30;
+        /* le bloc part du haut du plan et descend : s est la distance qui lui reste a parcourir */
+        var s=st.holds?sMax:Math.max(0,sMax-0.5*st.a*(tt||0)*(tt||0));
+        /* point de contact au milieu de la face posee, puis centre du bloc le long de la normale
+           sortante (-sin, -cos) : le bloc est POSE sur le plan, il ne le traverse pas */
+        var px=x0+ca*(s+bw/2),py=y0-sa*(s+bw/2);
+        var cx=px-sa*(bh/2+0.006),cy=py-ca*(bh/2+0.006);
+        var o="";
+        o+='<polygon points="'+x0+','+y0+' '+x1.toFixed(3)+','+y1.toFixed(3)+' '+x1.toFixed(3)+','+y0+'" fill="#eef2f7" stroke="'+INK+'" stroke-width="0.018"/>';
+        /* l'angle, au pied du plan */
+        o+='<path d="M'+(x0+0.46).toFixed(3)+' '+y0+' A 0.46 0.46 0 0 0 '+(x0+0.46*ca).toFixed(3)+' '+(y0-0.46*sa).toFixed(3)+'" fill="none" stroke="'+MUT+'" stroke-width="0.015"/>';
+        o+='<text x="'+(x0+0.56).toFixed(3)+'" y="'+(y0+0.21).toFixed(3)+'" font-family="Arial" font-size="0.11" fill="'+MUT+'">α = '+p.ang+'°</text>';
+        o+='<g transform="rotate('+(-p.ang)+' '+cx.toFixed(3)+' '+cy.toFixed(3)+')"><rect x="'+(cx-bw/2).toFixed(3)+'" y="'+(cy-bh/2).toFixed(3)+'" width="'+bw+'" height="'+bh+'" fill="'+ACC+'"/></g>';
+        /* les forces partent du centre du bloc, tete en polygone ferme : aucune police d'arrowhead */
+        var arrow=function(dx,dy,len,col){
+          var ex=cx+dx*len,ey=cy+dy*len,h=0.06;
+          var bx=ex-dx*h,by=ey-dy*h,nx=-dy,ny=dx;
+          return '<line x1="'+cx.toFixed(3)+'" y1="'+cy.toFixed(3)+'" x2="'+bx.toFixed(3)+'" y2="'+by.toFixed(3)+'" stroke="'+col+'" stroke-width="0.016"/>'
+            +'<polygon points="'+ex.toFixed(3)+','+ey.toFixed(3)+' '+(bx+nx*h*0.45).toFixed(3)+','+(by+ny*h*0.45).toFixed(3)+' '+(bx-nx*h*0.45).toFixed(3)+','+(by-ny*h*0.45).toFixed(3)+'" fill="'+col+'"/>';
+        };
+        o+=arrow(0,1,0.42,"#c0392b");
+        o+='<text x="'+(cx+0.07).toFixed(3)+'" y="'+(cy+0.50).toFixed(3)+'" font-family="Arial" font-size="0.12" fill="#c0392b">P</text>';
+        o+=arrow(-sa,-ca,0.36,"#2c7a4b");
+        o+='<text x="'+(cx-sa*0.44+0.04).toFixed(3)+'" y="'+(cy-ca*0.44-0.05).toFixed(3)+'" font-family="Arial" font-size="0.12" fill="#2c7a4b">N</text>';
+        if(p.f>0){
+          var flen=0.16+0.24*Math.min(1,st.fric/Math.max(st.P,0.001));
+          o+=arrow(-ca,sa,flen,"#e67e22");
+          o+='<text x="'+(cx-ca*(flen+0.10)-0.02).toFixed(3)+'" y="'+(cy+sa*(flen+0.10)+0.02).toFixed(3)+'" font-family="Arial" font-size="0.12" fill="#e67e22">f</text>';
+        }
+        /* ce qui se passe, en mots : un bloc immobile doit dire pourquoi il l'est */
+        o+='<text x="0.25" y="0.28" font-family="Arial" font-size="0.115" fill="'+INK+'">μ = '+fr(p.f.toFixed(2))+' · tan α = '+fr(st.tanA.toFixed(2))+'</text>';
+        o+='<text x="0.25" y="0.48" font-family="Arial" font-size="0.115" fill="'+(st.holds?"#2c7a4b":"#c0392b")+'">'+(st.holds?"immobile : le frottement le tient":"le bloc glisse vers le bas")+'</text>';
+        o+='<text x="0.25" y="0.66" font-family="Arial" font-size="0.09" fill="'+MUT+'">μ sert de coefficient statique et cinétique</text>';
+        return o;
+      }},
     piles:{fr:"Piles et lampe",ar:"أعمدة ومصباح",fam:"circuit",
       sliders:[{k:"n",fr:"Piles",ar:"الأعمدة",min:1,max:4,step:1,val:2,unit:""},
                {k:"R",fr:"Résistance",ar:"المقاومة",min:5,max:50,step:1,val:15,unit:"Ω"}],
-      read:function(p){var U=1.5*p.n;return [["U (V)",U.toFixed(1)],["I (A)",(U/p.R).toFixed(3)],["P (W)",(U*U/p.R).toFixed(2)]]}},
+      read:function(p){var U=1.5*p.n,I=U/p.R;return [["U (V)",fr(U.toFixed(1))],["I (A)",fr(I.toFixed(3))],["P (W)",fr((U*I).toFixed(2))]]},
+      /* le fil est un seul chemin : la lampe et les piles sont posees DANS le fil,
+         pas flottantes dans un cadre. La lampe met un instant a s'allumer. */
+      draw:function(p,tt){
+        var n=p.n,U=1.5*n,I=U/p.R;
+        var ramp=(tt!=null&&tt>0)?Math.min(1,tt/1.2):1;
+        var b=Math.min(1,I/0.35)*ramp;
+        var x0=0.45,x1=3.15,y0=0.95,y1=2.95,xm=(x0+x1)/2;
+        var o="",lw=0.02;
+        /* le fil, en quatre troncons, avec les deux trous des composants */
+        o+='<line x1="'+x0+'" y1="'+y1+'" x2="'+x0+'" y2="'+y0+'" stroke="'+INK+'" stroke-width="'+lw+'"/>';
+        o+='<line x1="'+x1+'" y1="'+y0+'" x2="'+x1+'" y2="'+y1+'" stroke="'+INK+'" stroke-width="'+lw+'"/>';
+        o+='<line x1="'+x0+'" y1="'+y0+'" x2="'+(xm-0.22).toFixed(3)+'" y2="'+y0+'" stroke="'+INK+'" stroke-width="'+lw+'"/>';
+        o+='<line x1="'+(xm+0.22).toFixed(3)+'" y1="'+y0+'" x2="'+x1+'" y2="'+y0+'" stroke="'+INK+'" stroke-width="'+lw+'"/>';
+        var cw=0.30*n,cl=xm-cw/2;
+        o+='<line x1="'+x0+'" y1="'+y1+'" x2="'+cl.toFixed(3)+'" y2="'+y1+'" stroke="'+INK+'" stroke-width="'+lw+'"/>';
+        o+='<line x1="'+(cl+cw).toFixed(3)+'" y1="'+y1+'" x2="'+x1+'" y2="'+y1+'" stroke="'+INK+'" stroke-width="'+lw+'"/>';
+        /* les piles, en serie, sur le fil du bas : la plaque longue est le pole plus */
+        for(var c=0;c<n;c++){
+          var px=cl+c*0.30;
+          o+='<line x1="'+(px+0.10).toFixed(3)+'" y1="'+(y1-0.16)+'" x2="'+(px+0.10).toFixed(3)+'" y2="'+(y1+0.16)+'" stroke="'+INK+'" stroke-width="0.026"/>';
+          o+='<line x1="'+(px+0.20).toFixed(3)+'" y1="'+(y1-0.09)+'" x2="'+(px+0.20).toFixed(3)+'" y2="'+(y1+0.09)+'" stroke="'+INK+'" stroke-width="0.016"/>';
+        }
+        /* la lampe, sur le fil du haut */
+        o+='<circle cx="'+xm+'" cy="'+y0+'" r="0.22" fill="rgb('+Math.round(232+23*b)+','+Math.round(232-30*b)+','+Math.round(232-150*b)+')" stroke="'+INK+'" stroke-width="'+lw+'"/>';
+        o+='<line x1="'+(xm-0.10).toFixed(3)+'" y1="'+(y0-0.10)+'" x2="'+(xm+0.10).toFixed(3)+'" y2="'+(y0+0.10)+'" stroke="'+MUT+'" stroke-width="0.014"/>';
+        o+='<line x1="'+(xm+0.10).toFixed(3)+'" y1="'+(y0-0.10)+'" x2="'+(xm-0.10).toFixed(3)+'" y2="'+(y0+0.10)+'" stroke="'+MUT+'" stroke-width="0.014"/>';
+        if(b>0.05){
+          for(var q=0;q<3;q++){
+            var ang=-1.05+q*1.05,r1=0.30,r2=0.30+0.22*b;
+            o+='<line x1="'+(xm+r1*Math.sin(ang)).toFixed(3)+'" y1="'+(y0-r1*Math.cos(ang)).toFixed(3)+'" x2="'+(xm+r2*Math.sin(ang)).toFixed(3)+'" y2="'+(y0-r2*Math.cos(ang)).toFixed(3)+'" stroke="#E8A33D" stroke-width="0.016" opacity="'+b.toFixed(2)+'"/>';
+          }
+        }
+        o+='<text x="'+(x0+0.05)+'" y="'+(y0-0.34)+'" font-family="Arial" font-size="0.115" fill="'+INK+'">U = '+fr(U.toFixed(1))+' V · I = '+fr(I.toFixed(3))+' A</text>';
+        o+='<text x="'+(x0+0.05)+'" y="'+(y1+0.42)+'" font-family="Arial" font-size="0.105" fill="'+MUT+'">'+n+' pile'+(n>1?"s":"")+' en série · R = '+fr(p.R.toFixed(0))+' Ω · P = '+fr((U*I).toFixed(2))+' W</text>';
+        return o;
+      }},
     rotation:{fr:"Rotation",ar:"الدوران",fam:"mecanique",
       sliders:[{k:"T",fr:"Période",ar:"الدور",min:0.2,max:4,step:0.1,val:1,unit:"s"}],
-      read:function(p){return [["ω (rad/s)",(2*Math.PI/p.T).toFixed(2)],["N (tr/s)",(1/p.T).toFixed(2)]]}},
+      read:function(p){
+        var t=(S&&S.t!=null)?S.t:0,w=2*Math.PI/p.T;
+        return [["ω (rad/s)",fr(w.toFixed(2))],
+                ["N (tr/s)",fr((1/p.T).toFixed(2))],
+                ["θ (rad)",fr((w*t).toFixed(2))]];
+      },
+      draw:function(p,tt){
+        var w=2*Math.PI/p.T,th=w*(tt||0),cx=1.80,cy=2.05,R=1.05;
+        var px=cx+R*Math.cos(-th),py=cy+R*Math.sin(-th);
+        var o="";
+        o+='<circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" fill="none" stroke="'+INK+'" stroke-width="0.02"/>';
+        o+='<circle cx="'+cx+'" cy="'+cy+'" r="0.05" fill="'+INK+'"/>';
+        /* l'angle parcouru, dessine depuis l'horizontale */
+        var sw=Math.min(th,2*Math.PI),ax=cx+0.42*Math.cos(-sw/2),ay=cy+0.42*Math.sin(-sw/2);
+        if(sw>0.05)o+='<path d="M'+(cx+0.42)+' '+cy+' A 0.42 0.42 0 '+(sw>Math.PI?1:0)+' 0 '+ax.toFixed(3)+' '+ay.toFixed(3)+'" fill="none" stroke="'+MUT+'" stroke-width="0.012"/>';
+        o+='<line x1="'+cx+'" y1="'+cy+'" x2="'+px.toFixed(3)+'" y2="'+py.toFixed(3)+'" stroke="'+ACC+'" stroke-width="0.03"/>';
+        o+='<circle cx="'+px.toFixed(3)+'" cy="'+py.toFixed(3)+'" r="0.075" fill="'+ACC+'"/>';
+        /* la vitesse du point, tangente au cercle, dans le sens du mouvement */
+        var tx=-Math.sin(-th),ty=Math.cos(-th);
+        var ex=px+tx*0.42,ey=py+ty*0.42,bx2=ex-tx*0.07,by2=ey-ty*0.07,nx=-ty,ny=tx;
+        o+='<line x1="'+px.toFixed(3)+'" y1="'+py.toFixed(3)+'" x2="'+bx2.toFixed(3)+'" y2="'+by2.toFixed(3)+'" stroke="#c0392b" stroke-width="0.016"/>';
+        o+='<polygon points="'+ex.toFixed(3)+','+ey.toFixed(3)+' '+(bx2+nx*0.03).toFixed(3)+','+(by2+ny*0.03).toFixed(3)+' '+(bx2-nx*0.03).toFixed(3)+','+(by2-ny*0.03).toFixed(3)+'" fill="#c0392b"/>';
+        o+='<text x="'+(ex+0.04).toFixed(3)+'" y="'+(ey-0.04).toFixed(3)+'" font-family="Arial" font-size="0.11" fill="#c0392b">v</text>';
+        o+='<text x="'+(cx+0.46).toFixed(3)+'" y="'+(cy-0.06).toFixed(3)+'" font-family="Arial" font-size="0.10" fill="'+MUT+'">θ</text>';
+        o+='<text x="'+cx+'" y="3.55" text-anchor="middle" font-family="Arial" font-size="0.115" fill="'+INK+'">T = '+fr(p.T.toFixed(1))+' s · ω = '+fr(w.toFixed(2))+' rad/s</text>';
+        return o;
+      }},
     gravite:{fr:"Attraction universelle",ar:"التجاذب الكوني",fam:"mecanique",
       sliders:[{k:"m1",fr:"Masse 1",ar:"الكتلة 1",min:1,max:100,step:1,val:50,unit:"kg"},
                {k:"m2",fr:"Masse 2",ar:"الكتلة 2",min:1,max:100,step:1,val:50,unit:"kg"},
                {k:"d",fr:"Distance",ar:"المسافة",min:0.5,max:5,step:0.1,val:2,unit:"m"}],
-      read:function(p){var F=6.67e-11*p.m1*p.m2/(p.d*p.d);return [["F (N)",F.toExponential(2)],["d² (m²)",(p.d*p.d).toFixed(2)]]}},
+      read:function(p){var F=6.67e-11*p.m1*p.m2/(p.d*p.d);
+        return [["F (N)",fr(F.toExponential(2))],["d² (m²)",fr((p.d*p.d).toFixed(2))]]},
+      /* les deux forces sont le sujet de la scene : elles sont dessinees, de meme longueur,
+         opposees, une sur chaque masse */
+      draw:function(p,tt){
+        var G=6.67e-11,F=G*p.m1*p.m2/(p.d*p.d);
+        var Fmax=G*100*100/(0.5*0.5);
+        var d=p.d,xa=1.80-(0.36+d/5*0.92),xb=1.80+(0.36+d/5*0.92);
+        var r1=0.10+0.0015*p.m1,r2=0.10+0.0015*p.m2;
+        var len=0.26+0.42*Math.pow(Math.min(1,F/Fmax),0.34);
+        var o="";
+        o+='<circle cx="'+xa.toFixed(3)+'" cy="2.15" r="'+r1.toFixed(3)+'" fill="'+ACC+'"/>';
+        o+='<circle cx="'+xb.toFixed(3)+'" cy="2.15" r="'+r2.toFixed(3)+'" fill="#c0392b"/>';
+        /* la distance, entre les deux bords */
+        o+='<line x1="'+(xa+r1).toFixed(3)+'" y1="2.62" x2="'+(xb-r2).toFixed(3)+'" y2="2.62" stroke="'+MUT+'" stroke-width="0.012"/>';
+        o+='<text x="1.80" y="2.80" text-anchor="middle" font-family="Arial" font-size="0.11" fill="'+MUT+'">d = '+fr(d.toFixed(1))+' m</text>';
+        /* la force sur chaque masse, dirigee vers l'autre, tete en polygone */
+        var arrow=function(x,y,dx,dy,l,col){
+          var ex=x+dx*l,ey=y+dy*l,h=0.07;
+          var bx=ex-dx*h,by=ey-dy*h,nx=-dy,ny=dx;
+          return '<line x1="'+x.toFixed(3)+'" y1="'+y.toFixed(3)+'" x2="'+bx.toFixed(3)+'" y2="'+by.toFixed(3)+'" stroke="'+col+'" stroke-width="0.016"/>'
+            +'<polygon points="'+ex.toFixed(3)+','+ey.toFixed(3)+' '+(bx+nx*h*0.45).toFixed(3)+','+(by+ny*h*0.45).toFixed(3)+' '+(bx-nx*h*0.45).toFixed(3)+','+(by-ny*h*0.45).toFixed(3)+'" fill="'+col+'"/>';
+        };
+        o+=arrow(xa,2.15,1,0,len,"#2c7a4b");
+        o+=arrow(xb,2.15,-1,0,len,"#2c7a4b");
+        o+='<text x="'+(xa-r1-0.02).toFixed(3)+'" y="'+(2.15-len-0.08).toFixed(3)+'" text-anchor="middle" font-family="Arial" font-size="0.11" fill="#2c7a4b">F</text>';
+        o+='<text x="'+(xb+r2+0.02).toFixed(3)+'" y="'+(2.15-len-0.08).toFixed(3)+'" text-anchor="middle" font-family="Arial" font-size="0.11" fill="#2c7a4b">F</text>';
+        o+='<text x="1.80" y="3.42" text-anchor="middle" font-family="Arial" font-size="0.115" fill="'+INK+'">F = '+fr(F.toExponential(2))+' N</text>';
+        o+='<text x="1.80" y="0.42" text-anchor="middle" font-family="Arial" font-size="0.10" fill="'+MUT+'">rien ne bouge à l\u2019écran : à ces masses le déplacement est invisible</text>';
+        return o;
+      }},
     ions:{fr:"Tests d'identification des ions",ar:"اختبار الكشف عن الأيونات",fam:"chimie",
       /* la leçon des tests d'identification ouvre cette scène */
       match:/tests? d.?identification|identification des ions|reconnaissance des ions/,
@@ -1909,9 +2129,9 @@ try{
         }
         return rows;
       },
-      draw:function(p,tt){
+      draw:function(p,tt,vid){
         var o=SCENES.ions.say(p);
-        var T=S.run?tt:9;                                  /* à l'arrêt, la scène montre le résultat */
+        var T=vid?tt:(S.run?tt:9);                         /* à l'arrêt, la scène montre le résultat ; dans le clip elle joue */
         /* la couleur du compte rendu est un mot : « brun rouille » est la même teinte que « rouille » */
         var C={bleu:"#1F5FB0",vert:"#3E8E41",rouille:"#A8481F","brun rouille":"#A8481F",blanc:"#F2EFE7","blanc noirci":"#3C3C3E","blanc qui noircit":"#F2EFE7"}[o.col]||"";
         /* un bord plus sombre que le dépôt : c'est lui qui l'ancre dans le liquide.
@@ -2035,8 +2255,9 @@ try{
       /* le dessin de la scène vit dans la donnée : ajouter une scène ne touche pas au rendu */
       draw:function(p,tt){
         var I=p.U/p.R,P=p.U*I;
-        var ang=-0.9+1.8*Math.max(0,Math.min(1,I/1));      /* aiguille de l'ampèremètre : 1 A pleine échelle */
-        var br=Math.max(0,Math.min(1,P/10));                /* la lampe s'allume avec la puissance dissipée */
+        var ramp=(tt!=null&&tt>0)?Math.min(1,tt/0.9):1;    /* à l'arrêt la lecture est posée, dans le clip elle se pose */
+        var ang=(-0.9+1.8*Math.max(0,Math.min(1,I/1)))*ramp; /* aiguille de l'ampèremètre : 1 A pleine échelle */
+        var br=Math.max(0,Math.min(1,P/10))*ramp;            /* la lampe s'allume avec la puissance dissipée */
         var x0=0.45,y0=1.00,x1=3.15,y1=2.90,o="";
         o+='<rect x="'+x0+'" y="'+y0+'" width="'+(x1-x0).toFixed(2)+'" height="'+(y1-y0).toFixed(2)+'" fill="none" stroke="'+INK+'" stroke-width="0.02"/>';
         /* la pile, sur le côté gauche : la plaque longue est le pôle plus */
@@ -2071,17 +2292,17 @@ try{
       /* une seule constante de temps, deux phases : K ferme puis K ouvert */
       read:function(p){
         var tau=p.R*p.C/1000;
-        var ph=((S&&S.t)?S.t:0)%(12*tau),chg=ph<6*tau,t1=chg?ph:ph-6*tau;
+        var ph=((S&&S.t!=null)?S.t:0)%(12*tau),chg=ph<6*tau,t1=chg?ph:ph-6*tau;
         /* u_C est CONTINU a l'ouverture de K : la decharge part de la ou la charge est arrivee,
            E(1-e^-6), et non de E ; c'est i qui saute, pas la tension */
         var u6=p.E*(1-Math.exp(-6));
         var uc=chg?p.E*(1-Math.exp(-t1/tau)):u6*Math.exp(-t1/tau);
         var i=chg?(p.E/(p.R*1000))*Math.exp(-t1/tau):-(u6/(p.R*1000))*Math.exp(-t1/tau);
-        return [["τ = R·C",(tau*1000).toFixed(1)+" ms"],
+        return [["τ = R·C",fr((tau*1000).toFixed(1))+" ms"],
                 ["phase",chg?"charge (K fermé)":"décharge (K ouvert)"],
-                ["u<sub>C</sub>",uc.toFixed(2)+" V"],
-                ["i",(i*1000).toFixed(3)+" mA"],
-                ["u<sub>C</sub> à 5τ",(p.E*(1-Math.exp(-5))).toFixed(2)+" V"]];
+                ["u<sub>C</sub>",fr(uc.toFixed(2))+" V"],
+                ["i",fr((i*1000).toFixed(3))+" mA"],
+                ["u<sub>C</sub> à 5τ",fr((p.E*(1-Math.exp(-5))).toFixed(2))+" V"]];
       },
       /* le circuit a gauche, l'oscilloscope a droite : une seule scene, deux vues du meme montage */
       draw:function(p,tt){
@@ -2169,73 +2390,9 @@ try{
   }
   var INK="#12233a",MUT="#8b98a8",ACC="#0B3A8A";
 
-  function sceneSvg(s,p,tt){
+  function sceneSvg(s,p,tt,vid){
     var _sd=SCENES[s];
-    if(_sd&&_sd.draw)return svgWrap(_sd.draw(p,tt));
-    if(s==="chute"){
-      var H=3.2,y=Math.max(0.2,p.h-0.5*p.g*tt*tt);
-      var py=0.35+(3.2-y)/Math.max(p.h,0.001)*2.8;
-      var s1=Math.max(0.35,Math.min(3.15,py));
-      return svgWrap('<line x1="0.3" y1="3.35" x2="3.3" y2="3.35" stroke="'+INK+'" stroke-width="0.02"/>'
-        +'<line x1="0.55" y1="0.35" x2="0.55" y2="3.35" stroke="'+MUT+'" stroke-width="0.01" stroke-dasharray="0.06 0.04"/>'
-        +'<circle cx="1.75" cy="'+s1.toFixed(3)+'" r="0.16" fill="'+ACC+'"/>'
-        +'<text x="1.95" y="'+(s1-0.2).toFixed(3)+'" font-family="Arial" font-size="0.15" fill="'+INK+'">y = '+y.toFixed(2)+' m</text>'
-        +'<text x="0.6" y="0.28" font-family="Arial" font-size="0.13" fill="'+MUT+'">h = '+p.h.toFixed(1)+' m</text>');
-    }
-    if(s==="projectile"){
-      var r=Math.PI*p.a/180,vx=p.v0*Math.cos(r),vy=p.v0*Math.sin(r),T=2*vy/p.g;
-      var xm=Math.max(1,vx*T),ym=Math.max(1,vy*vy/(2*p.g));
-      var X=function(x){return 0.3+x/xm*3.0},Y=function(y){return 3.3-y/ym*2.6};
-      var pts=[];for(var k=0;k<=60;k++){var tk=T*k/60;pts.push(X(vx*tk).toFixed(3)+","+Y(vy*tk-0.5*p.g*tk*tk).toFixed(3))}
-      var tx=Math.min(tt,T),bx=X(vx*tx),by=Y(vy*tx-0.5*p.g*tx*tx);
-      return svgWrap('<line x1="0.2" y1="3.3" x2="3.4" y2="3.3" stroke="'+INK+'" stroke-width="0.02"/>'
-        +'<polyline points="'+pts.join(" ")+'" fill="none" stroke="'+MUT+'" stroke-width="0.012" stroke-dasharray="0.06 0.04"/>'
-        +'<circle cx="'+bx.toFixed(3)+'" cy="'+by.toFixed(3)+'" r="0.11" fill="'+ACC+'"/>'
-        +'<text x="0.25" y="0.3" font-family="Arial" font-size="0.13" fill="'+MUT+'">v₀ = '+p.v0+' m/s · '+p.a+'°</text>');
-    }
-    if(s==="plan"){
-      var ang=Math.PI*p.ang/180,x0=0.35,y0=3.05,L=2.5;
-      var x1=x0+L*Math.cos(ang),y1=y0-L*Math.sin(ang);
-      var a=9.8*(Math.sin(ang)-p.f*Math.cos(ang));
-      var prog=Math.min(1,0.5*a*tt*tt/L);
-      var bx=x0+(x1-x0)*prog,by=y0+(y1-y0)*prog;
-      var nx=Math.sin(ang),ny=Math.cos(ang);          /* normale au plan, vers le haut */
-      var cxb=bx+nx*0.13,cyb=by-ny*0.13;              /* centre du bloc, posé sur le plan */
-      return svgWrap('<polygon points="'+x0+','+y0+' '+x1.toFixed(3)+','+y1.toFixed(3)+' '+x1.toFixed(3)+','+y0+'" fill="#eef2f7" stroke="'+INK+'" stroke-width="0.018"/>'
-        +'<g transform="rotate('+(-p.ang)+' '+cxb.toFixed(3)+' '+cyb.toFixed(3)+')"><rect x="'+(cxb-0.15).toFixed(3)+'" y="'+(cyb-0.13).toFixed(3)+'" width="0.30" height="0.26" fill="'+ACC+'"/></g>'
-        +'<line x1="'+cxb.toFixed(3)+'" y1="'+cyb.toFixed(3)+'" x2="'+cxb.toFixed(3)+'" y2="'+(cyb+0.34).toFixed(3)+'" stroke="#c0392b" stroke-width="0.022"/>'
-        +'<text x="'+(cxb+0.06).toFixed(3)+'" y="'+(cyb+0.42).toFixed(3)+'" font-family="Arial" font-size="0.12" fill="#c0392b">P</text>'
-        +(p.f>0?('<line x1="'+cxb.toFixed(3)+'" y1="'+(cyb+0.02).toFixed(3)+'" x2="'+(cxb-0.36*Math.cos(ang)).toFixed(3)+'" y2="'+(cyb+0.02+0.36*Math.sin(ang)).toFixed(3)+'" stroke="#e67e22" stroke-width="0.022"/><text x="'+(cxb-0.42*Math.cos(ang)).toFixed(3)+'" y="'+(cyb+0.10+0.42*Math.sin(ang)).toFixed(3)+'" font-family="Arial" font-size="0.12" fill="#e67e22">f</text>'):"")
-        +'<text x="0.25" y="0.28" font-family="Arial" font-size="0.13" fill="'+MUT+'">α = '+p.ang+'° · '+(p.f>0?"avec frottement":"sans frottement")+'</text>');
-    }
-    if(s==="piles"){
-      var n=p.n,U=1.5*n,I=U/p.R,bright=Math.min(1,I/0.35);
-      /* les piles sont posées SUR le fil du bas, pas au milieu du cadre */
-      var cells="",cx0=1.75-(n*0.30)/2;
-      for(var c=0;c<n;c++){cells+='<rect x="'+(cx0+c*0.30).toFixed(3)+'" y="3.02" width="0.22" height="0.28" fill="#fff" stroke="'+INK+'" stroke-width="0.02"/><line x1="'+(cx0+c*0.30+0.06).toFixed(3)+'" y1="3.08" x2="'+(cx0+c*0.30+0.06).toFixed(3)+'" y2="3.24" stroke="'+INK+'" stroke-width="0.02"/><line x1="'+(cx0+c*0.30+0.16).toFixed(3)+'" y1="3.10" x2="'+(cx0+c*0.30+0.16).toFixed(3)+'" y2="3.22" stroke="'+INK+'" stroke-width="0.012"/>'}
-      return svgWrap('<rect x="0.3" y="0.7" width="3.0" height="2.6" fill="none" stroke="'+INK+'" stroke-width="0.02"/>'
-        +'<circle cx="1.0" cy="1.3" r="0.28" fill="#ffe9a8" opacity="'+bright.toFixed(2)+'"/>'
-        +'<circle cx="1.0" cy="1.3" r="0.18" fill="'+(bright>0.4?"#f1c40f":"#d8d8d8")+'" stroke="'+INK+'" stroke-width="0.02"/>'
-        +cells
-        +'<text x="1.0" y="1.95" text-anchor="middle" font-family="Arial" font-size="0.13" fill="'+INK+'">U = '+U.toFixed(1)+' V · I = '+I.toFixed(3)+' A</text>'
-        +'<text x="1.0" y="0.55" text-anchor="middle" font-family="Arial" font-size="0.13" fill="'+MUT+'">'+n+' pile'+(n>1?"s":"")+' · R = '+p.R+' Ω</text>');
-    }
-    if(s==="rotation"){
-      var w=2*Math.PI/p.T,ang2=w*tt;
-      return svgWrap('<circle cx="1.8" cy="2.2" r="1.1" fill="none" stroke="'+INK+'" stroke-width="0.02"/>'
-        +'<line x1="1.8" y1="2.2" x2="'+(1.8+1.0*Math.cos(ang2)).toFixed(3)+'" y2="'+(2.2-1.0*Math.sin(ang2)).toFixed(3)+'" stroke="'+ACC+'" stroke-width="0.03"/>'
-        +'<circle cx="1.8" cy="2.2" r="0.06" fill="'+INK+'"/>'
-        +'<text x="1.8" y="3.6" text-anchor="middle" font-family="Arial" font-size="0.13" fill="'+MUT+'">T = '+p.T.toFixed(1)+' s</text>');
-    }
-    if(s==="gravite"){
-      var F=6.67e-11*p.m1*p.m2/(p.d*p.d),d=p.d;
-      var xa=1.8-d/5*1.2,xb=1.8+d/5*1.2;
-      return svgWrap('<circle cx="'+xa.toFixed(3)+'" cy="2.2" r="'+(0.12+0.0016*p.m1).toFixed(3)+'" fill="'+ACC+'"/>'
-        +'<circle cx="'+xb.toFixed(3)+'" cy="2.2" r="'+(0.12+0.0016*p.m2).toFixed(3)+'" fill="#c0392b"/>'
-        +'<line x1="'+(xa+0.2).toFixed(3)+'" y1="2.2" x2="'+(xb-0.2).toFixed(3)+'" y2="2.2" stroke="'+MUT+'" stroke-width="0.012" stroke-dasharray="0.06 0.04"/>'
-        +'<text x="1.8" y="2.0" text-anchor="middle" font-family="Arial" font-size="0.12" fill="'+MUT+'">d = '+d.toFixed(1)+' m</text>'
-        +'<text x="1.8" y="3.4" text-anchor="middle" font-family="Arial" font-size="0.13" fill="'+INK+'">F = '+F.toExponential(2)+' N</text>');
-    }
+    if(_sd&&_sd.draw)return svgWrap(_sd.draw(p,tt,vid));
     return "";
   }
 
@@ -2364,17 +2521,29 @@ window.simVideo=function(){
   cv.style.cssText="position:fixed;left:-10000px;top:0;width:720px;height:760px";
   document.body.appendChild(cv);
   var cx=cv.getContext("2d");
-  var dur=(S.scene==="chute"||S.scene==="projectile"||S.scene==="plan")?4.0:5.0;
-  /* la video doit couvrir le cycle entier : une charge lente filmee cinq secondes ne montre
-     que le debut de la courbe */
-  var tScale=1;
-  if(S.scene==="rc"&&SCENES.rc){
-    var tauV=(S.p.R*S.p.C)/1000;
-    /* le clip dure ce qu'il faut pour couvrir un cycle entier, et le temps passe dans la
-       scene est normalise : quel que soit le reglage, la video va de 0 a 12 tau */
-    dur=Math.max(4,Math.min(30,12*tauV));
-    tScale=(12*tauV)/dur;
+  /* la video couvre ce qui se passe dans la scene, pas un nombre de secondes fixe :
+     une charge lente filmee cinq secondes ne montrerait que le debut de la courbe */
+  var cyc=null;
+  if(S.scene==="rc"&&SCENES.rc)cyc=12*((S.p.R*S.p.C)/1000);
+  else if(S.scene==="chute"&&SCENES.chute)cyc=SCENES.chute.fall(S.p).tf;
+  else if(S.scene==="projectile"&&SCENES.projectile)cyc=SCENES.projectile.flight(S.p).T;
+  else if(S.scene==="plan"&&SCENES.plan){var _st=SCENES.plan.state(S.p);cyc=_st.holds?0:Math.sqrt(2*2.21/Math.max(_st.a,1e-6))}
+  else if(S.scene==="rotation")cyc=S.p.T;
+  else if(S.scene==="ohm")cyc=1.2;
+  else if(S.scene==="piles")cyc=1.4;
+  else if(S.scene==="ions")cyc=1.6;
+  if(cyc!==null&&cyc<=0){
+    try{toast(T("Cette scene ne bouge pas dans cet etat : il n'y a rien a enregistrer.","المشهد لا يتحرك في هذه الحالة."))}catch(e){}
+    if(btn){btn.disabled=false;btn.textContent=T("Vidéo","فيديو")}
+    return;
   }
+  if(cyc===null){
+    try{toast(T("Cette scene ne bouge pas : il n'y a rien a enregistrer.","المشهد لا يتحرك."))}catch(e){}
+    if(btn){btn.disabled=false;btn.textContent=T("Vidéo","فيديو")}
+    return;
+  }
+  var dur=Math.max(3,Math.min(20,cyc));
+  var tScale=cyc/dur;
   var stream=cv.captureStream(25);
   var rec=null,chunks=[];
   try{rec=new MediaRecorder(stream,{mimeType:"video/mp4;codecs=avc1",videoBitsPerSecond:4000000})}
@@ -2390,7 +2559,7 @@ window.simVideo=function(){
     /* sceneSvg rend un fragment pour la page, sans xmlns et avec width="100%" :
        une image SVG autonome a besoin de l'espace de noms et d'une taille en pixels,
        sinon elle ne se charge pas et la vidéo sortait vide */
-    var svg=sceneSvg(S.scene,S.p,tt*tScale).replace(/^<svg([^>]*)>/,function(m,at){
+    var svg=sceneSvg(S.scene,S.p,tt*tScale,true).replace(/^<svg([^>]*)>/,function(m,at){
       at=String(at).replace(/\s(?:width|height|style)="[^"]*"/g,"");
       return '<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'"'+at+'>';
     });
@@ -2427,7 +2596,7 @@ window.simVideo=function(){
     var sc=SCENES[S.scene];if(!sc)return;
     var f=el("simfig"),r=el("simread");if(!f)return;
     f.innerHTML=sceneSvg(S.scene,S.p,S.t);
-    if(r){var rows=sc.read(S.p);r.innerHTML=rows.map(function(x){return '<div class="sec" style="display:flex;justify-content:space-between"><span class="mu">'+esc2(x[0]).replace(/&lt;(\/?sub)&gt;/g,"<$1>")+'</span><b>'+esc2(val2(x[1]))+'</b></div>'}).join("")}
+    if(r){var rows=sc.read(S.p);r.innerHTML=rows.map(function(x){return '<div class="sec" style="display:flex;justify-content:space-between"><span class="mu">'+rdLabel(x[0])+'</span><b>'+esc2(val2(x[1]))+'</b></div>'}).join("")}
     var sl=document.querySelectorAll("#simsliders input[type=range]");
     for(var i=0;i<sl.length;i++){var k=sl[i].getAttribute("data-k");var lab=el("simv_"+k);if(lab)lab.textContent=String(S.p[k])}
   }
@@ -2456,7 +2625,7 @@ window.simVideo=function(){
       +'<button class="btn sec sm" id="simvidbtn" onclick="simVideo()">'+ic("download",16)+' '+esc2(L("Vidéo","فيديو"))+'</button>'
       +'<button class="btn sec sm" onclick="simBack()">'+esc2(L("Autres simulations","محاكاة أخرى"))+'</button></div>'
       +'<div id="simsliders">'+pk+sl+'</div>'
-      +'<div id="simread" class="card" style="margin-top:10px">'+sc.read(S.p).map(function(x){return '<div class="sec" style="display:flex;justify-content:space-between"><span class="mu">'+esc2(x[0])+'</span><b>'+esc2(val2(x[1]))+'</b></div>'}).join("")+'</div>'
+      +'<div id="simread" class="card" style="margin-top:10px">'+sc.read(S.p).map(function(x){return '<div class="sec" style="display:flex;justify-content:space-between"><span class="mu">'+rdLabel(x[0])+'</span><b>'+esc2(val2(x[1]))+'</b></div>'}).join("")+'</div>'
       +'<p class="mu">'+esc2((sc.picks&&sc.picks.length&&!(sc.sliders||[]).length)
           ? L("La scène obéit à vos choix. Rien n'est enregistré.","المشهد يتبع اختياراتك. لا شيء يُحفظ.")
           : L("La scène obéit aux curseurs. Rien n'est enregistré.","المشهد يتبع المؤشرات. لا شيء يُحفظ."))+'</p></div>';
