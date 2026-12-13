@@ -559,13 +559,16 @@ function egFigFix(svg){
         body+='<tspan x="'+cx.toFixed(4)+'" y="'+yy.toFixed(4)+'" font-size="'+sz+'">'+
               o.c.replace(/&/g,"&amp;").replace(/</g,"&lt;")+'</tspan>';
         if(o.vec){
-          const ax=cx+w/2, ay=Y-0.95*S, h=0.085*S, L=0.26*S;
+          const ax=cx+0.28*S, ay=Y-0.98*S, h=0.09*S, L=0.40*S;
           arrows+='<line x1="'+(ax-L).toFixed(4)+'" y1="'+ay.toFixed(4)+'" x2="'+(ax+L*0.40).toFixed(4)+'" y2="'+ay.toFixed(4)+'" stroke="'+COL+'" stroke-width="'+(0.05*S).toFixed(4)+'" stroke-linecap="round"/>'+
                   '<polygon points="'+(ax+L).toFixed(4)+','+ay.toFixed(4)+' '+(ax+L*0.30).toFixed(4)+','+(ay-h).toFixed(4)+' '+(ax+L*0.30).toFixed(4)+','+(ay+h).toFixed(4)+'" fill="'+COL+'"/>';
         }
         cx+=w;
       }
-      return '<text'+attrs+'>'+body+'</text>'+arrows;
+      /* le texte est réécrit en runs à position absolue : l'ancrage du parent ne doit pas
+         recentrer chaque run, sinon la flèche part à droite de la lettre */
+      const attrs2=attrs.replace(/\s*text-anchor\s*=\s*["'][^"']*["']/g,"");
+      return '<text'+attrs2+'>'+body+'</text>'+arrows;
     }catch(e){return m}
   });
   return t;
@@ -842,12 +845,14 @@ function pptSlides(d){
 function pptSvgPng(svg){
   return new Promise(res=>{
     try{
-      const s=String(svg||"");
+      const s=egFigFix(String(svg||""));
       if(!s)return res(null);
       const vb=(s.match(/viewBox\s*=\s*["']([^"']+)["']/i)||[])[1]||"0 0 800 520";
       const p=vb.trim().split(/[\s,]+/).map(Number);
       const vw=p[2]||800, vh=p[3]||520;
-      const k=2, w=Math.min(1600,Math.round(vw*k)), h=Math.round(w*vh/vw);
+      /* un dessin dont le viewBox est en unités courtes donnait une image de 7 px, donc vide :
+         on monte l'échelle pour que la largeur fasse au moins 900 px */
+      const w=Math.min(1600,Math.max(900,Math.round(vw*2))), h=Math.max(1,Math.round(w*vh/vw));
       const img=new Image();
       img.onload=()=>{try{const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.fillStyle="#ffffff";x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);res(c.toDataURL("image/png"))}catch(e){res(null)}};
       img.onerror=()=>res(null);
