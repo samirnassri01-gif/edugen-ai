@@ -898,11 +898,78 @@ function pptLog(lesson,needs,cands){
 }
 function pptBank(name){return PPT_BANK_CHEM[name]||PPT_BANK_PHYS[name]||(typeof PPT_BANK_TOOLS!=="undefined"&&PPT_BANK_TOOLS[name])||null}
 /* place une pièce : ancre locale -> point du dessin, échelle uniforme seulement */
+/* largeur réelle d'un texte : la toile de mesure évite d'estimer 0,52 par caractère,
+   qui sous-estime « chronomètre » et laisse le nom dépasser du cadre */
+let _pptMC=null;
+function pptTextW(txt,size){
+  const t=String(txt==null?"":txt), sz=size||0.16;
+  try{
+    if(!_pptMC&&typeof document!=="undefined"&&document.createElement){_pptMC=document.createElement("canvas").getContext("2d")}
+    if(_pptMC){_pptMC.font="100px Arial, sans-serif";return _pptMC.measureText(t).width/100*sz}
+  }catch(e){}
+  return t.length*sz*0.55;
+}
+/* étendue réelle d'un fragment SVG : les formes par getBBox, les textes par leur largeur mesurée
+   (getBBox d'un texte hors écran renvoie une boîte fausse dans la toile du WebView) */
+function pptSvgExtent(inner){
+  if(typeof document==="undefined"||!document.createElementNS)return null;
+  try{
+    const NS="http://www.w3.org/2000/svg";
+    const probe=document.createElementNS(NS,"svg");
+    probe.setAttribute("style","position:absolute;left:-99999px;top:0;width:2000px;height:2000px;visibility:hidden");
+    probe.innerHTML=inner;
+    document.body.appendChild(probe);
+    let x0=9e9,y0=9e9,x1=-9e9,y1=-9e9;
+    const put=function(bx,by,bw,bh,m){
+      /* getBBox donne la boîte dans le repère local : on la ramène dans celui du cadre
+         avec la matrice de l'élément, sinon un groupe translaté fausse tout */
+      if(!m)return;
+      const pts=[[bx,by],[bx+bw,by],[bx,by+bh],[bx+bw,by+bh]];
+      for(const q of pts){
+        const X=m.a*q[0]+m.c*q[1]+m.e, Y=m.b*q[0]+m.d*q[1]+m.f;
+        if(X<x0)x0=X;if(X>x1)x1=X;if(Y<y0)y0=Y;if(Y>y1)y1=Y;
+      }
+    };
+    const nodes=probe.querySelectorAll("*");
+    for(const e of nodes){
+      let m=null;try{m=e.getCTM()}catch(err){m=null}
+      if(String(e.tagName).toLowerCase()==="text"){
+        const sz=parseFloat(e.getAttribute("font-size")||"0.16")||0.16;
+        const ax=parseFloat(e.getAttribute("x")||"0")||0, ay=parseFloat(e.getAttribute("y")||"0")||0;
+        const an=e.getAttribute("text-anchor")||"start";
+        const w=pptTextW(e.textContent||"",sz);
+        const lx=an==="middle"?ax-w/2:(an==="end"?ax-w:ax);
+        put(lx,ay-sz*0.80,w,sz*1.00,m);
+      }else{
+        /* seules les formes comptent : getBBox d'un groupe ramasse la boîte fausse des textes */
+        const tag=String(e.tagName).toLowerCase();
+        if(["rect","circle","line","path","polyline","polygon","ellipse"].indexOf(tag)<0)continue;
+        let b=null;try{b=e.getBBox()}catch(err){}
+        if(!b)continue;
+        put(b.x,b.y,b.width,b.height,m);
+      }
+    }
+    document.body.removeChild(probe);
+    if(!(x1>x0)||!(y1>y0))return null;
+    return {x:x0,y:y0,w:x1-x0,h:y1-y0};
+  }catch(e){return null}
+}
+/* l'étendue réelle d'une pièce : certaines dessinent un peu en dehors des w/h déclarés
+   (cadran, borne, afficheur). On la mesure une fois et on s'en sert pour le cadre et les contrôles,
+   sinon la pièce se fait couper au bord du cadre sans que rien ne le signale. */
+function pptPartExtent(part){
+  if(part._ext)return part._ext;
+  let e={x:0,y:0,w:part.w,h:part.h};
+  const bb=pptSvgExtent(part.draw(1,{state:"off"}));
+  if(bb&&bb.w>0.02&&bb.h>0.02)e={x:bb.x,y:bb.y,w:bb.w,h:bb.h};
+  part._ext=e;return e;
+}
 function pptPlace(part,x,y,scale,opt){
   const s=scale||1;
   const t=function(ax,ay){return [x+ax*s,y+ay*s]};
+  const e=pptPartExtent(part);
   return {part:part,x:x,y:y,s:s,opt:opt||{},t:t,
-    box:[x,y,x+part.w*s,y+part.h*s],
+    box:[x+e.x*s,y+e.y*s,x+(e.x+e.w)*s,y+(e.y+e.h)*s],
     anchor:function(n){const a=part.anchors[n];if(!a)return null;return {x:x+a.x*s,y:y+a.y*s}}};
 }
 function pptComposeTubes(ions){
@@ -998,7 +1065,9 @@ function pptComposeScene(kind,codes){
     if(has("MASSES"))add("MASSES",0.62,2.35,0.9,"masse");
     if(has("RESSORT"))add("RESSORT",1.60,0.60,0.85,"ressort");
     if(has("BANC_MEC")||has("AUTOPORTEUR"))add(has("BANC_MEC")?"BANC_MEC":"AUTOPORTEUR",0.15,3.05,0.85,"rail");
-    if(has("REGLE"))add("REGLE",0.55,3.62,0.80,"règle");
+    /* la règle se pose sous le banc quand il y en a un ; seule, elle restait tout en bas
+       du cadre, détachée du montage qu'elle sert à mesurer */
+    if(has("REGLE"))add("REGLE",0.55,(has("BANC_MEC")||has("AUTOPORTEUR"))?3.62:2.60,0.80,"règle");
   }else if(kind==="thermique"){
     if(has("CHAUFFE")||has("THERMOPL"))add(has("CHAUFFE")?"CHAUFFE":"THERMOPL",0.55,3.05,1.0,has("CHAUFFE")?"plaque":"thermoplongeur");
     if(has("BEC"))add("BEC",0.70,2.05,0.95,"bécher",{state:"filled"});
@@ -1062,7 +1131,7 @@ function pptComposeScene(kind,codes){
   }
   const placed=[];
   for(const L of labels){
-    const w=String(L.txt||"").length*(L.size||0.16)*0.52;
+    const w=pptTextW(L.txt,L.size||0.16);
     let rr=-1;
     if(perPiece){
       if(placed.some(function(q){return Math.abs(q.y-L.y)<0.24&&L.x-w/2<q.x1+0.05&&q.x0<L.x+w/2+0.05}))L.y=Math.min(4.44,L.y+0.24);
@@ -1167,7 +1236,9 @@ function pptComposePrep(codes){
   const sumW=picked.reduce(function(a,x){return a+pptBank(x[1]).w},0);
   const maxHnat=Math.max.apply(null,picked.map(function(x){return pptBank(x[1]).h}));
   /* la scène remplit le cadre : une ou deux pièces grandissent, trois ou quatre se partagent la largeur */
-  const k=Math.min(picked.length<=2?2.9:2.0,(3.30-gap*(picked.length-1))/sumW,3.10/maxHnat);
+  /* la largeur se calcule avec une marge de chaque côté : sans elle la dernière pièce
+     touche le bord du cadre et se fait couper */
+  const k=Math.min(picked.length<=2?2.9:2.0,(3.24-gap*(picked.length-1))/sumW,3.00/maxHnat);
   const nat=sumW*k+gap*(picked.length-1);
   let x=Math.max(0.10,(3.50-nat)/2);
   /* le plan de travail se pose sous la pièce la plus basse, comme sur une paillasse */
@@ -1191,7 +1262,7 @@ function pptComposePrep(codes){
   const rows=[benchY+0.28,benchY+0.52,benchY+0.76];
   const placed=[];
   for(const L of labels){
-    const w=String(L.txt||"").length*(L.size||0.16)*0.52;
+    const w=pptTextW(L.txt,L.size||0.16);
     /* un nom ne sort pas du cadre : il glisse vers l'intérieur au lieu d'être coupé au bord */
     L.x=Math.max(0.20+w/2,Math.min(3.36-w/2,L.x));
     let r=0;
@@ -1261,20 +1332,76 @@ function pptCompose(choice){
   return null;
 }
 /* dessin + validation : écarts d'ancrage, chevauchements, cadrage, épaisseur de trait, lisibilité */
+/* le cadre prend la forme du dessin : un banc large et bas remplit la largeur de la diapo
+   au lieu de flotter dans un cadre haut */
+function pptSvgBox(comp){
+  let x0=9e9,y0=9e9,x1=-9e9,y1=-9e9;
+  for(const q of comp.parts){x0=Math.min(x0,q.box[0]);y0=Math.min(y0,q.box[1]);x1=Math.max(x1,q.box[2]);y1=Math.max(y1,q.box[3])}
+  for(const L of (comp.labels||[])){
+    const w=pptTextW(L.txt,L.size||0.16);
+    x0=Math.min(x0,L.x-w/2);x1=Math.max(x1,L.x+w/2);
+    y0=Math.min(y0,L.y-(L.size||0.16)*0.82);y1=Math.max(y1,L.y+(L.size||0.16)*0.18);
+  }
+  if(!(x1>x0)||!(y1>y0))return [0,0,3.6,4.4];
+  const M=0.10;
+  const bx=Math.max(0,x0-M),by=Math.max(0,y0-M);
+  const bw=Math.min(3.6,x1+M)-bx,bh=Math.min(4.4,y1+M)-by;
+  return [bx,by,Math.max(0.6,bw),Math.max(0.4,bh)];
+}
+/* la composition est ramenée dans la zone de dessin : avec les étendues mesurées,
+   certaines scènes débordaient du cadre (4,49 po pour 3,60). On réduit d'un bloc
+   plutôt que de laisser une pièce sortir de la diapo. */
+function pptFitContent(comp){
+  const LIM=[0.05,0.05,3.55,4.35];
+  for(let pass=0;pass<3;pass++){
+    let x0=9e9,y0=9e9,x1=-9e9,y1=-9e9;
+    for(const p of comp.parts){x0=Math.min(x0,p.box[0]);y0=Math.min(y0,p.box[1]);x1=Math.max(x1,p.box[2]);y1=Math.max(y1,p.box[3])}
+    for(const L of (comp.labels||[])){
+      const w=pptTextW(L.txt,L.size||0.16);
+      x0=Math.min(x0,L.x-w/2);x1=Math.max(x1,L.x+w/2);
+      y0=Math.min(y0,L.y-(L.size||0.16)*0.86);y1=Math.max(y1,L.y+(L.size||0.16)*0.20);
+    }
+    if(!(x1>x0)||!(y1>y0))return;
+    const f=Math.min(1,(LIM[2]-LIM[0])/(x1-x0),(LIM[3]-LIM[1])/(y1-y0));
+    if(f>0.995)return;
+    for(const p of comp.parts){
+      p.x=x0+(p.x-x0)*f;p.y=y0+(p.y-y0)*f;p.s*=f;
+      const e=pptPartExtent(p.part);
+      p.box=[p.x+e.x*p.s,p.y+e.y*p.s,p.x+(e.x+e.w)*p.s,p.y+(e.y+e.h)*p.s];
+    }
+    for(const L of (comp.labels||[])){L.x=x0+(L.x-x0)*f;L.y=y0+(L.y-y0)*f;L.size=(L.size||0.16)*f}
+  }
+}
 function pptDraw(comp){
   const B=pptFigBox();
   if(!comp)return {svg:null,checks:[{name:"composition",ok:false,detail:"aucune pièce"}]};
   const checks=[];
-  let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3.6 4.4" width="360" height="440">';
-  for(const p of comp.parts){svg+='<g transform="translate('+p.x.toFixed(4)+','+p.y.toFixed(4)+')">'+p.part.draw(p.s,p.opt)+'</g>'}
+  pptFitContent(comp);
+  /* le contenu est monté d'abord : le cadre se mesure sur ce qui est réellement dessiné */
+  let inner="";
+  /* l'échelle fait partie du dessin : sans le scale, la pièce sortait à sa taille naturelle
+     alors que sa boîte, ses ancres et ses câbles étaient calculés à l'échelle — d'où des pièces
+     coupées au bord et des chevauchements invisibles pour les contrôles */
+  for(const p of comp.parts){inner+='<g transform="translate('+p.x.toFixed(4)+','+p.y.toFixed(4)+') scale('+(p.s||1).toFixed(4)+')">'+p.part.draw(p.s,p.opt)+'</g>'}
   for(const cb of (comp.cables||[])){
     const a=cb.a.anchor(cb.an),b=cb.b.anchor(cb.bn);
-    if(a&&b)svg+='<polyline points="'+a.x.toFixed(3)+','+a.y.toFixed(3)+' '+a.x.toFixed(3)+','+((a.y+b.y)/2).toFixed(3)+' '+b.x.toFixed(3)+','+((a.y+b.y)/2).toFixed(3)+' '+b.x.toFixed(3)+','+b.y.toFixed(3)+'" fill="none" stroke="'+PPTP.muted+'" stroke-width="'+(PPT_SW*0.8).toFixed(4)+'" stroke-dasharray="0.05 0.04"/>';
+    if(a&&b)inner+='<polyline points="'+a.x.toFixed(3)+','+a.y.toFixed(3)+' '+a.x.toFixed(3)+','+((a.y+b.y)/2).toFixed(3)+' '+b.x.toFixed(3)+','+((a.y+b.y)/2).toFixed(3)+' '+b.x.toFixed(3)+','+b.y.toFixed(3)+'" fill="none" stroke="'+PPTP.muted+'" stroke-width="'+(PPT_SW*0.8).toFixed(4)+'" stroke-dasharray="0.05 0.04"/>';
   }
   for(const L of comp.labels){
-    svg+='<text x="'+L.x.toFixed(3)+'" y="'+L.y.toFixed(3)+'" text-anchor="middle" font-family="Arial, sans-serif" font-size="'+L.size+'" fill="'+PPTP.ink+'">'+L.txt+'</text>';
+    inner+='<text x="'+L.x.toFixed(3)+'" y="'+L.y.toFixed(3)+'" text-anchor="middle" font-family="Arial, sans-serif" font-size="'+L.size+'" fill="'+PPTP.ink+'">'+L.txt+'</text>';
   }
-  svg+='</svg>';
+  /* le cadre prend l'étendue réelle du dessin (mesurée dans le DOM) plus une marge,
+     pas un cadre fixe dans lequel on fait tenir le contenu : sinon une pièce large
+     ou un nom long se fait couper au bord */
+  let VB=pptSvgBox(comp),vbSrc="estimation";
+  const mb=pptSvgExtent(inner);
+  if(mb&&mb.w>0.05&&mb.h>0.05){
+    const M=0.10;
+    VB=[Math.max(0,mb.x-M),Math.max(0,mb.y-M),mb.w+2*M,mb.h+2*M];
+    vbSrc="mesuré";
+  }
+  let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+VB.map(function(v){return v.toFixed(3)}).join(" ")+'" width="'+Math.round(360*VB[2]/3.6)+'" height="'+Math.round(440*VB[3]/4.4)+'">';
+  svg+=inner+'</svg>';
   /* 1. connexions */
   let worst=0,worstWhy="";
   for(const k of comp.links){
@@ -1367,7 +1494,7 @@ function pptDraw(comp){
      donc il fait échouer la figure au lieu d'être signalé. Largeur estimée : 0,52 x taille par caractère. */
   {
     const boxes=(comp.labels||[]).map(function(L){
-      const w=String(L.txt||"").length*(L.size||0.16)*0.52;
+      const w=pptTextW(L.txt,L.size||0.16);
       return {t:L.txt,x0:L.x-w/2,x1:L.x+w/2,y:L.y};
     });
     const clashes=[];
@@ -1385,7 +1512,7 @@ function pptDraw(comp){
   let minR=99,minC="";
   for(const c of cols){const r=ratio(c,bgHex);if(r<minR){minR=r;minC=c}}
   checks.push({name:"contraste",ok:minR>=3,detail:"minimum "+minR.toFixed(1)+":1 ("+minC+" sur "+bgHex+")"});
-  return {svg:svg,checks:checks};
+  return {svg:svg,checks:checks,box:VB,boxSrc:vbSrc};
 }
 function pptSvgPngT(svg){
   return new Promise(function(res){
@@ -1628,13 +1755,13 @@ function pptSlides(d){
       const b=mk2(items.slice(half),(sl.title||"")+" (suite)","suite sans figure");
       a.fig=ch.kind;a.figIons=ch.ions||[];a.figWhy=ch.why;
       const da=pptDraw(pptCompose({kind:ch.kind,ions:ch.ions,needs:ch.needs,lesson:sl.title}));
-      a.figSvg=da.svg;a.figChecks=da.checks;
+      a.figSvg=da.svg;a.figChecks=da.checks;a.figBox=da.box;
       if(!da.svg){a.fig=null;a.figWhy="composition impossible"}
       withFig.push(a,b);continue;
     }
     sl.fig=ch.kind;sl.figIons=ch.ions||[];sl.figWhy=ch.why;
     const dc=pptDraw(pptCompose({kind:ch.kind,ions:ch.ions,needs:ch.needs,lesson:sl.title}));
-    sl.figSvg=dc.svg;sl.figChecks=dc.checks;
+    sl.figSvg=dc.svg;sl.figChecks=dc.checks;sl.figBox=dc.box;
     if(!dc.svg){sl.fig=null;sl.figWhy="composition impossible : "+ch.why}
     withFig.push(sl);
   }
@@ -2060,7 +2187,7 @@ async function pptBuild(d){
     try{
       window.__egFigRender=window.__egFigRender||[];
       const bad=(sl.figChecks||[]).filter(function(c){return !c.ok});
-      window.__egFigRender.push({n:n,t:sl.title,fig:sl.fig||null,svg:!!sl.figSvg,
+      window.__egFigRender.push({n:n,t:sl.title,fig:sl.fig||null,svg:!!sl.figSvg,box:sl.figBox||null,
         failed:bad.map(function(c){return c.name+" : "+c.detail}),why:sl.figWhy||""});
     }catch(e){}
     if(sl.fig){
@@ -2069,8 +2196,11 @@ async function pptBuild(d){
         try{const R=window.__egFigRender[window.__egFigRender.length-1];R.png=png?1:0;
           if(!png)R.failed=(R.failed||[]).concat(["encodage PNG : échec"]);}catch(e){}
         if(png){
-          const fw=3.6,fh=4.4;                 /* colonne 8,9 -> 12,5 po, centrée sur la bande 1,9 -> 6,4 */
-          s.addImage({data:png,x:8.9,y:1.95,w:fw,h:fh});
+          /* la colonne 8,9 -> 12,5 po : l'image garde la forme du dessin et se cale en haut */
+          const vb=(window.__egFigRender&&window.__egFigRender[window.__egFigRender.length-1]||{}).box||[0,0,3.6,4.4];
+          const ar=Math.max(0.2,vb[2]/vb[3]);
+          let fw=3.6,fh=fw/ar;if(fh>4.4){fh=4.4;fw=fh*ar}
+          s.addImage({data:png,x:8.9+(3.6-fw)/2,y:1.95,w:fw,h:fh});
         }
       }catch(e){}
     }
