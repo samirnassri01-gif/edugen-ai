@@ -7,6 +7,114 @@ const PPTC={
 const PPT_FONT="Arial";
 const PPT_W=13.333, PPT_H=7.5;
 
+/* --- LaTeX -> texte, une seule fois pour tous les rendus -------------------------------
+   Avant, pptRuns supprimait chaque commande : \frac{1}{2} sortait « 12 » et \omega
+   disparaissait. On interprète au lieu d'effacer, et les exposants et indices deviennent
+   de vrais exposants et indices (runs pour le PPT, balises pour le HTML et le Word). */
+const EG_GREEK={alpha:"α",beta:"β",gamma:"γ",delta:"δ",epsilon:"ε",varepsilon:"ε",zeta:"ζ",eta:"η",
+  theta:"θ",vartheta:"ϑ",iota:"ι",kappa:"κ",lambda:"λ",mu:"μ",nu:"ν",xi:"ξ",pi:"π",rho:"ρ",varrho:"ϱ",
+  sigma:"σ",varsigma:"ς",tau:"τ",upsilon:"υ",phi:"φ",varphi:"φ",chi:"χ",psi:"ψ",omega:"ω",
+  Gamma:"Γ",Delta:"Δ",Theta:"Θ",Lambda:"Λ",Xi:"Ξ",Pi:"Π",Sigma:"Σ",Upsilon:"Υ",Phi:"Φ",Psi:"Ψ",Omega:"Ω"};
+const EG_TEXSYM={cdot:"·",times:"×",div:"÷",pm:"±",mp:"∓",approx:"≈",neq:"≠",leq:"≤",geq:"≥",
+  ll:"≪",gg:"≫",to:"→",rightarrow:"→",leftarrow:"←",Rightarrow:"⇒",Leftrightarrow:"⇔",infty:"∞",
+  partial:"∂",sum:"Σ",int:"∫",propto:"∝",circ:"∘",degree:"°",ldots:"…",cdots:"…",quad:" ",qquad:"  ",
+  ",":" ", ";":" ", "!":"", "%":"%"};
+const EG_FRAC={"1/2":"½","1/3":"⅓","2/3":"⅔","1/4":"¼","3/4":"¾","1/5":"⅕","1/8":"⅛","3/8":"⅜","5/8":"⅝","7/8":"⅞"};
+const EG_SUP={"0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹","-":"⁻","+":"⁺","n":"ⁿ","i":"ⁱ"};
+const EG_SUB={"0":"₀","1":"₁","2":"₂","3":"₃","4":"₄","5":"₅","6":"₆","7":"₇","8":"₈","9":"₉","-":"₋","+":"₊","a":"ₐ","e":"ₑ","o":"ₒ","x":"ₓ","i":"ᵢ","j":"ⱼ","k":"ₖ","l":"ₗ","m":"ₘ","n":"ₙ","p":"ₚ","s":"ₛ","t":"ₜ"};
+function egTexReadGroup(s,i){
+  /* {..} équilibré, ou un seul caractère si l'accolade manque */
+  if(s[i]!=="{")return {txt:s[i]||"",next:i+1};
+  let d=0,j=i;
+  for(;j<s.length;j++){if(s[j]==="{")d++;else if(s[j]==="}"){d--;if(!d)break}}
+  return {txt:s.slice(i+1,j),next:j+1};
+}
+function egTexParse(src,st){
+  const s=String(src==null?"":src),out=[];
+  const push=function(t,extra){if(!t)return;const o={t:String(t)};for(const k in st)o[k]=st[k];for(const k in (extra||{}))o[k]=extra[k];out.push(o)};
+  const flat=function(x){return egTexParse(x,st).map(function(r){return r.t}).join("")};
+  let i=0;
+  while(i<s.length){
+    const c=s[i];
+    if(c==="\\"){
+      const m=/^\\([a-zA-Z]+)/.exec(s.slice(i));
+      if(m){
+        const name=m[1];i+=m[0].length;
+        if(name==="frac"||name==="dfrac"||name==="tfrac"){
+          i+=/^\s*/.exec(s.slice(i))[0].length;
+          const A=egTexReadGroup(s,i);const B=egTexReadGroup(s,A.next);i=B.next;
+          const a=flat(A.txt).trim(),b=flat(B.txt).trim();
+          const key=a+"/"+b;
+          if(EG_FRAC[key])push(EG_FRAC[key]);
+          else{
+            const wrap=function(x){return /[+\-*/·× ]/.test(x)?"("+x+")":x};
+            push(wrap(a)+"/"+wrap(b));
+          }
+          continue;
+        }
+        if(name==="sqrt"){i+=/^\s*/.exec(s.slice(i))[0].length;const A=egTexReadGroup(s,i);i=A.next;push("√"+flat(A.txt));continue}
+        if(name==="text"||name==="mathrm"||name==="mathit"||name==="mathbf"||name==="mathsf"||name==="operatorname"){
+          i+=/^\s*/.exec(s.slice(i))[0].length;
+          const A=egTexReadGroup(s,i);i=A.next;push(flat(A.txt));continue}
+        if(name==="vec"||name==="overrightarrow"){i+=/^\s*/.exec(s.slice(i))[0].length;const A=egTexReadGroup(s,i);i=A.next;push(flat(A.txt)+"\u20D7");continue}
+        if(name==="overline"){i+=/^\s*/.exec(s.slice(i))[0].length;const A=egTexReadGroup(s,i);i=A.next;push(flat(A.txt));continue}
+        if(name==="left"||name==="right"||name==="big"||name==="Big"||name==="bigl"||name==="bigr")continue;
+        if(name==="sin"||name==="cos"||name==="tan"||name==="log"||name==="ln"||name==="exp"||name==="max"||name==="min"){
+          push(name);continue}
+        if(EG_GREEK[name]){push(EG_GREEK[name]);continue}
+        if(EG_TEXSYM[name]!==undefined){
+          const sym=EG_TEXSYM[name];
+          push(/^[×÷±∓≈≠≤≥→←⇒⇔≪≫]$/.test(sym)?" "+sym+" ":sym);continue}
+        /* commande inconnue : on garde son argument s'il en a un, jamais son nom */
+        if(s[i]==="{"){const A=egTexReadGroup(s,i);i=A.next;push(flat(A.txt))}
+        continue;
+      }
+      i++;continue;
+    }
+    if(c==="^"||c==="_"){
+      i++;
+      let arg;
+      if(s[i]==="{"){const A=egTexReadGroup(s,i);arg=A.txt;i=A.next}
+      else if(s[i]==="\\"){                       /* J_\Delta : l'indice est une commande entière */
+        const mc=/^\\[a-zA-Z]+/.exec(s.slice(i));
+        if(mc){arg=mc[0];i+=mc[0].length}else{arg=s[i]||"";i++}
+      }
+      else{arg=s[i]||"";i++}
+      const t=flat(arg);
+      const map=c==="^"?EG_SUP:EG_SUB;
+      let uni="";
+      for(const ch of t){if(map[ch]===undefined){uni="";break}uni+=map[ch]}
+      if(uni)push(uni);
+      else push(t,c==="^"?{sup:1}:{sub:1});
+      continue;
+    }
+    if(c==="{"||c==="}"){i++;continue}
+    if(c==="$"){i++;continue}
+    push(c);i++;
+  }
+  return out;
+}
+/* texte plat : un exposant ou un indice qui n'a pas de caractère Unicode (J indice Δ)
+   est balisé, pour que le PPT en fasse un vrai indice au lieu de coller les deux lettres */
+const EG_MK={subO:"\uE000",subC:"\uE001",supO:"\uE002",supC:"\uE003"};
+function egTexText(x){
+  /* texte plat : les indices et exposants sont déjà en caractères Unicode quand ils existent ;
+     ceux qui n'en ont pas (l'indice Δ) sortent à la ligne de base. Les rendre en vrai indice
+     demande des runs, c'est le rôle de pptRuns, pas d'une chaîne. */
+  return egTexParse(x).map(function(r){return r.t}).join("");
+}
+function egTexSplit(t){
+  /* découpe un texte balisé en runs {text, options} */
+  const out=[];const s=String(t==null?"":t);
+  const re=/[\uE000\uE002]([^\uE001\uE003]*)[\uE001\uE003]/g;let i=0,m;
+  while((m=re.exec(s))){
+    if(m.index>i)out.push({text:s.slice(i,m.index),sub:0,sup:0});
+    out.push({text:m[1],sub:m[0][0]===EG_MK.subO?1:0,sup:m[0][0]===EG_MK.supO?1:0});
+    i=m.index+m[0].length;
+  }
+  if(i<s.length)out.push({text:s.slice(i),sub:0,sup:0});
+  return out;
+}
 /* inline markdown -> runs for pptxgenjs */
 function pptRuns(txt,base){
   const out=[];
@@ -19,30 +127,42 @@ function pptRuns(txt,base){
     if(tk.startsWith("**"))out.push({text:tk.slice(2,-2),options:Object.assign({},base,{bold:true})});
     else if(tk.startsWith("=="))out.push({text:tk.slice(2,-2),options:Object.assign({},base,{color:PPTC.accent,bold:true})});
     else if(tk.startsWith("`"))out.push({text:tk.slice(1,-1),options:Object.assign({},base,{fontFace:"Courier New"})});
-    else out.push({text:tk.replace(/^\$|\$$/g,"").replace(/\\[a-zA-Z]+\{?/g,"").replace(/[{}]/g,""),options:Object.assign({},base,{italic:true})});
+    else{
+      /* le contenu mathématique est interprété : fraction, lettres grecques, exposants et indices */
+      const inner=tk.replace(/^\$+|\$+$/g,"");
+      const rs=egTexParse(inner,{});
+      for(const r of rs){
+        const o=Object.assign({},base,{italic:true});
+        if(r.sup)o.superscript=true;
+        if(r.sub)o.subscript=true;
+        out.push({text:r.t,options:o});
+      }
+    }
     i=m.index+tk.length;
   }
   if(i<s.length)out.push({text:s.slice(i),options:Object.assign({},base)});
-  return out.length?out:[{text:" ",options:Object.assign({},base)}];
+  /* les balises d'indice et d'exposant deviennent des runs, pas des caractères */
+  const fin=[];
+  for(const r of out){
+    const parts=egTexSplit(r.text);
+    if(parts.length===1&&!parts[0].sub&&!parts[0].sup){fin.push(r);continue}
+    for(const q of parts){
+      const o=Object.assign({},r.options);
+      if(q.sub)o.subscript=true;
+      if(q.sup)o.superscript=true;
+      fin.push({text:q.text,options:o});
+    }
+  }
+  return fin.length?fin:[{text:" ",options:Object.assign({},base)}];
 }
 function pptClean(x){
   let t=String(x==null?"":x);
   t=t.replace(/[\u200B-\u200D\u2060\uFEFF\u00AD]/g,'');
   t=t.replace(/\$\$?/g,"");
-  t=t.replace(/\\cdot/g,"·").replace(/\\times/g,"×").replace(/\\div/g,"÷")
-     .replace(/\\approx/g,"≈").replace(/\\neq/g,"≠").replace(/\\leq/g,"≤").replace(/\\geq/g,"≥")
-     .replace(/\\alpha/g,"α").replace(/\\beta/g,"β").replace(/\\theta/g,"θ").replace(/\\tau/g,"τ")
-     .replace(/\\Delta/g,"Δ").replace(/\\pi/g,"π").replace(/\\mu/g,"μ").replace(/\\Omega/g,"Ω")
-     .replace(/\\varphi/g,"φ").replace(/\\sin/g,"sin").replace(/\\cos/g,"cos").replace(/\\tan/g,"tan")
-     .replace(/\\text\{([^{}]*)\}/g,"$1").replace(/\\mathrm\{([^{}]*)\}/g,"$1");
-  t=t.replace(/\^\{?2\}?/g,"²").replace(/\^\{?3\}?/g,"³").replace(/\^\{?(-?\d+)\}?/g,"^$1");
-  /* exposants en caractères Unicode : 10⁻² plutôt que 10^-2 sur une diapo */
-  t=t.replace(/\^(-?\d+)/g,function(m,d){
-    const map={"-":"⁻","0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹"};
-    return String(d).split("").map(function(c){return map[c]||c}).join("");
-  });
-  t=t.replace(/_\{([^{}]*)\}/g,"$1").replace(/_([A-Za-z0-9])/g,"$1");
-  t=t.replace(/\\[a-zA-Z]+/g,"").replace(/[{}]/g,"");
+  /* le LaTeX est interprété une seule fois, ici, pour toutes les diapos :
+     \frac{1}{2} donne ½, \omega donne ω, v_2 donne v₂. Avant, cette étape effaçait
+     les commandes et « un demi » sortait « 12 », et un indice perdait son underscore. */
+  t=egTexText(t);
   t=t.replace(/\*\*|==|`/g,"").replace(/\[FIG\d+\]/g,"").replace(/\[FIGIMG:[\w-]+\]/g,"");
   /* puces et puces de liste importées au milieu d'une formule */
   t=t.replace(/[•·●◦]/g," ");
@@ -1961,3 +2081,55 @@ function pptOneLine(t,maxIn,hi,lo){
 
 function pptLastLineWords(t,maxIn,fs){
   const n=String(t||"").length;
+  const cpl=Math.max(8,(maxIn*72)/(fs*0.55));
+  const lines=Math.ceil(n/cpl);
+  if(lines<2)return 0;
+  return Math.ceil((n-(lines-1)*cpl)/8);      /* ~8 caractères par mot : moins d'un mot restant */
+}
+/* date du jour en français, au fuseau du Maroc, jamais une chaîne écrite d'avance */
+function egDateFR(){
+  const M=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+  try{
+    const p=new Intl.DateTimeFormat("fr-FR",{timeZone:"Africa/Casablanca",day:"numeric",month:"numeric",year:"numeric"}).formatToParts(new Date());
+    const g=function(t){const x=p.find(function(k){return k.type===t});return x?x.value:""};
+    const d=parseInt(g("day"),10), mo=parseInt(g("month"),10), y=g("year");
+    if(d&&mo&&y)return d+" "+M[mo-1]+" "+y;
+  }catch(e){}
+  const n=new Date();
+  return n.getDate()+" "+M[n.getMonth()]+" "+n.getFullYear();
+}
+/* ===== situation-problème : une seule source pour la fiche et le diaporama =====
+   La fiche porte la « Mise en situation » (paragraphe déclenchant + questions). Le diaporama
+   ne la régénère pas : il reprend mot pour mot celle de la fiche de la même leçon, lue dans DB.
+   Pas de fiche pour cette leçon : pas de diapo, plutôt qu'un texte différent de celui de la fiche. */
+/* Extraction de la mise en situation d'une fiche, tolérante à la forme réelle d'une fiche :
+   titre en ##, ### ou ####, en gras sans dièse, avec deux-points ou parenthèse après,
+   majuscules, « situation problème », et l'arabe « وضعية الانطلاق ». */
+function egSitText(md){
+  const lines=String(md==null?"":md).split(/\r?\n/);
+  const isHead=function(l){return /^\s*#{1,6}\s+\S/.test(l)||/^\s*\*\*[^*]+\*\*\s*$/.test(l)};
+  const headTxt=function(l){return l.replace(/^\s*#{1,6}\s+/,"").replace(/^\s*\*\*/,"").replace(/\*\*\s*$/,"").trim()};
+  const nrm=function(x){return String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")};
+  const KEY=[/mise en situation/,/situation\s*[- ]?\s*probleme/,/situation d.apprentissage/,/\u0648\u0636\u0639\u064a\u0629 \u0627\u0644\u0627\u0646\u0637\u0644\u0627\u0642/];
+  let start=-1;
+  for(let i=0;i<lines.length;i++){
+    if(!isHead(lines[i]))continue;
+    const t=nrm(headTxt(lines[i]));
+    if(KEY.some(function(k){return k.test(t)})){start=i;break}
+  }
+  if(start<0)return "";
+  const out=[];
+  for(let i=start+1;i<lines.length;i++){
+    if(isHead(lines[i]))break;
+    out.push(lines[i]);
+  }
+  return out.join("\n").trim();
+}
+function egSituationFor(d){
+  try{
+    const n=function(x){return String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").replace(/\s+/g," ").trim()};
+    const key=n(d&&d.title), lvl=n(d&&d.level);
+    if(!key)return "";
+    const pick=function(list){
+      return (list||[]).filter(function(x){
+        return x&&String(x.kind||"")==="fiche"&&n(x.title)===key&&(!x.level||!lvl||egLvlCode(x.level)===egLvlCode(d&&d.level));
