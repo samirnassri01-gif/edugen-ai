@@ -1455,7 +1455,12 @@ try{
       picks:[{k:"ion",fr:"Solution",ar:"المحلول",
               opts:[{v:"Cu",fr:"Cu²⁺"},{v:"Fe2",fr:"Fe²⁺"},{v:"Fe3",fr:"Fe³⁺"},{v:"Zn",fr:"Zn²⁺"},{v:"Al",fr:"Al³⁺"},{v:"Cl",fr:"Cl⁻"}]},
              {k:"rea",fr:"Réactif (quelques gouttes)",ar:"الكاشف",
-              opts:[{v:"naoh",fr:"Soude"},{v:"agno3",fr:"Nitrate d'argent"}]}],
+              opts:[{v:"naoh",fr:"Soude"},{v:"agno3",fr:"Nitrate d'argent"}]},
+             /* la lampe n'existe que pour le chlorure d'argent : c'est le seul précipité
+                dont la leçon dit qu'il noircit à la lumière. Rien ne s'allume tout seul. */
+             {k:"lum",fr:"Lumière",ar:"الضوء",
+              when:function(p){return p.rea==="agno3"&&p.ion==="Cl"},
+              opts:[{v:"off",fr:"Éteinte"},{v:"on",fr:"Allumée"}]}],
       sliders:[],
       /* le tableau validé : réactif, ion, couleur du précipité. Vide = aucun précipité visible. */
       table:{naoh:{Cu:"bleu",Fe2:"vert",Fe3:"brun rouille",Zn:"blanc",Al:"blanc",Cl:""},
@@ -1463,9 +1468,20 @@ try{
       /* ce que chaque case dit, dans les mots des sources de la leçon */
       say:function(p){
         var T=SCENES.ions.table[p.rea]||{},col=T[p.ion]||"";
-        if(p.rea==="agno3"&&p.ion==="Cl")return {col:"blanc qui noircit",
-          obs:"Il se forme un précipité blanc qui noircit à la lumière.",
-          concl:"L'ion chlorure Cl⁻ est présent."};
+        if(p.rea==="agno3"&&p.ion==="Cl"){
+          /* la phrase dit ce qu'on voit maintenant : blanc tant que la lampe est éteinte,
+             puis le noircissement, dans les mots de la leçon. */
+          var dk=Math.max(0,Math.min(1,S.lumT||0));
+          if(dk>0.85)return {col:"blanc noirci",
+            obs:"Le précipité blanc a noirci à la lumière.",
+            concl:"L'ion chlorure Cl⁻ est présent."};
+          if(dk>0.05)return {col:"blanc qui noircit",
+            obs:"Le précipité blanc noircit progressivement à la lumière.",
+            concl:"L'ion chlorure Cl⁻ est présent."};
+          return {col:"blanc qui noircit",
+            obs:"Il se forme un précipité blanc.",
+            concl:"L'ion chlorure Cl⁻ est présent."};
+        }
         if(!col)return {col:"aucun",
           obs:"Aucun précipité visible.",
           concl:"On ne conclut pas : un résultat négatif n'exclut pas tous les ions."};
@@ -1475,12 +1491,20 @@ try{
         var n={Cu:"Cu²⁺",Fe2:"Fe²⁺",Fe3:"Fe³⁺"}[p.ion]||"";
         return {col:col,obs:"Il se forme un précipité "+col+".",concl:"L'ion "+n+" est présent."};
       },
-      read:function(p){var o=SCENES.ions.say(p);return [["Précipité",o.col],["Observation",o.obs],["Conclusion",o.concl]]},
+      read:function(p){
+        var o=SCENES.ions.say(p);
+        var rows=[["Précipité",o.col],["Observation",o.obs],["Conclusion",o.concl]];
+        if(p.rea==="agno3"&&p.ion==="Cl"){
+          var dk=Math.max(0,Math.min(1,S.lumT||0));
+          rows.splice(1,0,["Lumière",(p.lum==="on")?(dk>0.85?"allumée, précipité noirci":"allumée"):"éteinte"]);
+        }
+        return rows;
+      },
       draw:function(p,tt){
         var o=SCENES.ions.say(p);
         var T=S.run?tt:9;                                  /* à l'arrêt, la scène montre le résultat */
         /* la couleur du compte rendu est un mot : « brun rouille » est la même teinte que « rouille » */
-        var C={bleu:"#1F5FB0",vert:"#3E8E41",rouille:"#A8481F","brun rouille":"#A8481F",blanc:"#F2EFE7"}[o.col]||"";
+        var C={bleu:"#1F5FB0",vert:"#3E8E41",rouille:"#A8481F","brun rouille":"#A8481F",blanc:"#F2EFE7","blanc noirci":"#3C3C3E","blanc qui noircit":"#F2EFE7"}[o.col]||"";
         /* un bord plus sombre que le dépôt : c'est lui qui l'ancre dans le liquide.
            Sans lui, un précipité blanc sur un liquide pâle se lit comme un fond vide. */
         var shade=function(hex,k){
@@ -1496,6 +1520,20 @@ try{
         var yS=1.70;
         o1+='<path d="M'+(x-W)+' '+yS+' L'+(x-W)+' '+(y1-0.22)+' Q'+(x-W)+' '+y1+' '+x+' '+y1+' Q'+(x+W)+' '+y1+' '+(x+W)+' '+(y1-0.22)+' L'+(x+W)+' '+yS+' Z" fill="#EAF1FA" stroke="none"/>';
         o1+='<line x1="'+(x-W)+'" y1="'+yS+'" x2="'+(x+W)+'" y2="'+yS+'" stroke="'+MUT+'" stroke-width="0.01"/>';
+        /* la lampe : présente seulement pour le chlorure d'argent, allumée par l'utilisateur */
+        if(p.rea==="agno3"&&p.ion==="Cl"){
+          var on=(p.lum==="on"),lx=0.62,ly=1.95;
+          o1+='<circle cx="'+lx+'" cy="'+ly+'" r="0.17" fill="'+(on?"#FFD966":"#FFFFFF")+'" stroke="'+(on?"#C89211":MUT)+'" stroke-width="0.016"/>';
+          o1+='<path d="M'+(lx-0.06)+' '+(ly+0.21)+' L'+(lx+0.06)+' '+(ly+0.21)+' L'+(lx+0.045)+' '+(ly+0.31)+' L'+(lx-0.045)+' '+(ly+0.31)+' Z" fill="'+(on?"#C89211":MUT)+'" stroke="none"/>';
+          if(on){
+            for(var q=0;q<3;q++){
+              var ay=ly-0.10+q*0.10;
+              o1+='<line x1="'+(lx+0.24).toFixed(3)+'" y1="'+ay.toFixed(3)+'" x2="'+(lx+0.42).toFixed(3)+'" y2="'+ay.toFixed(3)+'" stroke="#E8A33D" stroke-width="0.018"/>';
+              o1+='<path d="M'+(lx+0.42).toFixed(3)+' '+(ay-0.045).toFixed(3)+' L'+(lx+0.52).toFixed(3)+' '+ay.toFixed(3)+' L'+(lx+0.42).toFixed(3)+' '+(ay+0.045).toFixed(3)+'" fill="none" stroke="#E8A33D" stroke-width="0.018"/>';
+            }
+          }
+          o1+='<text x="'+lx+'" y="'+(ly+0.52).toFixed(3)+'" text-anchor="middle" font-family="Arial" font-size="0.13" fill="'+MUT+'">Lumière</text>';
+        }
         /* la pipette au-dessus du tube */
         o1+='<rect x="'+(x-0.07)+'" y="0.42" width="0.14" height="0.46" rx="0.05" fill="#fff" stroke="'+INK+'" stroke-width="0.018"/>';
         o1+='<path d="M'+(x-0.03)+' 0.88 L'+(x+0.03)+' 0.88 L'+(x+0.012)+' 1.02 L'+(x-0.012)+' 1.02 Z" fill="'+INK+'" stroke="none"/>';
@@ -1511,10 +1549,12 @@ try{
         var pa=Math.max(0,Math.min(1,(T-0.6)/0.5));
         if(C&&pa>0){
           var fill=C, edge=shade(C,0.72);
-          if(o.col==="blanc qui noircit"){
-            var dk=Math.max(0,Math.min(1,(T-2.4)/1.2));
-            var g=Math.round(247-120*dk),b=Math.round(252-130*dk);
-            fill="rgb("+g+","+g+","+b+")";
+          if(o.col==="blanc qui noircit"||o.col==="blanc noirci"){
+            /* du blanc chaud au gris-noir : la teinte reste hexadécimale, sinon les grains
+               perdent leur liseré (shade ne sait lire que l'hexadécimal) */
+            var dk2=(o.col==="blanc noirci")?1:Math.max(0,Math.min(1,S.lumT||0));
+            var hx=function(v){v=Math.max(0,Math.min(255,Math.round(v)));return ("0"+v.toString(16)).slice(-2)};
+            fill="#"+hx(242-182*dk2)+hx(239-179*dk2)+hx(231-169*dk2);
           }
           o1+='<g opacity="'+pa.toFixed(2)+'">';
           /* le dépôt : même courbe de fond que le tube, hauteur fixe */
@@ -1701,7 +1741,7 @@ try{
   function curDoc(id){for(var i=0;i<(DB||[]).length;i++)if(DB[i].id===id)return DB[i];return null}
 
   window.simOpen=function(id,scene){
-    S.doc=id;S.scene=scene||sceneOf(curDoc(id));S.t=0;S.run=false;
+    S.doc=id;S.scene=scene||sceneOf(curDoc(id));S.t=0;S.run=false;window.__egScene=true;
     var sc=SCENES[S.scene];if(!sc)return;
     S.p={};
     for(var i=0;i<(sc.sliders||[]).length;i++)S.p[sc.sliders[i].k]=sc.sliders[i].val;
@@ -1711,7 +1751,25 @@ try{
   window.simSet=function(k,v){
     /* un curseur envoie un nombre, un choix envoie un mot : ne pas transformer « Cu » en NaN */
     S.p[k]=/^-?\d+(\.\d+)?$/.test(String(v))?parseFloat(v):String(v);simPaint()};
-  window.simPick=function(k,v){S.p[k]=String(v);render()};
+  window.simPick=function(k,v){
+    S.p[k]=String(v);
+    if(k==="ion"||k==="rea"){S.lumT=0;cancelAnimationFrame(S.lumRaf);S.p.lum="off"}
+    render();
+    if(k==="lum")simLight();
+  };
+  /* rien d'automatique : c'est le bouton « Allumée » qui fait noircir, et l'arrêt le fige */
+  function simLight(){
+    cancelAnimationFrame(S.lumRaf);
+    if(S.p.lum!=="on"||S.p.rea!=="agno3"||S.p.ion!=="Cl")return;
+    var last=performance.now();
+    var step=function(now){
+      var dt=Math.min(0.05,(now-last)/1000);last=now;
+      S.lumT=Math.min(1,(S.lumT||0)+dt*0.32);
+      simPaint();
+      if(S.lumT<1&&S.p.lum==="on")S.lumRaf=requestAnimationFrame(step);
+    };
+    S.lumRaf=requestAnimationFrame(step);
+  }
   window.simPlay=function(){
     var sc=SCENES[S.scene];if(!sc)return;
     if(S.run){S.run=false;cancelAnimationFrame(S.raf);simPaint();return}
@@ -1726,7 +1784,7 @@ try{
     S.raf=requestAnimationFrame(step);
   };
   window.simReset=function(){S.t=0;S.run=false;cancelAnimationFrame(S.raf);simPaint()};
-  window.simBack=function(){PG="sim";S.scene="";render()};
+  window.simBack=function(){window.__egScene=false;PG="sim";S.scene="";render()};
 
   function simPaint(){
     var sc=SCENES[S.scene];if(!sc)return;
@@ -1740,7 +1798,7 @@ try{
   function pgSimScene(){
     var sc=SCENES[S.scene];if(!sc)return pgSim();
     var d=curDoc(S.doc);
-    var pk=(sc.picks||[]).map(function(g){
+    var pk=(sc.picks||[]).filter(function(g){return !g.when||g.when(S.p)}).map(function(g){
       return '<div style="margin:10px 0"><div style="display:flex;justify-content:space-between"><span>'+esc2(L(g.fr,g.ar||g.fr))+'</span></div>'
         +'<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">'
         +g.opts.map(function(op){
@@ -2534,3 +2592,50 @@ Object.assign(EG_SHORT,{CAMERA:"caméra",CAPTEUR_P:"capteur de pression",CHUTE:"
 }catch(e){}
 
 /* ---- fin du module ---- */
+
+/* ===== retour en arrière : un bouton dans l'en-tête, et le bouton système Android =====
+   L'application n'avait aucun retour : sortir d'un document ou d'une scène demandait de
+   repasser par un onglet. Le bouton suit la pile des écrans visités, et le bouton système
+   fait la même chose au lieu de fermer l'application. */
+try{
+  (function(){
+    var st=[];            /* les écrans par lesquels on est passé */
+    var sup=false;        /* vrai pendant un retour : on ne réempile pas */
+    var hist=function(){try{history.pushState({eg:st.length},"")}catch(e){}};
+    window.egCanBack=function(){return st.length>0||!!window.__egScene};
+    window.egBack=function(){
+      /* une scène se referme sur la liste des simulations, pas sur l'écran d'avant */
+      if(window.__egScene&&typeof window.simBack==="function"){window.simBack();return true}
+      if(!st.length)return false;
+      var p=st.pop();
+      sup=true;try{ui_go(p)}catch(e){}finally{sup=false}
+      return true;
+    };
+    var _go=ui_go;
+    ui_go=function(p){
+      if(!sup&&p!==PG){st.push(PG);hist()}
+      return _go(p);
+    };
+    window.addEventListener("popstate",function(){
+      if(window.__egScene){window.simBack();hist();return}
+      if(st.length){var p=st.pop();sup=true;try{ui_go(p)}catch(e){}finally{sup=false}hist();return}
+      /* plus rien derrière : on laisse le système faire ce qu'il veut */
+    });
+    var _r=render;
+    render=function(){
+      _r();
+      try{
+        if(!window.egCanBack())return;
+        var bar=document.getElementById("bar");
+        if(!bar||document.getElementById("egback"))return;
+        var b=document.createElement("button");
+        var lab=(typeof L8!=="undefined"&&L8==="ar")?"رجوع":"Retour";
+        b.id="egback";b.className="iconbtn";b.title=lab;
+        b.setAttribute("aria-label",lab);
+        b.innerHTML=ic("aleft",20);
+        b.onclick=function(){window.egBack()};
+        bar.insertBefore(b,bar.firstChild);
+      }catch(e){}
+    };
+  })();
+}catch(e){}
