@@ -1199,6 +1199,16 @@ function pptComposePrep(codes){
     L.y=Math.min(4.34,rows[r]);
     placed.push({r:r,x0:L.x-w/2,x1:L.x+w/2});
   }
+  /* le dessin est centré verticalement : une paillasse posée au bas d'un cadre vide
+     apparaît décalée une fois posée sur la diapo */
+  let y0=9e9,y1=-9e9;
+  for(const q of parts){y0=Math.min(y0,q.box[1]);y1=Math.max(y1,q.box[3])}
+  for(const L of labels){y0=Math.min(y0,L.y-0.20);y1=Math.max(y1,L.y+0.08)}
+  const dy=(4.40-(y1-y0))/2-y0;
+  if(Math.abs(dy)>0.05){
+    for(const q of parts){q.y+=dy;q.box=[q.box[0],q.box[1]+dy,q.box[2],q.box[3]+dy]}
+    for(const L of labels)L.y+=dy;
+  }
   return {parts:parts,links:[],labels:labels};
 }
 function s0(p){return p&&p.s?p.s:1}
@@ -3226,7 +3236,9 @@ try{
     }
     if(s==="piles"){
       var n=p.n,U=1.5*n,I=U/p.R,bright=Math.min(1,I/0.35);
-      var cells="";for(var c=0;c<n;c++){cells+='<rect x="'+(0.45+c*0.3)+'" y="2.55" width="0.22" height="0.34" fill="none" stroke="'+INK+'" stroke-width="0.02"/><line x1="'+(0.51+c*0.3)+'" y1="2.6" x2="'+(0.51+c*0.3)+'" y2="2.84" stroke="'+INK+'" stroke-width="0.02"/>'}
+      /* les piles sont posées SUR le fil du bas, pas au milieu du cadre */
+      var cells="",cx0=1.75-(n*0.30)/2;
+      for(var c=0;c<n;c++){cells+='<rect x="'+(cx0+c*0.30).toFixed(3)+'" y="3.02" width="0.22" height="0.28" fill="#fff" stroke="'+INK+'" stroke-width="0.02"/><line x1="'+(cx0+c*0.30+0.06).toFixed(3)+'" y1="3.08" x2="'+(cx0+c*0.30+0.06).toFixed(3)+'" y2="3.24" stroke="'+INK+'" stroke-width="0.02"/><line x1="'+(cx0+c*0.30+0.16).toFixed(3)+'" y1="3.10" x2="'+(cx0+c*0.30+0.16).toFixed(3)+'" y2="3.22" stroke="'+INK+'" stroke-width="0.012"/>'}
       return svgWrap('<rect x="0.3" y="0.7" width="3.0" height="2.6" fill="none" stroke="'+INK+'" stroke-width="0.02"/>'
         +'<circle cx="1.0" cy="1.3" r="0.28" fill="#ffe9a8" opacity="'+bright.toFixed(2)+'"/>'
         +'<circle cx="1.0" cy="1.3" r="0.18" fill="'+(bright>0.4?"#f1c40f":"#d8d8d8")+'" stroke="'+INK+'" stroke-width="0.02"/>'
