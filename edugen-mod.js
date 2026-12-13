@@ -744,6 +744,78 @@ const PPT_CANDS=[];     /* candidats d'appareil non reconnus : jamais dans le jo
    Données générées depuis Inventaire_appareils_PC_Maroc_1AC_2BAC.xlsx (feuilles 02_Banque_CHIMIE
    et 03_Banque_PHYSIQUE) : 126 appareils, code, désignation FR, تسمية AR, nombre de leçons,
    niveaux, aspect à respecter, alias. Aucun nom d'appareil n'est écrit à la main dans le code. */
+/* ===== appareils dessinés pour les leçons qui n'avaient rien =====
+   Les plus nommés d'abord : chronomètre (20 leçons), cellules (9), cordons (8),
+   oscilloscope (8), GBF (8), support universel (6), bec Bunsen (5), entonnoir conique (5). */
+const PPT_BANK_TOOLS={
+  chronometre:pptPart({name:"chronomètre",w:0.80,h:1.10,anchors:{top:{x:0.40,y:0.06},base:{x:0.40,y:1.04}},
+    draw:function(s){const w=(PPT_SW/s).toFixed(4);
+      let o='<rect x="0.06" y="0.06" width="0.68" height="0.98" rx="0.09" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<rect x="0.14" y="0.16" width="0.52" height="0.30" rx="0.03" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<text x="0.40" y="0.38" text-anchor="middle" font-family="Arial" font-size="0.17" fill="'+PPTP.plane+'">0.00</text>';
+      o+='<circle cx="0.22" cy="0.62" r="0.055" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<circle cx="0.40" cy="0.62" r="0.055" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<circle cx="0.58" cy="0.62" r="0.055" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<text x="0.40" y="0.92" text-anchor="middle" font-family="Arial" font-size="0.10" fill="'+PPTP.muted+'">1/100 s</text>';
+      return o}}),
+  cellules:pptPart({name:"cellules photoélectriques",w:1.60,h:0.60,anchors:{left:{x:0.10,y:0.30},right:{x:1.50,y:0.30}},
+    draw:function(s){const w=(PPT_SW/s).toFixed(4);
+      return '<rect x="0.06" y="0.12" width="0.26" height="0.36" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>'
+        +'<circle cx="0.19" cy="0.30" r="0.06" fill="'+PPTP.plane+'"/>'
+        +'<rect x="1.28" y="0.12" width="0.26" height="0.36" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>'
+        +'<circle cx="1.41" cy="0.30" r="0.06" fill="'+PPTP.plane+'"/>'
+        +'<line x1="0.32" y1="0.30" x2="1.28" y2="0.30" stroke="'+PPTP.accent+'" stroke-width="'+(PPT_SW*1.1/s).toFixed(4)+'" stroke-dasharray="0.07 0.05"/>'
+        +'<line x1="0.19" y1="0.48" x2="0.19" y2="0.58" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>'
+        +'<line x1="1.41" y1="0.48" x2="1.41" y2="0.58" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>'}}),
+  cordons:pptPart({name:"cordons",w:1.40,h:0.60,anchors:{a:{x:0.08,y:0.40},b:{x:1.32,y:0.40}},
+    draw:function(s){const w=(PPT_SW*1.3/s).toFixed(4);
+      return '<path d="M 0.08 0.40 C 0.35 0.05, 1.05 0.75, 1.32 0.40" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'" stroke-linecap="round"/>'
+        +'<rect x="0.02" y="0.33" width="0.14" height="0.14" rx="0.03" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>'
+        +'<rect x="1.24" y="0.33" width="0.14" height="0.14" rx="0.03" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>'}}),
+  oscilloscope:pptPart({name:"oscilloscope",w:1.60,h:1.10,anchors:{top:{x:0.80,y:0.06},base:{x:0.80,y:1.04}},
+    draw:function(s){const w=(PPT_SW/s).toFixed(4);
+      let o='<rect x="0.06" y="0.06" width="1.48" height="0.98" rx="0.06" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<rect x="0.14" y="0.16" width="0.86" height="0.66" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      for(let i=1;i<4;i++)o+='<line x1="'+(0.14+i*0.215).toFixed(3)+'" y1="0.16" x2="'+(0.14+i*0.215).toFixed(3)+'" y2="0.82" stroke="'+PPTP.muted+'" stroke-width="'+(PPT_SW*0.4/s).toFixed(4)+'"/>';
+      for(let i=1;i<3;i++)o+='<line x1="0.14" y1="'+(0.16+i*0.22).toFixed(3)+'" x2="1.00" y2="'+(0.16+i*0.22).toFixed(3)+'" stroke="'+PPTP.muted+'" stroke-width="'+(PPT_SW*0.4/s).toFixed(4)+'"/>';
+      o+='<path d="M 0.16 0.49 Q 0.30 0.24, 0.44 0.49 T 0.72 0.49 T 1.00 0.49" fill="none" stroke="'+PPTP.accent+'" stroke-width="'+(PPT_SW*1.2/s).toFixed(4)+'"/>';
+      o+='<circle cx="1.24" cy="0.28" r="0.10" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<circle cx="1.24" cy="0.60" r="0.10" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<circle cx="1.24" cy="0.88" r="0.05" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      return o}}),
+  gbf:pptPart({name:"GBF",w:1.20,h:0.80,anchors:{top:{x:0.60,y:0.06},base:{x:0.60,y:0.74}},
+    draw:function(s){const w=(PPT_SW/s).toFixed(4);
+      let o='<rect x="0.05" y="0.06" width="1.10" height="0.68" rx="0.05" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<rect x="0.13" y="0.14" width="0.46" height="0.22" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<text x="0.36" y="0.30" text-anchor="middle" font-family="Arial" font-size="0.12" fill="'+PPTP.plane+'">1 kHz</text>';
+      o+='<circle cx="0.74" cy="0.25" r="0.08" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<circle cx="0.96" cy="0.25" r="0.08" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<path d="M 0.13 0.56 Q 0.20 0.44, 0.27 0.56 T 0.41 0.56" fill="none" stroke="'+PPTP.accent+'" stroke-width="'+(PPT_SW*1.1/s).toFixed(4)+'"/>';
+      o+='<circle cx="0.62" cy="0.56" r="0.045" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<circle cx="0.82" cy="0.56" r="0.045" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      return o}}),
+  support_universel:pptPart({name:"support universel",w:1.10,h:1.80,anchors:{base:{x:0.55,y:1.74},top:{x:0.30,y:0.06}},
+    draw:function(s){const w=(PPT_SW/s).toFixed(4);
+      return '<rect x="0.06" y="1.52" width="0.98" height="0.20" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>'
+        +'<line x1="0.30" y1="1.52" x2="0.30" y2="0.10" stroke="'+PPTP.plane+'" stroke-width="'+(PPT_SW*1.6/s).toFixed(4)+'"/>'
+        +'<rect x="0.22" y="0.62" width="0.44" height="0.16" rx="0.03" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>'
+        +'<line x1="0.66" y1="0.70" x2="0.96" y2="0.70" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>'
+        +'<path d="M 0.92 0.62 L 1.04 0.70 L 0.92 0.78" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>'}}),
+  bunsen:pptPart({name:"bec Bunsen",w:0.70,h:1.10,anchors:{base:{x:0.35,y:1.04},top:{x:0.35,y:0.06}},
+    draw:function(s){const w=(PPT_SW/s).toFixed(4);
+      return '<rect x="0.10" y="0.90" width="0.50" height="0.14" rx="0.04" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>'
+        +'<line x1="0.35" y1="0.90" x2="0.35" y2="0.28" stroke="'+PPTP.plane+'" stroke-width="'+(PPT_SW*1.8/s).toFixed(4)+'"/>'
+        +'<rect x="0.24" y="0.46" width="0.22" height="0.14" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>'
+        +'<path d="M 0.35 0.28 L 0.35 0.12 M 0.29 0.18 L 0.35 0.10 L 0.41 0.18" fill="none" stroke="'+PPTP.accent+'" stroke-width="'+(PPT_SW*1.2/s).toFixed(4)+'"/>'
+        +'<line x1="0.10" y1="0.80" x2="0.02" y2="0.80" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>'}}),
+  entonnoir:pptPart({name:"entonnoir conique",w:0.90,h:1.00,anchors:{top:{x:0.45,y:0.08},base:{x:0.45,y:0.94}},
+    draw:function(s){const w=(PPT_SW/s).toFixed(4);
+      return '<path d="M 0.08 0.10 L 0.82 0.10 L 0.48 0.62 L 0.42 0.62 Z" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>'
+        +'<line x1="0.45" y1="0.62" x2="0.45" y2="0.92" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>'
+        +'<line x1="0.06" y1="0.10" x2="0.84" y2="0.10" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>'}})
+};
+
+
 const EG_VOCAB=[{"code":"AGIT_MAG","fr":"Agitateur magnétique chauffant + barreau","ar":"محرك مغناطيسي بسخان","n":2,"niv":"2eme Bac","fam":"C","asp":"Plaque plate chauffante avec disque rotatif central, molette de vitesse et de température; petit barreau aimanté.","al":["agitateur magnetique chauffant","agitateur magnetique","barreau magnetique","محرك مغناطيسي بسخان","محرك مغناطيسي","محرك"]},{"code":"AGIT_V","fr":"Agitateur en verre","ar":"قضيب تحريك زجاجي","n":5,"niv":"1AC, 3AC, Tronc commun, 1ere Bac","fam":"C","asp":"Tige de verre pleine, extrémités arrondies, ~20 cm.","al":["agitateur en verre","agitateur","قضيب تحريك زجاجي","قضيب تحريك","قضيب"]},{"code":"AIGUILLE","fr":"Aiguille aimantée sur pivot","ar":"إبرة ممغنطة","n":1,"niv":"1ere Bac","fam":"P","asp":"Aiguille fine de 70 mm bicolore sur pivot, avec socle métallique.","al":["aiguille aimantee","ابرة ممغنطة","ابرة"]},{"code":"AIMANT","fr":"Aimant droit (paire)","ar":"مغناطيس مستقيم","n":1,"niv":"3AC","fam":"P","asp":"Barre métallique bicolore (rouge/bleu = N/S), forte aimantation.","al":["aimant droit","aimant","مغناطيس مستقيم","مغناطيس"]},{"code":"AIMANT_U","fr":"Aimant en U (ticonal)","ar":"مغناطيس حدوي","n":1,"niv":"1ere Bac","fam":"P","asp":"Fer à cheval métallique massif, deux pôles rapprochés.","al":["aimant en u","مغناطيس حدوي"]},{"code":"ALIM","fr":"Alimentation stabilisée variable 0-30 V","ar":"مزود طاقة مستقر","n":17,"niv":"1AC, 3AC, Tronc commun, 1ere Bac, 2eme Bac","fam":"C+P","asp":"Boîtier avec voltmètre/ampèremètre à affichage, bornes 4 mm, molette de tension.","al":["alimentation stabilisee variable","alimentation","alimentation stabilisee","مزود طاقة مستقر","مزود طاقة","مزود"]},{"code":"AMP_A","fr":"Ampèremètre à cadran multicalibre","ar":"أمبيرمتر","n":11,"niv":"1AC, 3AC, Tronc commun, 1ere Bac, 2eme Bac","fam":"P","asp":"Cadran analogique gradué en A (et mA), symbole A sur la face, deux bornes.","al":["amperemetre a cadran multicalibre","amperemetre","amperemetre a cadran","امبيرمتر"]},{"code":"AMP_D","fr":"Ampoule à décanter 125/250 mL","ar":"قمع فصل","n":4,"niv":"1AC, Tronc commun, 1ere Bac, 2eme Bac","fam":"C","asp":"Poire ou cône de verre à robinet en bas et bouchon en haut; forme sphérique ou conique.","al":["ampoule a decanter","قمع فصل"]},{"code":"ANTENNE","fr":"Antennes d'emission et de reception AM","ar":"هوائيات الإرسال والاستقبال","n":1,"niv":"2eme Bac","fam":"P","asp":"Deux cadres ou tiges métalliques réglables, reliés par câble à l'oscilloscope.","al":["antennes d emission","antennes","هواييات الارسال والاستقبال","هواييات الارسال","هواييات"]},{"code":"AOP","fr":"Amplificateur opérationnel TL081","ar":"مضخم عملياتي","n":3,"niv":"Tronc commun, 1ere Bac, 2eme Bac","fam":"P","asp":"Circuit intégré à 8 broches (boîtier DIL) sur plaquette, symbole triangulaire sur le schéma.","al":["amplificateur operationnel tl081","amplificateur","مضخم عملياتي","مضخم"]},{"code":"AUTOPORTEUR","fr":"Table à autoporteur + mobiles","ar":"طاولة ذاتية الدفع","n":7,"niv":"Tronc commun, 1ere Bac, 2eme Bac","fam":"P","asp":"Plateau horizontal lisse, mobiles à coussin d'air, étincelleur pour marquer les positions.","al":["table a autoporteur","autoporteur","mobile autoporteur","طاولة ذاتية الدفع","طاولة ذاتية","طاولة"]},{"code":"BAL","fr":"Balance électronique 500 g / 0,1 g","ar":"ميزان إلكتروني","n":17,"niv":"1AC, 2AC, 3AC, Tronc commun, 1ere Bac, 2eme Bac","fam":"C","asp":"Boîtier à plateau inox, affichage LCD, touche tare; précision 0,1 g.","al":["balance electronique","balance","ميزان الكتروني","ميزان"]},{"code":"BAL_P","fr":"Ballon fond plat 500/1000 mL","ar":"بالون قاعدي مسطح","n":2,"niv":"1AC","fam":"C","asp":"Sphère de verre à fond plat et col large ou étroit.","al":["ballon fond plat","بالون قاعدي مسطح","بالون قاعدي"]},{"code":"BAL_R","fr":"Ballon fond rond 100/250/500 mL","ar":"بالون كروي","n":3,"niv":"1AC, 1ere Bac, 2eme Bac","fam":"C","asp":"Sphère de verre à col étroit; base ronde, se pose sur un valet.","al":["ballon fond rond","بالون كروي","بالون"]},{"code":"BANC_MEC","fr":"Banc de mécanique / rail gradué","ar":"طاولة ميكانيك","n":6,"niv":"3AC, Tronc commun, 1ere Bac, 2eme Bac","fam":"P","asp":"Rail horizontal gradué avec poulie à l'extrémité et supports réglables.","al":["banc de mecanique","rail gradue","rail","طاولة ميكانيك"]},{"code":"BANC_OPT","fr":"Banc d'optique 2 m + lanterne 12 V","ar":"مقعد بصري","n":6,"niv":"2AC, 1ere Bac, 2eme Bac","fam":"P","asp":"Rail métallique gradué portant lanterne, porte-lentilles, porte-objet, écran mobiles.","al":["banc d optique","lanterne","مقعد بصري","مقعد"]},{"code":"BARO","fr":"Baromètre anéroïde","ar":"بارومتر معدني","n":1,"niv":"1AC","fam":"C+P","asp":"Cadran circulaire à aiguille graduée en hPa/mmHg, boîtier métallique.","al":["barometre aneroide","barometre","بارومتر معدني","بارومتر"]},{"code":"BEC","fr":"Bécher forme basse 100/250/600 mL","ar":"كأس بيشر","n":24,"niv":"1AC, 3AC, Tronc commun, 1ere Bac, 2eme Bac","fam":"C","asp":"Récipient cylindrique à bec verseur, graduations approximatives sur la paroi.","al":["becher forme basse","becher","كاس بيشر","كاس"]},{"code":"BOBINE","fr":"Bobine à noyau mobile (0,1 à 1,1 H)","ar":"وشيعة بنواة متحركة","n":2,"niv":"2eme Bac","fam":"P","asp":"Bobinage sur support isolé, noyau feuilleté coulissant, échelle d'inductance graduée.","al":["bobine a noyau mobile","bobine","وشيعة بنواة متحركة","وشيعة بنواة","وشيعة"]},{"code":"BUNSEN","fr":"Bec Bunsen avec robinet","ar":"موقد بنزن","n":5,"niv":"1AC, 2AC, 3AC, Tronc commun","fam":"C","asp":"Base lourde, tube vertical, collier d'air réglable, arrivée de gaz à robinet.","al":["bec bunsen","موقد بنزن","موقد"]},{"code":"BUR","fr":"Burette graduée 25 mL à robinet","ar":"سحاحة مدرجة 25 مل بصنبور","n":3,"niv":"1ere Bac, 2eme Bac","fam":"C","asp":"Tube de verre étroit et long, gradué en mL (0,1 mL), robinet en bas, pointe effilée; montée verticale sur support avec pince.","al":["burette graduee","burette","سحاحة مدرجة 25 مل بصنبور","سحاحة مدرجة","سحاحة"]},{"code":"CALORIMETRE","fr":"Calorimètre + accessoires + résistance chauffante","ar":"مسعر","n":2,"niv":"1ere Bac","fam":"P","asp":"Double paroi isolante, deux vases concentriques, couvercle à thermomètre et agitateur.","al":["calorimetre","resistance chauffante","مسعر"]},{"code":"CAMERA","fr":"Caméra / webcam pour pointage video","ar":"كاميرا للتحليل الفيديوي","n":1,"niv":"2eme Bac","fam":"P","asp":"Petite caméra sur pied reliée à l'ordinateur, logiciel de pointage (Regavi).","al":["camera","webcam pour pointage video","webcam","كاميرا للتحليل الفيديوي","كاميرا للتحليل","كاميرا"]},{"code":"CAPTEUR_P","fr":"Capteur de pression + interface","ar":"حساس الضغط","n":1,"niv":"1ere Bac","fam":"P","asp":"Boîtier électronique relié à une seringue et à l'ordinateur.","al":["capteur de pression","حساس الضغط","حساس"]},{"code":"CELLULES","fr":"Cellules photoélectriques / fourches optiques","ar":"خلايا ضوئية","n":9,"niv":"Tronc commun, 1ere Bac, 2eme Bac","fam":"P","asp":"Petits boîtiers émetteur-récepteur à monter sur rail, câble vers l'horloge.","al":["cellules photoelectriques","fourches optiques","fourches","cellule photoelectrique","cellule","خلايا ضويية","خلايا"]},{"code":"CHAMBRE_NOIRE","fr":"Chambre noire","ar":"غرفة مظلمة","n":2,"niv":"2AC","fam":"P","asp":"Boîte fermée percée d'un petit trou, face arrière translucide.","al":["chambre noire","غرفة مظلمة","غرفة"]},{"code":"CHAUFFE","fr":"Chauffe-ballon 250 mL régulé","ar":"مسخن بالونات","n":3,"niv":"1AC, 1ere Bac, 2eme Bac","fam":"C","asp":"Coque hémisphérique chauffante sur socle, molette de réglage, cordon.","al":["chauffe ballon","مسخن بالونات","مسخن"]},{"code":"CHRONO","fr":"Chronomètre 1/100 s / Chronomètre 1/100 s (et horloge 1/1000 s)","ar":"ميقاتية","n":20,"niv":"1AC, 3AC, Tronc commun, 1ere Bac, 2eme Bac","fam":"C+P","asp":"Boîtier avec grand affichage LCD, trois boutons (départ/arrêt/RAZ).","al":["chronometre","horloge","ميقاتية"]},{"code":"CHUTE","fr":"Appareil chute libre (avec capteurs)","ar":"جهاز السقوط الحر","n":1,"niv":"2eme Bac","fam":"P","asp":"Tube vertical ou rail avec électro-aimant de largage et cellules de chronométrage.","al":["appareil chute libre","جهاز السقوط الحر","جهاز السقوط"]},{"code":"COMPTEUR","fr":"Compteur électrique (maquette)","ar":"عداد كهربائي","n":1,"niv":"3AC","fam":"P","asp":"Boîtier à cadran/chiffres kWh et disque tournant.","al":["compteur electrique","عداد كهربايي","عداد"]},{"code":"COND","fr":"Conductimètre + cellule","ar":"مقياس المواصلة + خلية","n":3,"niv":"1ere Bac, 2eme Bac","fam":"C","asp":"Boîtier à affichage (µS/cm, mS/cm) relié à une cellule: deux plaques de platine parallèles sur tige.","al":["conductimetre","مقياس المواصلة خلية","مقياس المواصلة","مقياس"]},{"code":"CONDENS","fr":"Condensateurs (boîte de capacités)","ar":"مكثفات","n":2,"niv":"2eme Bac","fam":"P","asp":"Petits cylindres ou boîtes à douilles marqués en µF, parfois condensateur à air variable à lamelles.","al":["condensateurs","مكثفات"]},{"code":"CORDONS","fr":"Cordons à fiches bananes","ar":"أسلاك توصيل","n":8,"niv":"1AC, 3AC, Tronc commun","fam":"P","asp":"Câbles souples rouge/noir à fiches bananes 4 mm à reprise arrière.","al":["cordons a fiches bananes","cordons","cordon","اسلاك توصيل","اسلاك"]},{"code":"COUSSIN","fr":"Banc à coussin d'air + mobiles","ar":"مقعد هوائي","n":2,"niv":"Tronc commun","fam":"P","asp":"Long rail perforé soufflant de l'air, mobile autoporteur à jupe, soufflerie.","al":["banc a coussin d air","coussin d air","table a coussin d air","مقعد هوايي"]},{"code":"CRIST","fr":"Cristallisoir 1000/2000 mL","ar":"مبلورة","n":2,"niv":"1AC","fam":"C","asp":"Cristallisoir en verre, bord renflé, bec verseur, fond large.","al":["cristallisoir","مبلورة"]},{"code":"CUVETTE","fr":"Cuvettes en polyéthylène (lot de 3)","ar":"حوض بلاستيكي","n":1,"niv":"1AC","fam":"P","asp":"Bacs peu profonds, parois souples.","al":["cuvettes en polyethylene","cuvettes","حوض بلاستيكي"]},{"code":"CUVE_ONDES","fr":"Cuve à ondes + accessoires","ar":"حوض الموجات","n":2,"niv":"2eme Bac","fam":"P","asp":"Cuve transparente à fond de verre, projecteur au-dessus, pointe vibrante et parois.","al":["cuve a ondes","حوض الموجات","حوض"]},{"code":"DEFLEXION","fr":"Tube à déflexion magnétique/électrostatique + bobines de Helmholtz","ar":"أنبوب الانحراف","n":1,"niv":"1ere Bac","fam":"P","asp":"Ampoule de verre large à écran fluorescent, canon à électrons, bobines circulaires.","al":["tube a deflexion magnetique","bobines de helmholtz","انبوب الانحراف"]},{"code":"DEL","fr":"DEL / LED sur support","ar":"صمام ثنائي باعث للضوء","n":1,"niv":"Tronc commun","fam":"P","asp":"Dôme coloré transparent (rouge, vert, jaune) sur plaquette à douilles.","al":["صمام ثنايي باعث للضوء","صمام ثنايي","صمام","del","led","del led sur support"]},{"code":"DIAPASON","fr":"Diapasons à branches sur caisses de résonance","ar":"رنانة (ديابازون)","n":1,"niv":"2eme Bac","fam":"P","asp":"Lame d'acier en U sur caisse de bois ouverte; paire accordée.","al":["diapasons a branches","diapasons","رنانة ديابازون","رنانة"]},{"code":"DIODE","fr":"Diode Si/Ge/Zener sur support","ar":"ثنائي على حامل","n":1,"niv":"2eme Bac","fam":"P","asp":"Petit cylindre de verre à bague de repère (cathode), monté sur plaquette à douilles.","al":["diode si","zener","ثنايي على حامل","ثنايي على","ثنايي"]},{"code":"DISQUE_NEWTON","fr":"Disque de Newton + moteur","ar":"قرص نيوتن","n":1,"niv":"2AC","fam":"P","asp":"Disque sectorisé aux sept couleurs, monté sur moteur; blanchit en tournant.","al":["disque de newton","قرص نيوتن","قرص"]},{"code":"DYNAMO","fr":"Dynamomètre tubulaire 10 N au 0,1 N","ar":"دينامومتر أنبوبي","n":8,"niv":"3AC, Tronc commun, 1ere Bac, 2eme Bac","fam":"P","asp":"Tube transparent gradué en N avec ressort et crochet.","al":["dynamometre tubulaire","dynamometre","دينامومتر انبوبي","دينامومتر"]},{"code":"DYNAMO_C","fr":"Dynamomètre à cadran 5 N","ar":"دينامومتر بمؤشر","n":4,"niv":"3AC, Tronc commun","fam":"P","asp":"Boîtier rond à aiguille et cadran gradué en N, crochet.","al":["dynamometre a cadran","دينامومتر بموشر"]},{"code":"ECLIPSES","fr":"Maquette éclipses / phases de la Lune","ar":"مجسم الكسوف","n":1,"niv":"2AC","fam":"P","asp":"Sphère éclairée (Terre) et petite sphère (Lune) sur bras mobile autour d'une lampe.","al":["maquette eclipses","phases de la lune","مجسم الكسوف","مجسم"]},{"code":"ECRAN","fr":"Écran blanc","ar":"حاجز","n":9,"niv":"2AC, 1ere Bac, 2eme Bac","fam":"P","asp":"Plaque blanche mate verticale sur pied.","al":["ecran blanc","ecran","حاجز"]},{"code":"ELECTRO","fr":"Électrolyseur à électrodes interchangeables","ar":"محلل كهربائي بأقطاب متغيرة","n":1,"niv":"2eme Bac","fam":"C","asp":"Cuve en forme de tulipe sur socle, deux porte-électrodes, jeu d'électrodes graphite/Cu/Fe/Ni.","al":["electrolyseur a electrodes interchangeables","electrolyseur","محلل كهربايي باقطاب متغيرة","محلل كهربايي","محلل"]},{"code":"ELECTROSCOPE","fr":"Électroscope à tige","ar":"مكشاف كهربائي","n":1,"niv":"1ere Bac","fam":"P","asp":"Tige verticale avec deux feuilles d'or dans une cage de verre.","al":["electroscope a tige","electroscope","مكشاف كهربايي","مكشاف"]},{"code":"ENS_ELECTRO","fr":"Ensemble électrostatique (tiges, pendule)","ar":"مجموعة الكهرباء الساكنة","n":1,"niv":"1ere Bac","fam":"P","asp":"Bâtons d'ébonite et de verre, chiffon de laine, petit pendule léger suspendu.","al":["ensemble electrostatique","مجموعة الكهرباء الساكنة","مجموعة الكهرباء"]},{"code":"ENT_C","fr":"Entonnoir conique 60°","ar":"قمع مخروطي","n":5,"niv":"1AC, Tronc commun, 1ere Bac, 2eme Bac","fam":"C","asp":"Cône en plastique (PP) ou verre, 60°, tige courte; posé sur un support à entonnoir.","al":["entonnoir conique","قمع مخروطي","قمع"]},{"code":"ENT_ROB","fr":"Entonnoir cylindrique à robinet","ar":"قمع أسطواني بصنبور","n":1,"niv":"1AC","fam":"C","asp":"Entonnoir à corps cylindrique muni d'un robinet en verre.","al":["entonnoir cylindrique a robinet","قمع اسطواني بصنبور","قمع اسطواني"]},{"code":"EPROUV","fr":"Éprouvette graduée 100/250/500 mL","ar":"مخبار مدرج","n":15,"niv":"1AC, 2AC, 3AC, Tronc commun, 1ere Bac, 2eme Bac","fam":"C","asp":"Tube cylindrique haut à fond plat, pied, bec verseur, graduations moulées très visibles.","al":["eprouvette graduee","eprouvette","مخبار مدرج","مخبار"]},{"code":"ERL","fr":"Erlenmeyer 100/250/1000 mL","ar":"دورق مخروطي","n":4,"niv":"2AC, 1ere Bac, 2eme Bac","fam":"C","asp":"Forme conique à fond plat, col étroit, graduations; souvent utilisé sous la burette.","al":["erlenmeyer","دورق مخروطي","دورق"]},{"code":"ETOILE_CONDUC","fr":"Étoile de conduction thermique","ar":"نجمة التوصيل الحراري","n":1,"niv":"3AC","fam":"P","asp":"Croix métallique à branches de métaux différents, cire au bout, chauffée au centre.","al":["etoile de conduction thermique","etoile","نجمة التوصيل الحراري","نجمة التوصيل","نجمة"]},{"code":"FENTES","fr":"Fentes et trous de largeurs variables (Young)","ar":"شقوق وثقوب","n":4,"niv":"2AC, 1ere Bac, 2eme Bac","fam":"P","asp":"Plaques opaques percées de fentes calibrées et de trous, sur support magnétique.","al":["fentes","fente","شقوق وثقوب","شقوق"]},{"code":"FILTRES","fr":"Filtres monochromatiques","ar":"مرشحات ضوئية","n":1,"niv":"2AC","fam":"P","asp":"Petites plaquettes colorées montées dans des cadres, jeu de 4 couleurs.","al":["filtres monochromatiques","filtres","filtre monochromatique","filtre","مرشحات ضويية","مرشحات"]},{"code":"FIO_J","fr":"Fiole jaugée 50-1000 mL","ar":"حوجلة معايرة","n":6,"niv":"Tronc commun, 1ere Bac, 2eme Bac","fam":"C","asp":"Flacon à col long et étroit, un seul trait de jauge sur le col, bouchon en verre ou plastique.","al":["fiole jaugee","حوجلة معايرة","حوجلة"]},{"code":"FLAC_COMB","fr":"Flacon à combustion 500 mL col large","ar":"قارورة احتراق","n":3,"niv":"2AC, 3AC","fam":"C","asp":"Flacon de verre à col large et bouchon, utilisé pour brûler un corps dans l'oxygène.","al":["flacon a combustion","قارورة احتراق"]},{"code":"GBF","fr":"Générateur basse fréquence (GBF)","ar":"مولد ذبذبات منخفض التردد","n":8,"niv":"2AC, Tronc commun, 2eme Bac","fam":"P","asp":"Boîtier avec affichage numérique de fréquence, sorties sinusoïdale/carrée/triangulaire, boutons d'amplitude.","al":["generateur basse frequence","مولد ذبذبات منخفض التردد","مولد ذبذبات","مولد"]},{"code":"GEN_COUR","fr":"Générateur de courant réglable 0-2 A","ar":"مولد تيار قابل للضبط","n":1,"niv":"2eme Bac","fam":"P","asp":"Boîtier à intensité réglable par gammes, sortie 25 V max.","al":["generateur de courant reglable","مولد تيار قابل للضبط","مولد تيار"]},{"code":"HAUTPARLEUR","fr":"Haut-parleur didactique en boîtier","ar":"مكبر صوت","n":1,"niv":"2eme Bac","fam":"P","asp":"Cône visible dans un caisson ouvert, deux bornes.","al":["haut parleur didactique en boitier","haut parleur","مكبر صوت","مكبر"]},{"code":"INTERFACE","fr":"Interface d'acquisition + capteurs (ExAO)","ar":"واجهة التقاط المعطيات","n":4,"niv":"2eme Bac","fam":"P","asp":"Boîtier USB à plusieurs voies, capteurs pH, tension, force, mouvement, température, son.","al":["interface d acquisition","واجهة التقاط المعطيات","واجهة التقاط","واجهة"]},{"code":"INTERR","fr":"Interrupteur à levier / poussoir sur support","ar":"قاطع التيار","n":2,"niv":"1AC","fam":"P","asp":"Petit levier basculant sur plaquette à douilles 4 mm.","al":["interrupteur a levier","interrupteur","poussoir","قاطع التيار","قاطع"]},{"code":"LAMPES_SP","fr":"Lampes spectrales Na/Hg/Cd + alimentation","ar":"مصابيح طيفية","n":2,"niv":"2eme Bac","fam":"P","asp":"Petits tubes à vapeur métallique sur douille, alimentation haute tension associée.","al":["lampes spectrales na","مصابيح طيفية","مصابيح"]},{"code":"LAMPE_E10","fr":"Lampe E10 sur support (6 V/12 V)","ar":"مصباح","n":11,"niv":"1AC, 2AC, 3AC, Tronc commun, 1ere Bac","fam":"P","asp":"Petite ampoule à culot fileté vissée dans une douille sur socle.","al":["lampe e10","lampe","مصباح"]},{"code":"LAPLACE","fr":"Ensemble loi de Laplace (balance de Cotton)","ar":"مجموعة قانون لابلاص","n":1,"niv":"1ere Bac","fam":"P","asp":"Rail horizontal portant un conducteur mobile entre deux aimants en U; passage de courant mesuré.","al":["ensemble loi de laplace","مجموعة قانون لابلاص","مجموعة قانون","مجموعة"]},{"code":"LASER","fr":"Laser rouge / He-Ne 2 mW","ar":"ليزر","n":2,"niv":"2AC, 2eme Bac","fam":"P","asp":"Tube cylindrique métallique avec étiquette d'avertissement, faisceau rouge ponctuel.","al":["laser rouge","he ne","ليزر"]},{"code":"LENTILLE","fr":"Lentilles convergentes sur supports","ar":"عدسات مجمعة","n":4,"niv":"2AC, 1ere Bac","fam":"P","asp":"Disque de verre bombé (bords minces), monture métallique à tige; focales variées.","al":["lentilles convergentes","lentilles","lentille","عدسات مجمعة","عدسات"]},{"code":"LOUPE","fr":"Loupe à main","ar":"عدسة مكبرة","n":3,"niv":"2AC, 1ere Bac","fam":"P","asp":"Lentille convergente de courte focale à manche.","al":["loupe a main","عدسة مكبرة","عدسة"]},{"code":"MANO","fr":"Manomètre à aiguille + seringue","ar":"مقياس ضغط + محقنة","n":2,"niv":"1AC, 2AC","fam":"C+P","asp":"Cadran circulaire à aiguille relié par tuyau à une seringue à piston vissant.","al":["manometre a aiguille","manometre","مقياس ضغط محقنة","مقياس ضغط"]},{"code":"MARIOTTE","fr":"Appareil loi de Mariotte-Boyle","ar":"جهاز ماريوت","n":1,"niv":"1ere Bac","fam":"P","asp":"Tube vertical et manomètre à mercure ou capteur de pression sur volume d'air comprimé.","al":["appareil loi de mariotte boyle","جهاز ماريوت"]},{"code":"MASSES","fr":"Boîte de masses marquées + masses à crochets","ar":"علبة كتل معيّرة","n":13,"niv":"1AC, 3AC, Tronc commun, 1ere Bac, 2eme Bac","fam":"P","asp":"Cylindres métalliques de valeurs étagées (1 kg à 1 g) dans une boîte, plus masses à crochet.","al":["boite de masses marquees","masses a crochets","masses","masses marquees","masse marquee","علبة كتل معيرة","علبة كتل","علبة"]},{"code":"MICRO","fr":"Microphone à électret amplifié","ar":"ميكروفون","n":2,"niv":"2eme Bac","fam":"P","asp":"Petit cylindre métallique à grille, câble vers boîtier d'amplification.","al":["microphone a electret amplifie","microphone","ميكروفون"]},{"code":"MIROIR","fr":"Miroirs plan et sphériques","ar":"مرايا","n":2,"niv":"1ere Bac","fam":"P","asp":"Lame de verre argentée (plan) ou calotte argentée (concave/convexe) sur monture.","al":["miroirs plan","miroirs","مرايا"]},{"code":"MOD_MOL","fr":"Boîte de modèles moléculaires","ar":"علبة نماذج جزيئية","n":5,"niv":"1AC, 2AC, Tronc commun, 1ere Bac","fam":"C","asp":"Billes de couleur par atome (noir C, rouge O, blanc H, bleu N) avec liaisons à clips.","al":["boite de modeles moleculaires","علبة نماذج جزييية","علبة نماذج"]},{"code":"MOMENTS","fr":"Appareil pour l'étude des moments","ar":"جهاز دراسة العزوم","n":2,"niv":"Tronc commun, 2eme Bac","fam":"P","asp":"Disque ou tige mobile autour d'un axe sur panneau, avec poulies et dynamomètres.","al":["appareil pour l etude des moments","جهاز دراسة العزوم","جهاز دراسة"]},{"code":"MOTEUR","fr":"Moteur électrique BT 6-24 V","ar":"محرك كهربائي","n":1,"niv":"1ere Bac","fam":"P","asp":"Petit moteur cylindrique à axe et poulie, deux bornes; parfois sur support transparent.","al":["moteur electrique bt","محرك كهربايي"]},{"code":"MULTI","fr":"Multimètre numérique 2000 points","ar":"متعدد القياسات","n":15,"niv":"1AC, 2AC, 3AC, Tronc commun, 1ere Bac, 2eme Bac","fam":"C+P","asp":"Boîtier portatif, écran LCD, sélecteur rotatif V/A/Ω, cordons rouge et noir.","al":["multimetre numerique","multimetre","متعدد القياسات","متعدد"]},{"code":"OEIL","fr":"Modèle de l'œil (accommodation)","ar":"نموذج العين","n":2,"niv":"2AC, 1ere Bac","fam":"P","asp":"Sphère transparente avec lentille et écran rétine réglable.","al":["modele de l oeil","نموذج العين","نموذج"]},{"code":"ORDI","fr":"Ordinateur + logiciel d'acquisition","ar":"حاسوب","n":2,"niv":"2eme Bac","fam":"P","asp":"Unité centrale, écran, logiciel de traitement (Regressi/Regavi, tableur).","al":["ordinateur","logiciel d acquisition","حاسوب"]},{"code":"OSC","fr":"Oscilloscope bicourbe 2x30 MHz","ar":"راسم التذبذب","n":8,"niv":"2AC, Tronc commun, 2eme Bac","fam":"P","asp":"Boîtier avec écran cathodique à grille, deux voies (prises BNC), boutons V/div et ms/div, traces verte(s).","al":["oscilloscope bicourbe","oscilloscope","راسم التذبذب","راسم"]},{"code":"PAP_F","fr":"Papier filtre","ar":"ورق الترشيح","n":3,"niv":"1AC, Tronc commun, 2eme Bac","fam":"C","asp":"Disques de papier à plier en cône, boîte de 50 feuilles.","al":["papier filtre","ورق الترشيح","ورق"]},{"code":"PAP_PH","fr":"Papier indicateur de pH (1-14)","ar":"ورق قياس pH","n":2,"niv":"3AC, 1ere Bac","fam":"C","asp":"Livre ou rouleau de bandelettes avec échelle colorimétrique imprimée sur la couverture.","al":["papier indicateur de ph","ورق قياس ph","ورق قياس"]},{"code":"PENDULE_P","fr":"Pendule pesant","ar":"نواس وزني","n":1,"niv":"2eme Bac","fam":"P","asp":"Solide suspendu (disque ou tige) oscillant autour d'un axe horizontal.","al":["pendule pesant","نواس وزني","نواس"]},{"code":"PH_M","fr":"pH-mètre","ar":"جهاز قياس pH","n":4,"niv":"3AC, 1ere Bac, 2eme Bac","fam":"C","asp":"Boîtier à affichage numérique, tige-sonde en verre au bout, bouton d'étalonnage, 1 à 14 unités pH.","al":["ph metre","phmetre","جهاز قياس ph","جهاز قياس","جهاز"]},{"code":"PILE","fr":"Pile Daniell (Cu/Zn)","ar":"عمود دانيال","n":1,"niv":"2eme Bac","fam":"P","asp":"Deux demi-cellules (lame de zinc dans ZnSO4, lame de cuivre dans CuSO4) reliées par un pont salin.","al":["pile daniell","pile","عمود دانيال","عمود"]},{"code":"PINCES_CR","fr":"Pinces crocodiles","ar":"ملاقط تماسيح","n":1,"niv":"1AC","fam":"P","asp":"Petites pinces métalliques isolées à mâchoires dentées.","al":["pinces crocodiles","ملاقط تماسيح","ملاقط"]},{"code":"PIP_G","fr":"Pipette graduée 10 mL","ar":"ماصة مدرجة","n":4,"niv":"3AC, Tronc commun","fam":"C","asp":"Tube fin avec plusieurs graduations le long du corps et un trait zéro en haut.","al":["pipette graduee","ماصة مدرجة"]},{"code":"PIP_J","fr":"Pipette jaugée 10 / 20 mL","ar":"ماصة معايرة","n":10,"niv":"Tronc commun, 1ere Bac, 2eme Bac","fam":"C","asp":"Tube fin effilé, un seul trait de jauge, poire aspirante; pas de graduation multiple.","al":["pipette jaugee","ماصة معايرة","ماصة"]},{"code":"PISSETTE","fr":"Pissette 250 mL","ar":"قارورة غسل","n":11,"niv":"2AC, 3AC, Tronc commun, 1ere Bac, 2eme Bac","fam":"C","asp":"Flacon souple en polyéthylène à long bec courbé, étiquette eau distillée.","al":["pissette","قارورة غسل","قارورة"]},{"code":"PLATEAU","fr":"Plateau plastique 40x50 cm","ar":"صينية بلاستيكية","n":1,"niv":"1AC","fam":"P","asp":"Plateau à rebord pour manipulations et protection des tables.","al":["plateau plastique","plateau","صينية بلاستيكية","صينية"]},{"code":"POIRE","fr":"Poire à pipeter / propipette","ar":"مصاصة مطاطية","n":4,"niv":"Tronc commun, 1ere Bac, 2eme Bac","fam":"C","asp":"Poire en caoutchouc à trois valves (ou propipette à molette) emboîtée sur la pipette.","al":["poire a pipeter","propipette","مصاصة مطاطية","مصاصة"]},{"code":"POMPE","fr":"Pompe à vide + cloche","ar":"مضخة هواء + جرس","n":2,"niv":"1AC, 2AC","fam":"C+P","asp":"Pompe manuelle à levier, plateau et cloche en verre transparent.","al":["pompe a vide","cloche","مضخة هواء جرس","مضخة هواء","مضخة"]},{"code":"PORTE_T","fr":"Porte-tubes (6 ou 12 tubes)","ar":"حامل أنابيب الاختبار","n":5,"niv":"2AC, 3AC, Tronc commun","fam":"C","asp":"Rack en bois ou plastique percé de 6 ou 12 alvéoles.","al":["porte tubes","حامل انابيب الاختبار","حامل انابيب"]},{"code":"PRISME","fr":"Prisme","ar":"موشور","n":3,"niv":"2AC, 1ere Bac, 2eme Bac","fam":"P","asp":"Bloc de verre à section triangulaire équilatérale sur support.","al":["prisme","موشور"]},{"code":"RADIOACT","fr":"Appareil d'étude de la radioactivité","ar":"جهاز دراسة النشاط الإشعاعي","n":1,"niv":"2eme Bac","fam":"P","asp":"Détecteur (compteur Geiger ou chambre) relié à un boîtier compteur et logiciel.","al":["appareil d etude de la radioactivite","جهاز دراسة النشاط الاشعاعي"]},{"code":"REFRIG","fr":"Réfrigérant de Liebig (droit)","ar":"مبرد ليبيغ","n":3,"niv":"1AC, 1ere Bac, 2eme Bac","fam":"C","asp":"Long tube droit à double enveloppe, deux tubulures latérales (entrée/sortie d'eau), rodages aux extrémités.","al":["refrigerant de liebig","refrigerant","مبرد ليبيغ","مبرد"]},{"code":"REGLE","fr":"Règle plate 100 cm / mètre ruban","ar":"مسطرة","n":9,"niv":"3AC, Tronc commun, 1ere Bac, 2eme Bac","fam":"P","asp":"Règle graduée en mm sur 1 m, parfois avec curseur.","al":["regle plate","metre ruban","regle graduee","مسطرة"]},{"code":"RESEAU","fr":"Réseau de diffraction (80/140/540 traits/mm)","ar":"شبكة الحيود","n":2,"niv":"2eme Bac","fam":"P","asp":"Plaquette de verre carrée dans une monture, surface striée iridescente.","al":["reseau de diffraction","540 traits","شبكة الحيود","شبكة"]},{"code":"RESIST","fr":"Boîte de résistors montés sur support","ar":"علبة مقاومات","n":8,"niv":"1AC, 3AC, Tronc commun, 2eme Bac","fam":"P","asp":"Petits cylindres à anneaux de couleur soudés sur plaquette avec douilles 4 mm.","al":["boite de resistors montes","علبة مقاومات"]},{"code":"RESONANCE","fr":"Appareil oscillations forcées et résonance","ar":"جهاز الرنين الميكانيكي","n":1,"niv":"2eme Bac","fam":"P","asp":"Excitateur à moteur et résonateur reliés par un ressort, réglage de fréquence.","al":["appareil oscillations forcees","جهاز الرنين الميكانيكي","جهاز الرنين"]},{"code":"RESSORT","fr":"Ressorts à spires non jointives (k = 10/20/40 N/m)","ar":"نابض","n":5,"niv":"3AC, Tronc commun, 1ere Bac, 2eme Bac","fam":"P","asp":"Hélice métallique à spires espacées, crochets aux extrémités, parfois code couleur.","al":["ressorts a spires non jointives","ressorts","ressort","نابض"]},{"code":"RHEO","fr":"Rhéostat 33 Ω ou 100 Ω","ar":"مقاومة متغيرة","n":3,"niv":"1AC, 3AC, Tronc commun","fam":"P","asp":"Tube céramique bobiné, curseur coulissant sur tige, trois bornes; armatures ajourées.","al":["rheostat","مقاومة متغيرة","مقاومة"]},{"code":"SERINGUE","fr":"Seringue à piston vissant","ar":"محقنة","n":3,"niv":"1AC, 2AC, 1ere Bac","fam":"P","asp":"Corps transparent gradué en mL, piston à vis, embout cône.","al":["seringue a piston vissant","محقنة"]},{"code":"SOLENOIDE","fr":"Solénoïde + plaquettes de spectres","ar":"ملف لولبي","n":1,"niv":"1ere Bac","fam":"P","asp":"Long bobinage sur tube isolant, deux bornes; plaquettes transparentes pour projeter le spectre.","al":["solenoide","plaquettes de spectres","ملف لولبي","ملف"]},{"code":"SPAT","fr":"Spatule inox","ar":"مبذل","n":3,"niv":"1AC, Tronc commun, 1ere Bac","fam":"C","asp":"Tige plate coudée en inox, double extrémité.","al":["spatule inox","spatule","مبذل"]},{"code":"SPECTRO_S","fr":"Spectroscope à réseau / à main","ar":"مطياف","n":3,"niv":"2AC, 2eme Bac","fam":"P","asp":"Petit tube à fente et réseau, oculaire à l'autre bout; spectres visibles à l'œil.","al":["spectroscope a reseau","spectroscope","a main","مطياف"]},{"code":"STATIF","fr":"Support de chimie (statif) + noix + pinces","ar":"حامل معدني","n":1,"niv":"1AC","fam":"C","asp":"Socle lourd, tige verticale, noix et pinces pour fixer burette, ballon, thermomètre.","al":["support de chimie","statif"]},{"code":"SUP_UNIV","fr":"Support universel (socle + tige) + noix","ar":"حامل معدني","n":6,"niv":"3AC, Tronc commun, 1ere Bac, 2eme Bac","fam":"P","asp":"Socle lourd en fonte, tige verticale, noix de fixation et pince.","al":["support universel","حامل معدني","حامل"]},{"code":"TAMPON","fr":"Solutions tampons pH 4, 7, 9","ar":"محاليل منظِّمة","n":6,"niv":"1ere Bac, 2eme Bac","fam":"C","asp":"Trois flacons étiquetés pH 4, 7 et 9 servant à étalonner pH-mètre et conductimètre.","al":["solutions tampons ph","محاليل منظمة","محاليل"]},{"code":"TESLA","fr":"Teslamètre + sonde + solénoïde","ar":"مقياس الحقل المغناطيسي","n":1,"niv":"1ere Bac","fam":"P","asp":"Boîtier à affichage en mT, sonde à lame (Hall) au bout d'un câble.","al":["teslametre","مقياس الحقل المغناطيسي","مقياس الحقل"]},{"code":"THERMO","fr":"Thermomètre à alcool -10/+110 °C","ar":"ميزان حرارة كحولي","n":12,"niv":"1AC, 1ere Bac, 2eme Bac","fam":"C+P","asp":"Tube de verre capillaire à liquide rouge, gradué au degré, sans mercure.","al":["thermometre a alcool 10","thermometre","110 c","ميزان حرارة كحولي","ميزان حرارة"]},{"code":"THERMOPL","fr":"Thermoplongeur 220 V / 500 W","ar":"سخان غمري","n":8,"niv":"1AC, 3AC, 1ere Bac, 2eme Bac","fam":"C","asp":"Tige métallique droite à résistance, fiche secteur; plonge dans un bécher.","al":["thermoplongeur","سخان غمري","سخان"]},{"code":"TORSION","fr":"Appareil de torsion (couple de rappel)","ar":"جهاز اللي","n":2,"niv":"Tronc commun, 2eme Bac","fam":"P","asp":"Fil de torsion vertical portant un disque ou une tige, pince de fixation et index.","al":["appareil de torsion","جهاز اللي"]},{"code":"TOURNEVIS_NEON","fr":"Tournevis testeur de phase","ar":"مفك كاشف الطور","n":2,"niv":"1AC, 2AC","fam":"P","asp":"Tournevis à manche transparent contenant un néon, clip de contact.","al":["tournevis testeur de phase","tournevis","مفك كاشف الطور","مفك كاشف","مفك"]},{"code":"TRANSFO","fr":"Transformateur 220 V / 2x12 V","ar":"محول","n":2,"niv":"2AC","fam":"P","asp":"Bloc à tôles feuilletées avec bornes primaire/secondaire.","al":["transformateur","2x12 v","محول"]},{"code":"TRANSISTOR","fr":"Transistor NPN sur support","ar":"ترانزستور","n":2,"niv":"Tronc commun, 1ere Bac","fam":"P","asp":"Petit boîtier noir à trois pattes (E, B, C) sur plaquette à douilles.","al":["transistor npn","transistor","ترانزستور"]},{"code":"TREPIED","fr":"Trépied + toile métallique","ar":"حامل ثلاثي + شبكة معدنية","n":2,"niv":"1AC, 2AC","fam":"C","asp":"Trépied en acier à trois pieds, grille métallique à centre céramique.","al":["trepied","toile metallique","حامل ثلاثي شبكة معدنية","حامل ثلاثي"]},{"code":"TUB_DEG","fr":"Tube à dégagement","ar":"أنبوب تصريف الغاز","n":3,"niv":"1AC, 2AC, 3AC","fam":"C","asp":"Tube de verre coudé à 90°, une branche longue, l'autre courte.","al":["tube a degagement","انبوب تصريف الغاز","انبوب تصريف"]},{"code":"TUB_E","fr":"Tube à essai 16x160 / 18x180 mm","ar":"أنبوب اختبار","n":12,"niv":"1AC, 2AC, 3AC, Tronc commun, 2eme Bac","fam":"C","asp":"Petit tube de verre borosilicate arrondi au fond, sans graduation.","al":["tube a essai","18x180 mm","tubes a essai","انبوب اختبار","انبوب"]},{"code":"TUB_U","fr":"Tube en U","ar":"أنبوب على شكل U","n":1,"niv":"2eme Bac","fam":"C","asp":"Tube de verre en U monté sur support, deux branches verticales.","al":["tube en u","انبوب على شكل u","انبوب على"]},{"code":"ULTRASONS","fr":"Émetteur et récepteur d'ultrasons","ar":"مرسل ومستقبل الموجات فوق الصوتية","n":1,"niv":"2eme Bac","fam":"P","asp":"Deux cylindres piézoélectriques face à face sur supports réglables.","al":["مرسل ومستقبل الموجات فوق الصوتية","مرسل ومستقبل","مرسل","ultrasons","emetteur et recepteur d ultrasons","recepteur d ultrasons"]},{"code":"VASE_TROP","fr":"Vase trop-plein","ar":"إناء الفائض","n":2,"niv":"1AC, 1ere Bac","fam":"P","asp":"Récipient à bec latéral versant l'excès d'eau dans une éprouvette.","al":["vase trop plein","اناء الفايض","اناء"]},{"code":"VER_M","fr":"Verre de montre 60-70 mm","ar":"زجاجة ساعة","n":3,"niv":"1AC, Tronc commun","fam":"C","asp":"Disque de verre concave peu profond, bord rodé.","al":["verre de montre","زجاجة ساعة","زجاجة"]},{"code":"VOLT_V","fr":"Voltmètre à cadran multicalibre","ar":"فولطمتر","n":8,"niv":"1AC, 3AC, Tronc commun, 1ere Bac, 2eme Bac","fam":"P","asp":"Cadran analogique gradué en V, symbole V sur la face, deux bornes.","al":["voltmetre a cadran multicalibre","voltmetre","voltmetre a cadran","فولطمتر"]},{"code":"WIMSHURST","fr":"Machine de Wimshurst","ar":"آلة وينشورست","n":1,"niv":"1ere Bac","fam":"P","asp":"Deux disques transparents à secteurs métalliques tournant en sens inverse, boules de décharge.","al":["machine de wimshurst","الة وينشورست","الة"]}]
 const EG_BYCODE={};for(const v of EG_VOCAB)EG_BYCODE[v.code]=v;
 function egName(c){const v=EG_BYCODE[c];return v?v.fr:c}
@@ -824,7 +896,7 @@ function pptLog(lesson,needs,cands){
       PPT_CANDS.push({part:ph,why:"candidat non reconnu : absent du vocabulaire",lesson:lesson});
   }
 }
-function pptBank(name){return PPT_BANK_CHEM[name]||PPT_BANK_PHYS[name]||null}
+function pptBank(name){return PPT_BANK_CHEM[name]||PPT_BANK_PHYS[name]||(typeof PPT_BANK_TOOLS!=="undefined"&&PPT_BANK_TOOLS[name])||null}
 /* place une pièce : ancre locale -> point du dessin, échelle uniforme seulement */
 function pptPlace(part,x,y,scale,opt){
   const s=scale||1;
@@ -1079,7 +1151,8 @@ function pptComposePrep(codes){
   const PRIO=["BEC","ERL","FIO_J","EPROUV","BAL","ALIM","PISSETTE","PIP_J","BANC_MEC","AUTOPORTEUR","BANC_OPT",
     "LAMPE_E10","INTERR","RESIST","RHEO","MOTEUR","AMP_A","VOLT_V","MULTI","DEL","THERMO","CHAUFFE","THERMOPL",
     "CALORIMETRE","LENTILLE","ECRAN","LASER","PRISME","DYNAMO","MASSES","RESSORT","REGLE","MANO","SERINGUE",
-    "AIMANT","AIGUILLE","ELECTROSCOPE","MOD_MOL","PAP_PH","TAMPON","AGIT_MAG","COND","OEIL","ULTRASONS","RADIOACT","AOP","BUR","PH_M","TUB_E","PORTE_T"];
+    "AIMANT","AIGUILLE","ELECTROSCOPE","MOD_MOL","PAP_PH","TAMPON","AGIT_MAG","COND","OEIL","ULTRASONS","RADIOACT","AOP","BUR","PH_M","TUB_E","PORTE_T",
+    "CHRONO","CELLULES","CORDONS","OSC","GBF","SUP_UNIV","BUNSEN","ENT_C"];
   const seen={};
   const picked=[];
   for(const c of PRIO){
@@ -1115,13 +1188,15 @@ function pptComposePrep(codes){
   const bench=pptPlace(benchPart||{w:3.4,h:0.08,anchors:{},draw:function(){return ""}},Math.max(0.05,(3.60-3.4)/2),benchY,1,{});
   parts.push(bench);
   /* deux rangs de libellés : un nom long ne recouvre plus son voisin */
-  const rows=[benchY+0.28,benchY+0.52];
+  const rows=[benchY+0.28,benchY+0.52,benchY+0.76];
   const placed=[];
   for(const L of labels){
     const w=String(L.txt||"").length*(L.size||0.16)*0.52;
+    /* un nom ne sort pas du cadre : il glisse vers l'intérieur au lieu d'être coupé au bord */
+    L.x=Math.max(0.20+w/2,Math.min(3.36-w/2,L.x));
     let r=0;
     while(r<rows.length-1&&placed.some(function(q){return q.r===r&&L.x-w/2<q.x1+0.05&&q.x0<L.x+w/2+0.05}))r++;
-    L.y=Math.min(4.30,rows[r]);
+    L.y=Math.min(4.34,rows[r]);
     placed.push({r:r,x0:L.x-w/2,x1:L.x+w/2});
   }
   return {parts:parts,links:[],labels:labels};
@@ -1145,14 +1220,18 @@ function pptCompose(choice){
   }
   if(["optique","mecanique","thermique","mesure"].indexOf(choice.kind)>=0){
     const c=pptComposeScene(choice.kind,choice.needs||[]);
-    if(c)return c;
     const fb=pptComposePrep(choice.needs||[]);
+    /* une scène d'une seule pièce alors que la paillasse en montre plusieurs : c'est la
+       leçon qui perd ses appareils, donc la paillasse gagne */
+    if(c&&fb&&fb.parts.length>c.parts.length)return fb;
+    if(c)return c;
     if(fb)return fb;
   }
   if(choice.kind==="circuit"){
     const c=pptComposeCircuit(choice.needs||[]);
-    if(c)return c;
     const fb=pptComposePrep(choice.needs||[]);
+    if(c&&fb&&fb.parts.length>c.parts.length)return fb;
+    if(c)return c;
     if(fb)return fb;
   }
   if(choice.kind==="tubes"){
@@ -3042,3 +3121,237 @@ try{
   }
   if(document.readyState==="complete")boot();else window.addEventListener("load",boot);
 })();
+
+/* ===== simulation =====
+   Une scène interactive par famille d'expérience, pilotée par les mêmes listes d'appareils que
+   la figure. Le professeur la projette et la conduit : curseurs, scène qui répond, valeurs lues.
+   Aucun score, aucune sauvegarde, aucun état par élève, aucun appel réseau. */
+(function(){
+  var S={scene:"",doc:"",t:0,raf:0,run:false,p:{}};
+  function L(fr,ar){try{return anL(fr,ar)}catch(e){return fr}}
+  function el(i){return document.getElementById(i)}
+  function esc2(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+
+  /* --- les scènes : une par expérience, chacune avec ses curseurs --- */
+  var SCENES={
+    chute:{fr:"Chute libre",ar:"السقوط الحر",fam:"mecanique",
+      sliders:[{k:"h",fr:"Hauteur",ar:"الارتفاع",min:0.5,max:5,step:0.1,val:2,unit:"m"},
+               {k:"g",fr:"Gravité",ar:"الجاذبية",min:1.6,max:9.8,step:0.1,val:9.8,unit:"m/s²"}],
+      read:function(p){var t=Math.sqrt(2*p.h/p.g);return [["t (s)",t.toFixed(2)],["v (m/s)",(p.g*t).toFixed(2)],["y (m)",p.h.toFixed(1)]]}},
+    projectile:{fr:"Projectile",ar:"قذيفة",fam:"mecanique",
+      sliders:[{k:"v0",fr:"Vitesse initiale",ar:"السرعة الابتدائية",min:5,max:30,step:1,val:15,unit:"m/s"},
+               {k:"a",fr:"Angle",ar:"الزاوية",min:15,max:75,step:5,val:45,unit:"°"},
+               {k:"g",fr:"Gravité",ar:"الجاذبية",min:1.6,max:9.8,step:0.1,val:9.8,unit:"m/s²"}],
+      read:function(p){var r=Math.PI*p.a/180,vx=p.v0*Math.cos(r),vy=p.v0*Math.sin(r);
+        return [["portée (m)",(2*vx*vy/p.g).toFixed(1)],["hauteur max (m)",(vy*vy/(2*p.g)).toFixed(1)],["vol (s)",(2*vy/p.g).toFixed(2)]]}},
+    plan:{fr:"Plan incliné",ar:"مستوٍ مائل",fam:"mecanique",
+      sliders:[{k:"ang",fr:"Angle",ar:"الزاوية",min:10,max:45,step:1,val:25,unit:"°"},
+               {k:"m",fr:"Masse",ar:"الكتلة",min:0.1,max:2,step:0.1,val:0.5,unit:"kg"},
+               {k:"f",fr:"Frottement",ar:"الاحتكاك",min:0,max:0.4,step:0.02,val:0,unit:""}],
+      read:function(p){var r=Math.PI*p.ang/180,a=9.8*(Math.sin(r)-p.f*Math.cos(r));
+        return [["a (m/s²)",a.toFixed(2)],["P (N)",(p.m*9.8).toFixed(2)],["f (N)",(p.f*p.m*9.8*Math.cos(r)).toFixed(2)]]}},
+    piles:{fr:"Piles et lampe",ar:"أعمدة ومصباح",fam:"circuit",
+      sliders:[{k:"n",fr:"Piles",ar:"الأعمدة",min:1,max:4,step:1,val:2,unit:""},
+               {k:"R",fr:"Résistance",ar:"المقاومة",min:5,max:50,step:1,val:15,unit:"Ω"}],
+      read:function(p){var U=1.5*p.n;return [["U (V)",U.toFixed(1)],["I (A)",(U/p.R).toFixed(3)],["P (W)",(U*U/p.R).toFixed(2)]]}},
+    rotation:{fr:"Rotation",ar:"الدوران",fam:"mecanique",
+      sliders:[{k:"T",fr:"Période",ar:"الدور",min:0.2,max:4,step:0.1,val:1,unit:"s"}],
+      read:function(p){return [["ω (rad/s)",(2*Math.PI/p.T).toFixed(2)],["N (tr/s)",(1/p.T).toFixed(2)]]}},
+    gravite:{fr:"Attraction universelle",ar:"التجاذب الكوني",fam:"mecanique",
+      sliders:[{k:"m1",fr:"Masse 1",ar:"الكتلة 1",min:1,max:100,step:1,val:50,unit:"kg"},
+               {k:"m2",fr:"Masse 2",ar:"الكتلة 2",min:1,max:100,step:1,val:50,unit:"kg"},
+               {k:"d",fr:"Distance",ar:"المسافة",min:0.5,max:5,step:0.1,val:2,unit:"m"}],
+      read:function(p){var F=6.67e-11*p.m1*p.m2/(p.d*p.d);return [["F (N)",F.toExponential(2)],["d² (m²)",(p.d*p.d).toFixed(2)]]}}
+  };
+
+  /* --- quel document ouvre quelle scène --- */
+  function sceneOf(d){
+    var txt=String((d&&(d.md||d.title))||"");
+    var t=egNorm?egNorm(txt):txt.toLowerCase();
+    if(/chute libre|sans vitesse initiale/.test(t))return "chute";
+    if(/projectile|vitesse initiale|portee|trajectoire/.test(t))return "projectile";
+    if(/plan incline|frottement|glisse/.test(t))return "plan";
+    if(/piles?|lampe|circuit/.test(t))return "piles";
+    if(/rotation|period|tourne/.test(t))return "rotation";
+    if(/gravitation|attraction|newton/.test(t))return "gravite";
+    return "";
+  }
+  function docsWithScene(){
+    var out=[];
+    for(var i=0;i<(DB||[]).length;i++){var d=DB[i];var s=sceneOf(d);if(s)out.push({d:d,s:s})}
+    return out;
+  }
+
+  function svgWrap(inner){
+    return '<svg viewBox="0 0 3.6 3.8" width="100%" height="auto" style="max-width:400px;max-height:340px;background:#fff;border-radius:12px;border:1px solid #d7dee8">'+inner+'</svg>';
+  }
+  var INK="#12233a",MUT="#8b98a8",ACC="#0B3A8A";
+
+  function sceneSvg(s,p,tt){
+    if(s==="chute"){
+      var H=3.2,y=Math.max(0.2,p.h-0.5*p.g*tt*tt);
+      var py=0.35+(3.2-y)/Math.max(p.h,0.001)*2.8;
+      var s1=Math.max(0.35,Math.min(3.15,py));
+      return svgWrap('<line x1="0.3" y1="3.35" x2="3.3" y2="3.35" stroke="'+INK+'" stroke-width="0.02"/>'
+        +'<line x1="0.55" y1="0.35" x2="0.55" y2="3.35" stroke="'+MUT+'" stroke-width="0.01" stroke-dasharray="0.06 0.04"/>'
+        +'<circle cx="1.75" cy="'+s1.toFixed(3)+'" r="0.16" fill="'+ACC+'"/>'
+        +'<text x="1.95" y="'+(s1-0.2).toFixed(3)+'" font-family="Arial" font-size="0.15" fill="'+INK+'">y = '+y.toFixed(2)+' m</text>'
+        +'<text x="0.6" y="0.28" font-family="Arial" font-size="0.13" fill="'+MUT+'">h = '+p.h.toFixed(1)+' m</text>');
+    }
+    if(s==="projectile"){
+      var r=Math.PI*p.a/180,vx=p.v0*Math.cos(r),vy=p.v0*Math.sin(r),T=2*vy/p.g;
+      var xm=Math.max(1,vx*T),ym=Math.max(1,vy*vy/(2*p.g));
+      var X=function(x){return 0.3+x/xm*3.0},Y=function(y){return 3.3-y/ym*2.6};
+      var pts=[];for(var k=0;k<=60;k++){var tk=T*k/60;pts.push(X(vx*tk).toFixed(3)+","+Y(vy*tk-0.5*p.g*tk*tk).toFixed(3))}
+      var tx=Math.min(tt,T),bx=X(vx*tx),by=Y(vy*tx-0.5*p.g*tx*tx);
+      return svgWrap('<line x1="0.2" y1="3.3" x2="3.4" y2="3.3" stroke="'+INK+'" stroke-width="0.02"/>'
+        +'<polyline points="'+pts.join(" ")+'" fill="none" stroke="'+MUT+'" stroke-width="0.012" stroke-dasharray="0.06 0.04"/>'
+        +'<circle cx="'+bx.toFixed(3)+'" cy="'+by.toFixed(3)+'" r="0.11" fill="'+ACC+'"/>'
+        +'<text x="0.25" y="0.3" font-family="Arial" font-size="0.13" fill="'+MUT+'">v₀ = '+p.v0+' m/s · '+p.a+'°</text>');
+    }
+    if(s==="plan"){
+      var ang=Math.PI*p.ang/180,x0=0.35,y0=3.05,L=2.5;
+      var x1=x0+L*Math.cos(ang),y1=y0-L*Math.sin(ang);
+      var a=9.8*(Math.sin(ang)-p.f*Math.cos(ang));
+      var prog=Math.min(1,0.5*a*tt*tt/L);
+      var bx=x0+(x1-x0)*prog,by=y0+(y1-y0)*prog;
+      var nx=Math.sin(ang),ny=Math.cos(ang);          /* normale au plan, vers le haut */
+      var cxb=bx+nx*0.13,cyb=by-ny*0.13;              /* centre du bloc, posé sur le plan */
+      return svgWrap('<polygon points="'+x0+','+y0+' '+x1.toFixed(3)+','+y1.toFixed(3)+' '+x1.toFixed(3)+','+y0+'" fill="#eef2f7" stroke="'+INK+'" stroke-width="0.018"/>'
+        +'<g transform="rotate('+(-p.ang)+' '+cxb.toFixed(3)+' '+cyb.toFixed(3)+')"><rect x="'+(cxb-0.15).toFixed(3)+'" y="'+(cyb-0.13).toFixed(3)+'" width="0.30" height="0.26" fill="'+ACC+'"/></g>'
+        +'<line x1="'+cxb.toFixed(3)+'" y1="'+cyb.toFixed(3)+'" x2="'+cxb.toFixed(3)+'" y2="'+(cyb+0.34).toFixed(3)+'" stroke="#c0392b" stroke-width="0.022"/>'
+        +'<text x="'+(cxb+0.06).toFixed(3)+'" y="'+(cyb+0.42).toFixed(3)+'" font-family="Arial" font-size="0.12" fill="#c0392b">P</text>'
+        +(p.f>0?('<line x1="'+cxb.toFixed(3)+'" y1="'+(cyb+0.02).toFixed(3)+'" x2="'+(cxb-0.36*Math.cos(ang)).toFixed(3)+'" y2="'+(cyb+0.02+0.36*Math.sin(ang)).toFixed(3)+'" stroke="#e67e22" stroke-width="0.022"/><text x="'+(cxb-0.42*Math.cos(ang)).toFixed(3)+'" y="'+(cyb+0.10+0.42*Math.sin(ang)).toFixed(3)+'" font-family="Arial" font-size="0.12" fill="#e67e22">f</text>'):"")
+        +'<text x="0.25" y="0.28" font-family="Arial" font-size="0.13" fill="'+MUT+'">α = '+p.ang+'° · '+(p.f>0?"avec frottement":"sans frottement")+'</text>');
+    }
+    if(s==="piles"){
+      var n=p.n,U=1.5*n,I=U/p.R,bright=Math.min(1,I/0.35);
+      var cells="";for(var c=0;c<n;c++){cells+='<rect x="'+(0.45+c*0.3)+'" y="2.55" width="0.22" height="0.34" fill="none" stroke="'+INK+'" stroke-width="0.02"/><line x1="'+(0.51+c*0.3)+'" y1="2.6" x2="'+(0.51+c*0.3)+'" y2="2.84" stroke="'+INK+'" stroke-width="0.02"/>'}
+      return svgWrap('<rect x="0.3" y="0.7" width="3.0" height="2.6" fill="none" stroke="'+INK+'" stroke-width="0.02"/>'
+        +'<circle cx="1.0" cy="1.3" r="0.28" fill="#ffe9a8" opacity="'+bright.toFixed(2)+'"/>'
+        +'<circle cx="1.0" cy="1.3" r="0.18" fill="'+(bright>0.4?"#f1c40f":"#d8d8d8")+'" stroke="'+INK+'" stroke-width="0.02"/>'
+        +cells
+        +'<text x="1.0" y="1.95" text-anchor="middle" font-family="Arial" font-size="0.13" fill="'+INK+'">U = '+U.toFixed(1)+' V · I = '+I.toFixed(3)+' A</text>'
+        +'<text x="1.0" y="0.55" text-anchor="middle" font-family="Arial" font-size="0.13" fill="'+MUT+'">'+n+' pile'+(n>1?"s":"")+' · R = '+p.R+' Ω</text>');
+    }
+    if(s==="rotation"){
+      var w=2*Math.PI/p.T,ang2=w*tt;
+      return svgWrap('<circle cx="1.8" cy="2.2" r="1.1" fill="none" stroke="'+INK+'" stroke-width="0.02"/>'
+        +'<line x1="1.8" y1="2.2" x2="'+(1.8+1.0*Math.cos(ang2)).toFixed(3)+'" y2="'+(2.2-1.0*Math.sin(ang2)).toFixed(3)+'" stroke="'+ACC+'" stroke-width="0.03"/>'
+        +'<circle cx="1.8" cy="2.2" r="0.06" fill="'+INK+'"/>'
+        +'<text x="1.8" y="3.6" text-anchor="middle" font-family="Arial" font-size="0.13" fill="'+MUT+'">T = '+p.T.toFixed(1)+' s</text>');
+    }
+    if(s==="gravite"){
+      var F=6.67e-11*p.m1*p.m2/(p.d*p.d),d=p.d;
+      var xa=1.8-d/5*1.2,xb=1.8+d/5*1.2;
+      return svgWrap('<circle cx="'+xa.toFixed(3)+'" cy="2.2" r="'+(0.12+0.0016*p.m1).toFixed(3)+'" fill="'+ACC+'"/>'
+        +'<circle cx="'+xb.toFixed(3)+'" cy="2.2" r="'+(0.12+0.0016*p.m2).toFixed(3)+'" fill="#c0392b"/>'
+        +'<line x1="'+(xa+0.2).toFixed(3)+'" y1="2.2" x2="'+(xb-0.2).toFixed(3)+'" y2="2.2" stroke="'+MUT+'" stroke-width="0.012" stroke-dasharray="0.06 0.04"/>'
+        +'<text x="1.8" y="2.0" text-anchor="middle" font-family="Arial" font-size="0.12" fill="'+MUT+'">d = '+d.toFixed(1)+' m</text>'
+        +'<text x="1.8" y="3.4" text-anchor="middle" font-family="Arial" font-size="0.13" fill="'+INK+'">F = '+F.toExponential(2)+' N</text>');
+    }
+    return "";
+  }
+
+  function curDoc(id){for(var i=0;i<(DB||[]).length;i++)if(DB[i].id===id)return DB[i];return null}
+
+  window.simOpen=function(id,scene){
+    S.doc=id;S.scene=scene||sceneOf(curDoc(id));S.t=0;S.run=false;
+    var sc=SCENES[S.scene];if(!sc)return;
+    S.p={};for(var i=0;i<sc.sliders.length;i++)S.p[sc.sliders[i].k]=sc.sliders[i].val;
+    PG="sim";render();
+  };
+  window.simSet=function(k,v){S.p[k]=parseFloat(v);simPaint()};
+  window.simPlay=function(){
+    var sc=SCENES[S.scene];if(!sc)return;
+    if(S.run){S.run=false;cancelAnimationFrame(S.raf);simPaint();return}
+    S.run=true;S.t=0;var last=performance.now();
+    var step=function(now){
+      if(!S.run)return;
+      var dt=Math.min(0.05,(now-last)/1000);last=now;S.t+=dt;
+      var tmax=S.scene==="chute"?Math.sqrt(2*S.p.h/S.p.g):(S.scene==="projectile"?2*S.p.v0*Math.sin(Math.PI*S.p.a/180)/S.p.g:(S.scene==="plan"?2.4:4));
+      if(S.t>tmax){S.t=tmax;S.run=false;simPaint();return}
+      simPaint();S.raf=requestAnimationFrame(step);
+    };
+    S.raf=requestAnimationFrame(step);
+  };
+  window.simReset=function(){S.t=0;S.run=false;cancelAnimationFrame(S.raf);simPaint()};
+  window.simBack=function(){PG="sim";S.scene="";render()};
+
+  function simPaint(){
+    var sc=SCENES[S.scene];if(!sc)return;
+    var f=el("simfig"),r=el("simread");if(!f)return;
+    f.innerHTML=sceneSvg(S.scene,S.p,S.t);
+    if(r){var rows=sc.read(S.p);r.innerHTML=rows.map(function(x){return '<div class="sec" style="display:flex;justify-content:space-between"><span class="mu">'+esc2(x[0])+'</span><b>'+esc2(x[1])+'</b></div>'}).join("")}
+    var sl=document.querySelectorAll("#simsliders input[type=range]");
+    for(var i=0;i<sl.length;i++){var k=sl[i].getAttribute("data-k");var lab=el("simv_"+k);if(lab)lab.textContent=String(S.p[k])}
+  }
+
+  function pgSimScene(){
+    var sc=SCENES[S.scene];if(!sc)return pgSim();
+    var d=curDoc(S.doc);
+    var sl=sc.sliders.map(function(s){
+      return '<div style="margin:10px 0"><div style="display:flex;justify-content:space-between"><span>'+esc2(L(s.fr,s.ar))+'</span><b id="simv_'+s.k+'">'+S.p[s.k]+'</b></div>'
+        +'<input type="range" data-k="'+s.k+'" min="'+s.min+'" max="'+s.max+'" step="'+s.step+'" value="'+S.p[s.k]+'" oninput="simSet(\''+s.k+'\',this.value)" style="width:100%"></div>';
+    }).join("");
+    return '<div class="card"><div class="cardh">'+ic("play",18)+' '+esc2(L(sc.fr,sc.ar))+'</div>'
+      +'<p class="mu" style="margin-top:0">'+esc2(d?d.title:"")+'</p>'
+      +'<div id="simfig" style="display:flex;justify-content:center;margin:8px 0">'+sceneSvg(S.scene,S.p,0)+'</div>'
+      +'<div class="toolbar" style="gap:8px;margin:8px 0"><button class="btn sm" onclick="simPlay()">'+ic("play",16)+' '+esc2(L("Lecture","تشغيل"))+'</button>'
+      +'<button class="btn sec sm" onclick="simReset()">'+ic("check",16)+' '+esc2(L("Remise à zéro","إعادة"))+'</button>'
+      +'<button class="btn sec sm" onclick="simBack()">'+esc2(L("Autres simulations","محاكاة أخرى"))+'</button></div>'
+      +'<div id="simsliders">'+sl+'</div>'
+      +'<div id="simread" class="card" style="margin-top:10px">'+sc.read(S.p).map(function(x){return '<div class="sec" style="display:flex;justify-content:space-between"><span class="mu">'+esc2(x[0])+'</span><b>'+esc2(x[1])+'</b></div>'}).join("")+'</div>'
+      +'<p class="mu">'+esc2(L("La scène obéit aux curseurs. Rien n'est enregistré.","المشهد يتبع المؤشرات. لا شيء يُحفظ."))+'</p></div>';
+  }
+
+  window.pgSim=function(){
+    if(S.scene)return pgSimScene();
+    var list=docsWithScene();
+    if(!list.length)return '<div class="card"><div class="cardh">'+ic("play",18)+' '+esc2(L("Simulation","محاكاة"))+'</div>'
+      +'<p class="mu">'+esc2(L("Aucun document n'a encore d'expérience simulable. Génère une leçon avec une expérience, puis reviens ici.","لا يوجد مستند بتجربة قابلة للمحاكاة بعد."))+'</p></div>';
+    var by={};for(var i=0;i<list.length;i++){(by[list[i].s]=by[list[i].s]||[]).push(list[i])}
+    var out='<div class="card"><div class="cardh">'+ic("play",18)+' '+esc2(L("Simulation","محاكاة"))+'</div>';
+    for(var k in by){
+      var sc=SCENES[k];if(!sc)continue;
+      out+='<div class="sec"><b>'+esc2(L(sc.fr,sc.ar))+'</b><span class="badge">'+by[k].length+'</span></div>';
+      out+=by[k].map(function(x){
+        return '<div class="item" style="cursor:pointer" onclick="simOpen(\''+x.d.id+'\',\''+x.s+'\')"><div class="tx"><b>'+esc2(x.d.title)+'</b>'
+          +'<span class="mu">'+esc2(LV(x.d.level)||"")+'</span></div><span class="badge">'+esc2(L("Ouvrir","فتح"))+'</span></div>';
+      }).join("");
+    }
+    return out+'</div>';
+  };
+
+  /* --- brancher l'onglet : NAVS + traduction + rendu --- */
+  try{
+    if(typeof I18N!=="undefined"&&I18N){if(I18N.fr)I18N.fr.nav_sim="Simulation";if(I18N.ar)I18N.ar.nav_sim="محاكاة"}
+  }catch(e){}
+  try{
+    if(typeof NAVS!=="undefined"&&!NAVS.some(function(n){return n[0]==="sim"}))NAVS.push(["sim","play"]);
+  }catch(e){}
+  try{
+    if(typeof render==="function"&&!window.__egSimHook){
+      window.__egSimHook=true;
+      var _egRender=render;
+      render=function(){
+        _egRender();
+        /* le libellé de l'onglet est écrit ici : la table de traduction n'est pas toujours
+           atteignable depuis ce fichier, et un onglet qui affiche « nav_sim » est un défaut */
+        try{
+          var lab=L("Simulation","محاكاة");
+          var bs=document.querySelectorAll("#tabs button,#side button.nv");
+          for(var i=0;i<bs.length;i++){
+            var oc=bs[i].getAttribute("onclick")||"";
+            if(oc.indexOf("'sim'")>=0)bs[i].innerHTML=(oc.indexOf("ui_go")>=0?'<span class="pill">'+ic("play")+'</span>':'')+lab;
+          }
+        }catch(e){}
+        if(typeof PG!=="undefined"&&PG==="sim"&&el("main"))el("main").innerHTML=pgSim();
+      };
+    }
+  }catch(e){}
+})();
+
+/* les huit appareils dessinés entrent dans la table des codes (faite plus haut dans le fichier) */
+try{Object.assign(EG_CODE_PART,{CHRONO:"chronometre",CELLULES:"cellules",CORDONS:"cordons",OSC:"oscilloscope",
+  GBF:"gbf",SUP_UNIV:"support_universel",BUNSEN:"bunsen",ENT_C:"entonnoir"})}catch(e){}
