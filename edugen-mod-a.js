@@ -2141,6 +2141,13 @@ function pptSlides(d){
   try{md=pptGlue(md)}catch(e){}
   /* même filtre que le document : filigranes et lignes d'identité étrangères tombent */
   try{if(typeof txtFix==="function")md=txtFix(md)}catch(e){}
+  /* txtFix colle un espace invisible après chaque virgule, y compris la virgule décimale
+     française et à l'intérieur des attributs SVG. On nettoie ici, à la source du document. */
+  try{
+    const J=String.fromCharCode(0x2060);
+    md=md.replace(/<svg[\s\S]*?<\/svg>/g,function(m){return m.split(J).join("")});
+    md=md.replace(new RegExp("([0-9]),"+J+"([0-9])","g"),"$1,$2");
+  }catch(e){}
   let body=md,figs=[],fxImgs=[];
   try{const F=figExtract(md);body=F.md||md;figs=(F.figs||[]).slice()}catch(e){}
   /* figures d'un PDF importé : ⟦eqN⟧ + les découpes stockées dans le document */
@@ -2292,9 +2299,3 @@ function pptSlides(d){
     if(!merged)break;
   }
   if(leadImg)out.unshift({type:"content",title:"Schéma",bullets:[],paras:[],items:[],table:null,formula:null,img:leadImg});
-  if(pendingImg)out.push({type:"content",title:pptClean(d.title||"Schéma"),bullets:[],paras:[],items:[],table:null,formula:null,img:pendingImg});
-  /* la figure vient juste après la diapo qui la cite, et porte son numéro */
-  const figIdx=out.findIndex(function(x){return x.img});
-  if(figIdx>0){
-    const fig=out[figIdx];
-    let refIdx=-1,refNum="1";
