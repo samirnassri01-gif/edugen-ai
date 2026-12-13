@@ -175,6 +175,15 @@ function egFigLabels(svg){
       jobs.push({start:m.index,end:re.lastIndex,attrs:m[1],inner:inner});
     }
     if(!jobs.length)return t;
+    /* une figure qui nomme un vecteur doit porter une flèche par vecteur nommé : sans ce
+       contrôle, un dessin avec deux étiquettes et une seule ligne passe sans rien dire */
+    try{
+      const tri=(t.match(/<polygon[^>]*points="[^"]*"[^>]*\/>/g)||[]).length;
+      const vecLabels=jobs.filter(function(j){return /[\u20d0-\u20d7\u20e1\u2192]/.test(j.inner)}).length;
+      window.__egFigCheck=window.__egFigCheck||{n:0,fails:[]};
+      window.__egFigCheck.n++;
+      if(vecLabels>0&&tri<vecLabels)window.__egFigCheck.fails.push("figure : "+vecLabels+" libellés de vecteur, "+tri+" flèche(s)");
+    }catch(e){}
     let out="",cursor=0;
     for(const j of jobs){
       out+=t.slice(cursor,j.start);
