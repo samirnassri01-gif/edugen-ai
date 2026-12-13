@@ -1,3 +1,27 @@
+    }else{
+      let r=0;
+      /* marge de 0,12 et non 0,05 : à 0,05 deux noms voisins se lisent comme une seule phrase
+       (« écran prisme »), ce qui est pire qu'un second rang */
+    while(r<rows.length-1&&placed.some(function(q){return q.r===r&&L.x-w/2<q.x1+0.12&&q.x0<L.x+w/2+0.12}))r++;
+      L.y=rows[r];rr=r;
+    }
+    placed.push({r:rr,y:L.y,x0:L.x-w/2,x1:L.x+w/2});
+  }
+  /* Un nom descendu qui tombe juste sous le nom d'une AUTRE pièce la désigne à sa place
+     (« pompe » sous « seringue »). Quand la place est libre au-dessus de sa propre pièce,
+     le nom y monte : au-dessus, il ne peut désigner que ce qu'il surplombe. */
+  for(const L of labels){
+    const w=pptTextW(L.txt,L.size||0.16);
+    const dessous=placed.some(function(q){return q.y<L.y-0.20&&q.x0<L.x+w/2-0.02&&L.x-w/2+0.02<q.x1});
+    let own=null,bd=9;
+    for(const q of parts){if(q.part.scenery)continue;
+      const cx=q.x+q.part.w*q.s/2,d=Math.abs(cx-L.x);
+      if(d<bd){bd=d;own=q}}
+    if(!own)continue;
+    /* Un nom posé très bas sous une pièce qui flotte haut ne désigne plus cette pièce :
+       « manomètre » sous l'extrémité du tuyau, cadran en haut du cadre. La distance de
+       chute compte autant que le nom d'une autre pièce : au-delà de 0,70 le nom monte. */
+    const chute=L.y-own.box[3];
     if(!dessous&&!(chute>0.70))continue;
     const y=own.box[1]-0.17;
     if(y-0.16<0.05)continue;
