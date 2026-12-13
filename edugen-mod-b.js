@@ -1480,7 +1480,7 @@ try{
         var o=SCENES.ions.say(p);
         var T=S.run?tt:9;                                  /* à l'arrêt, la scène montre le résultat */
         /* la couleur du compte rendu est un mot : « brun rouille » est la même teinte que « rouille » */
-        var C={bleu:"#1F5FB0",vert:"#3E8E41",rouille:"#A8481F","brun rouille":"#A8481F",blanc:"#FFFFFF"}[o.col]||"";
+        var C={bleu:"#1F5FB0",vert:"#3E8E41",rouille:"#A8481F","brun rouille":"#A8481F",blanc:"#F2EFE7"}[o.col]||"";
         /* un bord plus sombre que le dépôt : c'est lui qui l'ancre dans le liquide.
            Sans lui, un précipité blanc sur un liquide pâle se lit comme un fond vide. */
         var shade=function(hex,k){
@@ -1519,15 +1519,43 @@ try{
           o1+='<g opacity="'+pa.toFixed(2)+'">';
           /* le dépôt : même courbe de fond que le tube, hauteur fixe */
           var yD=y1-0.26;
-          o1+='<path d="M'+(x-W)+' '+yD+' L'+(x+W)+' '+yD+' L'+(x+W)+' '+(y1-0.22)+' Q'+(x+W)+' '+y1+' '+x+' '+y1+' Q'+(x-W)+' '+y1+' '+(x-W)+' '+(y1-0.22)+' Z" fill="'+fill+'" stroke="'+edge+'" stroke-width="0.008"/>';
-          /* un liseré gris sous la surface du dépôt, puis le trait qui sépare le solide du liquide */
-          if(o.col==="blanc"||o.col==="blanc qui noircit")
-            o1+='<rect x="'+(x-W)+'" y="'+(yD+0.008).toFixed(3)+'" width="'+(2*W).toFixed(3)+'" height="0.05" fill="#DFE6EE" stroke="none" opacity="0.9"/>';
+          var dpath='M'+(x-W)+' '+yD+' L'+(x+W)+' '+yD+' L'+(x+W)+' '+(y1-0.22)+' Q'+(x+W)+' '+y1+' '+x+' '+y1+' Q'+(x-W)+' '+y1+' '+(x-W)+' '+(y1-0.22)+' Z';
+          var isWhite=(o.col==="blanc"||o.col==="blanc qui noircit");
+          if(isWhite){
+            /* un précipité blanc doit être blanc ET avoir de la matière : un lit de grains,
+               découpé sur la courbe du fond. Un aplat blanc se lisait comme un tube vide. */
+            var cid="ionsbed"+(window.__ionsBed=(window.__ionsBed||0)+1);
+            o1+='<defs><clipPath id="'+cid+'"><path d="'+dpath+'"/></clipPath></defs>';
+            o1+='<g clip-path="url(#'+cid+')">';
+            o1+='<rect x="'+(x-W)+'" y="'+yD+'" width="'+(2*W)+'" height="'+(y1-yD)+'" fill="'+fill+'" stroke="none"/>';
+            /* grains serrés et décalés : un quadrillage régulier se lisait comme un treillis */
+            var gi=0;
+            for(var gy2=yD+0.012,k2=0;gy2<y1+0.03;gy2+=0.030){
+              for(var gx=x-W+0.012+(k2%2?0.015:0);gx<x+W-0.004;gx+=0.030){
+                gi++;
+                var jx=((gi*67)%29)/29*0.009-0.0045, jy=((gi*41)%23)/23*0.009-0.0045;
+                o1+='<circle cx="'+(gx+jx).toFixed(3)+'" cy="'+(gy2+jy).toFixed(3)+'" r="0.0155" fill="'+shade(fill,0.96)+'" stroke="'+shade(fill,0.80)+'" stroke-width="0.0028"/>';
+              }
+              k2++;
+            }
+            o1+='</g>';
+          }else{
+            o1+='<path d="'+dpath+'" fill="'+fill+'" stroke="'+edge+'" stroke-width="0.008"/>';
+          }
           o1+='<line x1="'+(x-W)+'" y1="'+yD+'" x2="'+(x+W)+'" y2="'+yD+'" stroke="'+shade(C,0.62)+'" stroke-width="0.014"/>';
-          /* la turbidité : particules de même rayon, réparties dans le bas */
-          for(var k=0;k<14;k++){
-            var fx=x-0.27+((k*61)%53)/53*0.54, fy=y1-0.34-((k*37)%46)/46*0.30;
-            o1+='<circle cx="'+fx.toFixed(3)+'" cy="'+fy.toFixed(3)+'" r="0.024" fill="'+fill+'" stroke="'+edge+'" stroke-width="0.008"/>';
+          /* la turbidité : particules de même rayon, réparties dans le bas.
+             en blanc elles sont des grains pleins, pas des cercles évidés : un anneau
+             sur le liquide se lit comme une bulle, et la légende dit « précipité ». */
+          if(isWhite){
+            for(var k=0;k<18;k++){
+              var fx=x-0.26+((k*61)%53)/53*0.52, fy=y1-0.34-((k*37)%46)/46*0.28;
+              o1+='<circle cx="'+fx.toFixed(3)+'" cy="'+fy.toFixed(3)+'" r="0.015" fill="'+fill+'" stroke="'+shade(fill,0.80)+'" stroke-width="0.003"/>';
+            }
+          }else{
+            for(var k=0;k<14;k++){
+              var fx=x-0.27+((k*61)%53)/53*0.54, fy=y1-0.34-((k*37)%46)/46*0.30;
+              o1+='<circle cx="'+fx.toFixed(3)+'" cy="'+fy.toFixed(3)+'" r="0.024" fill="'+fill+'" stroke="'+edge+'" stroke-width="0.008"/>';
+            }
           }
           o1+='</g>';
         }
