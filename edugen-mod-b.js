@@ -527,6 +527,11 @@ function egFigFix(svg){
   let t=String(svg||"");
   if(!t)return t;
   const RISK=/[\u20d0-\u20d7\u20e1\u2080-\u2089\u2070-\u2079]/;
+  let CV=null;
+  const ctxOf=function(){
+    if(!CV){try{CV=document.createElement("canvas");CV.width=8;CV.height=8}catch(e){CV=null}}
+    try{return CV?CV.getContext("2d"):null}catch(e){return null}
+  };
   t=t.replace(/<text([^>]*)>([\s\S]*?)<\/text>/g,function(m,attrs,inner){
     try{
       if(!RISK.test(inner))return m;
@@ -539,6 +544,9 @@ function egFigFix(svg){
       const anchor=/text-anchor="middle"/.test(attrs)?"middle":(/text-anchor="end"/.test(attrs)?"end":"start");
       const fillM=/fill="([^"]+)"/.exec(attrs);
       const COL=fillM?fillM[1]:"#12233a";
+      const famM=/font-family="([^"]+)"/.exec(attrs);
+      const FAM=(famM?famM[1]:"Arial").split(",")[0].replace(/["']/g,"").trim()||"Arial";
+      /* les runs : une lettre, sa marque de vecteur, son indice */
       const runs=[];
       for(let i=0;i<inner.length;i++){
         const ch=inner[i];
@@ -547,28 +555,48 @@ function egFigFix(svg){
         if(/[\u2070-\u2079]/.test(ch)){runs.push({c:String.fromCharCode(ch.charCodeAt(0)-0x2070+48),sup:true});continue}
         runs.push({c:ch});
       }
-      const ADV=0.56*S;
-      const wOf=function(o){return ADV*(o.sub||o.sup?0.72:1)};
-      const total=runs.reduce(function(a,o){return a+wOf(o)},0);
+      /* mesure réelle : la même police, la même taille, une échelle de 100 pour la précision */
+      const ctx=ctxOf();
+      const meas=function(ch,size){
+        const px=Math.max(1,size*100);
+        if(ctx){try{ctx.font="normal "+px.toFixed(2)+'px "'+FAM+'", sans-serif'}catch(e){}}
+        let w=0.56*size, left=0, right=0.56*size, asc=0.72*size;
+        if(ctx&&ctx.measureText){
+          try{
+            const mm=ctx.measureText(ch);
+            if(mm&&isFinite(mm.width)&&mm.width>0){
+              w=mm.width/100;
+              const L=isFinite(mm.actualBoundingBoxLeft)?mm.actualBoundingBoxLeft/100:0;
+              const R=isFinite(mm.actualBoundingBoxRight)?mm.actualBoundingBoxRight/100:w;
+              left=L; right=R;
+              if(isFinite(mm.actualBoundingBoxAscent)&&mm.actualBoundingBoxAscent>0)asc=mm.actualBoundingBoxAscent/100;
+            }
+          }catch(e){}
+        }
+        return {w:w,inkL:left,inkR:right,asc:asc};
+      };
+      const sizeOf=function(o){return o.sub||o.sup?0.62*S:S};
+      const total=runs.reduce(function(a,o){return a+meas(o.c,sizeOf(o)).w},0);
       let cx=anchor==="middle"?X-total/2:(anchor==="end"?X-total:X);
       let body="",arrows="";
       for(const o of runs){
-        const w=wOf(o);
-        const yy=o.sub?Y+0.26*S:(o.sup?Y-0.34*S:Y);
-        const sz=o.sub||o.sup?(0.72*S).toFixed(4):S;
-        body+='<tspan x="'+cx.toFixed(4)+'" y="'+yy.toFixed(4)+'" font-size="'+sz+'">'+
-              o.c.replace(/&/g,"&amp;").replace(/</g,"&lt;")+'</tspan>';
+        const sz=sizeOf(o), mm=meas(o.c,sz);
+        const yy=o.sub?Y+0.17*S:(o.sup?Y-0.30*S:Y);
+        body+='<text x="'+cx.toFixed(4)+'" y="'+yy.toFixed(4)+'" font-family="'+FAM+'" font-size="'+sz.toFixed(4)+'" fill="'+COL+'">'+
+              o.c.replace(/&/g,"&amp;").replace(/</g,"&lt;")+'</text>';
         if(o.vec){
-          const ax=cx+0.28*S, ay=Y-0.98*S, h=0.09*S, L=0.40*S;
-          arrows+='<line x1="'+(ax-L).toFixed(4)+'" y1="'+ay.toFixed(4)+'" x2="'+(ax+L*0.40).toFixed(4)+'" y2="'+ay.toFixed(4)+'" stroke="'+COL+'" stroke-width="'+(0.05*S).toFixed(4)+'" stroke-linecap="round"/>'+
-                  '<polygon points="'+(ax+L).toFixed(4)+','+ay.toFixed(4)+' '+(ax+L*0.30).toFixed(4)+','+(ay-h).toFixed(4)+' '+(ax+L*0.30).toFixed(4)+','+(ay+h).toFixed(4)+'" fill="'+COL+'"/>';
+          /* la flèche couvre la lettre elle-même : de son bord gauche à son bord droit,
+             à hauteur de capitale plus un petit vide */
+          const x0=cx-mm.inkL+0.06*sz;
+          const x1=cx+mm.inkR-0.04*sz;
+          const ay=Y-mm.asc-0.13*sz;
+          const hl=Math.min(0.22*sz,(x1-x0)*0.45), hh=0.11*sz;
+          arrows+='<line x1="'+x0.toFixed(4)+'" y1="'+ay.toFixed(4)+'" x2="'+(x1-hl*0.7).toFixed(4)+'" y2="'+ay.toFixed(4)+'" stroke="'+COL+'" stroke-width="'+(0.075*sz).toFixed(4)+'" stroke-linecap="round"/>'+
+                  '<polygon points="'+x1.toFixed(4)+','+ay.toFixed(4)+' '+(x1-hl).toFixed(4)+','+(ay-hh).toFixed(4)+' '+(x1-hl).toFixed(4)+','+(ay+hh).toFixed(4)+'" fill="'+COL+'"/>';
         }
-        cx+=w;
+        cx+=mm.w;
       }
-      /* le texte est réécrit en runs à position absolue : l'ancrage du parent ne doit pas
-         recentrer chaque run, sinon la flèche part à droite de la lettre */
-      const attrs2=attrs.replace(/\s*text-anchor\s*=\s*["'][^"']*["']/g,"");
-      return '<text'+attrs2+'>'+body+'</text>'+arrows;
+      return body+arrows;
     }catch(e){return m}
   });
   return t;
@@ -617,7 +645,7 @@ function pptSlides(d){
   const B=pptBlocks(body);
   const slides=[];
   let cur=null,pendingImg=null,leadImg=null;
-  const mk=t=>({type:"content",title:pptClean(t||""),bullets:[],paras:[],items:[],table:null,formula:null,formulaLatex:null,img:null,maxB:null,maxW:null});
+  const mk=t=>({type:"content",title:pptClean(t||""),bullets:[],paras:[],items:[],table:null,formula:null,formulaLatex:null,formulaList:null,img:null,maxB:null,maxW:null});
   const push=()=>{
     if(pendingImg&&cur&&cur.title&&!cur.img&&cur.bullets.length<4){cur.img=pendingImg;pendingImg=null}
     if(cur&&(cur.title||cur.bullets.length||cur.paras.length||cur.table||cur.formula||cur.img))slides.push(cur);
@@ -659,8 +687,23 @@ function pptSlides(d){
         else pendingImg=svg}continue}
       /* un paragraphe qui n'est qu'une formule part en image : c'est le seul moyen d'avoir
          la même chose que l'application sur n'importe quel appareil */
-      const onlyMath=t0.match(/^\$\$([\s\S]+)\$\$$/)||t0.match(/^\$([^$]+)\$$/);
-      if(onlyMath){cur.formulaLatex=onlyMath[1].trim();continue}
+      /* les formules en tête de paragraphe deviennent une image ; ce qui suit reste du texte.
+         Deux $$...$$ sur la même ligne sont deux formules, pas une seule chaîne. */
+      const segs=[],reF=/\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$/g;
+      let mF,last=0,consumed=0;
+      while((mF=reF.exec(t0))){
+        const gap=t0.slice(last,mF.index);
+        if(/[^\s,;.:·]/.test(gap))break;
+        segs.push(String(mF[1]||mF[2]||"").trim());
+        last=reF.lastIndex;consumed=reF.lastIndex;
+      }
+      if(segs.length&&segs.every(function(x){return x})){
+        if(segs.length===1){cur.formulaLatex=segs[0];cur.formulaList=null}
+        else{cur.formulaList=segs;cur.formulaLatex=segs[0]}
+        const rest=t0.slice(consumed).trim();
+        if(rest){cur.paras.push(rest);cur.items.push({p:rest})}
+        continue;
+      }
       if(/^\$\$[\s\S]+\$\$$/.test(t0)){cur.formula=pptClean(t0,1);continue}
       const c=pptClean(t0);
       if(!c||/^[-–—·*|_\s]+$/.test(c))continue;
@@ -697,7 +740,7 @@ function pptSlides(d){
       split.push(Object.assign({},sl,{title:ttl+(k?" (suite)":""),items:chunk,
         bullets:chunk.filter(function(x){return x.b}).map(function(x){return x.b}),
         paras:chunk.filter(function(x){return x.p}).map(function(x){return x.p}),
-        img:k?null:sl.img,table:k?null:sl.table,formula:k?null:sl.formula,formulaLatex:k?null:sl.formulaLatex}));
+        img:k?null:sl.img,table:k?null:sl.table,formula:k?null:sl.formula,formulaLatex:k?null:sl.formulaLatex,formulaList:k?null:sl.formulaList}));
     }
   }
   out.length=0;for(const sl of split)out.push(sl);
@@ -1179,6 +1222,33 @@ async function pptBuild(d){
     s.addText(sl.title||"",{x:0.9,y:0.92,w:11.6,h:1.05,fontSize:tfs,bold:true,color:PPTC.ink,fontFace:PPT_FONT,valign:"top"});
     s.addShape(pptx.ShapeType.line,{x:0.9,y:1.86,w:11.5,h:0,line:{color:PPTC.rule,width:1}});
 
+    if(sl.img&&(sl.formulaLatex||(sl.formulaList&&sl.formulaList.length))){
+      /* la formule garde la colonne de gauche, la figure la colonne de droite */
+      const png=/^data:image\//.test(String(sl.img))?sl.img:await pptSvgPng(sl.img);
+      s.addShape(pptx.ShapeType.rect,{x:0.9,y:2.05,w:6.55,h:1.9,fill:{color:PPTC.panel},line:{color:PPTC.pedge,width:1}});
+      s.addShape(pptx.ShapeType.rect,{x:0.9,y:2.05,w:0.08,h:1.9,fill:{color:PPTC.accent},line:{color:PPTC.accent,width:0}});
+      const list=(sl.formulaList&&sl.formulaList.length)?sl.formulaList.slice():[sl.formulaLatex];
+      const latex=list.length===1?String(list[0]):("\\begin{aligned}"+list.join("\\\\")+"\\end{aligned}");
+      let im=await egFormulaImg(latex,{display:list.length>1});
+      if(!im)im=await egFormulaImg(latex,{display:true});
+      if(im){
+        const maxW=5.85,maxH=1.66;
+        let w=im.w/96,h=im.h/96;
+        const r=Math.min(maxW/w,maxH/h);w=w*r;h=h*r;
+        s.addImage({data:im.data,x:0.9+(6.55-w)/2,y:2.05+(1.9-h)/2,w:w,h:h});
+      }else{
+        const human=egLatexHuman(list);
+        if(human)s.addText(human,{x:1.1,y:2.15,w:6.1,h:1.7,fontSize:list.length>1?16:22,bold:true,color:PPTC.ink,fontFace:PPT_FONT,align:"center",valign:"middle"});
+      }
+      s.addShape(pptx.ShapeType.rect,{x:7.75,y:2.0,w:4.7,h:4.35,fill:{color:PPTC.panel},line:{color:PPTC.pedge,width:1}});
+      if(png){
+        s.addShape(pptx.ShapeType.rect,{x:7.95,y:2.15,w:4.3,h:4.05,fill:{color:"FFFFFF"},line:{color:"FFFFFF",width:0}});
+        s.addImage({data:png,x:7.95,y:2.15,w:4.3,h:4.05,sizing:{type:"contain",w:4.3,h:4.05}});
+      }
+      const cap=(sl.items||[]).filter(function(x){return x.p}).map(function(x){return x.p}).join(" ");
+      if(cap)s.addText(pptRuns(cap,{fontSize:13,color:PPTC.muted}),{x:0.9,y:6.55,w:11.5,h:0.4,fontFace:PPT_FONT});
+      foot(s,n);continue;
+    }
     if(sl.img){
       const png=/^data:image\//.test(String(sl.img))?sl.img:await pptSvgPng(sl.img);
       s.addShape(pptx.ShapeType.rect,{x:0.9,y:2.0,w:11.5,h:4.35,fill:{color:PPTC.panel},line:{color:PPTC.pedge,width:1}});
@@ -1197,20 +1267,26 @@ async function pptBuild(d){
       s.addTable(rows,{x:1.05,y:2.15,w:11.2,fontSize:13,fontFace:PPT_FONT,color:PPTC.ink,border:{type:"solid",color:PPTC.rule,pt:1}});
       foot(s,n);continue;
     }
-    if(sl.formula||sl.formulaLatex){
-      s.addShape(pptx.ShapeType.rect,{x:0.9,y:2.05,w:11.5,h:1.9,fill:{color:PPTC.panel},line:{color:PPTC.pedge,width:1}});
-      s.addShape(pptx.ShapeType.rect,{x:0.9,y:2.05,w:0.08,h:1.9,fill:{color:PPTC.accent},line:{color:PPTC.accent,width:0}});
-      if(sl.formulaLatex){
-        const im=await egFormulaImg(sl.formulaLatex);
+    if(sl.formula||sl.formulaLatex||(sl.formulaList&&sl.formulaList.length)){
+      /* une figure à droite prend sa colonne : la formule ne peut pas passer dessous */
+      const fw=sl.fig?7.45:11.5, fx0=0.9;
+      s.addShape(pptx.ShapeType.rect,{x:fx0,y:2.05,w:fw,h:1.9,fill:{color:PPTC.panel},line:{color:PPTC.pedge,width:1}});
+      s.addShape(pptx.ShapeType.rect,{x:fx0,y:2.05,w:0.08,h:1.9,fill:{color:PPTC.accent},line:{color:PPTC.accent,width:0}});
+      if(sl.formulaLatex||(sl.formulaList&&sl.formulaList.length)){
+        const list=(sl.formulaList&&sl.formulaList.length)?sl.formulaList.slice():[sl.formulaLatex];
+        const latex=list.length===1?String(list[0]):("\\begin{aligned}"+list.join("\\\\")+"\\end{aligned}");
+        let im=await egFormulaImg(latex,{display:list.length>1});
+        if(!im)im=await egFormulaImg(latex,{display:true});
         if(im){
-          const maxW=10.7,maxH=1.72;
+          const maxW=fw-0.8,maxH=1.72;
           let w=im.w/96,h=im.h/96;
           const r=Math.min(maxW/w,maxH/h);
           w=w*r;h=h*r;
-          s.addImage({data:im.data,x:(13.33-w)/2,y:2.05+(1.9-h)/2,w:w,h:h});
+          s.addImage({data:im.data,x:fx0+(fw-w)/2,y:2.05+(1.9-h)/2,w:w,h:h});
         }else{
-          const plain=String(sl.formulaLatex||"").replace(/\\[a-zA-Z]+\{?|\}|\$/g," ").replace(/\s+/g," ").trim();
-          s.addText(plain||"",{x:1.2,y:2.3,w:10.9,h:1.4,fontSize:34,bold:true,color:PPTC.ink,fontFace:PPT_FONT,align:"center",valign:"middle"});
+          /* jamais la source : une forme lisible, fractions ramenées à a/b */
+          const human=egLatexHuman(list);
+          if(human)s.addText(human,{x:fx0+0.2,y:2.15,w:fw-0.4,h:1.7,fontSize:list.length>1?18:26,bold:true,color:PPTC.ink,fontFace:PPT_FONT,align:"center",valign:"middle"});
         }
       }else{const fp=egTexSplit(String(sl.formula));
        if(fp.length===1&&!fp[0].sub&&!fp[0].sup)s.addText(sl.formula,{x:1.2,y:2.3,w:10.9,h:1.4,fontSize:34,bold:true,color:PPTC.ink,fontFace:PPT_FONT,align:"center",valign:"middle"});
@@ -2767,7 +2843,7 @@ function egFormulaImg(latex,opts){
       d.style.cssText="position:fixed;left:-10000px;top:0;background:transparent;padding:4px 6px;display:inline-block;color:#12233a";
       document.body.appendChild(d);
       if(typeof katex!=="undefined"&&katex.render){
-        katex.render(String(latex),d,{throwOnError:false,displayMode:false,output:"html",strict:false});
+        katex.render(String(latex),d,{throwOnError:false,displayMode:!!(opts&&opts.display),output:"html",strict:false});
       }else{
         d.innerHTML='<span style="font-family:Arial;font-size:26px">'+String(latex).replace(/[<>&]/g,"")+'</span>';
       }
@@ -2787,6 +2863,31 @@ function egFormulaImg(latex,opts){
   });
 }
 try{window.egFormulaImg=egFormulaImg}catch(e){}
+
+/* si le rendu échoue deux fois, on n'écrit jamais la source : on écrit une forme lisible */
+function egLatexHuman(list){
+  const one=function(x){
+    let t=String(x||"");
+    t=t.replace(/\\frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g,"($1)/($2)");
+    t=t.replace(/\\[dt]frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g,"($1)/($2)");
+    t=t.replace(/\\sqrt\s*\{([^{}]*)\}/g,"√($1)");
+    t=t.replace(/\\vec\s*\{([^{}]*)\}/g,"$1");
+    t=t.replace(/\\text\s*\{([^{}]*)\}/g,"$1");
+    t=t.replace(/\\(tau|alpha|beta|theta|omega|Delta|Sigma|mu|pi|rho|lambda)/g,function(m,g){
+      const gk={tau:"τ",alpha:"α",beta:"β",theta:"θ",omega:"ω",Delta:"Δ",Sigma:"Σ",mu:"µ",pi:"π",rho:"ρ",lambda:"λ"};
+      return gk[g]||g;
+    });
+    t=t.replace(/\\cdot/g,"·").replace(/\\times/g,"×").replace(/\\approx/g,"≈").replace(/\\neq/g,"≠")
+       .replace(/\\leq?/g,"≤").replace(/\\geq?/g,"≥").replace(/\\pm/g,"±").replace(/\\infty/g,"∞");
+    t=t.replace(/\\left|\\right|\\,|\\;|\\!|\\quad|\\qquad/g," ");
+    t=t.replace(/\\[a-zA-Z]+\*?/g," ");
+    t=t.replace(/[{}]/g,"").replace(/\$/g,"").replace(/\s+/g," ").trim();
+    return t;
+  };
+  const arr=(Array.isArray(list)?list:[list]).map(one).filter(Boolean);
+  return arr.join("   ;   ");
+}
+try{window.egLatexHuman=egLatexHuman}catch(e){}
 
 /* ===== exporter la scène en vidéo mp4 (H.264), pour la glisser dans un diaporama =====
    Le WebView du téléphone décide : MediaRecorder ne produit du mp4 que depuis Chromium 126.
