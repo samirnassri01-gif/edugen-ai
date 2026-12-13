@@ -44,11 +44,12 @@ const EG_SYM=(function(){
       continue;
     }
     const f=pick(r,["a_confirmer","flag","drapeau"]);
-    const v=pick(r,["vecteur","vector","type_grandeur","grandeur_type"]);
+    const v=pick(r,["nature","vecteur","vector","type_grandeur","grandeur_type"]);
+    const vf=pick(r,["symbole_vectoriel","symbole_vecteur","vector_symbol","symbole_vectorielle"]);
     out.push([pick(r,["niveau","level","niveaux"]),pick(r,["domaine","domain"]),
       pick(r,["lecon","leçon","lessons","lecons","lesson"]),pick(r,["grandeur_fr","grandeur","quantity","nom"]),
       pick(r,["symbole","symbol"]),pick(r,["unite","unité","unit"]),pick(r,["symbole_unite","unit_symbol","symbole_unite"]),
-      /^(1|true|oui|yes)/i.test(f)?"1":"",/^(1|true|oui|yes|vecteur|vector|vectorielle)/i.test(v)?"1":""]);
+      /^(1|true|oui|yes)/i.test(f)?"1":"",/^(1|true|oui|yes|vecteur|vector|vectorielle)/i.test(v)?"1":"",vf]);
   }
   return out;
 })();
@@ -56,7 +57,11 @@ function egSymIsVector(r){return !!(r&&String(r[8]||"")==="1")}
 const EG_SYM_NIV=["1AC","2AC","3AC","TC","1BAC","2BAC"];
 function egSymSlug(x){return String(x==null?"":x).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")}
 function egSymKey(r){return r[0]+"|"+egSymSlug(r[2])+"|"+egSymSlug(r[3])}
-function egSymRows(niv){return EG_SYM.filter(function(r){return !niv||r[0]===niv})}
+/* une ligne peut couvrir plusieurs niveaux (« 1AC 1BAC ») : on teste l'appartenance,
+   jamais l'égalité de la chaîne entière */
+function egSymLevels(r){return String((r&&r[0])||"").split(/[\s,;|/]+/).filter(function(x){return !!x})}
+function egSymHasLevel(r,niv){return !niv||egSymLevels(r).indexOf(niv)>=0}
+function egSymRows(niv){return EG_SYM.filter(function(r){return egSymHasLevel(r,niv)})}
 /* forme canonique d'un symbole : « E_{c} », « E_c » et « Ec » se rejoignent */
 const EG_SUB_REV=(function(){const m={};for(const k in EG_SUB)m[EG_SUB[k]]=k;return m})();
 const EG_SUP_REV=(function(){const m={};for(const k in EG_SUP)m[EG_SUP[k]]=k;return m})();
@@ -90,7 +95,7 @@ function egSymFind(sym,niv){
     const alt=k.slice(0,1)+"_"+k.slice(1);
     rows=EG_SYM.filter(function(r){return egSymCanon(r[4])===alt});
   }
-  if(niv)rows=rows.filter(function(r){return r[0]===niv});
+  if(niv)rows=rows.filter(function(r){return egSymHasLevel(r,niv)});
   return rows;
 }
 function egSymLabel(name,niv){
@@ -120,13 +125,13 @@ function egSymLookup(sym,niv){
   if(rows.length)return {kind:"grandeur",lignes:rows};
   const k=egSymCanon(sym);
   const u=EG_UNIT_IDX[k]||[];
-  const l=niv?u.filter(function(r){return r[0]===niv}):u;
+  const l=niv?u.filter(function(r){return egSymHasLevel(r,niv)}):u;
   return {kind:(l.length||u.length)?"unite":"aucun",lignes:l.length?l:u};
 }
 function egSymByQty(name,niv){
   const q=egSymSlug(name);
   let rows=EG_SYM.filter(function(r){return egSymSlug(r[3])===q});
-  if(niv)rows=rows.filter(function(r){return r[0]===niv});
+  if(niv)rows=rows.filter(function(r){return egSymHasLevel(r,niv)});
   return rows;
 }
 /* HTML : les lettres latines en italique, indice et exposant réels */
@@ -159,7 +164,10 @@ function egSymRuns(str){
   });
 }
 /* une ligne de la banque, pour l'infobulle et pour le prompt */
-function egSymLine(r){return r[3]+" = "+r[4]+(r[6]&&r[6]!=="—"?" ("+r[6]+")":"")}
+function egSymLine(r){
+  const sym=(egSymIsVector(r)&&r[9])?r[9]:r[4];
+  return r[3]+" = "+sym+(r[6]&&r[6]!=="—"?" ("+r[6]+")":"")+(egSymIsVector(r)?" [vecteur]":"");
+}
 /* le bloc de notation d'un niveau, destiné au prompt de génération */
 function egSymBlock(niv){
   const rows=egSymRows(niv);
@@ -1491,17 +1499,3 @@ function pptComposeScene(kind,codes){
       L.x=Math.max(0.42,Math.min(3.18,best.x+best.part.w*best.s/2));
       /* mécanique : sous le crochet et sous la dernière spire, pas sous l'ensemble ;
          circuit : juste sous la pièce, pour que le nom désigne l'objet et non le bas du dessin */
-      /* une pièce basse (rail, règle posée au sol) n'a pas besoin du dégagement du crochet */
-      const off=(kind==="circuit")?0.30:(best.box[3]>3.30?0.18:0.40);
-      let y=Math.min(4.28,best.box[3]+off),tries=0;
-      const sz=L.size||0.16;
-      while(tries++<6&&rulesY.some(function(ry){return ry>y-sz*0.82&&ry<y+sz*0.18}))y=Math.min(4.30,y+0.14);
-      L.y=y;
-    }else L.y=base;
-  }
-  const placed=[];
-  for(const L of labels){
-    const w=pptTextW(L.txt,L.size||0.16);
-    let rr=-1;
-    if(perPiece){
-      if(placed.some(function(q){return Math.abs(q.y-L.y)<0.24&&L.x-w/2<q.x1+0.05&&q.x0<L.x+w/2+0.05}))L.y=Math.min(4.44,L.y+0.24);
