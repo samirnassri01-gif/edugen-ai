@@ -2791,7 +2791,7 @@ window.simVideo=function(){
       var titles=docs.map(function(x){return x.d.title});
       out+='<div class="item" style="cursor:pointer;align-items:flex-start" onclick="simOpen(\''+first.d.id+'\',\''+k+'\')"><div class="tx"><b>'+esc2(L(sc.fr,sc.ar))+'</b>'
         +'<span class="mu">'+esc2(lv.join(" · "))+(docs.length>1?' · '+docs.length+" "+esc2(L("leçons","دروس")):'')+'</span>'
-        +(docs.length>1?'<span class="mu" style="font-size:12px;line-height:1.35">'+esc2(titles.slice(0,3).join(" · "))+(titles.length>3?" …":"")+'</span>':"")
+        +(docs.length>1?'<span class="mu" style="display:block;font-size:12px;line-height:1.45;margin-top:2px">'+esc2(L("Leçons","الدروس"))+' : '+esc2(titles.slice(0,3).join(" · "))+(titles.length>3?" …":"")+'</span>':"")
         +'</div><span class="badge">'+esc2(L("Ouvrir","فتح"))+'</span></div>';
     }
     return out+'</div>';
