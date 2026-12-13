@@ -1492,3 +1492,47 @@ if(typeof ui_guard==="function"){
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);
   else setTimeout(boot,0);
 })();
+
+/* ===== export : écrire là où le fournisseur de fichiers peut servir le document =====
+   L'application écrivait d'abord dans Documents. Le FileProvider de l'APK n'expose que cache et
+   files : quand l'écriture dans Documents réussissait, le partage échouait sur un fichier que le
+   fournisseur ne pouvait pas servir, et le message ne disait pas où. On écrit dans le cache, que
+   le fournisseur sert, la copie dans Documents reste un extra qui ne conditionne pas le partage,
+   et chaque étape porte son nom pour que le message dise où ça casse. */
+(function(){
+  const prev=window.dl;
+  function dlB64(blob){return new Promise(function(res,rej){const r=new FileReader();
+    r.onload=function(){res(String(r.result).split(",")[1]||"")};r.onerror=rej;r.readAsDataURL(blob)})}
+  window.dl=async function(blob,name){
+    if(typeof NAT!=="function"||!NAT()){return prev?prev(blob,name):undefined}
+    const F=Capacitor.Plugins.Filesystem,S=Capacitor.Plugins.Share;
+    let step="préparation",dir="CACHE",p=name,data="";
+    try{
+      step="lecture du fichier";
+      data=await dlB64(blob);
+      if(!data)throw new Error("fichier vide");
+      try{await F.requestPermissions()}catch(e){}
+      step="écriture (cache)";
+      try{await F.writeFile({path:p,data:data,directory:"CACHE",recursive:true})}
+      catch(eCache){
+        step="écriture (documents)";
+        dir="DOCUMENTS";p="EduGen AI/"+name;
+        await F.writeFile({path:p,data:data,directory:dir,recursive:true});
+      }
+      step="uri";
+      const u=await F.getUri({path:p,directory:dir});
+      const uri=(u&&u.uri)||"";
+      if(!uri)throw new Error("uri vide");
+      step="partage";
+      await S.share({title:name,url:uri});
+      if(dir==="CACHE"){
+        step="copie dans documents";
+        try{await F.writeFile({path:"EduGen AI/"+name,data:data,directory:"DOCUMENTS",recursive:true})}catch(e){}
+      }
+      step="ok";
+      toast(t("saved"));
+    }catch(e){
+      toast(t("save_err")+" ["+step+"] : "+String((e&&(e.message||e))||""));
+    }
+  };
+})();
