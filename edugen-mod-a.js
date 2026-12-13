@@ -802,7 +802,7 @@ const PPT_BANK_CHEM_GLASS={
       out+='<line x1="0.41" y1="0.03" x2="0.69" y2="0.03" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
       return out}}),
   entonnoir:pptPart({name:"entonnoir",w:0.95,h:1.15,
-    anchors:{mouth:{x:0.475,y:0.04},tip:{x:0.475,y:1.13},body:{x:0.475,y:0.45}},
+    anchors:{mouth:{x:0.475,y:0.04},tip:{x:0.475,y:1.13,region:1},body:{x:0.475,y:0.45}},
     draw:function(s){
       const w=(PPT_SW/s).toFixed(4);
       let out='<path d="M 0.05 0.05 L 0.90 0.05 L 0.53 0.62 L 0.42 0.62 Z" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
@@ -921,7 +921,7 @@ const PPT_BANK_PHY2={
     draw:function(s){const w=(PPT_SW/s).toFixed(4);
       let o='<rect x="0.05" y="0.04" width="0.12" height="1.62" rx="0.05" fill="'+PPTP.white+'" fill-opacity="0.95" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
       o+='<circle cx="0.11" cy="1.78" r="0.10" fill="'+PPTP.rust+'" fill-opacity="0.8" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
-      o+='<rect x="0.08" y="0.90" width="0.06" height="0.88" fill="'+PPTP.rust+'" fill-opacity="0.75"/>';
+      o+='<rect x="0.08" y="0.90" width="0.06" height="0.88" data-ptr="top" fill="'+PPTP.rust+'" fill-opacity="0.75"/>';
       for(let i=0;i<8;i++)o+='<line x1="0.17" y1="'+(0.22+i*0.17).toFixed(3)+'" x2="0.21" y2="'+(0.22+i*0.17).toFixed(3)+'" stroke="'+PPTP.plane+'" stroke-width="'+(PPT_SW*0.4/s).toFixed(4)+'"/>';
       return o}}),
   chauffe:pptPart({name:"plaque chauffante",w:1.20,h:0.55,anchors:{top:{x:0.60,y:0.10},base:{x:0.60,y:0.52}},
@@ -1000,9 +1000,13 @@ const PPT_BANK_ELEC={
       o+='<line x1="0.06" y1="0.26" x2="0.21" y2="0.26" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
       o+='<line x1="0.79" y1="0.26" x2="0.94" y2="0.26" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
       return o}}),
-  moteur:pptPart({name:"moteur",w:0.80,h:0.80,anchors:{t1:{x:0.40,y:0.76},t2:{x:0.66,y:0.62}},
+  moteur:pptPart({name:"moteur",w:0.80,h:0.80,anchors:{t1:{x:0.09,y:0.58},t2:{x:0.71,y:0.58}},
     draw:function(s){const w=(PPT_SW/s).toFixed(4);
+      /* les deux bornes sont sur le corps, avec leur ergot : un fil se raccorde a un ergot,
+         pas a un point dans le vide sous le moteur */
       return '<circle cx="0.40" cy="0.40" r="0.30" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>'+
+             '<line x1="0.14" y1="0.55" x2="0.09" y2="0.58" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>'+
+             '<line x1="0.66" y1="0.55" x2="0.71" y2="0.58" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>'+
              '<text x="0.40" y="0.50" text-anchor="middle" font-family="Arial" font-size="0.26" fill="'+PPTP.plane+'">M</text>'}}),
   del:pptPart({name:"DEL",w:0.80,h:0.60,anchors:{t1:{x:0.10,y:0.40},t2:{x:0.70,y:0.40}},
     draw:function(s){const w=(PPT_SW/s).toFixed(4);
@@ -1039,6 +1043,9 @@ const PPT_BANK_MECA={
     draw:function(s){const w=(PPT_SW/s).toFixed(4);
       let o='<rect x="0.06" y="0.04" width="0.22" height="1.34" rx="0.03" fill="'+PPTP.white+'" fill-opacity="0.95" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
       for(let i=0;i<7;i++)o+='<line x1="0.10" y1="'+(0.20+i*0.16).toFixed(3)+'" x2="0.20" y2="'+(0.20+i*0.16).toFixed(3)+'" stroke="'+PPTP.plane+'" stroke-width="'+(PPT_SW*0.45/s).toFixed(4)+'"/>';
+      /* le curseur : sans lui l'echelle du dynamometre ne se lit pas, il n'y a rien qui
+         marque la valeur ; au repos il est sur la premiere graduation, le zero */
+      o+='<line x1="0.20" y1="0.20" x2="0.25" y2="0.20" data-ptr="1" stroke="'+PPTP.accent+'" stroke-width="'+(PPT_SW*1.1/s).toFixed(4)+'"/>';
       o+='<line x1="0.17" y1="0.04" x2="0.17" y2="0.0" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
       o+='<path d="M 0.17 1.38 L 0.17 1.52 M 0.09 1.52 Q 0.17 1.66 0.25 1.52" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
       return o}}),
@@ -2285,15 +2292,3 @@ function pptSlides(d){
   }catch(e){}
   /* pas de diapo presque vide : une diapo d'un seul élément rejoint la suivante */
   const weight=function(sl){return (sl.items||[]).length+(sl.img?4:0)+(sl.table?4:0)+((sl.formula||sl.formulaLatex)?2:0)};
-  for(let pass=0;pass<3;pass++){
-    let merged=false;
-    for(let k=0;k<out.length-1;k++){
-      const a=out[k],b=out[k+1];
-      if(weight(a)>1||a.img||a.table)continue;
-      if(b.img||b.table||weight(b)>7)continue;
-      if(b.maxB&&(b.items||[]).length+(a.items||[]).length>b.maxB)continue;
-      b.items=(a.items||[]).concat(b.items||[]);
-      b.bullets=(a.items||[]).filter(function(x){return x.b}).map(function(x){return x.b}).concat(b.bullets||[]);
-      b.paras=(a.items||[]).filter(function(x){return x.p}).map(function(x){return x.p}).concat(b.paras||[]);
-      if(a.title&&a.title!==b.title&&!a.title.includes("(suite)"))b.paras=[a.title].concat(b.paras||[]);
-      out.splice(k,1);merged=true;break;
