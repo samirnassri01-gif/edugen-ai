@@ -503,7 +503,7 @@ const PPT_BANK_PHY3={
              '<line x1="0.45" y1="0.48" x2="0.45" y2="0.72" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>'+
              '<line x1="0.40" y1="0.72" x2="0.40" y2="0.82" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>'+
              '<line x1="0.50" y1="0.72" x2="0.50" y2="0.82" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>'}}),
-  oeil:pptPart({name:"modèle de l'œil",w:1.00,h:0.80,anchors:{centre:{x:0.50,y:0.40}},
+  oeil:pptPart({name:"modèle de l'œil",w:1.00,h:0.80,nonPaillasse:true,anchors:{centre:{x:0.50,y:0.40}},
     draw:function(s){const w=(PPT_SW/s).toFixed(4);
       return '<circle cx="0.50" cy="0.40" r="0.34" fill="'+PPTP.white+'" fill-opacity="0.9" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>'+
              '<path d="M 0.30 0.24 Q 0.50 0.40 0.30 0.56" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+(PPT_SW*0.7/s).toFixed(4)+'"/>'+
@@ -1257,9 +1257,14 @@ function pptComposePrep(codes){
     x+=part.w*k+gap;
   }
   const benchY=Math.min(3.95,maxBottom+0.04);
-  const benchPart=pptBank("bench");if(benchPart)benchPart.scenery=true;
-  const bench=pptPlace(benchPart||{w:3.4,h:0.08,anchors:{},draw:function(){return ""}},Math.max(0.05,(3.60-3.4)/2),benchY,1,{});
-  parts.push(bench);
+  /* un trait de paillasse ne se dessine que si quelque chose s'y pose : sous un œil ou une
+     loupe, il fait croire que l'objet est posé sur une table */
+  const surPaillasse=picked.some(function(x){const pt=pptBank(x[1]);return !(pt&&pt.nonPaillasse)});
+  if(surPaillasse){
+    const benchPart=pptBank("bench");if(benchPart)benchPart.scenery=true;
+    const bench=pptPlace(benchPart||{w:3.4,h:0.08,anchors:{},draw:function(){return ""}},Math.max(0.05,(3.60-3.4)/2),benchY,1,{});
+    parts.push(bench);
+  }
   /* deux rangs de libellés : un nom long ne recouvre plus son voisin */
   const rows=[benchY+0.28,benchY+0.52,benchY+0.76];
   const placed=[];
