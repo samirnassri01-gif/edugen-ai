@@ -1733,7 +1733,7 @@ try{Object.assign(EG_CODE_PART,{CHRONO:"chronometre",CELLULES:"cellules",CORDONS
    détecteur de radioactivité, machine de Wimshurst, tube à déflexion, ensemble électrostatique. */
 try{
 Object.assign(PPT_BANK_TOOLS,{
-  loupe:pptPart({name:"loupe",w:1.25,h:1.00,anchors:{lens:{x:0.30,y:0.30},grip:{x:1.00,y:0.80}},
+  loupe:pptPart({name:"loupe",w:1.25,h:1.00,nonPaillasse:true,anchors:{lens:{x:0.30,y:0.30},grip:{x:1.00,y:0.80}},
     draw:function(s){const w=(PPT_SW/s).toFixed(4);
       let o='<circle cx="0.30" cy="0.30" r="0.26" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
       o+='<circle cx="0.30" cy="0.30" r="0.21" fill="none" stroke="'+PPTP.muted+'" stroke-width="'+(PPT_SW*0.6/s).toFixed(4)+'"/>';
