@@ -1,4 +1,3 @@
-let refIdx=-1,refNum="1";
     for(let k=0;k<out.length;k++){
       const txt=[out[k].title].concat((out[k].items||[]).map(function(x){return x.b||x.p}),out[k].paras||[]).join(" ");
       const m=/(?:figure|fig\.)\s*(\d+)/i.exec(txt)||/ci-dessous|ci-contre/i.exec(txt);
