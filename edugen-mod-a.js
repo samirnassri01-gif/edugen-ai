@@ -1522,4 +1522,4 @@ function pptComposeCircuit(codes){
     used[z.code]=1;chosen.push(z);
     if(chosen.length>=5)break;
   }
-  if(chosen.length<2)return nu
+  if(chosen.length<2)return null;
