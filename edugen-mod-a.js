@@ -989,14 +989,16 @@ const PPT_BANK_ELEC={
       return '<line x1="0.06" y1="0.18" x2="0.22" y2="0.18" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>'+
              '<rect x="0.22" y="0.06" width="0.46" height="0.24" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>'+
              '<line x1="0.68" y1="0.18" x2="0.84" y2="0.18" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>'}}),
-  rheostat:pptPart({name:"rhéostat",w:1.00,h:0.52,anchors:{t1:{x:0.06,y:0.40},t2:{x:0.94,y:0.40}},
+  rheostat:pptPart({name:"rhéostat",w:1.00,h:0.52,anchors:{t1:{x:0.06,y:0.26},t2:{x:0.94,y:0.26}},
     draw:function(s){const w=(PPT_SW/s).toFixed(4);
       let o='<rect x="0.20" y="0.16" width="0.60" height="0.20" rx="0.06" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
       for(let i=0;i<9;i++)o+='<line x1="'+(0.23+i*0.068).toFixed(3)+'" y1="0.16" x2="'+(0.23+i*0.068).toFixed(3)+'" y2="0.09" stroke="'+PPTP.plane+'" stroke-width="'+(PPT_SW*0.5/s).toFixed(4)+'"/>';
       o+='<line x1="0.50" y1="0.16" x2="0.50" y2="0.04" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
       o+='<path d="M 0.44 0.04 L 0.56 0.04" stroke="'+PPTP.accent+'" stroke-width="'+(PPT_SW*1.2/s).toFixed(4)+'"/>';
-      o+='<line x1="0.06" y1="0.40" x2="0.20" y2="0.40" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
-      o+='<line x1="0.80" y1="0.40" x2="0.94" y2="0.40" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      /* les bornes arrivent sur les parois du fût : une borne qui s'arrête dans le vide
+         ne fait pas un circuit */
+      o+='<line x1="0.06" y1="0.26" x2="0.21" y2="0.26" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
+      o+='<line x1="0.79" y1="0.26" x2="0.94" y2="0.26" stroke="'+PPTP.plane+'" stroke-width="'+w+'"/>';
       return o}}),
   moteur:pptPart({name:"moteur",w:0.80,h:0.80,anchors:{t1:{x:0.40,y:0.76},t2:{x:0.66,y:0.62}},
     draw:function(s){const w=(PPT_SW/s).toFixed(4);
@@ -2295,7 +2297,3 @@ function pptSlides(d){
       b.paras=(a.items||[]).filter(function(x){return x.p}).map(function(x){return x.p}).concat(b.paras||[]);
       if(a.title&&a.title!==b.title&&!a.title.includes("(suite)"))b.paras=[a.title].concat(b.paras||[]);
       out.splice(k,1);merged=true;break;
-    }
-    if(!merged)break;
-  }
-  if(leadImg)out.unshift({type:"content",title:"Schéma",bullets:[],paras:[],items:[],table:null,formula:null,img:leadImg});
