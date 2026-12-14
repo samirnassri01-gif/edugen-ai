@@ -1797,6 +1797,13 @@ function egForcesChoice(sl){
     const s=egNorm(txt);
     const named=/(^|[^a-z])(poids|reaction|frottement|resultante|somme des forces|bilan des forces|force de traction|tension)([^a-z]|$)/.test(s);
     if(!named)return null;
+    /* « reaction », « tension » et « force » sont aussi des mots de chimie et d'electricite :
+       sans contexte mecanique, la figure de forces serait un appareil faux sur une lecon de
+       chimie, ce qui est pire que pas de figure. */
+    const chimElec=/(^|[^a-z])(chimique|combustion|solution|ion|ions|acide|acides|base|bases|oxydation|oxydant|reducteur|reduction|precipitation|precipite|dosage|titrage|ph|conductimetre|electrolyse|pile|electrode|electrodes|electrique|electriques|courant|circuit|circuits|dipole|resistance|condensateur|bobine|amperemetre|voltmetre|oscilloscope|sinusoidal|alternatif|intensite|tension electrique|conductance|f.e.m)([^a-z]|$)/.test(s);
+    if(chimElec)return {none:"vocabulaire de chimie ou d'electricite : pas de figure de forces"};
+    const meca=/(^|[^a-z])(masse|masses|mobile|solide|bloc|objet|corps|dynamometre|ressort|vitesse|acceleration|mouvement|plan incline|pente|horizontale|horizontal|autoporteur|coussin d air|banc|rail|gravite|poids|traction|frottement|reaction du support|newton|inertie|trajectoire)([^a-z]|$)/.test(s);
+    if(!meca)return {none:"nomme une force sans contexte mecanique"};
     const les=egNorm(EG_PPT_LESSON||"");
     const surfIn=function(x){
       if(/plan incline|pente|incline/.test(x))return "plan";
@@ -1821,6 +1828,12 @@ function egForcesChoice(sl){
     if(surf==="horiz"){
       return {case:"horiz",ang:0,mu:0,m:(m==null?0.5:m),F:(F==null?0:F),showF:false,note:null,
               why:"diagramme des forces sur un support horizontal"};
+    }
+    /* un corps dont on nomme le poids, dans un contexte mecanique, repose sur un support :
+       c'est le cas par defaut du cours, et le dessin ecrit le cas qu'il represente */
+    if(/(^|[^a-z])(poids|masse|masses)([^a-z]|$)/.test(s)){
+      return {case:"horiz",ang:0,mu:0,m:(m==null?0.5:m),F:0,showF:false,note:"equilibre : N = P",
+              why:"diagramme des forces sur un support horizontal (support deduit du poids nomme)"};
     }
     return {none:"nomme une force mais ne dit pas la surface : aucune geometrie pour la placer"};
   }catch(e){return null}
