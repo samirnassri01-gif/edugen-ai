@@ -1707,3 +1707,207 @@ if(typeof ui_guard==="function"){
     };
   }catch(e){}
 })();
+
+/* ===== controle qualite avant affichage (item 8) =====
+   Quatre familles, et une regle qui passe avant la couverture : se taire quand on ne sait pas.
+   Chaque detecteur ne parle que si toutes ses premisses sont reunies ; sinon il ne dit rien.
+   Aucun n'empeche l'export : ce sont des avertissements attaches au document. */
+(function(){
+  try{
+    if(typeof egSymFind!=="function")return;
+
+    /* --- unites : dimension d'une unite ecrite --- */
+    var DIM={m:"L",metre:"L",km:"L",cm:"L",mm:"L",s:"T",seconde:"T",ms:"T",min:"T",h:"T",
+      kg:"M",g:"M",mg:"M",N:"M L T-2",J:"M L2 T-2",W:"M L2 T-3",Pa:"M L-1 T-2",
+      A:"I",V:"M L2 T-3 I-1",C:"I T",F:"M-1 L-2 T4 I2",ohm:"M L2 T-3 I-2",T2:"M T-2 I-1",
+      mol:"N",Hz:"T-1",rad:"A",cd:"J",K:"K",L2:"L3",m2:"L2",m3:"L3","m/s":"L T-1","m/s2":"L T-2","N/kg":"L T-2","kg/m3":"M L-3"};
+    function dimOf(u){
+      if(!u)return null;
+      var s=String(u).replace(/[()\u00b7.\s]/g,"").replace(/\u2212/g,"-")
+        .replace(/\^\{([-0-9]+)\}/g,"$1").replace(/\^([-0-9]+)/g,"$1")
+        .replace(/[{}]/g,"");
+      if(/^m\/s2$/.test(s))return "L T-2";
+      if(/^m\/s$/.test(s))return "L T-1";
+      if(/^N\/kg$/.test(s))return "L T-2";
+      if(/^kg\/m3$/.test(s))return "M L-3";
+      if(/^J\/kg$/.test(s))return "L2 T-2";
+      if(/^g\/L$/.test(s))return "M L-3";
+      if(/^g\/mol$/.test(s))return "M N-1";
+      if(/^mol\/L$/.test(s))return "N L-3";
+      if(/^V\/m$/.test(s))return "M L T-3 I-1";
+      if(/^A\.?m2$/.test(s))return "I L2";
+      if(/^W\/m2$/.test(s))return "M T-3";
+      return DIM[s]||null;
+    }
+    var UNIT_ALIAS={"m.s-1":"m/s","m.s-2":"m/s2","N.kg-1":"N/kg","kg.m-3":"kg/m3","\u03a9":"ohm","\u03a9m":"ohm"};
+
+    /* --- 1. unite qui ne va pas avec la grandeur --- */
+    function qcUnits(md,niv){
+      var out=[], seen={};
+      var cands=[];
+      var re=/([A-Za-z\u0370-\u03ff][A-Za-z0-9_^{}]*)\s*=\s*(-?\d+(?:[.,]\d+)?)\s*(?:\$)?\s*([A-Za-z0-9\u00b0\u03a9\/\u00b7.\^-]{1,10})/g,m;
+      while((m=re.exec(String(md||""))))cands.push([m[1],m[2],m[3]]);
+      /* unite ecrite en LaTeX : g = 10\ \mathrm{N/kg} */
+      var re2=/([A-Za-z\u0370-\u03ff][A-Za-z0-9_^{}]*)\s*=\s*(-?\d+(?:[.,]\d+)?)\s*(?:\\[,;:]?\s*)?\\(?:mathrm|text|rm)\{([^}]{1,15})\}/g,m2;
+      while((m2=re2.exec(String(md||""))))cands.push([m2[1],m2[2],m2[3]]);
+      for(var ci=0;ci<cands.length;ci++){
+        var sym=cands[ci][0], val=cands[ci][1], unit=cands[ci][2];
+        var rows=[];
+        try{rows=egSymFind(sym,niv)||[]}catch(e){}
+        if(!rows.length){                            /* pas a ce niveau : on regarde la banque entiere,
+                                                        mais seulement si toutes les lignes sont d'accord */
+          try{var any=egSymFind(sym,undefined)||[];var us={};any.forEach(function(r){us[String(r[6]||"").split(/[\s,(]/)[0]]=1});
+          if(Object.keys(us).length===1)rows=any}catch(e){}
+        }
+        if(!rows.length)continue;                    /* symbole inconnu : on ne juge pas */
+        var bankUnit=String(rows[0][6]||"").split(/[\s,(]/)[0].trim();
+        if(!bankUnit||bankUnit==="\u2014")continue;  /* grandeur sans unite : silence */
+        var ua=UNIT_ALIAS[unit]||unit;
+        var dA=dimOf(ua), dB=dimOf(bankUnit);
+        if(!dA||!dB)continue;                        /* unite non reconnue : silence */
+        var SCALE={"g":"kg","mg":"kg","cm":"m","mm":"m","km":"m","ms":"s","min":"s","h":"s","mL":"L","kJ":"J","mJ":"J","kW":"W","hPa":"Pa","kN":"N","mA":"A","mV":"V","mF":"F","kW2":"W"};
+        var same=(ua===bankUnit)||(SCALE[ua]===bankUnit)||(SCALE[bankUnit]===ua);
+        if(dA!==dB||!same){
+          var key=sym+"|"+unit;
+          if(seen[key])continue;seen[key]=1;
+          var disp=String(unit).replace(/\^2/g,"\u00b2").replace(/\^3/g,"\u00b3");out.push({k:"unite",m:sym+" = "+val+" "+disp+" : pour « "+rows[0][3]+" », l’unité attendue est "+bankUnit+"."});
+        }
+      }
+      return out;
+    }
+
+    /* --- 2. equation chimique non equilibree --- */
+    function atoms(species){
+      var s=String(species).replace(/\s+/g,"");
+      if(!/^[A-Z(]/.test(s))return null;
+      var m=s.match(/^(?:\(([^)]+)\)(\d*)|([A-Z][a-z]?)(\d*))/);
+      if(!m)return null;
+      var out={},i=0;
+      while(i<s.length){
+        var c=s[i];
+        if(c==="("){var j=s.indexOf(")",i);if(j<0)return null;var inner=s.slice(i+1,j);var k=j+1,num="";while(k<s.length&&/\d/.test(s[k])){num+=s[k];k++}
+          var sub=atoms(inner);if(!sub)return null;var mul=num?+num:1;for(var e in sub){out[e]=(out[e]||0)+sub[e]*mul}i=k;continue}
+        if(/[A-Z]/.test(c)){var el=c;var n=i+1;while(n<s.length&&/[a-z]/.test(s[n])){el+=s[n];n++}var num2="";while(n<s.length&&/\d/.test(s[n])){num2+=s[n];n++}
+          out[el]=(out[el]||0)+(num2?+num2:1);i=n;continue}
+        return null;
+      }
+      return out;
+    }
+    function side(str){
+      var parts=String(str).split("+").map(function(x){return x.trim()}).filter(Boolean),tot={};
+      for(var p of parts){
+        var m=/^(\d+)\s*(.+)$/.exec(p);var coef=m?+m[1]:1;var sp=m?m[2]:p;
+        var a=atoms(sp);if(!a)return null;
+        for(var e in a)tot[e]=(tot[e]||0)+a[e]*coef;
+      }
+      return tot;
+    }
+    function qcEquations(md){
+      var out=[];
+      var re=/([A-Za-z0-9()\u2080-\u2089+ ]{3,}?)\s*(?:\u2192|->|=>|=+>)\s*([A-Za-z0-9()\u2080-\u2089+ ]{3,})/g,m;
+      while((m=re.exec(String(md||"")))){
+        var L=side(m[1]),R=side(m[2]);
+        if(!L||!R)continue;                          /* formule illisible : silence */
+        if(!Object.keys(L).length||!Object.keys(R).length)continue;
+        var bad=[];
+        for(var e in L){if(!R[e]||R[e]!==L[e])bad.push(e)}
+        for(var e2 in R){if(!L[e2]||L[e2]!==R[e2])bad.push(e2)}
+        if(bad.length){
+          var uniq=bad.filter(function(x,i){return bad.indexOf(x)===i});
+          out.push({k:"equation",m:"Équation non équilibrée ("+uniq.join(", ")+") : "+m[1].trim()+" → "+m[2].trim()+"."});
+        }
+      }
+      return out;
+    }
+
+    /* --- 3. formule connue ecrite avec un mauvais coefficient --- */
+    var CANON=[
+      {re:/\bE_?c\b\s*=\s*([^\\n,;.]{0,40})/,nom:"energie cinetique",forme:/1\s*\/\s*2|0[.,]5|\\frac\{1\}\{2\}|\\dfrac\{1\}\{2\}/,msg:"E_c = 1/2 m v^2"},
+      {re:/\bE_?p\b\s*=\s*([^\\n,;.]{0,40})/,nom:"energie potentielle",forme:/m\s*g\s*h|g\s*h\s*m/,msg:"E_p = m g h"},
+      {re:/\bP\b\s*=\s*U\s*I\b/,nom:"puissance",forme:/.{0,}/,msg:""}
+    ];
+    function qcFormulas(md){
+      var out=[],t=String(md||"");
+      /* Ec ecrit sans le facteur 1/2 : on ne le dit que si la formule est explicite */
+      var m=/(?:E_?c|E_\{c\})\s*=\s*([^\\n]{1,60})/.exec(t);
+      if(m){
+        var rhs=m[1];
+        var hasHalf=/1\s*\/\s*2|0[.,]5|\\frac\s*\{\s*1\s*\}\s*\{\s*2\s*\}|\\dfrac\s*\{\s*1\s*\}\s*\{\s*2\s*\}/.test(rhs);
+        var hasMV=/\bm\s*v|v\s*\^?\s*2|v\s*\u00b2/.test(rhs);
+        if(hasMV&&!hasHalf)out.push({k:"formule",m:"E_c s’écrit sans le facteur 1/2 ; la relation est E_c = ½ m v²."});
+      }
+      return out;
+    }
+
+    /* --- 4. valeur numerique qui ne suit pas --- */
+    function num(s){return parseFloat(String(s).replace(",","."))}
+    function qcValues(md){
+      var out=[],t=String(md||"");
+      function val(sym){
+        var re=new RegExp("\\b"+sym+"\\b\\s*=\\s*(-?\\d+(?:[.,]\\d+)?)","g");var m=re.exec(t);
+        return m?num(m[1]):null;
+      }
+      var m=val("m"),v=val("v"),Ec=val("E_c");
+      if(m!==null&&v!==null&&Ec!==null){
+        var calc=0.5*m*v*v;
+        if(Math.abs(calc-Ec)>Math.max(0.05*Math.abs(calc),0.5))
+          out.push({k:"valeur",m:"E_c = "+Ec+" J ne suit pas de m = "+m+" kg et v = "+v+" m/s : on trouve "+Math.round(calc*100)/100+" J."});
+      }
+      var U=val("U"),I=val("I"),P=val("P");
+      if(U!==null&&I!==null&&P!==null){
+        var pc=U*I;
+        if(Math.abs(pc-P)>Math.max(0.05*Math.abs(pc),0.5))
+          out.push({k:"valeur",m:"P = "+P+" W ne suit pas de U = "+U+" V et I = "+I+" A : on trouve "+Math.round(pc*100)/100+" W."});
+      }
+      return out;
+    }
+
+    window.egQc=function(md,niv){
+      var all=[];
+      try{all=all.concat(qcUnits(md,niv))}catch(e){}
+      try{all=all.concat(qcEquations(md))}catch(e){}
+      try{all=all.concat(qcFormulas(md))}catch(e){}
+      try{all=all.concat(qcValues(md))}catch(e){}
+      return all;
+    };
+  }catch(e){}
+})();
+
+/* le controle qualite s'attache au document et s'affiche en avertissement, sans bloquer l'export */
+(function(){
+  try{
+    if(typeof mkDoc==="function"&&typeof window.egQc==="function"){
+      var _mk=mkDoc;
+      mkDoc=function(k,raw,title){
+        var d=_mk.apply(this,arguments);
+        try{
+          if(d&&d.md){
+            var niv=d.level;
+            if(!niv&&typeof egLevelCode==="function")niv=egLevelCode(d.md);
+            d.qc=window.egQc(d.md,niv)||[];
+          }
+        }catch(e){}
+        return d;
+      };
+    }
+  }catch(e){}
+  try{
+    if(typeof pgDoc==="function"){
+      var _pg=pgDoc;
+      pgDoc=function(){
+        var h=_pg.apply(this,arguments);
+        try{
+          var d=(typeof DB!=="undefined"&&DB)?DB.filter(function(x){return x.id===CUR})[0]:null;
+          if(!d||!d.qc||!d.qc.length)return h;
+          var esc3=function(x){return String(x==null?"":x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")};
+          var rows=d.qc.map(function(x){return "<li>"+esc3(x.m)+"</li>"}).join("");
+          var bar='<div class="noprint" style="margin:6px 0;padding:8px 10px;border:1px solid #e6b64d;background:#fff8e6;border-radius:10px">'
+            +'<b>Contr\u00f4le qualit\u00e9 : '+d.qc.length+' point'+(d.qc.length>1?"s":"")+' \u00e0 v\u00e9rifier</b>'
+            +'<ul style="margin:6px 0 0 18px;font-size:13px;line-height:1.35">'+rows+'</ul>'
+            +'<div class="mu" style="font-size:12px;margin-top:4px">Le document reste imprimable : \u00e0 vous de d\u00e9cider de le r\u00e9g\u00e9n\u00e9rer.</div></div>';
+          return bar+h;
+        }catch(e){return h}
+      };
+    }
+  }catch(e){}
+})();
