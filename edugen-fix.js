@@ -1751,7 +1751,7 @@ if(typeof ui_guard==="function"){
       var re2=/([A-Za-z\u0370-\u03ff][A-Za-z0-9_^{}]*)\s*=\s*(-?\d+(?:[.,]\d+)?)\s*(?:\\[,;:]?\s*)?\\(?:mathrm|text|rm)\{([^}]{1,15})\}/g,m2;
       while((m2=re2.exec(String(md||""))))cands.push([m2[1],m2[2],m2[3]]);
       for(var ci=0;ci<cands.length;ci++){
-        var sym=cands[ci][0], val=cands[ci][1], unit=cands[ci][2];
+        var sym=cands[ci][0], val=cands[ci][1], unit=String(cands[ci][2]).replace(/[.,;:]+$/,"");
         var rows=[];
         try{rows=egSymFind(sym,niv)||[]}catch(e){}
         if(!rows.length){                            /* pas a ce niveau : on regarde la banque entiere,
@@ -1839,28 +1839,98 @@ if(typeof ui_guard==="function"){
       return out;
     }
 
-    /* --- 4. valeur numerique qui ne suit pas --- */
-    function num(s){return parseFloat(String(s).replace(",","."))}
+    /* --- 4. valeurs declarees dans le texte, puis les relations du programme --- */
+    /* On ne lit QUE des declarations du type  m = 2 kg  (nombre suivi d'une unite connue).
+       Une ligne de calcul (W = 120 x 15 x cos 0) n'est pas une declaration : elle est ignoree.
+       Tout ce qui n'est pas lisible reste silencieux. */
+    var UNITS=["kg/m3","kg/L","m/s2","m/s\u00b2","N/kg","J/kg","m/s","kohm","kPa","hPa","kN","kJ","kW","mV","mA","mC","\u00b5C","nC","mF","\u00b5F","kg","mg","g","km","cm","mm","m","ms","min","h","s","N","J","W","V","A","ohm","\u03a9","F","C","Pa","mL","L","cm3","m3","\u00b0C","K","Hz","rad","\u00b0","degres","degr\u00e9s"];
+    var URE=new RegExp("("+UNITS.map(function(u){return u.replace(/[.*+?^${}()|[\]\\\/]/g,"\\$&")}).join("|")+")(?![A-Za-z0-9])");
+    var CONV={g:["kg",0.001],mg:["kg",0.000001],cm:["m",0.01],mm:["m",0.001],km:["m",1000],
+      ms:["s",0.001],min:["s",60],h:["s",3600],mL:["m3",0.000001],L:["m3",0.001],
+      cm3:["m3",0.000001],"kg/L":["kg/m3",1000],mC:["C",0.001],"µC":["C",0.000001],nC:["C",1e-9],mF:["F",0.001],"µF":["F",0.000001],nF:["F",1e-9],
+      kJ:["J",1000],mJ:["J",0.001],kW:["W",1000],mW:["W",0.001],mA:["A",0.001],mV:["V",0.001],
+      kPa:["Pa",1000],hPa:["Pa",100],kN:["N",1000],mN:["N",0.001],kohm:["ohm",1000]};
+    function base(v,u){var c=CONV[u];return c?[v*c[1],c[0]]:[v,u]}
+    function norm(md){
+      return String(md||"")
+        .replace(/\{,\}/g,",")
+        .replace(/\\mathrm\{([^}]*)\}/g," $1 ")
+        .replace(/\\text\{([^}]*)\}/g," $1 ")
+        .replace(/\\(?:,|;|:|quad|qquad| )/g," ")
+        .replace(/\\times/g,"\u00d7")
+        .replace(/\\alpha/g,"\u03b1").replace(/\\rho/g,"\u03c1").replace(/\\beta/g,"\u03b2")
+        .replace(/\\circ/g,"\u00b0").replace(/[{}$^]/g," ");
+    }
+    /* par partie du document : une serie d'exercices peut reutiliser les memes lettres */
+    function decls(md){
+      var t=norm(md),parts=t.split(/\n(?=#{1,4}\s)/),sections=[];
+      parts.forEach(function(part){
+        var d={},re=new RegExp("\\b([A-Za-z\\u0370-\\u03ff][A-Za-z0-9_]{0,4})\\s*=\\s*(-?\\d+(?:[.,]\\d+)?)\\s*","g"),m;
+        var full=new RegExp("\\b([A-Za-z\\u0370-\\u03ff][A-Za-z0-9_]{0,4})\\s*=\\s*(-?\\d+(?:[.,]\\d+)?)\\s*"+URE.source,"g");
+        while((m=full.exec(part))){
+          var sym=m[1],v=parseFloat(String(m[2]).replace(",",".")),u=m[3];
+          if(!isFinite(v))continue;
+          if(sym.length>6)continue;
+          (d[sym]=d[sym]||[]).push([v,u]);
+        }
+        sections.push(d);
+      });
+      return sections;
+    }
     function qcValues(md){
-      var out=[],t=String(md||"");
-      function val(sym){
-        var re=new RegExp("\\b"+sym+"\\b\\s*=\\s*(-?\\d+(?:[.,]\\d+)?)","g");var m=re.exec(t);
-        return m?num(m[1]):null;
+      var out=[],secs=decls(md);
+      function one(d,sym){var a=d[sym];return a&&a.length?a[0]:null}
+      function num(d,sym){var a=one(d,sym);return a?base(a[0],a[1])[0]:null}
+      function unitOf(d,sym){var a=one(d,sym);return a?a[1]:null}
+      function fmt(x){
+        if(!isFinite(x))return "?";
+        if(x===0)return "0";
+        if(Math.abs(x)<0.1)return String(parseFloat(x.toPrecision(2)));
+        return String(Math.round(x*100)/100);
       }
-      var m=val("m"),v=val("v"),Ec=val("E_c");
-      if(m!==null&&v!==null&&Ec!==null){
-        var calc=0.5*m*v*v;
-        if(Math.abs(calc-Ec)>Math.max(0.05*Math.abs(calc),0.5))
-          out.push({k:"valeur",m:"E_c = "+Ec+" J ne suit pas de m = "+m+" kg et v = "+v+" m/s : on trouve "+Math.round(calc*100)/100+" J."});
+      function fire(d,nom,sym,attendu,unite){
+        var w=one(d,sym);if(w===null||attendu===null||!isFinite(attendu))return;
+        var wv=base(w[0],w[1])[0];
+        if(!isFinite(wv))return;
+        if(Math.abs(wv-attendu)>Math.max(0.05*Math.abs(attendu),1e-6))
+          out.push({k:"valeur",m:nom+" = "+w[0]+" "+w[1]+" ne suit pas des valeurs de l\u2019\u00e9nonc\u00e9 : on trouve "+fmt(attendu)+" "+unite+"."});
       }
-      var U=val("U"),I=val("I"),P=val("P");
-      if(U!==null&&I!==null&&P!==null){
-        var pc=U*I;
-        if(Math.abs(pc-P)>Math.max(0.05*Math.abs(pc),0.5))
-          out.push({k:"valeur",m:"P = "+P+" W ne suit pas de U = "+U+" V et I = "+I+" A : on trouve "+Math.round(pc*100)/100+" W."});
-      }
+      secs.forEach(function(d){
+        var m=num(d,"m"),v=num(d,"v"),Ec=num(d,"E_c");
+        if(m!==null&&v!==null&&Ec!==null)fire(d,"E_c","E_c",0.5*m*v*v,"J");
+        var U=num(d,"U"),I=num(d,"I"),P=num(d,"P");
+        if(U!==null&&I!==null&&P!==null)fire(d,"P","P",U*I,"W");
+        var g=num(d,"g"),h=num(d,"h"),Ep=num(d,"E_p");
+        if(m!==null&&g!==null&&h!==null&&Ep!==null)fire(d,"E_p","E_p",m*g*h,"J");
+        var R=num(d,"R"),U2=num(d,"U"),I2=num(d,"I");
+        if(R!==null&&I2!==null&&U2!==null)fire(d,"U","U",R*I2,"V");
+        var F=num(d,"F"),dd=num(d,"d"),W=num(d,"W");
+        if(F!==null&&dd!==null&&W!==null){
+          var a=num(d,"\u03b1");if(a===null)a=num(d,"alpha");
+          var c=(a===null)?1:((a>6.3)?Math.cos(a*Math.PI/180):Math.cos(a));
+          fire(d,"W","W",F*dd*c,"J");
+        }
+        var rhoKey=one(d,"\u03c1")?"\u03c1":(one(d,"rho")?"rho":null);
+        var rho=rhoKey?num(d,rhoKey):null;
+        var Vv=num(d,"V");
+        if(rho!==null&&Vv!==null&&m!==null&&Vv!==0)fire(d,rhoKey,rhoKey,m/Vv,"kg/m3");
+        var Q=num(d,"Q"),C=num(d,"C");
+        if(Q!==null&&C!==null&&U!==null&&U!==0)fire(d,"C","C",Q/U,"F");
+        /* la meme grandeur deux fois dans la meme partie */
+        for(var sym in d){
+          var list=d[sym];if(list.length<2)continue;
+          var vals=list.map(function(x){return base(x[0],x[1])[0]});
+          var units=list.map(function(x){return base(x[0],x[1])[1]});
+          if(vals.some(function(x){return !isFinite(x)}))continue;   /* illisible : silence */
+          var spread=Math.max.apply(null,vals)-Math.min.apply(null,vals);
+          var ref=Math.max.apply(null,vals.map(function(x){return Math.abs(x)}));
+          if(spread>Math.max(0.02*ref,1e-9))
+            out.push({k:"coherence",m:sym+" n\u2019a pas la m\u00eame valeur dans la m\u00eame partie ("+list.map(function(x){return x[0]+" "+x[1]}).join(" ; ")+")."});
+        }
+      });
       return out;
     }
+    function qcConsistency(){return []}
 
     window.egQc=function(md,niv){
       var all=[];
@@ -1868,6 +1938,7 @@ if(typeof ui_guard==="function"){
       try{all=all.concat(qcEquations(md))}catch(e){}
       try{all=all.concat(qcFormulas(md))}catch(e){}
       try{all=all.concat(qcValues(md))}catch(e){}
+      try{all=all.concat(qcConsistency(md))}catch(e){}
       return all;
     };
   }catch(e){}
