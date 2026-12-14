@@ -1281,7 +1281,35 @@ function pptLog(lesson,needs,cands){
       PPT_CANDS.push({part:ph,why:"candidat non reconnu : absent du vocabulaire",lesson:lesson});
   }
 }
-function pptBank(name){return PPT_BANK_CHEM[name]||PPT_BANK_PHYS[name]||(typeof PPT_BANK_TOOLS!=="undefined"&&PPT_BANK_TOOLS[name])||null}
+/* ===== la declaration d'une piece =====
+   Chaque piece de la banque declare ce qu'elle est et les regles qu'elle suit, pour qu'un
+   dessin ne puisse plus deriver en silence. C'est de l'annotation : le dessin lui-meme n'est
+   pas touche, et une comparaison pixel par pixel le prouve a chaque version. */
+function pptDeclare(code,part){
+  if(!part||part.decl)return part;
+  const src=String(part.draw||"");
+  const closed=(src.match(/<path[^>]*Z"/g)||[]).length;
+  const rawStroke=/(stroke-width="[\d.]+")/.test(src);
+  part.decl={
+    code:String(code||""),
+    name:String(part.name||""),
+    size:[Number(part.w)||0,Number(part.h)||0],
+    anchors:Object.keys(part.anchors||{}),
+    states:Object.keys(part.states||{}),
+    scenery:!!part.scenery,
+    rules:{
+      stroke:(rawStroke?"hard":"nominal"),   /* regle 2 : epaisseur nominale compensee par l'echelle */
+      winding:(closed?"explicit":"none"),    /* chemin ferme : le sens de trace est declare */
+      onePath:"declared"
+    }
+  };
+  return part;
+}
+function pptBank(name){
+  const p=PPT_BANK_CHEM[name]||PPT_BANK_PHYS[name]||(typeof PPT_BANK_TOOLS!=="undefined"&&PPT_BANK_TOOLS[name])||null;
+  if(p)pptDeclare(name,p);
+  return p;
+}
 /* place une pièce : ancre locale -> point du dessin, échelle uniforme seulement */
 /* largeur réelle d'un texte : la toile de mesure évite d'estimer 0,52 par caractère,
    qui sous-estime « chronomètre » et laisse le nom dépasser du cadre */
