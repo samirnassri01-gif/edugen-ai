@@ -1,129 +1,3 @@
-  for(let pass=0;pass<3;pass++){
-    let merged=false;
-    for(let k=0;k<out.length-1;k++){
-      const a=out[k],b=out[k+1];
-      if(weight(a)>1||a.img||a.table)continue;
-      if(b.img||b.table||weight(b)>7)continue;
-      if(b.maxB&&(b.items||[]).length+(a.items||[]).length>b.maxB)continue;
-      b.items=(a.items||[]).concat(b.items||[]);
-      b.bullets=(a.items||[]).filter(function(x){return x.b}).map(function(x){return x.b}).concat(b.bullets||[]);
-      b.paras=(a.items||[]).filter(function(x){return x.p}).map(function(x){return x.p}).concat(b.paras||[]);
-      if(a.title&&a.title!==b.title&&!a.title.includes("(suite)"))b.paras=[a.title].concat(b.paras||[]);
-      out.splice(k,1);merged=true;break;
-    }
-    if(!merged)break;
-  }
-  if(leadImg)out.unshift({type:"content",title:"Schéma",bullets:[],paras:[],items:[],table:null,formula:null,img:leadImg});
-  if(pendingImg)out.push({type:"content",title:pptClean(d.title||"Schéma"),bullets:[],paras:[],items:[],table:null,formula:null,img:pendingImg});
-  /* la figure vient juste après la diapo qui la cite, et porte son numéro */
-  const figIdx=out.findIndex(function(x){return x.img});
-  if(figIdx>0){
-    const fig=out[figIdx];
-    let refIdx=-1,refNum="1";
-    for(let k=0;k<out.length;k++){
-      const txt=[out[k].title].concat((out[k].items||[]).map(function(x){return x.b||x.p}),out[k].paras||[]).join(" ");
-      const m=/(?:figure|fig\.)\s*(\d+)/i.exec(txt)||/ci-dessous|ci-contre/i.exec(txt);
-      if(m&&k!==figIdx){refIdx=k;if(m[1])refNum=m[1]}
-    }
-    if(refIdx>=0&&refIdx!==figIdx-1){
-      out.splice(figIdx,1);out.splice(refIdx+1,0,fig);
-    }
-    fig.title="Figure "+refNum;
-  }
-  /* Bach : une diapo « Exemple chiffré » a le droit d'exister ; ce qu'elle n'a pas le droit de faire,
-     c'est d'affirmer une mesure que rien ne donne. Sans instrument de mesure dans la leçon, aucune
-     valeur chiffrée de résultat n'est calculable : on retire la valeur, jamais la diapo ni la phrase. */
-  {
-    const QUANT=["BAL","EPROUV","BUR","FIO_J","CHRONO","REGLE","MASSES","MULTI","AMP_A","VOLT_V","THERMO","PH_M","CALORIMETRE"];
-    let quant=false;
-    try{const hits=egScan(String(d.md||""));quant=hits.some(function(h){return QUANT.indexOf(h.v.code)>=0})}catch(e){quant=true}
-    if(!quant){
-      const MEAS=/(?:\s*(?:,\s*)?(?:de\s+|d'une\s+|d'un\s+)?masse\s+(?:de\s+|d'environ\s+)?\d+(?:[.,]\d+)?\s*(?:g|mg|kg)\b)/gi;
-      const touched=[];
-      for(const sl of out){
-        const fix=function(x){
-          if(typeof x!=="string")return x;
-          const nv=x.replace(/[\u200B-\u200D\u2060\uFEFF]/g,"").replace(MEAS,"").replace(/\s{2,}/g," ").replace(/\s+([,.;:])/g,"$1").trim();
-          if(nv!==x)touched.push(String(sl.title||""));
-          return nv;
-        };
-        sl.title=fix(sl.title);
-        if(Array.isArray(sl.bullets))sl.bullets=sl.bullets.map(fix);
-        if(Array.isArray(sl.paras))sl.paras=sl.paras.map(fix);
-        if(Array.isArray(sl.items))sl.items=sl.items.map(function(it){return it&&typeof it.p==="string"?Object.assign({},it,{p:fix(it.p)}):it});
-      }
-      if(touched.length){
-        try{window.__egPptValues=(window.__egPptValues||[]).concat([{diapos:Array.from(new Set(touched)),pourquoi:"leçon sans instrument de mesure : une masse de résultat n'est calculable à partir de rien"}])}catch(e){}
-      }
-    }
-  }
-  /* la mise en situation de la fiche, mot pour mot, à la place que la fiche lui donne : après le cadre
-     pédagogique (Objectifs et Prérequis), avant le déroulement. Elle n'ouvre donc plus le diaporama. */
-  {
-    const sit=egSituationFor(d);
-    if(sit){
-      const lines=sit.split(/\n+/).map(function(x){return x.replace(/^\s*[-*•]\s*/,"").trim()}).filter(Boolean);
-      const sl={type:"content",title:"Mise en situation",bullets:[],items:[],table:null,formula:null,img:null,
-        paras:lines,raw:true};
-      let at=0;
-      for(let i=0;i<out.length;i++){
-        if(/^(objectifs|pr[ée]requis)\b/i.test(String(out[i].title||"")))at=i+1;
-      }
-      out.splice(at,0,sl);
-    }
-  }
-  /* figures d'expérience : seulement là où la diapo décrit vraiment une expérience */
-  const withFig=[];
-  for(const sl of out){
-    if(sl.img||sl.table||sl.formula){sl.fig=null;sl.figWhy="diapo de figure ou de tableau";withFig.push(sl);continue}
-    const ch=pptFigChoice(sl);
-    /* le journal se remplit pour toute diapo qui décrit du matériel, figure ou pas */
-    pptLog(sl.title||"",ch.needs,ch.cands);
-    if(!ch.kind){
-      sl.fig=null;sl.figWhy=ch.why;
-      withFig.push(sl);continue;
-    }
-    const items=(sl.items||[]);
-    const fitsNarrow=function(list){
-      let lines=0;
-      for(const x of list){const t=String(x.b||x.p||"");lines+=Math.max(1,Math.ceil(t.length/48))}
-      return (lines*19*1.32+list.length*10)/72<=4.20;
-    };
-    if(items.length>1&&!fitsNarrow(items)){
-      /* la colonne de texte rétrécit : on coupe la diapo plutôt que de réduire le corps */
-      const half=Math.ceil(items.length/2);
-      const mk2=function(list,ttl,why){
-        const o=Object.assign({},sl,{title:ttl,items:list,fig:null,figWhy:why});
-        o.bullets=list.filter(function(x){return x.b}).map(function(x){return x.b});
-        o.paras=list.filter(function(x){return x.p}).map(function(x){return x.p});
-        return o;
-      };
-      const a=mk2(items.slice(0,half),sl.title,"figure sur cette diapo");
-      const b=mk2(items.slice(half),(sl.title||"")+" (suite)","suite sans figure");
-      a.fig=ch.kind;a.figIons=ch.ions||[];a.figWhy=ch.why;
-      const da=pptDraw(pptCompose({kind:ch.kind,ions:ch.ions,needs:ch.needs,lesson:sl.title}));
-      a.figSvg=da.svg;a.figChecks=da.checks;a.figBox=da.box;
-      if(!da.svg){a.fig=null;a.figWhy="composition impossible"}
-      withFig.push(a,b);continue;
-    }
-    sl.fig=ch.kind;sl.figIons=ch.ions||[];sl.figWhy=ch.why;
-    const dc=pptDraw(pptCompose({kind:ch.kind,ions:ch.ions,needs:ch.needs,lesson:sl.title}));
-    sl.figSvg=dc.svg;sl.figChecks=dc.checks;sl.figBox=dc.box;
-    if(!dc.svg){sl.fig=null;sl.figWhy="composition impossible : "+ch.why}
-    withFig.push(sl);
-  }
-  out.length=0;for(const sl of withFig)out.push(sl);
-  try{
-    window.__egPptFigs=out.map(function(sl){return {title:sl.title,kind:sl.fig||null,why:sl.figWhy||"",
-      ions:(sl.figIons||[]).map(function(x){return x.label}),checks:sl.figChecks||[]}});
-    window.__egPptMissing=PPT_MISSING.slice(0);
-    window.__egPptCands=PPT_CANDS.slice(0);
-    window.__egVocab={n:EG_VOCAB.length,aliases:EG_ALIAS.length};
-  }catch(e){}
-  return out.slice(0,16);
-}
-
-/* svg -> png data url (for embedding) */
 /* ===== un libellé de figure est rendu, pas positionné =====
    \vec{F}, v_{0}, P : le même moteur que les formules, donc la même notation, et la flèche
    est dans l'image. Aucune police, aucun alignement à recalculer. */
@@ -1933,7 +1807,7 @@ try{
                 ["P (N)",fr(st.P.toFixed(2))]];
       },
       draw:function(p,tt){
-        var st=SCENES.plan.state(p),ang=st.r;
+        var st=SCENES.plan.state(p),ang=st.r,fig=!!p.fig;
         var x0=0.35,y0=3.05,Lp=2.55;
         var x1=x0+Lp*Math.cos(ang),y1=y0-Lp*Math.sin(ang);
         var ca=Math.cos(ang),sa=Math.sin(ang);
@@ -1947,32 +1821,75 @@ try{
         var o="";
         o+='<polygon points="'+x0+','+y0+' '+x1.toFixed(3)+','+y1.toFixed(3)+' '+x1.toFixed(3)+','+y0+'" fill="#eef2f7" stroke="'+INK+'" stroke-width="0.018"/>';
         /* l'angle, au pied du plan */
-        o+='<path d="M'+(x0+0.46).toFixed(3)+' '+y0+' A 0.46 0.46 0 0 0 '+(x0+0.46*ca).toFixed(3)+' '+(y0-0.46*sa).toFixed(3)+'" fill="none" stroke="'+MUT+'" stroke-width="0.015"/>';
-        o+='<text x="'+(x0+0.56).toFixed(3)+'" y="'+(y0+0.21).toFixed(3)+'" font-family="Arial" font-size="0.11" fill="'+MUT+'">α = '+p.ang+'°</text>';
+        if(!fig){
+          o+='<path d="M'+(x0+0.46).toFixed(3)+' '+y0+' A 0.46 0.46 0 0 0 '+(x0+0.46*ca).toFixed(3)+' '+(y0-0.46*sa).toFixed(3)+'" fill="none" stroke="'+MUT+'" stroke-width="0.015"/>';
+          o+='<text x="'+(x0+0.56).toFixed(3)+'" y="'+(y0+0.21).toFixed(3)+'" font-family="Arial" font-size="0.11" fill="'+MUT+'">α = '+p.ang+'°</text>';
+        }
         o+='<g transform="rotate('+(-p.ang)+' '+cx.toFixed(3)+' '+cy.toFixed(3)+')"><rect x="'+(cx-bw/2).toFixed(3)+'" y="'+(cy-bh/2).toFixed(3)+'" width="'+bw+'" height="'+bh+'" fill="'+ACC+'"/></g>';
         /* les forces partent du centre du bloc, tete en polygone ferme : aucune police d'arrowhead */
-        var arrow=function(dx,dy,len,col){
-          var ex=cx+dx*len,ey=cy+dy*len,h=0.06;
+        var arrow=function(dx,dy,len,col,off){
+          /* off : la fleche part du bord du bloc au lieu de son centre — une force plus courte
+             que la demi-largeur du bloc disparaissait dedans */
+          var sx=off?cx+dx*off:cx,sy=off?cy+dy*off:cy;
+          var ex=sx+dx*len,ey=sy+dy*len,h=fig?Math.min(0.06,len*0.45):0.06;
           var bx=ex-dx*h,by=ey-dy*h,nx=-dy,ny=dx;
-          return '<line x1="'+cx.toFixed(3)+'" y1="'+cy.toFixed(3)+'" x2="'+bx.toFixed(3)+'" y2="'+by.toFixed(3)+'" stroke="'+col+'" stroke-width="0.016"/>'
+          return '<line x1="'+sx.toFixed(3)+'" y1="'+sy.toFixed(3)+'" x2="'+bx.toFixed(3)+'" y2="'+by.toFixed(3)+'" stroke="'+col+'" stroke-width="0.016"/>'
             +'<polygon points="'+ex.toFixed(3)+','+ey.toFixed(3)+' '+(bx+nx*h*0.45).toFixed(3)+','+(by+ny*h*0.45).toFixed(3)+' '+(bx-nx*h*0.45).toFixed(3)+','+(by-ny*h*0.45).toFixed(3)+'" fill="'+col+'"/>';
         };
         /* une seule echelle pour les trois forces : P est toujours la plus longue (N = P cos a,
            f <= P sin a), donc P recoit la longueur maximale et les autres suivent le rapport
            reel. Aucun plancher : une fleche courte est une force faible, et c'est vrai. */
         var LP=0.56,LN=LP*Math.cos(ang),Lf=LP*Math.min(1,st.fric/Math.max(st.P,0.001));
-        o+='<g id="egArrowP">'+arrow(0,1,LP,"#c0392b")+'</g>';
-        o+='<text x="'+(cx+0.07).toFixed(3)+'" y="'+(cy+LP+0.08).toFixed(3)+'" font-family="Arial" font-size="0.12" fill="#c0392b">P</text>';
-        o+='<g id="egArrowN">'+arrow(-sa,-ca,LN,"#2c7a4b")+'</g>';
-        o+='<text x="'+(cx-sa*LN+0.05).toFixed(3)+'" y="'+(cy-ca*LN-0.05).toFixed(3)+'" font-family="Arial" font-size="0.12" fill="#2c7a4b">N</text>';
-        if(p.f>0&&Lf>0.012){
-          o+='<g id="egArrowF">'+arrow(ca,-sa,Lf,"#e67e22")+'</g>';      /* f vers le haut de la pente */
-          o+='<text x="'+(cx+ca*Lf+0.05).toFixed(3)+'" y="'+(cy-sa*Lf-0.05).toFixed(3)+'" font-family="Arial" font-size="0.12" fill="#e67e22">f</text>';
+        /* une force de traction F, quand la diapo en donne la valeur : meme echelle que P,
+           donc sa longueur est le rapport reel F/P. Une seule geometrie pour tout le dessin. */
+        var LF=(p.F>0)?LP*Math.min(1,p.F/Math.max(st.P,0.001)):0;
+        /* dans une figure de diapo, une fleche plus courte que douze pixels ne montre rien :
+           on la dessine a douze et le libelle porte le facteur. Dans la simulation, jamais :
+           la l'eleve regarde la longueur changer avec le curseur. */
+        /* le facteur du libelle est le rapport des longueurs MESUREES a l'ecran, pas le rapport
+           de deux constantes : une fleche courte est presque toute tete, donc son allongement
+           visible est plus petit que son allongement geometrique. La mesure est la meme que
+           celle du controle : etendue de la couleur le long de l'axe, tete comprise.
+           PXU = pixels par unite du dessin de diapo (720 px pour 3,6), PXT = ce que la tete
+           ajoute a l'etendue mesuree. */
+        var FLOOR=0.06,PXU=200,PXT=2.7,kP=1,kN=1,kf=1,kF=1;
+        var meas=function(L){return PXU*L+PXT};
+        /* la fleche est dessinee a FLOOR, et le facteur du libelle est le rapport des longueurs
+           mesurees : allongement visible, pas allongement geometrique */
+        var put=function(L){
+          if(!(L>0))return {len:L,k:1};
+          if(!fig||L>=FLOOR)return {len:L,k:1};
+          return {len:FLOOR,k:meas(FLOOR)/meas(L)};
+        };
+        var aP=put(LP),aN=put(LN),af=put(Lf),aF=put(LF);
+        kP=aP.k;kN=aN.k;kf=af.k;kF=aF.k;
+        o+='<g id="egArrowP">'+arrow(0,1,aP.len,"#c0392b")+'</g>';
+        if(!fig)o+='<text x="'+(cx+0.07).toFixed(3)+'" y="'+(cy+LP+0.08).toFixed(3)+'" font-family="Arial" font-size="0.12" fill="#c0392b">P</text>';
+        o+='<g id="egArrowN">'+arrow(-sa,-ca,aN.len,"#2c7a4b")+'</g>';
+        if(!fig)o+='<text x="'+(cx-sa*LN+0.05).toFixed(3)+'" y="'+(cy-ca*LN-0.05).toFixed(3)+'" font-family="Arial" font-size="0.12" fill="#2c7a4b">N</text>';
+        if((p.f>0||p.showF)&&Lf>0.012){
+          o+='<g id="egArrowF">'+arrow(ca,-sa,af.len,"#e67e22")+'</g>';      /* f vers le haut de la pente */
+          if(!fig)o+='<text x="'+(cx+ca*Lf+0.05).toFixed(3)+'" y="'+(cy-sa*Lf-0.05).toFixed(3)+'" font-family="Arial" font-size="0.12" fill="#e67e22">f</text>';
         }
-        /* ce qui se passe, en mots : un bloc immobile doit dire pourquoi il l'est */
-        o+='<text x="0.25" y="0.28" font-family="Arial" font-size="0.115" fill="'+INK+'">μ = '+fr(p.f.toFixed(2))+' · tan α = '+fr(st.tanA.toFixed(2))+'</text>';
-        o+='<text x="0.25" y="0.48" font-family="Arial" font-size="0.115" fill="'+(st.holds?"#2c7a4b":"#c0392b")+'">'+(st.holds?"immobile : le frottement le tient":"le bloc glisse vers le bas")+'</text>';
-        o+='<text x="0.25" y="0.66" font-family="Arial" font-size="0.09" fill="'+MUT+'">μ sert de coefficient statique et cinétique</text>';
+        if(LF>0){
+          o+='<g id="egArrowFt">'+arrow(ca,-sa,aF.len,"#1f5fb0",bw/2)+'</g>';
+          if(!fig)o+='<text x="'+(cx+ca*LF+0.05).toFixed(3)+'" y="'+(cy-sa*LF-0.05).toFixed(3)+'" font-family="Arial" font-size="0.12" fill="#1f5fb0">F</text>';
+        }
+        /* ce qui se passe, en mots : un bloc immobile doit dire pourquoi il l'est.
+           Dans une figure de diapo (p.fig), ces phrases sont portees par la diapo elle-meme :
+           le dessin ne doit pas affirmer un etat que la lecon n'a pas pose. */
+        if(!fig){
+          o+='<text x="0.25" y="0.28" font-family="Arial" font-size="0.115" fill="'+INK+'">μ = '+fr(p.f.toFixed(2))+' · tan α = '+fr(st.tanA.toFixed(2))+'</text>';
+          o+='<text x="0.25" y="0.48" font-family="Arial" font-size="0.115" fill="'+(st.holds?"#2c7a4b":"#c0392b")+'">'+(st.holds?"immobile : le frottement le tient":"le bloc glisse vers le bas")+'</text>';
+          o+='<text x="0.25" y="0.66" font-family="Arial" font-size="0.09" fill="'+MUT+'">μ sert de coefficient statique et cinétique</text>';
+        }
+        /* la geometrie est publiee : la figure de diapo pose ses libelles sur les fleches
+           dessinees ici, donc un seul calcul sert la simulation et la diapo */
+        SCENES.plan.lastGeom={x0:x0,y0:y0,ang:ang,cx:cx,cy:cy,LP:LP,LN:LN,Lf:((p.f>0||p.showF)&&Lf>0.012)?Lf:0,LF:LF,
+          alpha:{x:x0+0.56,y:y0+0.21},
+          tipP:{x:cx,y:cy+aP.len},tipN:{x:cx-sa*aN.len,y:cy-ca*aN.len},
+          tipf:{x:cx+ca*af.len,y:cy-sa*af.len},tipF:{x:cx+ca*(bw/2+aF.len),y:cy-sa*(bw/2+aF.len)},
+          kP:kP,kN:kN,kf:kf,kF:kF};
         return o;
       }},
     piles:{fr:"Piles et lampe",ar:"أعمدة ومصباح",fam:"circuit",
@@ -2393,6 +2310,14 @@ try{
   }
   var INK="#12233a",MUT="#8b98a8",ACC="#0B3A8A";
 
+  /* la figure de forces d'une diapo appelle le dessin de la simulation, pas une copie */
+  window.__egPlanFigure=function(p){
+    var q={ang:p.ang,m:p.m,f:p.f,fig:true};if(p.F>0)q.F=p.F;if(p.showF)q.showF=true;
+    var svg=SCENES.plan.draw(q,0);
+    /* la geometrie est lue dans le meme appel : un dessin d'ecran peut passer entre-temps
+       et ecraser la valeur publiee par le dernier dessin */
+    return {svg:svg,geom:SCENES.plan.lastGeom||null};
+  };
   function sceneSvg(s,p,tt,vid){
     var _sd=SCENES[s];
     if(_sd&&_sd.draw)return svgWrap(_sd.draw(p,tt,vid));
