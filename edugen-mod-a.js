@@ -1285,9 +1285,20 @@ function pptLog(lesson,needs,cands){
    Chaque piece de la banque declare ce qu'elle est et les regles qu'elle suit, pour qu'un
    dessin ne puisse plus deriver en silence. C'est de l'annotation : le dessin lui-meme n'est
    pas touche, et une comparaison pixel par pixel le prouve a chaque version. */
+/* les pieces qui sont un assemblage de plusieurs objets : leurs ancres nomment deja les
+   composants, et la regle « un composant, un chemin » s'applique a l'interieur de chacun,
+   pas a la piece entiere. Aucun dessin n'est touche : c'est une declaration. */
+const PPT_ASSEMBLIES={
+  eclipses:{components:3,parts:["lampe","terre","lune"]},
+  wimshurst:{components:3,parts:["sph1","sph2","crank"]},
+  cuve_ondes:{components:2,parts:["cuve","pointe"]},
+  pile:{components:2,parts:["zn","cu"]},
+  mariotte:{components:2,parts:["tube","mano"]}
+};
 function pptDeclare(code,part){
   if(!part||part.decl)return part;
   const src=String(part.draw||"");
+  const asm=PPT_ASSEMBLIES[code]||null;
   const closed=(src.match(/<path[^>]*Z"/g)||[]).length;
   const rawStroke=/(stroke-width="[\d.]+")/.test(src);
   part.decl={
@@ -1297,6 +1308,9 @@ function pptDeclare(code,part){
     anchors:Object.keys(part.anchors||{}),
     states:Object.keys(part.states||{}),
     scenery:!!part.scenery,
+    kind:(asm?"assembly":"single"),
+    components:(asm?asm.components:1),
+    componentAnchors:(asm?asm.parts.slice():[]),
     rules:{
       stroke:(rawStroke?"hard":"nominal"),   /* regle 2 : epaisseur nominale compensee par l'echelle */
       winding:(closed?"explicit":"none"),    /* chemin ferme : le sens de trace est declare */
