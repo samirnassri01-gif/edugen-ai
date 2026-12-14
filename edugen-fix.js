@@ -513,10 +513,14 @@ function figEnsure(md){
 /* ensureFigs réécrit : seg ne coupe plus un titre, "ci-contre" est reconnu */
 function ensureFigs2(md){
   var seg=function(t){
-    return String(t==null?"":t)
-      .replace(/([^\n])([ \t]+)(\d{1,2}\.\d{1,2})[ \t]+(?=[A-Z\u00c0-\u00dd])/g,"$1\n$3 ")
-      .replace(/([^\n#*])([ \t]+)(\*{0,2}(?:Exercice|Activit[e\u00e9])[ \t]*\d+\*{0,2}[ \t]*:?)/g,"$1\n\n$3")
-      .replace(/([^\n#*])([ \t]+)(\*{0,2}Partie[ \t]*(?:\d+|[IVX]+)[ \t]*:)/g,"$1\n\n$3");
+    /* une ligne de tableau n'est jamais coupee : "| 1.1 Notion ... |" reste une rangee */
+    return String(t==null?"":t).split("\n").map(function(l){
+      if(/^[ \t]*\|/.test(l))return l;
+      return l
+        .replace(/([^\n])([ \t]+)(\d{1,2}\.\d{1,2})[ \t]+(?=[A-Z\u00c0-\u00dd])/g,"$1\n$3 ")
+        .replace(/([^\n#*])([ \t]+)(\*{0,2}(?:Exercice|Activit[e\u00e9])[ \t]*\d+\*{0,2}[ \t]*:?)/g,"$1\n\n$3")
+        .replace(/([^\n#*])([ \t]+)(\*{0,2}Partie[ \t]*(?:\d+|[IVX]+)[ \t]*:)/g,"$1\n\n$3");
+    }).join("\n");
   };
   var L=seg(md).split("\n"),out=[],blk=[],used={};
   var asks=/sch[e\u00e9]ma|repr[e\u00e9]senter\s+(?:les\s+)?forces|figure\s*(?:ci-(?:dessous|contre|dessus)|suivante|\d)|sur\s+le\s+sch[e\u00e9]ma|dessin|montage|dispositif|titrage/i;
@@ -1366,6 +1370,11 @@ const FR=(frame===false)?false:(!!frame||d.kind=="serie"||d.kind=="bacserie");
 const host=document.createElement("div");host.style.cssText="position:absolute;left:-10000px;top:0;width:680px;background:#fff";
 try{
 const cl=document.createElement("div");cl.className="paper pk-"+d.kind;if(d.dl=="ar")cl.dir="rtl";cl.innerHTML=docHtml(d)
+/* numeros de questions : le pseudo-element ::before n'est pas rendu par html2canvas ;
+   on ecrit le numero en vrai texte pour le PDF, l'ecran garde son style. */
+try{cl.classList.add("pdfmk");var st0=document.getElementById("pdfmk-css");if(!st0){st0=document.createElement("style");st0.id="pdfmk-css";document.head.appendChild(st0)}
+st0.textContent=".pdfmk .qlist>li::before{content:none !important}.pdfmk .qlist>li>.qnpdf{position:absolute;left:-26px;width:22px;text-align:right;font-weight:600;color:inherit}";
+cl.querySelectorAll(".qlist").forEach(function(q){Array.prototype.forEach.call(q.children,function(li,i){if(!li.tagName||li.tagName!=="LI")return;var sp=document.createElement("span");sp.className="qnpdf";sp.textContent=(i+1)+".";li.insertBefore(sp,li.firstChild)})})}catch(e){}
 cl.removeAttribute("id");cl.style.cssText="width:680px;padding:0;border:0;box-shadow:none;border-radius:0;margin:0;background:#fff";
 await figsToImgs(cl);cl.querySelectorAll(".figtog").forEach(e=>e.remove());
 if(imgs)cl.querySelectorAll("p").forEach(pp=>{const m=pp.textContent.trim().match(/^\[XIMG (\d+)\]$/);if(m&&imgs[+m[1]]){const im=document.createElement("img");im.src=imgs[+m[1]];im.style.cssText="width:100%;display:block;margin:8px 0;border:1px solid #e2e8f0";pp.replaceWith(im)}});
