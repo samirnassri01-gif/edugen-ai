@@ -1572,7 +1572,7 @@ if(typeof ui_guard==="function"){
     addRow(["2BAC","\u00c9lectricit\u00e9","2BAC \u2014 Dip\u00f4le RC : condensateur, r\u00e9ponse \u00e0 un \u00e9chelon de tension","tension instantan\u00e9e","u","volt","V","","",""]);
     addRow(["2BAC","\u00c9lectricit\u00e9","2BAC \u2014 Dip\u00f4le RC / RL","intensit\u00e9 instantan\u00e9e","i","amp\u00e8re","A","","",""]);
     addRow(["TC 1BAC 2BAC","Math\u00e9matiques","constante utilis\u00e9e dans les formules","nombre pi","\u03c0","sans unit\u00e9","\u2014","","",""]);
-    addRow(["1AC TC 1BAC 2BAC","Mati\u00e8re","1AC \u2014 Pression et pression atmosph\u00e9rique","pression","p","pascal (hectopascal, bar)","Pa (hPa, bar)","","",""]);
+    addRow(["1AC TC 1BAC 2BAC","Mati\u00e8re","1AC \u2014 Pression et pression atmosph\u00e9rique","pression","P","pascal (hectopascal, bar)","Pa (hPa, bar)","","",""]);
     if(typeof EG_UNIT_IDX!=="undefined"&&EG_UNIT_IDX){
       /* l'index des unites est construit au chargement : on y ajoute les lignes nouvelles */
       try{
@@ -1637,6 +1637,32 @@ if(typeof ui_guard==="function"){
   }catch(e){}
 })();
 
+/* ===== la casse fait partie du symbole =====
+   Le programme ecrit la pression P, le poids P (fleche), la tension U, l'intensite I ;
+   p minuscule est la quantite de mouvement, u la tension instantanee, i l'intensite
+   instantanee. Une generation qui ecrit p_{eau} n'a pas ecrit un symbole inconnu : elle a
+   ecrit la mauvaise lettre. On le dit avec le symbole attendu et son unite. */
+(function(){
+  try{
+    if(typeof egSymLookup!=="function")return;
+    window.egSymCase=function(sym,niv){
+      var k=egSymCanon(window.egSymBrace?window.egSymBrace(sym):sym);
+      var m=/^([A-Za-z\u0370-\u03ff])(?:_(.*))?$/.exec(k);
+      if(!m)return null;
+      var base=m[1],corps=m[2]||"";
+      var other=/[a-z\u03b1-\u03c9]/.test(base)?base.toUpperCase():base.toLowerCase();
+      if(other===base)return null;
+      var rowsOther=[],rowsSame=[];
+      try{rowsOther=egSymFind(other,niv)||[]}catch(e){}
+      try{rowsSame=egSymFind(base,niv)||[]}catch(e){}
+      /* on ne signale que le vrai desaccord : la lettre ecrite n'existe pas a ce niveau
+         et l'autre casse, elle, y est. U_c (U existe) n'est donc jamais signale. */
+      if(!rowsOther.length||rowsSame.length)return null;
+      return {attendu:rowsOther,ecrit:base,corps:corps};
+    };
+  }catch(e){}
+})();
+
 /* l'ecran des symboles hors banque se relit contre la banque ACTUELLE : une entree que la
    banque couvre desormais disparait de la liste au lieu d'y rester pour toujours. */
 (function(){
@@ -1654,6 +1680,16 @@ if(typeof ui_guard==="function"){
         out.push(x);
       });
       return out;
+    };
+    /* chaque ligne dit ce que la banque attend quand c'est un probleme de casse */
+    var _row=null;
+    window.egMissNote=function(x){
+      try{
+        var c=window.egSymCase?window.egSymCase(x.symbole||x.canon||"",x.niveau||undefined):null;
+        if(!c||!c.attendu||!c.attendu.length)return "";
+        var r=c.attendu[0];
+        return "Attendu : "+r[4]+" ("+r[3]+") · "+r[5];
+      }catch(e){return ""}
     };
     egMissHtml=function(){
       var live=window.egMissLive();
