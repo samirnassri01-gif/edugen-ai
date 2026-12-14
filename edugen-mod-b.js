@@ -500,11 +500,17 @@ async function pptBuild(d){
       foot(s,n);continue;
     }
     if(sl.img){
-      const png=/^data:image\//.test(String(sl.img))?sl.img:await pptSvgPng(sl.img);
+      const png=await pptImgData(sl.img);
+      try{window.__egPptImgs=(window.__egPptImgs||[]).concat([{t:String(sl.title||""),src:String(sl.img).slice(0,40),placed:!!png,alt:sl.imgAlt||""}])}catch(e){}
       s.addShape(pptx.ShapeType.rect,{x:0.9,y:2.0,w:11.5,h:4.35,fill:{color:PPTC.panel},line:{color:PPTC.pedge,width:1}});
       if(png){
         s.addShape(pptx.ShapeType.rect,{x:1.35,y:2.2,w:10.6,h:3.95,fill:{color:"FFFFFF"},line:{color:"FFFFFF",width:0}});
         s.addImage({data:png,x:1.5,y:2.3,w:10.3,h:3.75,sizing:{type:"contain",w:10.3,h:3.75}});
+      }else{
+        /* la diapo dit ce qui manque : une image perdue en silence est pire qu'une image absente */
+        const nm=sl.imgAlt||String(sl.img).replace(/^data:[^,]*,/,"").slice(0,60)||"sans nom";
+        s.addText("Image non placée : "+nm,{x:1.35,y:3.9,w:10.6,h:0.8,fontSize:18,bold:true,color:PPTC.muted,fontFace:PPT_FONT,align:"center",valign:"middle"});
+        s.addText("la fiche fournit cette image mais le diaporama n'a pas pu la lire",{x:1.35,y:4.7,w:10.6,h:0.5,fontSize:12,color:PPTC.muted,fontFace:PPT_FONT,align:"center",valign:"middle"});
       }
       if(sl.paras.length)s.addText(pptRuns(sl.paras.join(" "),{fontSize:13,color:PPTC.muted}),{x:0.9,y:6.42,w:11.5,h:0.42,fontFace:PPT_FONT});
       foot(s,n);continue;
