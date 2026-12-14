@@ -2225,6 +2225,37 @@ function pptSvgPngT(svg){
   });
 }
 
+/* ===== une image fournie par la fiche =====
+   Avant, elle disparaissait sans un mot : la diapo se dessinait comme si la fiche n'avait
+   jamais eu d'image. Maintenant elle est placée quand c'est possible, et quand ce n'est pas
+   possible la diapo le dit. Aucun faux dessin : un cadre vide laisserait croire à une image. */
+function pptImgData(src){
+  return (async function(){
+    const t=String(src==null?"":src).trim();
+    if(!t)return null;
+    if(/^data:image\/(png|jpe?g|gif|webp|bmp);base64,/i.test(t))return t;
+    if(/^data:image\/svg\+xml/i.test(t)){
+      try{
+        const i=t.indexOf(","),head=t.slice(0,i),dat=t.slice(i+1);
+        const svg=/;base64/i.test(head)?atob(dat):decodeURIComponent(dat);
+        return await pptSvgPng(svg);
+      }catch(e){return null}
+    }
+    if(/<svg[\s\S]*<\/svg>/i.test(t))return await pptSvgPng(t);
+    if(/^https?:\/\//i.test(t)){
+      /* une adresse distante n'est pas toujours joignable depuis l'application, et le
+         navigateur refuse souvent la lecture d'un domaine étranger : on essaie, sinon on le dit */
+      try{
+        const r=await fetch(t,{mode:"cors"});
+        if(!r.ok)return null;
+        const bl=await r.blob();
+        if(!/^image\//.test(bl.type))return null;
+        return await new Promise(function(res){const fr=new FileReader();fr.onload=function(){res(String(fr.result||""))};fr.onerror=function(){res(null)};fr.readAsDataURL(bl)});
+      }catch(e){return null}
+    }
+    return null;
+  })();
+}
 function pptSlides(d){
   /* le journal appartient au diaporama courant : on repart vide à chaque génération */
   PPT_MISSING.length=0;PPT_CANDS.length=0;
@@ -2243,6 +2274,14 @@ function pptSlides(d){
   }catch(e){}
   let body=md,figs=[],fxImgs=[];
   try{const F=figExtract(md);body=F.md||md;figs=(F.figs||[]).slice()}catch(e){}
+  /* une image écrite dans la fiche (![texte](source)) est reprise au lieu d'être jetée */
+  const mdImgs=[];
+  try{
+    body=body.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g,function(m,alt,src){
+      mdImgs.push({alt:String(alt||"").trim(),src:String(src||"").trim()});
+      return "\n\n[MDIMG"+(mdImgs.length-1)+"]\n\n";
+    });
+  }catch(e){}
   /* figures d'un PDF importé : ⟦eqN⟧ + les découpes stockées dans le document */
   try{
     const eqc=(d&&d.eqc)||[];
@@ -2295,6 +2334,16 @@ function pptSlides(d){
     if(b.t=="q"){const q="« "+pptClean(b.x)+" »";cur.paras.push(q);cur.items.push({p:q});continue}
     if(b.t=="p"){
       const t0=String(b.x||"").trim();
+      const md2=t0.match(/^\[MDIMG(\d+)\]$/);
+      if(md2){
+        const im=mdImgs[+md2[1]];
+        if(im){
+          if(!cur.title&&!cur.bullets.length&&!cur.paras.length){leadImg=im.src;cur.imgAlt=im.alt}
+          else if(cur.title&&!cur.img&&cur.bullets.length<4){cur.img=im.src;cur.imgAlt=im.alt}
+          else pendingImg=im.src;
+        }
+        continue;
+      }
       const fm=t0.match(/^\[FIG(\d+)\]$/);
       const fxm=t0.match(/^\[FXIMG(\d+)\]$/);
       if(fxm){const im=fxImgs[+fxm[1]];if(im){cur.items.push({fx:im});if(!cur.bullets)cur.bullets=[];if(!cur.paras)cur.paras=[]}continue}
