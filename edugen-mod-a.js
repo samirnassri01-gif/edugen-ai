@@ -605,8 +605,15 @@ function pptFigChoice(sl){
   /* une diapo d'exercice ne reçoit jamais de figure : elle montrerait la réponse */
   if(/^exercice\b/i.test(bt))return {kind:null,needs:[],cands:[],why:"diapo d'exercice : une figure donnerait la réponse"};
   /* une diapo d'objectifs, de prérequis ou de synthèse n'est pas une expérience : pas de figure */
-  if(/^(objectifs?|pr[ée]requis|à retenir|a retenir|synth[èe]se|bilan|comp[ée]tences|mise en situation)\b/i.test(egBareTitle(egNorm(bt)))||/^(objectifs?|pr[ée]requis|à retenir|mise en situation)/i.test(bt))
+  /* « bilan des forces » est une figure de cours, pas une diapo de synthese : elle passe */
+  const forcesTitled=/bilan des forces|diagramme des forces|forces?\b/i.test(egNorm(bt));
+  if(!forcesTitled&&(/^(objectifs?|pr[ée]requis|à retenir|a retenir|synth[èe]se|bilan|comp[ée]tences|mise en situation)\b/i.test(egBareTitle(egNorm(bt)))||/^(objectifs?|pr[ée]requis|à retenir|mise en situation)/i.test(bt)))
     return {kind:null,needs:[],cands:[],why:"diapo de cours (objectifs, prérequis ou synthèse) : pas une expérience"};
+  /* une diapo qui nomme une force recoit le diagramme des forces, pas une photo de paillasse */
+  const fch=egForcesChoice(sl);
+  if(fch&&!fch.none)return {kind:"forces",force:fch,ions:[],needs:[],cands:[],why:fch.why};
+  if(fch&&fch.none){try{window.__egForceSkipped=(window.__egForceSkipped||[]).concat([{title:String(sl.title||""),why:fch.none}])}catch(e){}}
+
 
   /* une suite de diapo ne redessine pas la même figure */
   if(/\(suite\)\s*$/i.test(String(sl.title||"")))return {kind:null,needs:[],cands:[],why:"suite d'une diapo qui porte déjà la figure"};
@@ -1777,8 +1784,72 @@ function pptComposePrep(codes){
 }
 function s0(p){return p&&p.s?p.s:1}
 function pptFigBox(){return {x:0,y:0,w:3.6,h:4.4}}
+/* ===== figure de forces sur une diapo =====
+   Le dessin vient de la simulation (SCENES.plan) : meme bloc, meme echelle unique, memes
+   directions. La diapo n'ajoute que ses libelles, et seulement pour les forces qu'elle nomme.
+   Une diapo qui nomme une force sans geometrie pour la placer ne recoit rien : une figure
+   fausse serait pire que pas de figure, et le cas est note pour le rapport. */
+let EG_PPT_LESSON="";
+function egForceNum(re,txt){const m=re.exec(txt||"");return m?parseFloat(String(m[1]).replace(",",".")):null}
+function egForcesChoice(sl){
+  try{
+    const txt=[sl&&sl.title].concat(((sl&&sl.items)||[]).map(function(x){return x.b||x.p||""}),((sl&&sl.paras)||[])).join(" ");
+    const s=egNorm(txt);
+    const named=/(^|[^a-z])(poids|reaction|frottement|resultante|somme des forces|bilan des forces|force de traction|tension)([^a-z]|$)/.test(s);
+    if(!named)return null;
+    const les=egNorm(EG_PPT_LESSON||"");
+    const surfIn=function(x){
+      if(/plan incline|pente|incline/.test(x))return "plan";
+      if(/table horizontale|horizontale|horizontal|sur une table|sur le sol|coussin d air|autoporteur|banc|rail/.test(x))return "horiz";
+      return null;
+    };
+    const surf=surfIn(s)||surfIn(les);
+    const ang=egForceNum(/(\d+(?:[.,]\d+)?)\s*(?:°|degres?|degre)/,txt);
+    /* les nombres se lisent dans le texte brut : egNorm retire la ponctuation, donc « F = 0,20 N »
+       devient « f 0 20 n » et tout motif avec un signe egal echoue */
+    const mu=egForceNum(/(?:μ|mu)\s*=?\s*(\d+(?:[.,]\d+)?)/,txt);
+    const m=egForceNum(/\bm\s*=\s*(\d+(?:[.,]\d+)?)\s*kg/,txt);
+    const F=egForceNum(/\bf\s*=\s*(\d+(?:[.,]\d+)?)\s*n\b/i,txt);
+    if(surf==="plan"){
+      if(ang==null)return {none:"plan incline sans angle : la pente ne peut pas etre placee"};
+      const holds=(mu==null)||(Math.tan(ang*Math.PI/180)<=mu+1e-9);
+      if(!holds)return {none:"plan incline a "+ang+" degres avec mu = "+mu+" : le bloc glisse, le frottement statique f = P sin a serait faux"};
+      return {case:"plan",ang:ang,mu:(mu==null?0:mu),m:(m==null?0.5:m),F:0,showF:true,
+              note:(mu==null?"equilibre : f = P sin α":"immobile : f = P sin α"),
+              why:"diagramme des forces sur un plan incline a "+ang+" degres"};
+    }
+    if(surf==="horiz"){
+      return {case:"horiz",ang:0,mu:0,m:(m==null?0.5:m),F:(F==null?0:F),showF:false,note:null,
+              why:"diagramme des forces sur un support horizontal"};
+    }
+    return {none:"nomme une force mais ne dit pas la surface : aucune geometrie pour la placer"};
+  }catch(e){return null}
+}
+function pptComposeForces(fc){
+  if(!fc||fc.none||typeof window.__egPlanFigure!=="function")return null;
+  const r=window.__egPlanFigure({ang:fc.ang,m:fc.m,f:fc.mu,F:fc.F,showF:fc.showF});
+  const svg=r&&r.svg,g=r&&r.geom;
+  try{window.__egForceDbg=(window.__egForceDbg||[]).concat([{fc:fc,geom:g&&{cx:g.cx,cy:g.cy,tipP:g.tipP,tipN:g.tipN,Lf:g.Lf,LF:g.LF,alpha:g.alpha}}])}catch(e){}
+  if(!svg||!g)return null;
+  const part=pptPart({name:"forces",scenery:true,w:3.6,h:4.4,anchors:{},draw:function(){return svg}});
+  const parts=[pptPlace(part,0,0,1,{})];
+  const labels=[];
+  const add=function(t,x,y,size){labels.push({x:x,y:y,txt:t,size:size||0.16})};
+  /* les lettres portent leur fleche : la meme chaine que les formules, donc la meme image */
+  /* le libelle porte le facteur quand la fleche a ete remontee : la figure ne pretend
+     jamais une proportion qu'elle n'a pas */
+  const fk=function(k){return (k&&Math.abs(k-1)>0.005)?" \u00d7"+String(k.toFixed(1)).replace(".",","):""};
+  add("P\u20d7"+fk(g.kP),g.tipP.x+0.12,g.tipP.y+0.12);
+  add("N\u20d7"+fk(g.kN),g.tipN.x-0.10,g.tipN.y-0.10);
+  if(g.Lf>0)add("f\u20d7"+fk(g.kf),g.tipf.x+0.12,g.tipf.y-0.10);
+  if(g.LF>0)add("F\u20d7"+fk(g.kF),g.tipF.x+0.12,g.tipF.y-0.10);
+  if(fc.ang>0)add("α = "+fc.ang+"°",g.alpha.x,g.alpha.y,0.15);
+  if(fc.note)add(fc.note,1.80,4.16,0.15);
+  return {parts:parts,labels:labels,cables:[],links:[]};
+}
 function pptCompose(choice){
   if(!choice||!choice.kind)return null;
+  if(choice.kind==="forces")return pptComposeForces(choice.force);
   if(choice.kind==="prep"){
     const c=pptComposePrep(choice.needs||[]);
     if(!c)pptLog(choice.lesson||"",choice.needs||[],[]);
@@ -2292,3 +2363,132 @@ function pptSlides(d){
   }catch(e){}
   /* pas de diapo presque vide : une diapo d'un seul élément rejoint la suivante */
   const weight=function(sl){return (sl.items||[]).length+(sl.img?4:0)+(sl.table?4:0)+((sl.formula||sl.formulaLatex)?2:0)};
+  for(let pass=0;pass<3;pass++){
+    let merged=false;
+    for(let k=0;k<out.length-1;k++){
+      const a=out[k],b=out[k+1];
+      if(weight(a)>1||a.img||a.table)continue;
+      if(b.img||b.table||weight(b)>7)continue;
+      if(b.maxB&&(b.items||[]).length+(a.items||[]).length>b.maxB)continue;
+      b.items=(a.items||[]).concat(b.items||[]);
+      b.bullets=(a.items||[]).filter(function(x){return x.b}).map(function(x){return x.b}).concat(b.bullets||[]);
+      b.paras=(a.items||[]).filter(function(x){return x.p}).map(function(x){return x.p}).concat(b.paras||[]);
+      if(a.title&&a.title!==b.title&&!a.title.includes("(suite)"))b.paras=[a.title].concat(b.paras||[]);
+      out.splice(k,1);merged=true;break;
+    }
+    if(!merged)break;
+  }
+  if(leadImg)out.unshift({type:"content",title:"Schéma",bullets:[],paras:[],items:[],table:null,formula:null,img:leadImg});
+  if(pendingImg)out.push({type:"content",title:pptClean(d.title||"Schéma"),bullets:[],paras:[],items:[],table:null,formula:null,img:pendingImg});
+  /* la figure vient juste après la diapo qui la cite, et porte son numéro */
+  const figIdx=out.findIndex(function(x){return x.img});
+  if(figIdx>0){
+    const fig=out[figIdx];
+    let refIdx=-1,refNum="1";
+    for(let k=0;k<out.length;k++){
+      const txt=[out[k].title].concat((out[k].items||[]).map(function(x){return x.b||x.p}),out[k].paras||[]).join(" ");
+      const m=/(?:figure|fig\.)\s*(\d+)/i.exec(txt)||/ci-dessous|ci-contre/i.exec(txt);
+      if(m&&k!==figIdx){refIdx=k;if(m[1])refNum=m[1]}
+    }
+    if(refIdx>=0&&refIdx!==figIdx-1){
+      out.splice(figIdx,1);out.splice(refIdx+1,0,fig);
+    }
+    fig.title="Figure "+refNum;
+  }
+  /* Bach : une diapo « Exemple chiffré » a le droit d'exister ; ce qu'elle n'a pas le droit de faire,
+     c'est d'affirmer une mesure que rien ne donne. Sans instrument de mesure dans la leçon, aucune
+     valeur chiffrée de résultat n'est calculable : on retire la valeur, jamais la diapo ni la phrase. */
+  {
+    const QUANT=["BAL","EPROUV","BUR","FIO_J","CHRONO","REGLE","MASSES","MULTI","AMP_A","VOLT_V","THERMO","PH_M","CALORIMETRE"];
+    let quant=false;
+    try{const hits=egScan(String(d.md||""));quant=hits.some(function(h){return QUANT.indexOf(h.v.code)>=0})}catch(e){quant=true}
+    if(!quant){
+      const MEAS=/(?:\s*(?:,\s*)?(?:de\s+|d'une\s+|d'un\s+)?masse\s+(?:de\s+|d'environ\s+)?\d+(?:[.,]\d+)?\s*(?:g|mg|kg)\b)/gi;
+      const touched=[];
+      for(const sl of out){
+        const fix=function(x){
+          if(typeof x!=="string")return x;
+          const nv=x.replace(/[\u200B-\u200D\u2060\uFEFF]/g,"").replace(MEAS,"").replace(/\s{2,}/g," ").replace(/\s+([,.;:])/g,"$1").trim();
+          if(nv!==x)touched.push(String(sl.title||""));
+          return nv;
+        };
+        sl.title=fix(sl.title);
+        if(Array.isArray(sl.bullets))sl.bullets=sl.bullets.map(fix);
+        if(Array.isArray(sl.paras))sl.paras=sl.paras.map(fix);
+        if(Array.isArray(sl.items))sl.items=sl.items.map(function(it){return it&&typeof it.p==="string"?Object.assign({},it,{p:fix(it.p)}):it});
+      }
+      if(touched.length){
+        try{window.__egPptValues=(window.__egPptValues||[]).concat([{diapos:Array.from(new Set(touched)),pourquoi:"leçon sans instrument de mesure : une masse de résultat n'est calculable à partir de rien"}])}catch(e){}
+      }
+    }
+  }
+  /* la mise en situation de la fiche, mot pour mot, à la place que la fiche lui donne : après le cadre
+     pédagogique (Objectifs et Prérequis), avant le déroulement. Elle n'ouvre donc plus le diaporama. */
+  {
+    const sit=egSituationFor(d);
+    if(sit){
+      const lines=sit.split(/\n+/).map(function(x){return x.replace(/^\s*[-*•]\s*/,"").trim()}).filter(Boolean);
+      const sl={type:"content",title:"Mise en situation",bullets:[],items:[],table:null,formula:null,img:null,
+        paras:lines,raw:true};
+      let at=0;
+      for(let i=0;i<out.length;i++){
+        if(/^(objectifs|pr[ée]requis)\b/i.test(String(out[i].title||"")))at=i+1;
+      }
+      out.splice(at,0,sl);
+    }
+  }
+  /* la geometrie de l'experience (table, plan) est une propriete de la lecon : la diapo
+     qui nomme une force sans dire la surface emprunte celle du dispositif */
+  EG_PPT_LESSON=String((d&&d.md)||"");
+  /* figures d'expérience : seulement là où la diapo décrit vraiment une expérience */
+  const withFig=[];
+  for(const sl of out){
+    if(sl.img||sl.table||sl.formula){sl.fig=null;sl.figWhy="diapo de figure ou de tableau";withFig.push(sl);continue}
+    const ch=pptFigChoice(sl);
+    /* le journal se remplit pour toute diapo qui décrit du matériel, figure ou pas */
+    pptLog(sl.title||"",ch.needs,ch.cands);
+    if(!ch.kind){
+      sl.fig=null;sl.figWhy=ch.why;
+      withFig.push(sl);continue;
+    }
+    const items=(sl.items||[]);
+    const fitsNarrow=function(list){
+      let lines=0;
+      for(const x of list){const t=String(x.b||x.p||"");lines+=Math.max(1,Math.ceil(t.length/48))}
+      return (lines*19*1.32+list.length*10)/72<=4.20;
+    };
+    if(items.length>1&&!fitsNarrow(items)){
+      /* la colonne de texte rétrécit : on coupe la diapo plutôt que de réduire le corps */
+      const half=Math.ceil(items.length/2);
+      const mk2=function(list,ttl,why){
+        const o=Object.assign({},sl,{title:ttl,items:list,fig:null,figWhy:why});
+        o.bullets=list.filter(function(x){return x.b}).map(function(x){return x.b});
+        o.paras=list.filter(function(x){return x.p}).map(function(x){return x.p});
+        return o;
+      };
+      const a=mk2(items.slice(0,half),sl.title,"figure sur cette diapo");
+      const b=mk2(items.slice(half),(sl.title||"")+" (suite)","suite sans figure");
+      a.fig=ch.kind;a.figIons=ch.ions||[];a.figWhy=ch.why;
+      const da=pptDraw(pptCompose({kind:ch.kind,force:ch.force,ions:ch.ions,needs:ch.needs,lesson:sl.title}));
+      a.figSvg=da.svg;a.figChecks=da.checks;a.figBox=da.box;
+      if(!da.svg){a.fig=null;a.figWhy="composition impossible"}
+      withFig.push(a,b);continue;
+    }
+    sl.fig=ch.kind;sl.figIons=ch.ions||[];sl.figWhy=ch.why;
+    const dc=pptDraw(pptCompose({kind:ch.kind,force:ch.force,ions:ch.ions,needs:ch.needs,lesson:sl.title}));
+    sl.figSvg=dc.svg;sl.figChecks=dc.checks;sl.figBox=dc.box;
+    if(!dc.svg){sl.fig=null;sl.figWhy="composition impossible : "+ch.why}
+    withFig.push(sl);
+  }
+  out.length=0;for(const sl of withFig)out.push(sl);
+  try{
+    window.__egPptFigs=out.map(function(sl){return {title:sl.title,kind:sl.fig||null,why:sl.figWhy||"",
+      ions:(sl.figIons||[]).map(function(x){return x.label}),checks:sl.figChecks||[]}});
+    window.__egPptMissing=PPT_MISSING.slice(0);
+    window.__egPptCands=PPT_CANDS.slice(0);
+    window.__egVocab={n:EG_VOCAB.length,aliases:EG_ALIAS.length};
+  }catch(e){}
+  return out.slice(0,16);
+}
+
+/* svg -> png data url (for embedding) */
