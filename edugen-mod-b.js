@@ -13,6 +13,9 @@ function egLatexOf(raw){
       out+=vec?("\\vec{"+c+"}"):c;
       continue;
     }
+    /* le signe de multiplication est un symbole mathematique, pas la lettre x ni le caractere
+       texte : \times donne la croix de largeur constante, le caractere brut sort en serif */
+    if(c==="\u00d7"){out+="\\times ";continue}
     if(/[\u2080-\u2089]/.test(c)){out+="_{"+String.fromCharCode(c.charCodeAt(0)-0x2080+48)+"}";continue}
     if(/[\u2070-\u2079]/.test(c)){out+="^{"+String.fromCharCode(c.charCodeAt(0)-0x2070+48)+"}";continue}
     out+=/[#$%&_{}]/.test(c)?("\\"+c):c;
