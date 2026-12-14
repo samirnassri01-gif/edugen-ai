@@ -1766,8 +1766,19 @@ if(typeof ui_guard==="function"){
         var dA=dimOf(ua), dB=dimOf(bankUnit);
         if(!dA||!dB)continue;                        /* unite non reconnue : silence */
         var SCALE={"g":"kg","mg":"kg","cm":"m","mm":"m","km":"m","ms":"s","min":"s","h":"s","mL":"L","kJ":"J","mJ":"J","kW":"W","hPa":"Pa","kN":"N","mA":"A","mV":"V","mF":"F","kW2":"W"};
+        /* un symbole peut avoir plusieurs sens (P = poids en N ou puissance en W) :
+           si l'unite ecrite convient a l'un des sens de la banque, on se tait. */
+        var fits=false;
+        var allRows=rows;
+        try{var every=egSymFind(sym,undefined)||[];if(every.length)allRows=rows.concat(every)}catch(e){}
+        allRows.forEach(function(r){
+          var bu=String(r[6]||"").split(/[\s,(]/)[0].trim();
+          var dbu=dimOf(bu);
+          if(!dbu)return;
+          if(dbu===dA&&(ua===bu||SCALE[ua]===bu||SCALE[bu]===ua))fits=true;
+        });
         var same=(ua===bankUnit)||(SCALE[ua]===bankUnit)||(SCALE[bankUnit]===ua);
-        if(dA!==dB||!same){
+        if(!fits&&(dA!==dB||!same)){
           var key=sym+"|"+unit;
           if(seen[key])continue;seen[key]=1;
           var disp=String(unit).replace(/\^2/g,"\u00b2").replace(/\^3/g,"\u00b3");out.push({k:"unite",m:sym+" = "+val+" "+disp+" : pour « "+rows[0][3]+" », l’unité attendue est "+bankUnit+"."});
