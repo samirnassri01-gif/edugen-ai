@@ -1545,3 +1545,129 @@ if(typeof ui_guard==="function"){
     }
   };
 })();
+
+/* ===== banque de symboles : ce que le programme de 2BAC utilise vraiment =====
+   Trois defauts distincts, un seul endroit pour les traiter :
+   1. des grandeurs connues (B, U, t, R, r, Φ) n'etaient taguees que pour un autre niveau,
+      donc le filtre par niveau les rendait "absentes" en 2BAC ;
+   2. des symboles composes (U_c, f_c, P_c, P_BL, U_AM) doivent se lire comme la grandeur
+      de base avec son indice, pas comme un identifiant inconnu ;
+   3. quelques grandeurs manquaient vraiment (u, i instantanees, pi, pression).
+   Rien n'est invente : chaque ligne porte son unite et son niveau. */
+(function(){
+  try{
+    if(typeof EG_SYM==="undefined"||!EG_SYM||!EG_SYM.length)return;
+    var NIV2={"B":"2BAC","\u03a6":"2BAC","U":"2BAC","t":"2BAC","R":"2BAC","r":"2BAC","I":"2BAC","E":"2BAC"};
+    EG_SYM.forEach(function(r){
+      if(!r)return;
+      var add=NIV2[r[4]];
+      if(!add)return;
+      var n=String(r[0]||"").split(/\s+/).filter(Boolean);
+      if(n.indexOf(add)<0){n.push(add);r[0]=n.join(" ")}
+    });
+    var has=function(row){
+      return EG_SYM.some(function(r){return String(r[4])===String(row[4])&&String(r[3])===String(row[3])});
+    };
+    var addRow=function(row){if(!has(row))EG_SYM.unshift(row)};
+    addRow(["2BAC","\u00c9lectricit\u00e9","2BAC \u2014 Dip\u00f4le RC : condensateur, r\u00e9ponse \u00e0 un \u00e9chelon de tension","tension instantan\u00e9e","u","volt","V","","",""]);
+    addRow(["2BAC","\u00c9lectricit\u00e9","2BAC \u2014 Dip\u00f4le RC / RL","intensit\u00e9 instantan\u00e9e","i","amp\u00e8re","A","","",""]);
+    addRow(["TC 1BAC 2BAC","Math\u00e9matiques","constante utilis\u00e9e dans les formules","nombre pi","\u03c0","sans unit\u00e9","\u2014","","",""]);
+    addRow(["1AC TC 1BAC 2BAC","Mati\u00e8re","1AC \u2014 Pression et pression atmosph\u00e9rique","pression","p","pascal (hectopascal, bar)","Pa (hPa, bar)","","",""]);
+    if(typeof EG_UNIT_IDX!=="undefined"&&EG_UNIT_IDX){
+      /* l'index des unites est construit au chargement : on y ajoute les lignes nouvelles */
+      try{
+        if(typeof egSymUnitTokens==="function"){
+          EG_SYM.slice(-4).forEach(function(r){
+            (egSymUnitTokens(r[6])||[]).forEach(function(t){
+              var k=egSymCanon(t);if(!k)return;(EG_UNIT_IDX[k]=EG_UNIT_IDX[k]||[]).push(r);
+            });
+          });
+        }
+      }catch(e){}
+    }
+  }catch(e){}
+})();
+
+/* un symbole compose se lit par sa grandeur de base quand la banque ne connait que celle-ci
+   et que la base ne designe qu'une seule grandeur a ce niveau : m_recycle -> m (masse). */
+(function(){
+  try{
+    if(typeof egSymLookup!=="function")return;
+    var _look=egSymLookup;
+    /* un indice colle sans accolades (m_recyclé, U_AM) est relu comme un indice complet :
+       sinon le canonique decoupe « m » + « ecyclé » + « _r » et fabrique un faux identifiant. */
+    window.egSymBrace=function(x){
+      var t=String(x==null?"":x);
+      if(t.indexOf("_{")>=0||t.indexOf("^")>=0&&t.indexOf("^{")>=0)return t;
+      return t.replace(/([A-Za-z\u0370-\u03ff])_([A-Za-z0-9\u00c0-\u017f\u0300-\u036f]{2,})/g,"$1_{$2}");
+    };
+    window.egSymBase=function(sym,niv){
+      var k=egSymCanon(sym);
+      var m=/^([^_]+)_(.+)$/.exec(k);
+      if(!m)return null;
+      var base=m[1],corps=m[2];
+      var rows=egSymFind(base,niv);
+      if(!rows.length)return null;
+      var court=/^[A-Za-z0-9\u0300-\u036f]{1,2}$/.test(corps)||(/^[A-Za-z0-9\u0300-\u036f]{3}$/.test(corps)&&/[0-9]/.test(corps));
+      if(!court){
+        /* un indice qui est un mot : la base doit ne designer qu'une seule grandeur,
+           sinon on ne devine pas (p_eau n'est pas la quantite de mouvement) */
+        /* un mot en indice : on ne devine que si la lettre ne designe qu'une seule ligne
+           a ce niveau (sinon p_eau deviendrait « quantite de mouvement ») */
+        if(rows.length!==1)return null;
+      }
+      return {rows:rows,corps:corps,base:base};
+    };
+    egSymLookup=function(sym,niv){
+      var r=_look.call(this,window.egSymBrace(sym),niv);
+      if(r&&r.kind!=="aucun"&&r.lignes&&r.lignes.length)return r;
+      try{
+        var b=window.egSymBase(window.egSymBrace(sym),niv);
+        if(b)return {kind:"grandeur",lignes:b.rows,corps:b.corps};
+      }catch(e){}
+      return r;
+    };
+  }catch(e){}
+})();
+(function(){
+  try{
+    if(typeof egScanSymbols!=="function"||typeof window.egSymBrace!=="function")return;
+    var _scan=egScanSymbols;
+    egScanSymbols=function(text,niv){return _scan.call(this,window.egSymBrace(text),niv)};
+  }catch(e){}
+})();
+
+/* l'ecran des symboles hors banque se relit contre la banque ACTUELLE : une entree que la
+   banque couvre desormais disparait de la liste au lieu d'y rester pour toujours. */
+(function(){
+  try{
+    if(typeof egMissHtml!=="function"||typeof egMissList!=="function")return;
+    var _html=egMissHtml;
+    window.egMissLive=function(){
+      var out=[];
+      (egMissList()||[]).forEach(function(x){
+        var sym=x.symbole||x.canon||"";
+        var niv=x.niveau||"";
+        var lk=null;
+        try{lk=egSymLookup(sym,niv||undefined)}catch(e){}
+        if(lk&&lk.kind!=="aucun"&&lk.lignes&&lk.lignes.length)return; /* couvert : on ne l'affiche plus */
+        out.push(x);
+      });
+      return out;
+    };
+    egMissHtml=function(){
+      var live=window.egMissLive();
+      var all=egMissList()||[];
+      if(live.length===all.length)return _html.apply(this,arguments);
+      /* on rend la liste vivante, sans reecrire le stockage */
+      var keep=all.slice();
+      try{
+        localStorage.setItem("eg_miss_sym_v1",JSON.stringify(live));
+        var h=_html.apply(this,arguments);
+      }finally{
+        try{localStorage.setItem("eg_miss_sym_v1",JSON.stringify(keep))}catch(e){}
+      }
+      return h;
+    };
+  }catch(e){}
+})();
