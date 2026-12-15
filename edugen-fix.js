@@ -2452,3 +2452,26 @@ if(typeof ui_guard==="function"){
     window.egNotes=notes;
   }catch(e){}
 })();
+
+/* ===== 7. clé API : gemCfg() expose enfin la clé du fournisseur =====
+   Défaut corrigé : quatre endroits testaient cfg.key sur l'objet renvoyé par
+   gemCfg(), qui ne contient que {order, provs}. La clé vit dans
+   cfg.provs.gemini.key. Résultat : « Régénérer » une section et la réparation
+   avant export refusaient toujours, même avec une clé enregistrée.
+   Correctif minimal : gemCfg() renvoie aussi key, remplie seulement si le
+   fournisseur est activé. Les quatre contrôles existants redeviennent justes,
+   sans réécrire aucune de leurs fonctions. */
+(function(){
+  try{
+    if(typeof window.gemCfg!=="function")return;
+    var _g=window.gemCfg;
+    window.gemCfg=function(){
+      var c=_g.apply(this,arguments);
+      try{
+        var g=(c&&c.provs&&c.provs.gemini)||{};
+        c.key=(g.on&&g.key)?g.key:"";
+      }catch(e){}
+      return c;
+    };
+  }catch(e){}
+})();
