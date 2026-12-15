@@ -1348,10 +1348,12 @@ if(typeof pdfTextCrops==="function"){
         window.__egScanPdf=1;
         var hasKey=false;
         try{hasKey=!!(typeof gemCfg==="function"&&gemCfg()&&gemCfg().key)}catch(e){}
-        if(!hasKey){
-          /* sans clé, aucune reconnaissance possible : le dire au lieu de rendre un import vide */
-          try{alert("Ce PDF n'a pas de couche texte (document scanné).\nSans clé d'IA, l'import ne peut pas en extraire le texte : utilisez un PDF texte, ou passez le scan par un OCR avant l'import.")}catch(e){}
-        }
+        /* aucune couche texte utilisable : le dire dans les deux cas, avec la marche à suivre.
+           avec une clé, la reconnaissance d'image est tentée juste après ; sans clé, il n'y a rien à tenter. */
+        try{
+          if(hasKey)alert("Ce PDF n'a pas de couche texte utilisable (scan, photocopie ou texte trop rare).\n\nLa reconnaissance d'image va être tentée ; vérifiez le texte obtenu avant de l'importer. Si le résultat est vide, importez un PDF d'origine dont le texte se sélectionne, ou collez l'énoncé à la main dans la zone d'import.");
+          else alert("Ce PDF n'a pas de couche texte utilisable (scan, photocopie ou texte trop rare).\nSans clé d'IA, l'import ne peut pas en extraire le texte.\n\nCe qu'il faut faire : importez un PDF d'origine dont le texte se sélectionne, collez l'énoncé à la main dans la zone d'import, ou passez le scan par une reconnaissance de caractères avant de l'importer.");
+        }catch(e){}
       }
       r.text=txt;
       try{window.__egItemStats.kept=String(txt).split(/\n/).filter(function(l){return /^\s*\d+(?:-\d+){1,2}-/.test(l)}).length}catch(e){}
@@ -2600,4 +2602,34 @@ if(typeof ui_guard==="function"){
       return out;
     };
   }catch(e){}
+})();
+
+/* ---------- 7. un document vide ne s'exporte pas ; un import vide ne crée pas de document ----------
+   Un PDF sans couche texte (scan, photocopie) traverse l'extraction avec zéro caractère et,
+   quand une clé IA est configurée, sans aucun message. Le document était alors créé vide et
+   l'export sortait une page avec l'en-tête seulement. On refuse les deux, et on dit quoi faire. */
+(function(){
+  function egLetters(t){return String(t||"").replace(/[^0-9A-Za-z\u00C0-\u024F]/g,"").length}
+  var MSG_PDF="Ce document n'a pas de texte : l'export donnerait une page vide, il est annulé.\n\nCe qu'il faut faire : ouvrez le document et vérifiez qu'il contient bien le texte. S'il est vide, c'est que l'import n'a rien lu : réimportez un PDF qui contient du texte, ou collez l'énoncé à la main dans la zone d'import.";
+  var MSG_IMP="Rien n'a été lu dans ce document : il n'a pas de couche texte (PDF scanné, photocopie ou image).\n\nCe qu'il faut faire : importez un PDF d'origine dont le texte se sélectionne, ou collez le texte à la main dans la zone d'import, ou passez le scan par une reconnaissance de caractères avant de l'importer.\n\nAucun document n'a été créé.";
+  if(typeof docPdfBlob==="function"){
+    var _dpb=docPdfBlob;
+    docPdfBlob=async function(d,frame,imgs){
+      var body=String((d&&d.md)||"");
+      if(egLetters(body)<40){                       /* seul le cas vide est bloqué */
+        try{alert(MSG_PDF)}catch(e){}
+        throw new Error("document sans texte : export annulé");
+      }
+      return _dpb.apply(this,arguments);
+    };
+  }
+  if(typeof ui_srcbuild==="function"){
+    var _sb=ui_srcbuild;
+    ui_srcbuild=async function(origin){
+      var txt="";
+      try{txt=String(((document.getElementById("s_paste")&&document.getElementById("s_paste").value)||(window.fm&&fm.pasteTxt)||"")).trim()}catch(e){}
+      if(txt&&egLetters(txt)<40){try{alert(MSG_IMP)}catch(e){}return}
+      return _sb.apply(this,arguments);
+    };
+  }
 })();
