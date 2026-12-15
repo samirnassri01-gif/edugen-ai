@@ -2477,10 +2477,15 @@ function pptSlides(d){
   }catch(e){}
   /* pas de diapo presque vide : une diapo d'un seul élément rejoint la suivante */
   const weight=function(sl){return (sl.items||[]).length+(sl.img?4:0)+(sl.table?4:0)+((sl.formula||sl.formulaLatex)?2:0)};
+  /* dans une fiche pédagogique, une section EST une diapo : « Identification » avec sa seule
+     ligne « Matière : … » ne doit pas être avalée par la section suivante. On ne fusionne donc
+     pas les diapos dont le titre est un titre de section de fiche. */
+  const FICHESEC=/^(identification|cadre p[eé]dagogique|objectifs|mise en situation|d[eé]roulement|rem[eé]diation|pr[eé]requis|mat[eé]riel|[eé]valuation)\b/i;
   for(let pass=0;pass<3;pass++){
     let merged=false;
     for(let k=0;k<out.length-1;k++){
       const a=out[k],b=out[k+1];
+      if(d&&d.kind==="fiche"&&FICHESEC.test(String(a.title||"")))continue;
       if(weight(a)>1||a.img||a.table)continue;
       if(b.img||b.table||weight(b)>7)continue;
       if(b.maxB&&(b.items||[]).length+(a.items||[]).length>b.maxB)continue;
