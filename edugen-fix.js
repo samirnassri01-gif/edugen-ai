@@ -2627,7 +2627,7 @@ if(typeof ui_guard==="function"){
     var _sb=ui_srcbuild;
     ui_srcbuild=async function(origin){
       var txt="";
-      try{txt=String(((document.getElementById("s_paste")&&document.getElementById("s_paste").value)||(window.fm&&fm.pasteTxt)||"")).trim()}catch(e){}
+      try{txt=String(((document.getElementById("s_paste")&&document.getElementById("s_paste").value)||(typeof fm!=="undefined"&&fm.pasteTxt)||"")).trim()}catch(e){}
       if(txt&&egLetters(txt)<40){try{alert(MSG_IMP)}catch(e){}return}
       return _sb.apply(this,arguments);
     };
@@ -2674,6 +2674,76 @@ if(typeof ui_guard==="function"){
         }
       }catch(e){if(e&&/corrigé vide/.test(String(e.message)))throw e}
       return _dpb2.apply(this,arguments);
+    };
+  }
+})();
+
+/* ---------- 9. un scan de fiche pédagogique s'importe comme une fiche ----------
+   L'import ne cherchait que des blocs « Exercice N » : une fiche scannée ne produisait aucun
+   document. Si le texte n'a aucun exercice mais porte au moins trois sections de fiche, on crée
+   une fiche pédagogique et ses sections deviennent les titres du document. Le texte n'est pas
+   réécrit : seuls les noms de section passent en titre. */
+(function(){
+  var SEC=["Identification","Cadre pédagogique","Objectifs spécifiques","Objectifs","Mise en situation","Déroulement","Remédiation","Prérequis","Matériel","Évaluation","Contenu","Activités"];
+  var RXSEC=null;
+  try{RXSEC=new RegExp("^[ \\t]*("+SEC.join("|")+")[ \\t]*:?[ \\t]*$","i")}catch(e){}
+  function egFicheScore(txt){
+    var t=String(txt||"");var n=0;
+    for(var i=0;i<SEC.length;i++){
+      try{if(new RegExp("(^|\\n)[ \\t]*"+SEC[i].replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"i").test(t))n++}catch(e){}
+    }
+    return n;
+  }
+  function egFicheMd(txt,title){
+    var out=[];var L=String(txt||"").replace(/\r/g,"").split("\n");
+    /* le texte scanné répète souvent « Fiche pédagogique : … » en première ligne : on ne la garde pas deux fois */
+    while(L.length&&!L[0].trim())L.shift();
+    if(L.length&&/^\s*fiche\b/i.test(L[0])&&L[0].length<90)L.shift();
+    out.push("# Fiche pédagogique : "+String(title||"").trim());
+    out.push("");
+    for(var i=0;i<L.length;i++){
+      var l=L[i];
+      var m=RXSEC?l.match(RXSEC):null;
+      if(m){out.push("## "+m[1].charAt(0).toUpperCase()+m[1].slice(1)+" :");out.push("");continue}
+      /* un tableau scanné arrive en lignes « a | b | c » : on en fait un vrai tableau Markdown,
+         sinon le planificateur jette la ligne et la section disparaît de la diapo */
+      if(l.indexOf("|")>=0&&l.split("|").length>=2&&l.trim().replace(/[|\s-]/g,"").length>0){
+        var rows=[];var j=i;
+        while(j<L.length&&L[j].indexOf("|")>=0&&L[j].split("|").length>=2){rows.push(L[j].split("|").map(function(c){return c.trim()}));j++}
+        if(rows.length){
+          var n=rows[0].length;out.push("| "+rows[0].join(" | ")+" |");
+          out.push("| "+rows[0].map(function(){return "---"}).join(" | ")+" |");
+          for(var r=1;r<rows.length;r++){var rr=rows[r].slice(0,n);while(rr.length<n)rr.push("");out.push("| "+rr.join(" | ")+" |")}
+          out.push("");i=j-1;continue;
+        }
+      }
+      /* « Matière : Physique-Chimie » est une ligne de contenu, pas une ligne vide :
+         on la garde comme élément de liste pour que la section reste dans le diaporama */
+      var kv=l.match(/^[ \t]*([^:|]{2,40})[ \t]*:[ \t]*(\S.*)$/);
+      if(kv){out.push("- **"+kv[1].trim()+"** : "+kv[2].trim());continue}
+      out.push(l);
+    }
+    return out.join("\n").replace(/\n{3,}/g,"\n\n").replace(/\s+$/,"");
+  }
+  try{window.egFicheScore=egFicheScore;window.egFicheMd=egFicheMd}catch(e){}
+  if(typeof ui_srcbuild==="function"){
+    var _sb2=ui_srcbuild;
+    ui_srcbuild=async function(origin){
+      var txt="";
+      try{txt=String(((document.getElementById("s_paste")&&document.getElementById("s_paste").value)||(typeof fm!=="undefined"&&fm.pasteTxt)||"")).trim()}catch(e){}
+      if(txt){
+        var hasEx=/(^|\n)[ \t]*(#{1,4}[ \t]*)?Exercice[ \t]*0?\d/i.test(txt);
+        var sc=egFicheScore(txt);
+        if(!hasEx&&sc>=3){
+          var md=egFicheMd(txt,(typeof fm!=="undefined"&&fm.lesson)||"");
+          var d={id:"src"+Date.now().toString(36),kind:"fiche",md:md,title:((typeof fm!=="undefined"&&fm.lesson)||"Fiche"),dl:(typeof fm!=="undefined"&&fm.dl)||"fr",level:(typeof fm!=="undefined"&&fm.level)||"",stream:(typeof fm!=="undefined"&&fm.stream)||"",ts:Date.now()};
+          try{d.srcOrigin="scan"}catch(e){}
+          try{DB.unshift(d);store.set("docs",DB);CUR=d.id;PG="doc";render()}catch(e){}
+          try{toast("Fiche reconnue : importée comme fiche pédagogique")}catch(e){}
+          return;
+        }
+      }
+      return _sb2.apply(this,arguments);
     };
   }
 })();
