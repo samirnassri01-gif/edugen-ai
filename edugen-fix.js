@@ -2513,3 +2513,39 @@ if(typeof ui_guard==="function"){
     window.canRetry=function(e){if(e&&e._noRetry)return false;return _cr(e)};
   }catch(e){}
 })();
+
+/* ===== 9. diapositives a tableau : plus de cadre vide sous la table =====
+   Defaut corrige : chaque diapositive a tableau dessine d'abord un panneau
+   decoratif de 4,6 pouces de haut avec un contour visible, puis la table, qui
+   elle s'arrete a son contenu. Le contour du panneau restait visible jusqu'en
+   bas de la diapositive, comme un grand cadre vide.
+   Ici on retire uniquement le contour de CE panneau (memes coordonnees, meme
+   remplissage) ; la table garde ses bordures et le panneau garde son fond. */
+(function(){
+  try{
+    if(typeof window.PptxGenJS!=="function"||!PptxGenJS.prototype||typeof PptxGenJS.prototype.addSlide!=="function")return;
+    var _slide=PptxGenJS.prototype.addSlide,done=0;
+    function patch(s){
+      try{
+        var pr=Object.getPrototypeOf(s);
+        if(!pr||pr.__egNoFrame||typeof pr.addShape!=="function")return;
+        var _sh=pr.addShape;
+        pr.addShape=function(shape,opts){
+          try{
+            var o=opts||{};
+            if(o.x===0.9&&o.y===2.0&&o.w===11.5&&o.h===4.6&&o.line&&o.fill&&o.fill.color){
+              o.line={color:o.fill.color,width:0};
+            }
+          }catch(e){}
+          return _sh.apply(this,arguments);
+        };
+        pr.__egNoFrame=1;done=1;
+      }catch(e){}
+    }
+    PptxGenJS.prototype.addSlide=function(){
+      var s=_slide.apply(this,arguments);
+      if(!done)patch(s);
+      return s;
+    };
+  }catch(e){}
+})();
