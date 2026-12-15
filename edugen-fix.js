@@ -2337,3 +2337,109 @@ if(typeof ui_guard==="function"){
     };
   }catch(e){}
 })();
+/* ===== 23. deux avertissements non bloquants =====
+   (a) une question qui renvoie a une figure du meme bloc quand cette figure a echoue ;
+   (b) un document dont la reponse s'est arretee sur MAX_TOKENS (fait du fournisseur, garde tel quel).
+   Aucun des deux n'empeche l'impression ni l'export. */
+(function(){
+  try{
+    /* garder le motif de fin renvoye par le fournisseur */
+    if(typeof window.httpPost==="function"){
+      var _hp=window.httpPost;
+      window.httpPost=function(url){
+        var p=_hp.apply(this,arguments);
+        try{
+          if(String(url||"").indexOf(":generateContent")>=0&&p&&typeof p.then==="function"){
+            return p.then(function(r){
+              try{
+                var j=(r&&r.j)||{};
+                var fin=(j.candidates&&j.candidates[0]&&j.candidates[0].finishReason)||null;
+                window.EG_FIN=fin;
+              }catch(e){}
+              return r;
+            });
+          }
+        }catch(e){}
+        return p;
+      };
+    }
+    /* apres une generation : marquer le document si le fournisseur a coupe */
+    if(typeof window.ui_gen==="function"){
+      var _g=window.ui_gen;
+      window.ui_gen=function(){
+        try{window.EG_FIN=undefined}catch(e){}
+        var after=function(){
+          try{
+            if(window.EG_FIN==="MAX_TOKENS"&&typeof DB!=="undefined"&&DB&&DB[0]){
+              DB[0].egCut="MAX_TOKENS";try{store.set("docs",DB)}catch(e){};try{render()}catch(e){}
+            }
+          }catch(e){}
+        };
+        var r=_g.apply(this,arguments);
+        if(r&&typeof r.then==="function")return r.then(function(v){after();return v},function(e){after();throw e});
+        after();return r;
+      };
+    }
+  }catch(e){}
+})();
+/* ===== 24. affichage des deux avertissements (jamais bloquants) ===== */
+(function(){
+  try{
+    if(typeof window.ui_open!=="function")return;
+    var _o=window.ui_open;
+    function ar(){try{return typeof L8!=="undefined"&&L8==="ar"}catch(e){return false}}
+    function paper(){return document.getElementById("paper")||document.getElementById("main")}
+    function mk(txt,amber){
+      var d=document.createElement("div");d.className="egnote";
+      d.setAttribute("style","margin:6px 0 10px;padding:8px 10px;border-radius:10px;font-size:12px;line-height:1.4;"+
+        (amber?"border:1px solid #F0B429;background:#FFF8E6;color:#7A4E00":"border:1px solid #CBD5E1;background:#F1F5F9;color:#334155"));
+      d.textContent=txt;return d;
+    }
+    function notes(){
+      try{
+        var p=paper();if(!p)return;
+        var old=p.querySelectorAll(".egnote");for(var i=0;i<old.length;i++)old[i].parentNode.removeChild(old[i]);
+        var A=ar();
+        /* (b) coupe signalee par le fournisseur */
+        try{
+          var d=null,id=window.__egOpenId;
+          if(typeof DB!=="undefined")d=DB.filter(function(x){return x.id==id})[0];
+          if(d&&d.egCut==="MAX_TOKENS"){
+            p.insertBefore(mk(A?"\u062a\u0648\u0642\u0641 \u0627\u0644\u062c\u0648\u0627\u0628 \u0639\u0646\u062f \u062d\u062f \u0627\u0644\u0637\u0648\u0644 \u0644\u062f\u0649 \u0627\u0644\u0645\u0648\u0641\u0631 (MAX_TOKENS). \u0627\u0644\u0648\u062b\u064a\u0642\u0629 \u0642\u062f \u062a\u0643\u0648\u0646 \u063a\u064a\u0631 \u0643\u0627\u0645\u0644\u0629."
+              :"La réponse s'est arrêtée sur la limite de longueur du fournisseur (MAX_TOKENS). Le document peut être incomplet.",1),p.firstChild);
+          }
+        }catch(e){}
+        /* (a) une question renvoie a une figure, et cette figure a echoue dans le meme bloc.
+           Le bloc = le dernier titre (Exercice / Partie) avant la question. */
+        try{
+          var nodes=[],all=p.querySelectorAll("h1,h2,h3,h4,p,li,div.ctxbox,div.sec"),z;
+          for(z=0;z<all.length;z++)nodes.push(all[z]);
+          var blocks={},order=[],cur="__top";
+          order.push(cur);blocks[cur]={fail:[],ref:[]};
+          for(z=0;z<nodes.length;z++){
+            var el=nodes[z],t2=el.textContent||"";
+            if(/^H[1-4]$/.test(el.tagName)){cur="b"+z;order.push(cur);blocks[cur]={fail:[],ref:[]};continue}
+            if(!blocks[cur])blocks[cur]={fail:[],ref:[]};
+            if(/\[?Figure non reproduite\]?/i.test(t2)||/n[\u2019']a pas pu \u00eatre g\u00e9n\u00e9r/i.test(t2))blocks[cur].fail.push(el);
+            else if(/(ci-dessous|ci-contre|ci-dessus|figure\s*\d|figure ci|la figure|le sch[\u00e9e]ma|sch[\u00e9e]ma ci)/i.test(t2))blocks[cur].ref.push(el);
+          }
+          order.forEach(function(k){
+            var B=blocks[k];
+            if(!B||!B.fail.length||!B.ref.length)return;
+            var last=B.fail[B.fail.length-1];
+            var n2=mk(A?"\u0633\u0624\u0627\u0644 \u0645\u0631\u062a\u0628\u0637 \u0628\u0634\u0643\u0644 \u0644\u0645 \u064a\u064f\u0631\u0633\u0645: \u0631\u0627\u062c\u0639\u0647 \u0642\u0628\u0644 \u0627\u0644\u0637\u0628\u0639."
+              :"Question liée à une figure qui n'a pas pu être dessinée : à vérifier avant d'imprimer.",0);
+            if(last.parentNode===p)p.insertBefore(n2,last.nextSibling);else last.parentNode.appendChild(n2);
+          });
+        }catch(e){}
+      }catch(e){}
+    }
+    window.ui_open=function(id){
+      try{window.__egOpenId=id}catch(e){}
+      var r=_o.apply(this,arguments);
+      setTimeout(notes,80);setTimeout(notes,500);
+      return r;
+    };
+    window.egNotes=notes;
+  }catch(e){}
+})();
