@@ -70,7 +70,7 @@ jobs:
           cat edugen-mod-a.js edugen-mod-b.js > edugen-mod.js
           SHA=$(sha256sum edugen-mod.js | cut -d' ' -f1)
           echo "edugen-mod.js reconstruit : $SHA ($(stat -c%s edugen-mod.js) octets)"
-          if [ "$SHA" != "7ae63ed7f1ce1e8ef7ba2bc4b2c088d6f6e8a4cf766c06345d3e279e591a3783" ]; then
+          if [ "$SHA" != "b0a7f13d4b1562bc95e067d89728bf9e8f801cff32b193d129f1ccc09e91579f" ]; then
             echo "::error::Le module reconstruit ne correspond pas au module teste : $SHA"
             exit 1
           fi
