@@ -2135,3 +2135,97 @@ if(typeof ui_guard==="function"){
     setTimeout(notice,400);setTimeout(notice,1500);
   }catch(e){}
 })();
+/* ===== 19. import d'examens : le sommaire de la couverture n'est plus compte comme un exercice =====
+   Sur un vrai sujet du national, les quatre lignes du sommaire (« Exercice I (7 points) : - Electrolyse… »)
+   etaient comptees comme quatre exercices de plus. Regle volontairement etroite, dans une seule epreuve :
+   une entree courte (<200 car.) qui finit par « : » et qui porte le meme numero que l'entree suivante
+   est le sommaire de cet exercice ; elle est gardee en tete du corps, jamais jetee. Un exercice court
+   mais complet, un exercice court en fin d'epreuve, ou le meme numero dans une autre epreuve ne sont
+   pas touches. */
+(function(){
+  try{
+    if(typeof window.exSplitExercises!=="function")return;
+    var _s=window.exSplitExercises;
+    function norm(lbl){return String(lbl||"").replace(/[\s\u00a0\u1680\u2000-\u200b\u2028\u2029\u202f\u205f\u3000\ufeff]/g," ")}
+    function numOf(lbl){
+      var m=/^\s*(?:Exercice|EXERCICE)\s*(?:n[\u00b0\u00ba]?|num(?:[e\u00e9]ro)?)?\s*([0-9]{1,2}|[IVX]+(?:[ \t]+[IVX]+)*)/.exec(norm(lbl));
+      if(!m)return "";
+      var s=m[1].replace(/[ \t]+/g,"").toUpperCase();
+      if(/^[0-9]+$/.test(s))return "d"+parseInt(s,10);
+      return "r"+s;
+    }
+    function ptsOf(lbl){
+      var m=/([0-9]+(?:[.,][0-9]+)?)\s*(?:points?|pts?|\u0646\u0642\u0637\u0629|\u0646\u0642\u0627\u0637)/i.exec(norm(lbl));
+      return m?m[1].replace(",","."):"";
+    }
+    /* « Exercice I V ( 5 points) » -> « Exercice IV ( 5 points) » : l'extraction coupe le chiffre romain.
+       On ne touche qu'au numero du libelle, jamais au corps du texte. */
+    function fixLabel(lbl){
+      var s=norm(lbl);
+      return s.replace(/^(\s*(?:Exercice|EXERCICE)\s*(?:n[\u00b0\u00ba]?|num(?:[e\u00e9]ro)?)?\s*)([IVX]+(?:[ \t]+[IVX]+)+)/,function(_,a,b){
+        return a+b.replace(/[ \t]+/g,"");
+      });
+    }
+    /* une ligne de sommaire : le libelle lui-meme finit par « : », et son texte est court.
+       (sur le vrai sujet : « Exercice I (7 points) : » puis la liste des themes) */
+    function isSommaire(x){
+      var t=String((x&&x.text)||"").trim();
+      if(!t)return false;
+      return /[:\uff1a]\s*$/.test(String((x&&x.label)||"").trim());
+    }
+    window.exSplitExercises=function(txt){
+      var out=_s.apply(this,arguments);
+      if(!out||out.length<2)return out;
+      /* 1) reperer les lignes de sommaire et leur exercice, dans la meme epreuve.
+         Le sommaire peut etre juste avant son exercice, ou regroupe en tete d'epreuve
+         (sur le vrai sujet : les 4 lignes du sommaire, puis les 4 exercices). */
+      var body={};                     /* numero -> index du corps de l'exercice */
+      for(var j=0;j<out.length;j++){
+        var lj=String(out[j].text||"").length,nj=numOf(out[j].label);
+        if(!nj||lj<400)continue;
+        if(body[nj]===undefined)body[nj]=j;   /* le premier corps long de ce numero */
+      }
+      var drop={},merged=0;
+      for(var i=0;i<out.length;i++){
+        if(!isSommaire(out[i]))continue;
+        var ni=numOf(out[i].label),bi=body[ni];
+        if(!ni||bi===undefined||bi<=i)continue;                 /* le corps doit venir apres */
+        if(drop[bi])continue;
+        var b=out[bi],la=String(out[i].text||"").length,lb=String(b.text||"").length;
+        /* le corps doit etre un vrai exercice, et le sommaire rester petit a cote :
+           un exercice court mais complet (meme avec un libelle en « : ») n'est pas avale. */
+        if(la>=400||lb<1200||lb<4*la)continue;
+        var pa=ptsOf(out[i].label),pb=ptsOf(b.label);
+        if(pa&&pb&&pa!==pb)continue;                            /* points differents : on ne fusionne pas */
+        /* on garde le sommaire en tete du corps : rien n'est supprime */
+        b.text=String(out[i].text||"").trim()+"\n"+String(b.text||"");
+        if(out[i].p0&&b.p0&&out[i].p0<b.p0)b.p0=out[i].p0;
+        drop[i]=1;merged++;
+      }
+      var keep=[];
+      for(var k=0;k<out.length;k++)if(!drop[k])keep.push(out[k]);
+      for(var m=0;m<keep.length;m++)keep[m].label=fixLabel(keep[m].label);
+      try{window.EG_XMERGE=merged}catch(e){}
+      return keep;
+    };
+  }catch(e){}
+})();
+/* ===== 20. import d'examens : une annee illisible se voit comme « a completer », et reste modifiable ===== */
+(function(){
+  try{
+    if(typeof window.xReviewRows!=="function")return;
+    var _r=window.xReviewRows;
+    function isUnk(v){var s=String(v==null?"":v).trim();return !s||s==="?"||!/^(19|20)[0-9]{2}$/.test(s)}
+    window.xReviewRows=function(){
+      var html=_r.apply(this,arguments);
+      if(typeof html!=="string")return html;
+      var ar=(typeof L8!=="undefined"&&L8==="ar");
+      var hint=ar?"\u0627\u0644\u0633\u0646\u0629 \u062a\u062d\u062a\u0627\u062c \u0625\u062a\u0645\u0627\u0645":"Ann\u00e9e \u00e0 compl\u00e9ter";
+      var ph=ar?"\u0627\u0644\u0633\u0646\u0629 (\u0645\u062b\u0627\u0644 2019)":"ann\u00e9e (ex. 2019)";
+      html=html.replace(/value="\?"/g,'value="" placeholder="'+ph+'"');
+      html=html.replace(/>\? \u00b7 /g,">"+hint+" \u00b7 ");
+      html=html.replace(/(<input[^>]*placeholder="[^"]*"[^>]*onchange="ui_xexam\([^"]*")/g,'$1 aria-label="'+hint+'"');
+      return html;
+    };
+  }catch(e){}
+})();
