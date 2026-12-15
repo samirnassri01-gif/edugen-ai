@@ -2137,6 +2137,7 @@ const pl=progOf(ctx.level,ctx.stream);
 if(ctx.theme)s+=`Th\u00e8me pr\u00e9cis\u00e9 par l'enseignant (\u00e0 couvrir en priorit\u00e9) : ${ctx.theme}.\n`;
 if(pl)s+=`Programme officiel du niveau ${ctx.level} — ${ctx.stream} (liste complète des leçons) : ${pl.join(" ; ")}.\nRÈGLE PROGRAMME STRICTE : le document doit rester dans les notions de la leçon demandée telles qu'enseignées à CE niveau et cette filière. Aucune notion d'un autre niveau ou d'une autre leçon (${FORBID[ctx.level]||"respecte le programme de ce niveau"}). Si une notion utile dépasse le programme, signale-la explicitement « Complément (hors programme) ». Si la leçon demandée ne figure pas dans la liste ci-dessus, termine par une section « Points à vérifier par l'enseignant » disant qu'elle semble appartenir à un autre niveau.\n`;
 if(kind=="serie")s+=`Nombre d'exercices exigé : ${ctx.exn||3}.\n`;if(kind=="eval"){const en=ctx.evalN||3,ed=ctx.evalDur||2,ef=ctx.evalDiff||"std";const ep=[];if(en!=3)ep.push("nombre total d'exercices : "+en+" (dont le problème de synthèse en dernier)");if(ed!=2)ep.push("durée : "+(ed==1.5?"1 h 30":String(ed).replace(".",",")+" h"));if(ef!="std")ep.push("difficulté : "+(ef=="easy"?"facile":ef=="med"?"moyenne":"difficile"));if(ep.length)s+="CONSIGNE PRIORITAIRE pour ce devoir (elle remplace le format indiqué ci-dessous) : "+ep.join(" ; ")+".\n";}
+s+="DIVISIONS : dans une application num\u00e9rique, n\u2019\u00e9cris jamais une division sans parenth\u00e8ses (0,5/90+10 se lit 0,5/90 + 10). \u00c9cris-la en LaTeX (\\frac{0{,}5}{90+10}) ou avec des parenth\u00e8ses explicites (0,5/(90+10)). Cela vaut pour toutes les applications num\u00e9riques, pas seulement pour la formule.\n";
 s+="SYMBOLES : \u00e9cris chaque symbole de la banque tel quel. Un indice de plusieurs lettres va entre accolades (U_{c0}, P_{BL}, U_{AM}), jamais coll\u00e9 apr\u00e8s la lettre. N'utilise jamais un nom de grandeur comme symbole (pas de p_{eau}, pas de m_recycl\u00e9) : prends le symbole de la banque (m pour une masse, p pour une pression, U pour une tension) et mets le corps en indice, entre accolades. Respecte la CASSE de la banque : la pression s\u00e9crit P (jamais p), le poids P, la puissance P, la tension U, l\u2019intensit\u00e9 I, la masse m. Une minuscule n\u2019est jamais une majuscule : p est la quantit\u00e9 de mouvement, u la tension instantan\u00e9e, i l\u2019intensit\u00e9 instantan\u00e9e.\n";
 if(ctx.figVals&&Object.keys(ctx.figVals).length)s+=figValsText(ctx.figVals);
 if(kind=="resume"&&ctx.style&&(ctx.style.txt||(ctx.style.imgs&&ctx.style.imgs.length))){s+=`STYLE DE RÉFÉRENCE (fourni par l'utilisateur) : l'utilisateur joint un résumé dont il aime le style. Imite UNIQUEMENT le style : ton, niveau de langue, façon d'expliquer, types d'analogies et d'exemples, rythme des explications. Le sujet, les notions, les valeurs et les exemples précis viennent de la leçon demandée ci-dessus, JAMAIS de cet exemple. INTERDIT absolu : copier ou paraphraser ses phrases, ses valeurs numériques, ses exemples ; le mentionner ou citer son auteur dans le document.\n`;
@@ -3989,7 +3990,12 @@ const MX=15,MY=15,CW=180,CH=267,pxPerMm=680/CW,pageCss=CH*pxPerMm;
 const pages=[];let pos=0;
 const listG=[];cl.querySelectorAll("ol").forEach(function(oe){const r=oe.getBoundingClientRect();const n=oe.querySelectorAll("li").length;if(n&&n<=6)listG.push([r.top-top0,r.bottom-top0])});
 while(pos<H-1){const lim=pos+pageCss;let end=lim;
-if(H<=lim)end=H;else{const ok=cand.filter(t=>t>pos+pageCss*0.45&&t<=lim);if(ok.length)end=ok[ok.length-1]}
+if(H<=lim)end=H;else{const ok=cand.filter(t=>t>pos+pageCss*0.45&&t<=lim);if(ok.length)end=ok[ok.length-1];
+else{/* aucun point de coupe dans le dernier 55% : on recule jusqu'au dernier point de coupe,
+        puis jusqu'au haut de la derniere ligne de texte, plutot que de trancher une ligne en deux. */
+const back=cand.filter(t=>t<=lim&&t>pos+40);if(back.length)end=back[back.length-1];
+else{let bt=null;for(const L3 of lines){if(L3[0]<=lim&&L3[0]>pos+40)bt=L3[0]}
+if(bt!==null&&bt>pos+20)end=bt}}}
 if(end<H-1){const e2=fixEnd(end,pos);if(e2>pos+pageCss*0.3)end=e2}
 const nc=noCut.find(r=>end>r[0]+1&&end<r[1]-1);if(nc&&nc[0]-pos>pageCss*0.2)end=nc[0]-1;
 const lg=listG.find(r=>end>r[0]+1&&end<r[1]-1);if(lg&&lg[0]-pos>pageCss*0.1)end=lg[0]-1;
