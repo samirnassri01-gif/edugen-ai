@@ -2633,3 +2633,47 @@ if(typeof ui_guard==="function"){
     };
   }
 })();
+
+/* ---------- 8. le repère du corrigé : une ligne à lui, espaces et casse libres ----------
+   Un corrigé scanné écrit « === CORRECTION === » ou « =======CORRECTION======= » ne partageait
+   pas la série : tout restait dans l'énoncé et le corrigé sortait vide. On lit le repère sur une
+   ligne entière, avec des espaces autour des mots et au moins trois « = », puis on le remet sous
+   la forme que le reste de l'application attend. Aucun contenu n'est déplacé ni supprimé. */
+(function(){
+  var RX=/^[ \t]*=+[ \t]*CORRECTION[ \t]*=+[ \t]*$/gim;
+  function egNormCor(md){
+    var s=String(md||"");
+    if(!/correction/i.test(s))return s;
+    return s.replace(RX,"===CORRECTION===");
+  }
+  try{window.egNormCor=egNormCor}catch(e){}
+  if(typeof serieParts==="function"){
+    var _sp=serieParts;
+    serieParts=function(d){
+      try{
+        if(d&&typeof d.md==="string"){
+          var n=egNormCor(d.md);
+          if(n!==d.md){var c={};for(var k in d)c[k]=d[k];c.md=n;d=c}
+        }
+      }catch(e){}
+      return _sp.apply(this,arguments);
+    };
+  }
+  if(typeof docPdfBlob==="function"){
+    var _dpb2=docPdfBlob;
+    docPdfBlob=async function(d,frame,imgs){
+      try{
+        var t=String((d&&d.title)||"");
+        var sp=(typeof serieParts==="function")?serieParts(d):null;
+        if(sp&&/corrig/i.test(t)){
+          var L=function(x){return String(x||"").replace(/[^0-9A-Za-z\u00C0-\u024F]/g,"").length};
+          if(L(sp.co)<40&&L(sp.ex)>=40){
+            alert("Ce document s'appelle « Corrigé » mais il ne contient pas de corrigé : le PDF n'aurait que l'énoncé.\n\nCe qu'il faut faire : vérifiez que le texte importé contient bien la partie corrigé, ou exportez-le comme une série d'exercices (sans « Corrigé » dans le titre).");
+            throw new Error("corrigé vide : export annulé");
+          }
+        }
+      }catch(e){if(e&&/corrigé vide/.test(String(e.message)))throw e}
+      return _dpb2.apply(this,arguments);
+    };
+  }
+})();
