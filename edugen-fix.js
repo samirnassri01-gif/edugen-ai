@@ -1778,7 +1778,7 @@ if(typeof ui_guard==="function"){
           if(dbu===dA&&(ua===bu||SCALE[ua]===bu||SCALE[bu]===ua))fits=true;
         });
         var same=(ua===bankUnit)||(SCALE[ua]===bankUnit)||(SCALE[bankUnit]===ua);
-        if(!fits&&(dA!==dB||!same)){
+        if(!fits&&dA!==dB){   /* seule une dimension differente parle : meme dimension = meme grandeur */
           var key=sym+"|"+unit;
           if(seen[key])continue;seen[key]=1;
           var disp=String(unit).replace(/\^2/g,"\u00b2").replace(/\^3/g,"\u00b3");out.push({k:"unite",m:sym+" = "+val+" "+disp+" : pour « "+rows[0][3]+" », l’unité attendue est "+bankUnit+"."});
