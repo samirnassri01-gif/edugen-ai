@@ -2048,7 +2048,10 @@ if(typeof ui_guard==="function"){
     }
     function fix(){try{fixTabs()}catch(e){}try{fixStreams()}catch(e){}}
     var st=document.createElement("style");
-    st.textContent="#tabs{scroll-snap-type:x proximity}#tabs button{flex:0 0 auto;width:88px;min-width:88px;max-width:88px;padding:6px 4px;scroll-snap-align:start;overflow:hidden}#tabs button .lbl{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25}";
+    st.textContent="#tabs{scroll-snap-type:x proximity}#tabs button{flex:0 0 auto;width:88px;min-width:88px;max-width:88px;padding:6px 4px;scroll-snap-align:start;overflow:hidden}#tabs button .lbl{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25}"
+      /* petits telephones : le selecteur de langue et les rangees a deux champs debordaient de la page */
+      +".seg{max-width:100%;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}.seg::-webkit-scrollbar{display:none}.seg button{flex:0 0 auto}"
+      +"@media (max-width:400px){#main div[style*=\"display:flex\"][style*=\"gap:8px\"]>div{min-width:0}#main div[style*=\"display:flex\"][style*=\"gap:8px\"]>div>input{min-width:0;width:100%;box-sizing:border-box}#main div[style*=\"display:flex\"][style*=\"gap:8px\"]>input{min-width:0}#main input[type=date]{font-size:13px;padding-inline:8px}}";
     (document.head||document.documentElement).appendChild(st);
     try{
       if(typeof window.render==="function"){
