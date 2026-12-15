@@ -599,7 +599,16 @@ if(typeof ensureFigs==="function"){
         var bl=src.split(/\n{2,}/);
         for(var bi=0;bi<bl.length;bi++){
           if(/figure\s*\d|figure\s*ci-/i.test(bl[bi])&&/courbe/i.test(bl[bi])){
-            bl.splice(bi+1,0,"[Figure : courbe pH = f(V_B) au cours du dosage]");
+            /* la description vient de la question elle-meme : plus jamais de figure de chimie
+               ecrite en dur dans un exercice d'electricite. Si rien ne correspond dans la
+               bibliotheque, on pose le marqueur honnete « figure non reproduite ». */
+            var desc=String((bl[bi].match(/courbe[^.\n]{0,80}/i)||["courbe"])[0]).replace(/\s+/g," ").trim();
+            /* une figure n'est proposee que si la question nomme vraiment un sujet de la
+               bibliotheque (pH, dosage, plan incline, pendule...). « la courbe de la tension
+               u_C(t) » ne doit pas devenir une courbe de pH. Sinon : marqueur honnete. */
+            var spec=/\bpH\b|dosage|titrage|burette|conductim|chromatograph|filtration|d[ée]cantation|distillation|extraction|tableau\s*p[ée]riodique|mendele|chute\s*libre|plan\s*inclin|pendule|ressort|projectile|sinuso[iï]d|d[ée]croissance|niveaux\s*d|ombre|p[ée]nombre|verrerie|pile\b/i.test(desc);
+            var lib=null;try{lib=(typeof figLibFor==="function")?figLibFor(desc):null}catch(e){}
+            bl.splice(bi+1,0,(spec&&lib)?"[Figure : "+desc+"]":"[Figure non reproduite]");
             src=bl.join("\n\n");break;
           }
         }
@@ -802,21 +811,33 @@ function egCoherence(md){
         }
       });
     });
-    /* 8. une question qui redemande une grandeur déjà donnée dans les données */
-    var given=[],seenG={},mG;
+    /* 8. une question qui redemande une grandeur deja donnee — dans le MEME exercice seulement.
+       Avant, les donnees etaient lues dans tout le document : un E = 10 V de l'exercice 2
+       faisait signaler la question 1-4-1 de l'exercice 1, qui doit justement lire E sur la
+       courbe. Une vraie contradiction (valeur donnee dans l'enonce de l'exercice, puis
+       redemandee) continue d'etre signalee. */
     var reG=/([A-Za-z][A-Za-z0-9]*(?:_\{[^}]{1,14}\}|_[A-Za-z0-9]{1,6})?)\s*=\s*(-?[0-9][0-9.,]*(?:\s*[×xX*]\s*10\s*\^?\s*\{?\s*-?\d+\s*\}?)?(?:\s*\^\s*\{?\s*-?\d+\s*\}?)?)/g;
-    /* une donnée peut être écrite après la première question : on lit tout le document */
-    while((mG=reG.exec(t))){
-      var sym=String(mG[1]).replace(/[{}]/g,""),val=String(mG[2]).replace(/\s+/g,"");
-      if(seenG[sym.toLowerCase()])continue;
-      seenG[sym.toLowerCase()]=1;given.push([sym,val]);
-    }
-    if(given.length){
-      var reVerb=/(calculer|d[ée]terminer|donner|trouver|d[ée]duire)/i;
-      q.forEach(function(item){
+    var reVerb=/(calculer|d[ée]terminer|donner|trouver|d[ée]duire)/i;
+    var blocks=t.split(/\n(?=\s*#{0,4}\s*Exercice\s*\d)/i);
+    blocks.forEach(function(blk){
+      var blines=String(blk).split(/\r?\n/),bq=[],bstmt="",bcur=null,b;
+      for(b=0;b<blines.length;b++){
+        var bl2=blines[b];
+        if(/^\s*\d+-\d+/.test(bl2)){ if(bcur)bq.push(bcur); bcur={lab:(bl2.match(/^\s*(\d+-\d+(?:-\d+)*)/)||["",""])[1],txt:bl2}; continue }
+        if(bcur)bcur.txt+=" "+bl2; else bstmt+=" "+bl2;
+      }
+      if(bcur)bq.push(bcur);
+      if(!bq.length)return;
+      var given=[],seenG={},mG;
+      while((mG=reG.exec(bstmt))){
+        var sym=String(mG[1]).replace(/[{}]/g,""),val=String(mG[2]).replace(/\s+/g,"");
+        if(seenG[sym.toLowerCase()])continue;
+        seenG[sym.toLowerCase()]=1;given.push([sym,val]);
+      }
+      if(!given.length)return;
+      bq.forEach(function(item){
         if(!reVerb.test(item.txt))return;
-        /* « exprimer … en fonction de CA » n'est pas demander de calculer CA */
-        if(/exprimer|en fonction de|montrer que|v[ée]rifier que|justifier/i.test(item.txt))return;
+        if(/exprimer|expression|en fonction de|montrer que|v[ée]rifier que|justifier/i.test(item.txt))return;
         for(var g2=0;g2<given.length;g2++){
           var sy=given[g2][0],vl=given[g2][1];
           var esc=sy.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
@@ -828,7 +849,7 @@ function egCoherence(md){
           }
         }
       });
-    }
+    });
   }catch(e){}
   return out;
 }
@@ -2226,6 +2247,93 @@ if(typeof ui_guard==="function"){
       html=html.replace(/>\? \u00b7 /g,">"+hint+" \u00b7 ");
       html=html.replace(/(<input[^>]*placeholder="[^"]*"[^>]*onchange="ui_xexam\([^"]*")/g,'$1 aria-label="'+hint+'"');
       return html;
+    };
+  }catch(e){}
+})();
+/* ===== 21. figures : plus de consigne brute dans le document, et \implies connu =====
+   (a) quand le modele demande une figure que la bibliotheque ne sait pas dessiner, le bloc
+       de code restait dans le texte et le professeur lisait « fig graph: 0..5 ; ... ».
+       On consomme le bloc et on laisse le marqueur honnete. (b) \implies est une commande
+       LaTeX valide : elle ne doit plus declencher un avertissement. */
+(function(){
+  try{
+    if(typeof window.figExtract==="function"){
+      var _fe=window.figExtract;
+      window.figExtract=function(md){
+        var r=_fe.apply(this,arguments);
+        try{
+          if(r&&typeof r.md==="string"){
+            r.md=r.md.replace(/```(?:fig|svg)[ \t]*[^\n]*\r?\n[\s\S]*?```/g,"\n\n[Figure non reproduite]\n\n");
+          }
+        }catch(e){}
+        return r;
+      };
+    }
+  }catch(e){}
+  try{
+    if(typeof KWHITE!=="undefined"&&KWHITE){
+      ["implies","impliedby","iff","to","mapsto","times","cdot","approx","neq","leq","geq","overrightarrow","vec","text","mathrm","left","right"].forEach(function(c){
+        try{if(!KWHITE[c])KWHITE[c]=1}catch(e){}
+      });
+    }
+  }catch(e){}
+})();
+/* ===== 22. choix de figure : seulement sur une description courte =====
+   L'application appelait le choix de figure sur des paragraphes entiers : le premier mot-cle
+   rencontre (« tension », « courbe ») suffisait a poser une paillasse de dosage dans un
+   exercice d'electricite. Une figure ne se choisit que sur une description courte et explicite. */
+(function(){
+  try{
+    if(typeof window.figLibFor!=="function")return;
+    var _f=window.figLibFor;
+    window.figLibFor=function(d){
+      var t=String(d==null?"":d).replace(/\s+/g," ").trim();
+      if(t.length>120)return null;
+      return _f.apply(this,arguments);
+    };
+  }catch(e){}
+})();
+/* ===== 22b. consigne de figure restee en texte : on la retire =====
+   Quand le modele ecrit une figure libre, la consigne (« fig graph: 0..5 ; ... ») arrivait
+   jusqu'au document, en clair, au milieu de l'enonce. On la remplace par le marqueur honnete,
+   sans toucher au texte des questions. */
+(function(){
+  try{
+    if(typeof window.ensureFigs!=="function")return;
+    var _e=window.ensureFigs;
+    window.ensureFigs=function(md){
+      var t=_e.apply(this,arguments);
+      try{
+        t=String(t).replace(/(^|\n)[ \t]*fig[ \t]+(graph|circuit|loop|forces|curve|axes|schema|sch\u00e9ma)\b[^\n]*/gi,"\n\n[Figure non reproduite]\n\n");
+        t=String(t).replace(/(^|\n)[ \t]*```(?:fig|svg)[ \t]*[^\n]*\n[\s\S]*?```/g,"\n\n[Figure non reproduite]\n\n");
+      }catch(e){}
+      return t;
+    };
+  }catch(e){}
+})();
+/* ===== 22c. la consigne de figure ne doit pas s'afficher dans le document ouvert =====
+   L'ecran du document rend le markdown enregistre ; un bloc de figure non dessinable y
+   apparaissait en clair (« fig graph: 0..5 ; ... »). On nettoie a l'ouverture, sans jamais
+   toucher au texte des questions. */
+(function(){
+  try{
+    if(typeof window.ui_open!=="function")return;
+    var _o=window.ui_open;
+    var clean=function(md){
+      var t=String(md||"");
+      t=t.replace(/```(?:fig|svg)[ \t]*[^\n]*\r?\n[\s\S]*?```/g,"\n\n[Figure non reproduite]\n\n");
+      t=t.replace(/(^|\n)[ \t]*fig[ \t]+(graph|circuit|loop|forces|curve|axes|schema|sch\u00e9ma)\b[^\n]*/gi,"\n\n[Figure non reproduite]\n\n");
+      return t;
+    };
+    window.ui_open=function(id){
+      try{
+        var d=(typeof DB!=="undefined")?DB.find(function(x){return x.id==id}):null;
+        if(d&&typeof d.md==="string"){
+          var n=clean(d.md);
+          if(n!==d.md){d.md=n;try{store.set("docs",DB)}catch(e){}}
+        }
+      }catch(e){}
+      return _o.apply(this,arguments);
     };
   }catch(e){}
 })();
