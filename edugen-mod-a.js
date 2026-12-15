@@ -2340,6 +2340,16 @@ function pptSlides(d){
       });
     }
   }catch(e){}
+  /* un énoncé importé découpe ses exercices en sections « Exercice N : … ». Dans ce cas,
+     une ligne « 1- question » est une question de l'exercice, pas un titre de partie :
+     sans cela, chaque question ouvrait une diapo et le premier exercice n'en avait aucune.
+     On la remet sous la forme d'un élément numéroté, que le planificateur range sous son exercice.
+     Le numéro est conservé (« 1. » au lieu de « 1- »), le texte n'est pas touché. */
+  let _exSec=false;
+  try{_exSec=/(^|\n)\s*#{1,4}\s*Exercice\s*0?\d/.test(body)}catch(e){}
+  if(_exSec){
+    try{body=body.replace(/^(\s*)(\d+)-[ \t]+(?=[^\d\s])/gm,"$1$2. ")}catch(e){}
+  }
   const B=pptBlocks(body);
   const slides=[];
   let cur=null,pendingImg=null,leadImg=null;
