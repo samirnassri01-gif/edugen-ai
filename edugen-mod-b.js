@@ -2118,7 +2118,7 @@ try{
         o1+='<path d="M'+(x-0.03)+' 0.88 L'+(x+0.03)+' 0.88 L'+(x+0.012)+' 1.02 L'+(x-0.012)+' 1.02 Z" fill="'+INK+'" stroke="none"/>';
         /* les gouttes : trois, qui tombent pendant la lecture */
         for(var i=0;i<3;i++){
-          var t0=i*0.18,pr=Math.max(0,Math.min(1,(T-t0)/0.45));
+          var t0=i*0.55,pr=Math.max(0,Math.min(1,(T-t0)/1.05));   /* trois gouttes étalées : la chute se lit au projecteur */
           if(pr<=0||pr>=1)continue;
           var gy=1.06+pr*0.62;
           o1+='<circle cx="'+x+'" cy="'+gy.toFixed(3)+'" r="0.035" fill="'+ACC+'"/>';
