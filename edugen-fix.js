@@ -2063,3 +2063,75 @@ if(typeof ui_guard==="function"){
     setTimeout(fix,300);setTimeout(fix,1200);setTimeout(fix,2500);
   }catch(e){}
 })();
+/* ===== 18. import d'examens : dire clairement quel fichier a produit les resultats =====
+   Un import qui echoue laissait l'ancienne liste a l'ecran, sans dire d'ou elle venait.
+   On ne supprime rien : on nomme le fichier lu, et on signale l'echec au-dessus. */
+(function(){
+  try{
+    if(typeof window.ui_xpdf!=="function")return;
+    window.EG_XFAIL=null;
+    var _x=window.ui_xpdf;
+    window.ui_xpdf=function(inp){
+      var f=inp&&inp.files&&inp.files[0],name=f?String(f.name||""):"";
+      var msgs=[],_t=window.toast;
+      try{window.toast=function(m){msgs.push(String(m));return _t.apply(this,arguments)}}catch(e){}
+      var done=function(){
+        try{window.toast=_t}catch(e){}
+        var fails=[];
+        try{fails=[t("x_none"),t("pst_pdf_err")]}catch(e){}
+        var bad=msgs.some(function(m){return fails.indexOf(m)>=0});
+
+        var src=(typeof XSRC!=="undefined")?XSRC:"";
+        if(bad&&name)window.EG_XFAIL={file:name,prev:src};
+        else if(!bad)window.EG_XFAIL=null;
+        try{render()}catch(e){}
+      };
+      var r;
+      try{r=_x.apply(this,arguments)}catch(e){done();throw e}
+      if(r&&typeof r.then==="function")return r.then(function(v){done();return v},function(e){done();throw e});
+      done();return r;
+    };
+    function esc2(x){try{return esc(x)}catch(e){return String(x).replace(/[<>&]/g,function(c){return {"<":"&lt;",">":"&gt;","&":"&amp;"}[c]})}}
+    function notice(){
+      try{
+        if(typeof PG==="undefined"||PG!=="exam")return;
+        var main=document.getElementById("main");if(!main)return;
+        var old=document.getElementById("eg_xnote");if(old&&old.parentNode)old.parentNode.removeChild(old);
+        var ar=(typeof L8!=="undefined"&&L8==="ar");
+        var src=(typeof XSRC!=="undefined")?XSRC:"";
+        var fail=window.EG_XFAIL;
+        var box=document.createElement("div");box.id="eg_xnote";
+        var html="";
+        if(fail&&fail.file){
+          box.setAttribute("style","margin:12px 0;padding:12px 14px;border:1px solid #F0B429;background:#FFF8E6;border-radius:12px;font-size:14px;line-height:1.45;color:#7A4E00");
+          var f=esc2(fail.file);
+          if(src&&fail.prev){
+            html=ar
+              ? "\u0644\u0645 \u064a\u064f\u0642\u0631\u064e\u0623 \u0627\u0644\u0645\u0644\u0641 \u00ab "+f+" \u00bb : \u0644\u0627 \u064a\u0648\u062c\u062f \u0641\u064a\u0647 \u0639\u0646\u0648\u0627\u0646 \u0627\u0645\u062a\u062d\u0627\u0646 \u0648\u0637\u0646\u064a. \u0627\u0644\u0646\u062a\u0627\u0626\u062c \u062a\u062d\u062a \u0645\u0646 \u0627\u0644\u0627\u0633\u062a\u064a\u0631\u0627\u062f \u0627\u0644\u0633\u0627\u0628\u0642 (\u00ab "+esc2(src)+" \u00bb) \u0648\u0644\u0645 \u062a\u064f\u0633\u062a\u0628\u062f\u0644."
+              : "Le fichier \u00ab "+f+" \u00bb n\u2019a pas pu \u00eatre lu : aucun en-t\u00eate d\u2019examen national d\u00e9tect\u00e9. Les r\u00e9sultats ci-dessous viennent de l\u2019import pr\u00e9c\u00e9dent (\u00ab "+esc2(src)+" \u00bb) et n\u2019ont pas \u00e9t\u00e9 remplac\u00e9s.";
+          }else{
+            html=ar
+              ? "\u0644\u0645 \u064a\u064f\u0642\u0631\u064e\u0623 \u0627\u0644\u0645\u0644\u0641 \u00ab "+f+" \u00bb : \u0644\u0627 \u064a\u0648\u062c\u062f \u0641\u064a\u0647 \u0639\u0646\u0648\u0627\u0646 \u0627\u0645\u062a\u062d\u0627\u0646 \u0648\u0637\u0646\u064a. \u0644\u0645 \u064a\u064f\u0633\u062a\u0648\u0631\u062f \u0623\u064a \u0634\u064a\u0621."
+              : "Le fichier \u00ab "+f+" \u00bb n\u2019a pas pu \u00eatre lu : aucun en-t\u00eate d\u2019examen national d\u00e9tect\u00e9. Aucun r\u00e9sultat n\u2019a \u00e9t\u00e9 import\u00e9.";
+          }
+        }else if(src){
+          box.setAttribute("style","margin:10px 0 0;font-size:12.5px;color:var(--mu)");
+          html=(ar?"\u0627\u0644\u0645\u0635\u062f\u0631 : \u00ab ":"Source : \u00ab ")+esc2(src)+" \u00bb";
+        }
+        if(!html)return;
+        box.innerHTML=html;
+        var h1=main.querySelector("h1");
+        if(h1&&h1.parentNode===main)main.insertBefore(box,h1.nextSibling);else main.insertBefore(box,main.firstChild);
+      }catch(e){}
+    }
+    window.egExamNotice=notice;
+    try{
+      if(typeof window.render==="function"){
+        var _r=window.render;
+        window.render=function(){var x=_r.apply(this,arguments);setTimeout(notice,0);return x;};
+      }
+    }catch(e){}
+    document.addEventListener("DOMContentLoaded",notice);
+    setTimeout(notice,400);setTimeout(notice,1500);
+  }catch(e){}
+})();
