@@ -1713,6 +1713,26 @@ try{
   function rdLabel(s){return esc2(s).replace(/&lt;(\/?sub)&gt;/g,"<$1>")}
 
   /* --- les scènes : une par expérience, chacune avec ses curseurs --- */
+  /* le sens du courant : quatre flèches et des charges qui avancent le long du fil */
+  function anFlow(x0,y0,x1,y1,tt,op){
+    op=(op==null?1:op);
+    var w=x1-x0,h=y1-y0,L=2*(w+h),o="",ah=0.072;
+    var ax1=x0+0.25*w,bx1=x0+0.75*w,ay1=y0+0.35*h,by1=y0+0.65*h;
+    o+='<path d="M'+(ax1-ah).toFixed(3)+' '+(y0-ah*0.8).toFixed(3)+' L'+(ax1+ah).toFixed(3)+' '+y0+' L'+(ax1-ah).toFixed(3)+' '+(y0+ah*0.8).toFixed(3)+' Z" fill="'+ACC+'" opacity="'+op+'"/>';
+    o+='<path d="M'+(x1-ah*0.8).toFixed(3)+' '+(ay1-ah).toFixed(3)+' L'+x1+' '+(ay1+ah).toFixed(3)+' L'+(x1+ah*0.8).toFixed(3)+' '+(ay1-ah).toFixed(3)+' Z" fill="'+ACC+'" opacity="'+op+'"/>';
+    o+='<path d="M'+(bx1+ah).toFixed(3)+' '+(y1-ah*0.8).toFixed(3)+' L'+(bx1-ah).toFixed(3)+' '+y1+' L'+(bx1+ah).toFixed(3)+' '+(y1+ah*0.8).toFixed(3)+' Z" fill="'+ACC+'" opacity="'+op+'"/>';
+    o+='<path d="M'+(x0-ah*0.8).toFixed(3)+' '+(by1+ah).toFixed(3)+' L'+x0+' '+(by1-ah).toFixed(3)+' L'+(x0+ah*0.8).toFixed(3)+' '+(by1+ah).toFixed(3)+' Z" fill="'+ACC+'" opacity="'+op+'"/>';
+    var ph=(((tt||0)*0.45)%1+1)%1,n=8;
+    for(var i=0;i<n;i++){
+      var dd=((i/n)+ph)%1*L,px,py;
+      if(dd<w){px=x0+dd;py=y0}
+      else if(dd<w+h){px=x1;py=y0+(dd-w)}
+      else if(dd<2*w+h){px=x1-(dd-w-h);py=y1}
+      else {px=x0;py=y1-(dd-2*w-h)}
+      o+='<circle cx="'+px.toFixed(3)+'" cy="'+py.toFixed(3)+'" r="0.030" fill="'+ACC+'" opacity="'+op+'"/>';
+    }
+    return o;
+  }
   var SCENES={
     chute:{fr:"Chute libre",ar:"السقوط الحر",fam:"mecanique",
       sliders:[{k:"h",fr:"Hauteur",ar:"الارتفاع",min:0.5,max:5,step:0.1,val:2,unit:"m"},
@@ -1921,6 +1941,7 @@ try{
         var cw=0.30*n,cl=xm-cw/2;
         o+='<line x1="'+x0+'" y1="'+y1+'" x2="'+cl.toFixed(3)+'" y2="'+y1+'" stroke="'+INK+'" stroke-width="'+lw+'"/>';
         o+='<line x1="'+(cl+cw).toFixed(3)+'" y1="'+y1+'" x2="'+x1+'" y2="'+y1+'" stroke="'+INK+'" stroke-width="'+lw+'"/>';
+        o+=anFlow(x0,y0,x1,y1,tt,ramp);
         /* les piles, en serie, sur le fil du bas : la plaque longue est le pole plus */
         for(var c=0;c<n;c++){
           var px=cl+c*0.30;
@@ -2189,6 +2210,7 @@ try{
         var br=Math.max(0,Math.min(1,P/10))*ramp;            /* la lampe s'allume avec la puissance dissipée */
         var x0=0.45,y0=1.00,x1=3.15,y1=2.90,o="";
         o+='<rect x="'+x0+'" y="'+y0+'" width="'+(x1-x0).toFixed(2)+'" height="'+(y1-y0).toFixed(2)+'" fill="none" stroke="'+INK+'" stroke-width="0.02"/>';
+        o+=anFlow(x0,y0,x1,y1,tt,ramp);
         /* la pile, sur le côté gauche : la plaque longue est le pôle plus */
         o+='<rect x="'+(x0-0.07).toFixed(2)+'" y="1.84" width="0.14" height="0.26" fill="#fff" stroke="none"/>';
         o+='<line x1="'+(x0-0.15).toFixed(2)+'" y1="1.88" x2="'+(x0+0.15).toFixed(2)+'" y2="1.88" stroke="'+INK+'" stroke-width="0.025"/>';
@@ -2213,6 +2235,74 @@ try{
         return o;
       }},
     /* --- circuit RC : charge et decharge d'un condensateur, instrument de cours --- */
+    /* --- gaz comprimé : le piston descend, le mercure monte dans la branche ouverte --- */
+    piston:{fr:"Gaz comprimé (piston)",ar:"غاز مضغوط (مكبس)",fam:"pression",
+      match:/piston|seringue|pression d.?un gaz|manom[eè]tre|compression d.?un gaz|loi de boyle|mariotte/,
+      sliders:[{k:"f",fr:"Compression",ar:"الانضغاط",min:1,max:3,step:0.25,val:2,unit:"×"}],
+      read:function(p){
+        var u=Math.max(0,Math.min(1,(p.f-1)/2));
+        var V=100*(1-0.5*u),P=1.0*100/V,d=0.35*u;
+        return [["V (mL)",V.toFixed(0)],
+                ["P (bar)",P.toFixed(2)],
+                ["dénivellation (cm)",(d*10).toFixed(1)]];
+      },
+      draw:function(p,tt){
+        /* u va de 0 (piston haut) a 1 (piston bas). Dans le clip il descend, a l'arret il est pose. */
+        var uMax=Math.max(0,Math.min(1,(p.f-1)/2));
+        var ramp=(tt!=null&&tt>0)?Math.min(1,tt/1.6):1;
+        var u=uMax*ramp;
+        var V=100*(1-0.5*u),P=1.0*100/V,d=0.35*u;
+        var o="";
+        var x0=0.40,x1=1.50,yTop=0.42,yBot=2.92;
+        var pistonY=0.95+1.05*u;
+        /* le cylindre */
+        o+='<line x1="'+x0+'" y1="'+yTop+'" x2="'+x0+'" y2="'+yBot+'" stroke="'+INK+'" stroke-width="0.022"/>';
+        o+='<line x1="'+x1+'" y1="'+yTop+'" x2="'+x1+'" y2="'+yBot+'" stroke="'+INK+'" stroke-width="0.022"/>';
+        o+='<line x1="'+x0+'" y1="'+yBot+'" x2="'+x1+'" y2="'+yBot+'" stroke="'+INK+'" stroke-width="0.022"/>';
+        /* le gaz : il se raréfie quand le volume diminue */
+        var gk=Math.round(206+34*(1-u));
+        o+='<rect x="'+(x0+0.02)+'" y="'+(pistonY+0.10).toFixed(3)+'" width="'+(x1-x0-0.04).toFixed(2)+'" height="'+(yBot-0.03-(pistonY+0.10)).toFixed(3)+'" fill="rgb('+gk+','+(gk+22)+',250)"/>';
+        o+='<text x="'+(x1-0.10).toFixed(2)+'" y="'+(yBot-0.10)+'" text-anchor="end" font-family="Arial" font-size="0.11" fill="'+MUT+'">gaz</text>';
+        /* quelques molécules, plus serrées quand le volume baisse */
+        for(var i=0;i<9;i++){
+          var mx=x0+0.10+((i*0.37)%(x1-x0-0.18));
+          var my=pistonY+0.28+((i*0.53)%Math.max(0.12,(yBot-0.25-(pistonY+0.28))));
+          o+='<circle cx="'+mx.toFixed(3)+'" cy="'+my.toFixed(3)+'" r="0.028" fill="'+ACC+'"/>';
+        }
+        /* le piston et sa tige */
+        o+='<rect x="'+(x0+0.01)+'" y="'+pistonY.toFixed(3)+'" width="'+(x1-x0-0.02).toFixed(2)+'" height="0.10" fill="#e8eef6" stroke="'+INK+'" stroke-width="0.018"/>';
+        o+='<line x1="'+((x0+x1)/2).toFixed(2)+'" y1="'+pistonY.toFixed(3)+'" x2="'+((x0+x1)/2).toFixed(2)+'" y2="0.14" stroke="'+INK+'" stroke-width="0.03"/>';
+        o+='<line x1="'+((x0+x1)/2-0.16).toFixed(2)+'" y1="0.14" x2="'+((x0+x1)/2+0.16).toFixed(2)+'" y2="0.14" stroke="'+INK+'" stroke-width="0.04"/>';
+        /* la flèche qui dit dans quel sens le piston va */
+        o+='<line x1="0.20" y1="'+(pistonY-0.16).toFixed(3)+'" x2="0.20" y2="'+(pistonY+0.10).toFixed(3)+'" stroke="'+ACC+'" stroke-width="0.02"/>';
+        o+='<path d="M0.15 '+(pistonY+0.02).toFixed(3)+' L0.20 '+(pistonY+0.11).toFixed(3)+' L0.25 '+(pistonY+0.02).toFixed(3)+'" fill="none" stroke="'+ACC+'" stroke-width="0.02"/>';
+        /* le tube de liaison vers le manomètre */
+        o+='<line x1="'+x1+'" y1="2.62" x2="2.28" y2="2.62" stroke="'+INK+'" stroke-width="0.022"/>';
+        /* le manomètre en U */
+        var xl=2.28,xr=2.86,yU0=1.10,yU1=3.02;
+        o+='<line x1="'+xl+'" y1="'+yU0+'" x2="'+xl+'" y2="'+yU1+'" stroke="'+INK+'" stroke-width="0.022"/>';
+        o+='<line x1="'+xr+'" y1="'+yU0+'" x2="'+xr+'" y2="'+yU1+'" stroke="'+INK+'" stroke-width="0.022"/>';
+        o+='<line x1="'+xl+'" y1="'+yU1+'" x2="'+xr+'" y2="'+yU1+'" stroke="'+INK+'" stroke-width="0.022"/>';
+        /* le mercure : la branche reliée descend, la branche ouverte monte */
+        var lev0=2.62,lv=lev0+d,rv=lev0-d;
+        o+='<rect x="'+(xl+0.012)+'" y="'+lv.toFixed(3)+'" width="0.046" height="'+(yU1-0.012-lv).toFixed(3)+'" fill="#9aa4b2"/>';
+        o+='<rect x="'+(xr-0.058)+'" y="'+rv.toFixed(3)+'" width="0.046" height="'+(yU1-0.012-rv).toFixed(3)+'" fill="#9aa4b2"/>';
+        o+='<rect x="'+(xl+0.012)+'" y="'+(yU1-0.02).toFixed(3)+'" width="'+(xr-xl-0.024).toFixed(3)+'" height="0.02" fill="#9aa4b2"/>';
+        /* les deux ménisques */
+        o+='<ellipse cx="'+(xl+0.035).toFixed(3)+'" cy="'+lv.toFixed(3)+'" rx="0.035" ry="0.014" fill="#6f7a88"/>';
+        o+='<ellipse cx="'+(xr-0.035).toFixed(3)+'" cy="'+rv.toFixed(3)+'" rx="0.035" ry="0.014" fill="#6f7a88"/>';
+        /* le zéro et la dénivellation */
+        o+='<line x1="'+(xr-0.10).toFixed(2)+'" y1="'+lev0+'" x2="'+(xr+0.02).toFixed(2)+'" y2="'+lev0+'" stroke="'+MUT+'" stroke-width="0.008" stroke-dasharray="0.04 0.03"/>';
+        o+='<line x1="'+(xr+0.06).toFixed(2)+'" y1="'+rv.toFixed(3)+'" x2="'+(xr+0.06).toFixed(2)+'" y2="'+lev0+'" stroke="'+ACC+'" stroke-width="0.014"/>';
+        o+='<line x1="'+(xr+0.03).toFixed(2)+'" y1="'+rv.toFixed(3)+'" x2="'+(xr+0.09).toFixed(2)+'" y2="'+rv.toFixed(3)+'" stroke="'+ACC+'" stroke-width="0.014"/>';
+        o+='<line x1="'+(xr+0.03).toFixed(2)+'" y1="'+lev0+'" x2="'+(xr+0.09).toFixed(2)+'" y2="'+lev0+'" stroke="'+ACC+'" stroke-width="0.014"/>';
+        o+='<text x="'+(xr+0.13).toFixed(2)+'" y="'+((rv+lev0)/2+0.04).toFixed(3)+'" font-family="Arial" font-size="0.12" fill="'+ACC+'">d = '+fr((d*10).toFixed(1))+' cm</text>';
+        /* les valeurs */
+        o+='<text x="'+x0+'" y="'+(yBot+0.26)+'" font-family="Arial" font-size="0.13" fill="'+INK+'">V = '+fr(V.toFixed(0))+' mL</text>';
+        o+='<text x="'+x0+'" y="'+(yBot+0.46)+'" font-family="Arial" font-size="0.13" fill="'+INK+'">P = '+fr(P.toFixed(2))+' bar</text>';
+        o+='<text x="'+xl+'" y="'+(yU0-0.12)+'" text-anchor="middle" font-family="Arial" font-size="0.11" fill="'+MUT+'">mercure</text>';
+        return o;
+      }},
     rc:{fr:"Circuit RC",ar:"دارة RC",fam:"circuit",
       match:/condensateur|charge d.?un condensateur|d[eé]charge|constante de temps|circuit rc|\bRC\b/,
       sliders:[{k:"E",fr:"Tension du générateur",ar:"توتر المولد",min:1,max:12,step:0.5,val:6,unit:"V"},
@@ -2300,6 +2390,7 @@ try{
     var t=egNorm?egNorm(txt):txt.toLowerCase();
     /* une scène peut nommer son motif : ajouter une scène ne se fait pas dans cette fonction */
     for(var _k in SCENES){if(SCENES[_k].match&&SCENES[_k].match.test(t))return _k}
+    if(/piston|seringue|manom[eè]tre|gaz comprim[eé]/.test(t))return "piston";
     if(/chute libre|sans vitesse initiale/.test(t))return "chute";
     if(/projectile|vitesse initiale|portee|trajectoire/.test(t))return "projectile";
     if(/plan incline|frottement|glisse/.test(t))return "plan";
@@ -2467,6 +2558,7 @@ window.simVideo=function(){
   else if(S.scene==="plan"&&SCENES.plan){var _st=SCENES.plan.state(S.p);cyc=_st.holds?0:Math.sqrt(2*2.21/Math.max(_st.a,1e-6))}
   else if(S.scene==="rotation")cyc=S.p.T;
   else if(S.scene==="ohm")cyc=1.2;
+  else if(S.scene==="piston")cyc=2.6;
   else if(S.scene==="piles")cyc=1.4;
   else if(S.scene==="ions")cyc=1.6;
   if(cyc!==null&&cyc<=0){
