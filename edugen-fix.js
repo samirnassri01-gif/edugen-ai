@@ -2747,3 +2747,297 @@ if(typeof ui_guard==="function"){
     };
   }
 })();
+window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":null,"paper":null,"key":null,"fmt":null,"status":"not_published","dead":"L'édition arabe de cette épreuve n'est pas encore publiée."},{"year":2026,"session":"rattrapage","stream":"ar","source":null,"paper":null,"key":null,"fmt":null,"status":"not_published","dead":"L'édition arabe de cette épreuve n'est pas encore publiée."},{"year":2026,"session":"normale","stream":"fr","source":"AdrarPhysic","paper":"https://drive.google.com/file/d/1TjUbLhuYc5Qlw7O2FxrlSix9mdISxsFL/view","key":null,"fmt":"pdf","dead":"La copie AdrarPhysic ne s'ouvre pas. Réessaie plus tard ou ouvre adrarphysic.fr."},{"year":2026,"session":"rattrapage","stream":"fr","source":"AdrarPhysic","paper":"https://drive.google.com/file/d/1gEsCnPv0r7NEeAJNh2V8rNhDpBPCXiR3/view","key":null,"fmt":"pdf","dead":"La copie AdrarPhysic ne s'ouvre pas. Réessaie plus tard ou ouvre adrarphysic.fr."},{"year":2025,"session":"normale","stream":"ar","source":null,"paper":null,"key":null,"fmt":null,"status":"not_published","dead":"L'édition arabe de cette épreuve n'est pas encore publiée."},{"year":2025,"session":"rattrapage","stream":"ar","source":null,"paper":null,"key":null,"fmt":null,"status":"not_published","dead":"L'édition arabe de cette épreuve n'est pas encore publiée."},{"year":2025,"session":"normale","stream":"fr","source":"AdrarPhysic","paper":"https://drive.google.com/file/d/1ZToIqTGwLTqXwNMtwjE8SAWuPoXNbLw8/view","key":"https://drive.google.com/file/d/1ViUsPmH0UiebDX4UPI5xqa5NmGq9rP62/view","fmt":"pdf","dead":"La copie AdrarPhysic ne s'ouvre pas. Réessaie plus tard ou ouvre adrarphysic.fr."},{"year":2025,"session":"rattrapage","stream":"fr","source":"AdrarPhysic","paper":"https://drive.google.com/file/d/1tHGgYHI8_qhUu0vsWKX_BQeT551JWG6x/view","key":null,"fmt":"pdf","dead":"La copie AdrarPhysic ne s'ouvre pas. Réessaie plus tard ou ouvre adrarphysic.fr."},{"year":2024,"session":"normale","stream":"ar","source":null,"paper":null,"key":null,"fmt":null,"status":"not_published","dead":"L'édition arabe de cette épreuve n'est pas encore publiée."},{"year":2024,"session":"rattrapage","stream":"ar","source":null,"paper":null,"key":null,"fmt":null,"status":"not_published","dead":"L'édition arabe de cette épreuve n'est pas encore publiée."},{"year":2024,"session":"normale","stream":"fr","source":"AdrarPhysic","paper":"https://drive.google.com/file/d/1mmmHC2MURUsI0GuzrpICD6AqCqb1ThX4/view","key":"https://drive.google.com/file/d/1n8AdnHKo8TES9VwRItJDh_hXZqCw2xiW/view","fmt":"pdf","dead":"La copie AdrarPhysic ne s'ouvre pas. Réessaie plus tard ou ouvre adrarphysic.fr."},{"year":2024,"session":"rattrapage","stream":"fr","source":"book","paper":"book p.13","key":"book: correction ELHAFYANI","fmt":"scan","note":"scan, compiler footer","dead":"Épreuve issue d'un scan (livre ELHAFYANI) : pas encore disponible ici."},{"year":2023,"session":"normale","stream":"ar","source":null,"paper":null,"key":null,"fmt":null,"status":"not_published","dead":"L'édition arabe de cette épreuve n'est pas encore publiée."},{"year":2023,"session":"rattrapage","stream":"ar","source":null,"paper":null,"key":null,"fmt":null,"status":"not_published","dead":"L'édition arabe de cette épreuve n'est pas encore publiée."},{"year":2023,"session":"normale","stream":"fr","source":"AdrarPhysic","paper":"https://drive.google.com/file/d/1iRsTADq09_VHr7dN55jD4XCtusnD20og/view","key":"https://drive.google.com/file/d/1a4RLl8AuKVJKJyIHlKEhqXaF09z7uTgx/view","fmt":"pdf","dead":"La copie AdrarPhysic ne s'ouvre pas. Réessaie plus tard ou ouvre adrarphysic.fr."},{"year":2023,"session":"rattrapage","stream":"fr","source":"AdrarPhysic","paper":"https://drive.google.com/file/d/1BhAQ1iGoOoQDlKtwdzGzYJsxnI3h83SE/view","key":"https://drive.google.com/file/d/1oCMccmKN8yCMcztND5hWvzn_ruati6-i/view","fmt":"pdf","dead":"La copie AdrarPhysic ne s'ouvre pas. Réessaie plus tard ou ouvre adrarphysic.fr."},{"year":2022,"session":"normale","stream":"ar","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/2022/NS%2028.pdf","key":"https://cnee.men.gov.ma/NATIONAL/2022/NR28.pdf","fmt":"pdf","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."},{"year":2022,"session":"rattrapage","stream":"ar","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/2022/RS%2028.pdf","key":"https://cnee.men.gov.ma/NATIONAL/2022/RR%2028.pdf","fmt":"pdf","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."},{"year":2022,"session":"normale","stream":"fr","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/2022/NS%2028F.pdf","key":"https://cnee.men.gov.ma/NATIONAL/2022/NR%2028F.pdf","fmt":"pdf","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."},{"year":2022,"session":"rattrapage","stream":"fr","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/2022/RS%2028F.pdf","key":"https://cnee.men.gov.ma/NATIONAL/2022/RR%2028F.pdf","fmt":"pdf","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."},{"year":2021,"session":"normale","stream":"ar","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/2021/NS28.pdf","key":"https://cnee.men.gov.ma/NATIONAL/2021/NR28.pdf","fmt":"pdf","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."},{"year":2021,"session":"rattrapage","stream":"ar","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/2021/RS28%20PC%20PC.pdf","key":"https://cnee.men.gov.ma/NATIONAL/2021/RR28%20PC%20PC.pdf","fmt":"pdf","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."},{"year":2021,"session":"normale","stream":"fr","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/2021/NS28F.pdf","key":"https://cnee.men.gov.ma/NATIONAL/2021/NR28F.pdf","fmt":"pdf","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."},{"year":2021,"session":"rattrapage","stream":"fr","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/2021/RS28F%20PC%20PC.pdf","key":"https://cnee.men.gov.ma/NATIONAL/2021/RR28F%20PC%20PC.pdf","fmt":"pdf","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."},{"year":2020,"session":"normale","stream":"ar","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/2020/NS%2028.pdf","key":"https://cnee.men.gov.ma/NATIONAL/2020/NR%2028.pdf","fmt":"pdf","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."},{"year":2020,"session":"rattrapage","stream":"ar","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/2020/RS%2028.pdf","key":"https://cnee.men.gov.ma/NATIONAL/2020/RR%2028.pdf","fmt":"pdf","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."},{"year":2020,"session":"normale","stream":"fr","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/2020/NS%2028F.pdf","key":"https://cnee.men.gov.ma/NATIONAL/2020/NR%2028F.pdf","fmt":"pdf","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."},{"year":2020,"session":"rattrapage","stream":"fr","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/2020/RS%2028F.pdf","key":"https://cnee.men.gov.ma/NATIONAL/2020/RR%2028F.pdf","fmt":"pdf","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."},{"year":2019,"session":"normale","stream":"ar","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/2019/NS28.pdf","key":"https://cnee.men.gov.ma/NATIONAL/2019/NR28.pdf","fmt":"pdf","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."},{"year":2019,"session":"rattrapage","stream":"ar","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/2019/RS%2028.pdf","key":"https://cnee.men.gov.ma/NATIONAL/2019/RR28.pdf","fmt":"pdf","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."},{"year":2019,"session":"normale","stream":"fr","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/2019/NS28F.pdf","key":"https://cnee.men.gov.ma/NATIONAL/2019/NR28F.pdf","fmt":"pdf","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."},{"year":2019,"session":"rattrapage","stream":"fr","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/2019/RS%2028F.pdf","key":"https://cnee.men.gov.ma/NATIONAL/2019/RR28F.pdf","fmt":"pdf","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."},{"year":2018,"session":"normale","stream":"ar","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/2018/NS%2028.pdf","key":"https://cnee.men.gov.ma/NATIONAL/2018/NR%2028.pdf","fmt":"pdf","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."},{"year":2018,"session":"rattrapage","stream":"ar","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/2018/RS28.pdf","key":"https://cnee.men.gov.ma/NATIONAL/2018/RR%2028%20.pdf","fmt":"pdf","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."},{"year":2018,"session":"normale","stream":"fr","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/2018/NS%2028F.pdf","key":"https://cnee.men.gov.ma/NATIONAL/2018/NR%2028F.pdf","fmt":"pdf","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."},{"year":2018,"session":"rattrapage","stream":"fr","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/2018/RS28F.pdf","key":"https://cnee.men.gov.ma/NATIONAL/2018/RR%2028F.pdf","fmt":"pdf","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."},{"year":2017,"session":"normale","stream":"ar","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/2017/sujets%202017/NS28.pdf","key":"https://cnee.men.gov.ma/NATIONAL/2017/reponses%202017/NR28.pdf","fmt":"pdf","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."},{"year":2017,"session":"rattrapage","stream":"ar","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/2017/sujets%202017/RS28.pdf","key":"https://cnee.men.gov.ma/NATIONAL/2017/reponses%202017/RR28%20.pdf","fmt":"pdf","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."},{"year":2017,"session":"normale","stream":"fr","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/2017/sujets%202017/NS28F.pdf","key":"https://cnee.men.gov.ma/NATIONAL/2017/reponses%202017/NR28F%20.pdf","fmt":"pdf","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."},{"year":2017,"session":"rattrapage","stream":"fr","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/2017/sujets%202017/RS28F.pdf","key":"https://cnee.men.gov.ma/NATIONAL/2017/reponses%202017/RR28F%20.pdf","fmt":"pdf","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."},{"year":2016,"session":"normale","stream":"ar","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/2016/sujets%202016/NS28.pdf","key":"https://cnee.men.gov.ma/NATIONAL/2016/reponses%202016/NR28.pdf","fmt":"pdf","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."},{"year":2016,"session":"rattrapage","stream":"ar","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/2016/sujets%202016/RS28.pdf","key":"https://cnee.men.gov.ma/NATIONAL/2016/reponses%202016/RR28.pdf","fmt":"pdf","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."},{"year":2016,"session":"normale","stream":"fr","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/2016/sujets%202016/NS28F.pdf","key":"https://cnee.men.gov.ma/NATIONAL/2016/reponses%202016/NR28F.pdf","fmt":"pdf","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."},{"year":2016,"session":"rattrapage","stream":"fr","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/2016/sujets%202016/RS28F.pdf","key":"https://cnee.men.gov.ma/NATIONAL/2016/reponses%202016/RR28F.pdf","fmt":"pdf","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."},{"year":2015,"session":"normale","stream":"ar","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/2015/sujets%202015/NS%2028.pdf","key":"https://cnee.men.gov.ma/NATIONAL/2015/reponses%202015/NR%2028.pdf","fmt":"pdf","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."},{"year":2015,"session":"rattrapage","stream":"ar","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/2015/sujets%202015/RS%2028.pdf","key":"https://cnee.men.gov.ma/NATIONAL/2015/reponses%202015/RR%2028.pdf","fmt":"pdf","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."},{"year":2014,"session":"normale","stream":"ar","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/2014/sujet2014/NS28.pdf","key":"https://cnee.men.gov.ma/NATIONAL/2014/reponse2014/NR28.pdf","fmt":"pdf","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."},{"year":2014,"session":"rattrapage","stream":"ar","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/2014/sujet2014/RS28.pdf","key":"https://cnee.men.gov.ma/NATIONAL/2014/reponse2014/RR28.pdf","fmt":"pdf","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."},{"year":2013,"session":"normale","stream":"ar","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/2013/sujets2013/NS28.pdf","key":"https://cnee.men.gov.ma/NATIONAL/2013/Reponses2013/NR28.pdf","fmt":"pdf","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."},{"year":2013,"session":"rattrapage","stream":"ar","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/2013/sujets2013/RS28.pdf","key":"https://cnee.men.gov.ma/NATIONAL/2013/Reponses2013/RR28.pdf","fmt":"pdf","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."},{"year":2012,"session":"normale","stream":"ar","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/2012/28NS.pdf","key":"https://cnee.men.gov.ma/NATIONAL/2012/28NR.pdf","fmt":"pdf","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."},{"year":2012,"session":"rattrapage","stream":"ar","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/2012/28RS.pdf","key":"https://cnee.men.gov.ma/NATIONAL/2012/28RR.pdf","fmt":"pdf","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."},{"year":2011,"session":"normale","stream":"ar","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/2011/28NS.pdf","key":"https://cnee.men.gov.ma/NATIONAL/2011/28NR.pdf","fmt":"pdf","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."},{"year":2011,"session":"rattrapage","stream":"ar","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/2011/28RS.pdf","key":"https://cnee.men.gov.ma/NATIONAL/2011/28RR.pdf","fmt":"pdf","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."},{"year":2010,"session":"normale","stream":"ar","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/2010/28NS.pdf","key":"https://cnee.men.gov.ma/NATIONAL/2010/28NR.pdf","fmt":"pdf","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."},{"year":2010,"session":"rattrapage","stream":"ar","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/2010/28RS.pdf","key":"https://cnee.men.gov.ma/NATIONAL/2010/28RR.pdf","fmt":"pdf","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."},{"year":2009,"session":"normale","stream":"ar","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/NS_2009/pc/sc_phys","key":"https://cnee.men.gov.ma/NATIONAL/NR_2009/NR_pc/pc_%20sc-physique","fmt":"pdf","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."},{"year":2009,"session":"rattrapage","stream":"ar","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/RS_2009/RS_pc/pc_sc_ph","key":"https://cnee.men.gov.ma/NATIONAL/RR_2009/RR_pc/physique_sc-phys.pdf","fmt":"pdf","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."},{"year":2008,"session":"normale","stream":"ar","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/NS_2008/NS_pc/pc_sc_ex.doc","key":"https://cnee.men.gov.ma/NATIONAL/NR_2008/NR_pc/pc_sc_ex_phys.doc","fmt":"doc","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."},{"year":2008,"session":"rattrapage","stream":"ar","source":"CNEE","paper":"https://cnee.men.gov.ma/NATIONAL/RS_2008/RS_pc/pc_sc_ph.doc","key":"https://cnee.men.gov.ma/NATIONAL/RR_2008/RR_pc/pc_sc_phys.doc","fmt":"doc","dead":"Le lien du Ministère ne répond pas. Réessaie plus tard ou ouvre cnee.men.gov.ma."}];
+/* ===== EduGen AI — Archive des examens nationaux (2026-12-15) =====
+   Ajouté à edugen-fix.js : bouton flottant + écran plein.
+   Rien n'est embarqué dans l'APK : chaque ligne pointe sur le fichier d'origine
+   (Ministère/CNEE, AdrarPhysic) et l'application garde une copie sur le téléphone
+   la première fois qu'on ouvre une épreuve.
+   Une ligne ne reste jamais vide : année, session, filière et source d'abord,
+   puis le message d'échec propre à la source, puis deux actions. */
+(function(){
+  "use strict";
+  if(window.__egExams)return; window.__egExams=1;
+
+  /* ---------- données ---------- */
+  var CAT=window.__EG_EXAMS_CAT||[];
+
+  /* ---------- styles ---------- */
+  var CSS=[
+    "#egx-fab{position:fixed;right:14px;bottom:76px;z-index:9000;display:flex;align-items:center;gap:8px;",
+    "padding:10px 14px;border-radius:999px;border:1px solid rgba(0,0,0,.12);background:#fff;color:#111;",
+    "font:600 14px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.18);cursor:pointer}",
+    "#egx-fab svg{width:18px;height:18px}",
+    "#egx{position:fixed;inset:0;z-index:9500;background:#f6f7f9;color:#111;display:none;flex-direction:column;",
+    "font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}",
+    "#egx.on{display:flex}",
+    "#egx-hd{display:flex;align-items:center;gap:10px;padding:14px 16px;background:#fff;border-bottom:1px solid #e6e8ec}",
+    "#egx-hd b{font-size:16px;flex:1}",
+    "#egx-x{border:0;background:#eef0f3;border-radius:10px;width:34px;height:34px;font-size:18px;cursor:pointer}",
+    "#egx-bd{flex:1;overflow:auto;padding:14px 16px 90px}",
+    ".egx-lbl{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#6b7280;margin:14px 0 6px}",
+    ".egx-row{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}",
+    ".egx-chip{flex:0 0 auto;padding:8px 12px;border-radius:999px;border:1px solid #d7dbe2;background:#fff;font-size:14px;cursor:pointer}",
+    ".egx-chip.on{background:#111;color:#fff;border-color:#111}",
+    ".egx-chip.off{opacity:.45}",
+    ".egx-card{background:#fff;border:1px solid #e6e8ec;border-radius:14px;padding:14px;margin-top:10px}",
+    ".egx-card h3{margin:0 0 4px;font-size:15px}",
+    ".egx-meta{font-size:13px;color:#6b7280;margin-bottom:10px}",
+    ".egx-btns{display:flex;gap:8px;flex-wrap:wrap}",
+    ".egx-b{border:0;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:600;cursor:pointer;background:#111;color:#fff}",
+    ".egx-b.sec{background:#eef0f3;color:#111}",
+    ".egx-b[disabled]{opacity:.4;cursor:default}",
+    ".egx-note{margin-top:10px;font-size:13px;color:#8a5a00;background:#fff7e6;border:1px solid #ffe0a3;border-radius:10px;padding:10px}",
+    ".egx-err{margin-top:10px;font-size:13px;color:#8b1a1a;background:#fdecec;border:1px solid #f6c9c9;border-radius:10px;padding:10px}",
+    ".egx-src{font-size:12px;color:#6b7280;margin-top:8px}",
+    "#egx-rd{position:fixed;inset:0;z-index:9600;background:#222;display:none;flex-direction:column}",
+    "#egx-rd.on{display:flex}",
+    "#egx-rd-hd{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#111;color:#fff;font-size:14px}",
+    "#egx-rd-hd b{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+    "#egx-rd-hd button{border:0;background:#333;color:#fff;border-radius:8px;padding:7px 10px;font-size:13px;cursor:pointer}",
+    "#egx-rd-bd{flex:1;overflow:auto;padding:10px;text-align:center}",
+    "#egx-rd-bd canvas{max-width:100%;margin:0 auto 10px;display:block;background:#fff;border-radius:4px}",
+    ".egx-spin{padding:40px;color:#ddd;font-size:14px}"
+  ].join("");
+
+  function boot(){
+    if(document.getElementById("egx-css"))return;
+    var st=document.createElement("style");st.id="egx-css";st.textContent=CSS;document.head.appendChild(st);
+
+    var fab=document.createElement("button");
+    fab.id="egx-fab";
+    fab.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h10l6 6v10H4z"/><path d="M14 4v6h6"/></svg><span>Examens</span>';
+    fab.onclick=open;
+    document.body.appendChild(fab);
+
+    var root=document.createElement("div");root.id="egx";
+    root.innerHTML='<div id="egx-hd"><b>Examens nationaux</b><button id="egx-x" aria-label="Fermer">×</button></div><div id="egx-bd"></div>';
+    document.body.appendChild(root);
+    root.querySelector("#egx-x").onclick=close;
+
+    var rd=document.createElement("div");rd.id="egx-rd";
+    rd.innerHTML='<div id="egx-rd-hd"><b></b><button data-a="dl">Garder</button><button data-a="x">Fermer</button></div><div id="egx-rd-bd"></div>';
+    document.body.appendChild(rd);
+    rd.querySelector('[data-a="x"]').onclick=function(){rd.classList.remove("on");rd.querySelector("#egx-rd-bd").innerHTML=""};
+
+    /* état : filière, année, session */
+    S.stream=S.stream||"fr";
+    render();
+  }
+
+  var S={stream:"fr",year:null,session:"normale"};
+
+  function yearsFor(stream){
+    var ys={},i,r;
+    for(i=0;i<CAT.length;i++){r=CAT[i];if(r.stream!==stream)continue;ys[r.year]=1}
+    return Object.keys(ys).map(Number).sort(function(a,b){return b-a});
+  }
+  function row(stream,year,session){
+    for(var i=0;i<CAT.length;i++){var r=CAT[i];
+      if(r.stream===stream&&r.year===year&&r.session===session)return r}
+    return null;
+  }
+  function srcLabel(s){
+    if(s==="CNEE")return "Source : Ministère de l'Éducation nationale — CNEE (cnee.men.gov.ma)";
+    if(s==="AdrarPhysic")return "Source : AdrarPhysic (adrarphysic.fr) — copie hébergée sur Google Drive";
+    if(s==="book")return "Source : scan du livre « Examens nationaux PCF 2008-2024 », ELHAFYANI — pied de page de l'auteur";
+    return "Source : aucune édition publiée";
+  }
+  function sessLabel(s){return s==="normale"?"Session normale":"Session de rattrapage"}
+
+  function render(){
+    var bd=document.getElementById("egx-bd");if(!bd)return;
+    var ys=yearsFor(S.stream);
+    if(S.year===null&&ys.length)S.year=ys[0];
+    if(ys.indexOf(S.year)<0)S.year=ys[0]||null;
+    var h="";
+    h+='<div class="egx-lbl">Filière</div><div class="egx-row">'+
+       '<div class="egx-chip'+(S.stream==="fr"?" on":"")+'" data-s="fr">Français (option française)</div>'+
+       '<div class="egx-chip'+(S.stream==="ar"?" on":"")+'" data-s="ar">Arabe</div></div>';
+    h+='<div class="egx-lbl">Année</div><div class="egx-row">';
+    for(var i=0;i<ys.length;i++){
+      h+='<div class="egx-chip'+(ys[i]===S.year?" on":"")+'" data-y="'+ys[i]+'">'+ys[i]+'</div>';
+    }
+    h+='</div>';
+    h+='<div class="egx-lbl">Session</div><div class="egx-row">'+
+       '<div class="egx-chip'+(S.session==="normale"?" on":"")+'" data-ss="normale">Normale</div>'+
+       '<div class="egx-chip'+(S.session==="rattrapage"?" on":"")+'" data-ss="rattrapage">Rattrapage</div></div>';
+    var r=row(S.stream,S.year,S.session);
+    h+='<div class="egx-card" id="egx-card"></div>';
+    h+='<div class="egx-src" style="margin-top:14px;line-height:1.5">Chaque épreuve s\'ouvre depuis sa source. Après la première ouverture, l\'application en garde une copie sur le téléphone : elle reste lisible sans réseau.</div>';
+    bd.innerHTML=h;
+    bd.querySelectorAll("[data-s]").forEach(function(n){n.onclick=function(){S.stream=n.getAttribute("data-s");S.year=null;render()}});
+    bd.querySelectorAll("[data-y]").forEach(function(n){n.onclick=function(){S.year=+n.getAttribute("data-y");render()}});
+    bd.querySelectorAll("[data-ss]").forEach(function(n){n.onclick=function(){S.session=n.getAttribute("data-ss");render()}});
+    paintCard(r);
+  }
+
+  function paintCard(r){
+    var c=document.getElementById("egx-card");if(!c)return;
+    if(!r){c.innerHTML='<h3>Aucune entrée</h3>';return}
+    var h='<h3>'+S.year+' · '+sessLabel(S.session)+' · '+(S.stream==="fr"?"Français":"Arabe")+'</h3>';
+    h+='<div class="egx-meta">Physique-chimie · 2e année Baccalauréat</div>';
+    if(r.status==="not_published"||(!r.paper&&!r.key)){
+      h+='<div class="egx-note">'+esc(r.dead)+'</div>';
+      h+='<div class="egx-src">'+esc(srcLabel(r.source))+'</div>';
+      c.innerHTML=h;return;
+    }
+    h+='<div class="egx-btns">';
+    h+=r.paper?'<button class="egx-b" data-k="paper">Ouvrir le sujet</button>':'<button class="egx-b" disabled>Sujet non publié</button>';
+    h+=r.key?'<button class="egx-b sec" data-k="key">Ouvrir le corrigé</button>':'<button class="egx-b sec" disabled>Corrigé non publié</button>';
+    h+='</div>';
+    h+='<div id="egx-msg"></div>';
+    h+='<div class="egx-src">'+esc(srcLabel(r.source))+(r.note?' · '+esc(r.note):'')+'</div>';
+    c.innerHTML=h;
+    c.querySelectorAll("[data-k]").forEach(function(b){
+      b.onclick=function(){openDoc(r,b.getAttribute("data-k"))};
+    });
+    /* état du cache, sans bloquer l'affichage */
+    ["paper","key"].forEach(function(k){
+      if(!r[k])return;
+      cacheHas(idOf(r,k)).then(function(has){
+        if(!has)return;
+        var b=c.querySelector('[data-k="'+k+'"]');
+        if(b&&b.textContent.indexOf("gardé")<0)b.textContent+=" · gardé";
+      });
+    });
+  }
+
+  function currentRow(){return row(S.stream,S.year,S.session)}
+  function idOf(r,k){return r.stream+"-"+r.year+"-"+r.session+"-"+k}
+  function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+
+  /* ---------- cache local (IndexedDB) ---------- */
+  function db(){
+    return new Promise(function(res,rej){
+      var q=indexedDB.open("eg-exams",1);
+      q.onupgradeneeded=function(){q.result.createObjectStore("files")};
+      q.onsuccess=function(){res(q.result)};
+      q.onerror=function(){rej(q.error)};
+    });
+  }
+  function cacheGet(id){
+    return db().then(function(d){return new Promise(function(res,rej){
+      var t=d.transaction("files","readonly").objectStore("files").get(id);
+      t.onsuccess=function(){res(t.result||null)};t.onerror=function(){rej(t.error)};
+    })});
+  }
+  function cachePut(id,buf){
+    return db().then(function(d){return new Promise(function(res,rej){
+      var t=d.transaction("files","readwrite").objectStore("files").put(buf,id);
+      t.onsuccess=function(){res(true)};t.onerror=function(){rej(t.error)};
+    })});
+  }
+  function cacheHas(id){return cacheGet(id).then(function(v){return !!v}).catch(function(){return false})}
+
+  /* ---------- récupération du fichier ---------- */
+  function b64ToBuf(s){
+    var bin=atob(s),n=bin.length,u=new Uint8Array(n);
+    for(var i=0;i<n;i++)u[i]=bin.charCodeAt(i);
+    return u.buffer;
+  }
+  function fetchBytes(url){
+    var cap=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.CapacitorHttp;
+    if(cap){
+      return cap.get({url:url,responseType:"arraybuffer",connectTimeout:20000,readTimeout:60000}).then(function(r){
+        if(!r||r.status<200||r.status>=300)throw new Error("HTTP "+(r&&r.status));
+        var d=r.data;
+        if(typeof d==="string")return b64ToBuf(d);
+        return d;
+      });
+    }
+    return fetch(url,{mode:"cors"}).then(function(r){
+      if(!r.ok)throw new Error("HTTP "+r.status);
+      return r.arrayBuffer();
+    });
+  }
+
+  /* ---------- lecteur PDF ---------- */
+  function loadPdfJs(){
+    if(window.pdfjsLib){
+      if(!window.pdfjsLib.GlobalWorkerOptions.workerSrc||/^https?:/.test(window.pdfjsLib.GlobalWorkerOptions.workerSrc))
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc="pdfjs/pdf.worker.min.js";
+      return Promise.resolve(window.pdfjsLib);
+    }
+    return new Promise(function(res,rej){
+      var s=document.createElement("script");s.src="pdfjs/pdf.min.js";
+      s.onload=function(){
+        if(!window.pdfjsLib)return rej(new Error("pdfjs absent"));
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc="pdfjs/pdf.worker.min.js";
+        res(window.pdfjsLib);
+      };
+      s.onerror=function(){rej(new Error("pdfjs introuvable"))};
+      document.head.appendChild(s);
+    });
+  }
+
+  function openDoc(r,k){
+    var id=idOf(r,k),url=r[k];
+    var rd=document.getElementById("egx-rd");
+    var title=r.year+" · "+sessLabel(r.session)+" · "+(k==="paper"?"Sujet":"Corrigé");
+    rd.querySelector("#egx-rd-hd b").textContent=title;
+    var body=rd.querySelector("#egx-rd-bd");
+    body.innerHTML='<div class="egx-spin">Ouverture…</div>';
+    rd.classList.add("on");
+    var dlBtn=rd.querySelector('[data-a="dl"]');
+    dlBtn.textContent="Garder";
+    dlBtn.onclick=function(){
+      cacheHas(id).then(function(has){
+        if(has){dlBtn.textContent="Déjà gardé";return}
+        body.querySelector(".egx-spin")&&0;
+        dlBtn.textContent="…";
+        cacheGet(id).then(function(v){ if(v)return true; return fetchBytes(url).then(function(b){return cachePut(id,b)}) })
+          .then(function(){dlBtn.textContent="Gardé sur le téléphone";try{paintCard(currentRow())}catch(e){}})
+          .catch(function(){dlBtn.textContent="Échec de la copie"});
+      });
+    };
+    cacheGet(id).then(function(cached){
+      if(cached)return cached;
+      return fetchBytes(url).then(function(b){cachePut(id,b).then(function(){try{paintCard(currentRow())}catch(e){}}).catch(function(){});return b});
+    }).then(function(buf){
+      return loadPdfJs().then(function(pdfjs){
+        return pdfjs.getDocument({data:buf}).promise;
+      }).then(function(doc){
+        body.innerHTML="";
+        var n=Math.min(doc.numPages,40);
+        var seq=Promise.resolve();
+        for(let p=1;p<=n;p++){
+          seq=seq.then(function(){
+            return doc.getPage(p).then(function(pg){
+              var vp=pg.getViewport({scale:1});
+              var scale=Math.min(2,(window.innerWidth-24)/vp.width);
+              var v=pg.getViewport({scale:scale});
+              var cv=document.createElement("canvas");
+              cv.width=Math.floor(v.width);cv.height=Math.floor(v.height);
+              body.appendChild(cv);
+              return pg.render({canvasContext:cv.getContext("2d"),viewport:v}).promise;
+            });
+          });
+        }
+        return seq.then(function(){
+          if(doc.numPages>n){
+            var p=document.createElement("div");p.className="egx-spin";
+            p.textContent="… "+(doc.numPages-n)+" pages de plus";
+            body.appendChild(p);
+          }
+        });
+      });
+    }).catch(function(e){
+      body.innerHTML='<div style="padding:24px;color:#fff"><div class="egx-err">'+esc(r.dead)+'</div>'+
+        '<div style="margin-top:12px"><button class="egx-b sec" id="egx-retry">Réessayer</button> '+
+        '<button class="egx-b sec" id="egx-open">Ouvrir le site</button></div>'+
+        '<div style="margin-top:10px;font-size:12px;color:#aaa">'+esc(String(e&&e.message||e))+'</div></div>';
+      var rb=document.getElementById("egx-retry");
+      if(rb)rb.onclick=function(){openDoc(r,k)};
+      var ob=document.getElementById("egx-open");
+      if(ob)ob.onclick=function(){window.open(url,"_blank")};
+    });
+  }
+
+  function open(){var r=document.getElementById("egx");if(r){r.classList.add("on");render()}}
+  function close(){var r=document.getElementById("egx");if(r)r.classList.remove("on")}
+
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);
+  else boot();
+  window.__egExamsOpen=open;
+})();
