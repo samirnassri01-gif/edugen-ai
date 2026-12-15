@@ -2572,3 +2572,32 @@ if(typeof ui_guard==="function"){
     };
   }catch(e){}
 })();
+
+/* ===== 11. diaporama : plus de diapositive dupliquee =====
+   Defaut corrige : sur une fiche pedagogique, le plan de diapositives sortait
+   deux fois la meme diapositive (meme titre, meme texte, seul le numero de page
+   differait). Le doublon est exact : on retire une diapositive seulement quand
+   elle est identique a celle qui la precede, titre et contenu compris.
+   Rien d'autre n'est touche : ni l'ordre, ni le contenu, ni les tables decoupees. */
+(function(){
+  try{
+    if(typeof window.pptSlides!=="function")return;
+    var _s=window.pptSlides;
+    function key(s){
+      if(!s)return "";
+      return [s.title||"",(s.bullets||[]).join("\u0001"),(s.paras||[]).join("\u0001"),
+        s.table?JSON.stringify(s.table):"",s.formula||"",s.img?"1":""].join("\u00a7");
+    }
+    window.pptSlides=function(){
+      var list=_s.apply(this,arguments)||[];
+      var out=[],prev=null,removed=0;
+      for(var i=0;i<list.length;i++){
+        var k=key(list[i]);
+        if(k===prev){removed++;continue}
+        out.push(list[i]);prev=k;
+      }
+      try{window.__egDeck={in:list.length,out:out.length,removed:removed}}catch(e){}
+      return out;
+    };
+  }catch(e){}
+})();
