@@ -1755,7 +1755,9 @@ if(typeof ui_guard==="function"){
       if(!u)return null;
       var s=String(u).replace(/[()\u00b7.\s]/g,"").replace(/\u2212/g,"-")
         .replace(/\^\{([-0-9]+)\}/g,"$1").replace(/\^([-0-9]+)/g,"$1")
-        .replace(/[{}]/g,"");
+        .replace(/[{}]/g,"")
+        .replace(/\u00b2/g,"2").replace(/\u00b3/g,"3").replace(/\u00b9/g,"1")
+        .replace(/\u207b/g,"-").replace(/\u207a/g,"+");
       if(/^m\/s2$/.test(s))return "L T-2";
       if(/^m\/s$/.test(s))return "L T-1";
       if(/^N\/kg$/.test(s))return "L T-2";
@@ -1782,7 +1784,7 @@ if(typeof ui_guard==="function"){
     function qcUnits(md,niv){
       var out=[], seen={};
       var cands=[];
-      var re=/([A-Za-z\u0370-\u03ff][A-Za-z0-9_^{}]*)\s*=\s*(-?\d+(?:[.,]\d+)?)\s*(?:\$)?\s*([A-Za-z0-9\u00b0\u03a9\/\u00b7.\^-]{1,10})/g,m;
+      var re=/([A-Za-z\u0370-\u03ff][A-Za-z0-9_^{}]*)\s*=\s*(-?\d+(?:[.,]\d+)?)\s*(?:\$)?\s*([A-Za-z0-9\u00b0\u03a9\/\u00b7.\^\-\u00b2\u00b3\u00b9\u207b\u207a]{1,10})/g,m;
       while((m=re.exec(String(md||""))))cands.push([m[1],m[2],m[3]]);
       /* unite ecrite en LaTeX : g = 10\ \mathrm{N/kg} */
       var re2=/([A-Za-z\u0370-\u03ff][A-Za-z0-9_^{}]*)\s*=\s*(-?\d+(?:[.,]\d+)?)\s*(?:\\[,;:]?\s*)?\\(?:mathrm|text|rm)\{([^}]{1,15})\}/g,m2;
@@ -2480,5 +2482,34 @@ if(typeof ui_guard==="function"){
       }catch(e){}
       return c;
     };
+  }catch(e){}
+})();
+/* ===== 8. panne du fournisseur : une reprise, et un message en francais =====
+   Defaut corrige : une reponse 503/429 du fournisseur remontait telle quelle en
+   anglais et la generation s'arretait. canRetry() existait deja mais n'etait
+   utilise que par le scan photo. Ici : une seule reprise apres 2,5 s, puis un
+   message lisible. Aucune reprise sur une cle refusee ni sur un modele inconnu. */
+(function(){
+  try{
+    if(typeof window.callOne!=="function"||typeof window.canRetry!=="function")return;
+    var _co=window.callOne,_cr=window.canRetry;
+    function fr(e){
+      if(!e||e._friendly)return e;
+      var st=e._status;
+      if(st==503||st==529){e.message="Le fournisseur est surcharge ("+st+"). Reessayez dans un instant.";e._friendly=1}
+      else if(st==429){e.message="Trop de demandes en peu de temps (429). Patientez un instant puis reessayez.";e._friendly=1}
+      return e;
+    }
+    window.callOne=async function(){
+      try{return await _co.apply(this,arguments)}
+      catch(e){
+        if(_cr(e)){
+          try{await new Promise(function(r){setTimeout(r,2500)});return await _co.apply(this,arguments)}
+          catch(e2){e2._noRetry=1;throw fr(e2)}
+        }
+        throw fr(e);
+      }
+    };
+    window.canRetry=function(e){if(e&&e._noRetry)return false;return _cr(e)};
   }catch(e){}
 })();
