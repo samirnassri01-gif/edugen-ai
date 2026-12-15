@@ -1771,6 +1771,13 @@ if(typeof ui_guard==="function"){
     }
     var UNIT_ALIAS={"m.s-1":"m/s","m.s-2":"m/s2","N.kg-1":"N/kg","kg.m-3":"kg/m3","\u03a9":"ohm","\u03a9m":"ohm"};
 
+    /* affichage des unites : la banque les stocke en LaTeX (m^{3}, cm^{3}, ^{-1}).
+       La comparaison a besoin de cette forme ; seul l'affichage doit etre lisible. */
+    function sup(u){
+      var M={"-":"\u207b","0":"\u2070","1":"\u00b9","2":"\u00b2","3":"\u00b3","4":"\u2074","5":"\u2075","6":"\u2076","7":"\u2077","8":"\u2078","9":"\u2079"};
+      return String(u).replace(/\^\{?(-?)(\d)\}?/g,function(_,s,d){return (s?M["-"]:"")+(M[d]||d)}).replace(/\^\{\}/g,"");
+    }
+
     /* --- 1. unite qui ne va pas avec la grandeur --- */
     function qcUnits(md,niv){
       var out=[], seen={};
@@ -1811,7 +1818,7 @@ if(typeof ui_guard==="function"){
         if(!fits&&dA!==dB){   /* seule une dimension differente parle : meme dimension = meme grandeur */
           var key=sym+"|"+unit;
           if(seen[key])continue;seen[key]=1;
-          var disp=String(unit).replace(/\^2/g,"\u00b2").replace(/\^3/g,"\u00b3");out.push({k:"unite",m:sym+" = "+val+" "+disp+" : pour « "+rows[0][3]+" », l’unité attendue est "+bankUnit+"."});
+          var disp=sup(unit);out.push({k:"unite",m:sym+" = "+val+" "+disp+" : pour « "+rows[0][3]+" », l’unité attendue est "+sup(bankUnit)+"."});
         }
       }
       return out;
