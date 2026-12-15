@@ -1993,3 +1993,70 @@ if(typeof ui_guard==="function"){
     }
   }catch(e){}
 })();
+/* ===== 17. barre du bas sur telephone : libelles courts sur une ligne, et filieres en arabe =====
+   La barre contient neuf onglets : sur un telephone elle defile, mais les libelles longs
+   se coupaient et les filieres restaient en francais dans l'interface arabe. */
+(function(){
+  try{
+    var SHORT={
+      fr:{dash:"Accueil",sim:"Simulation",new:"Nouveau",lib:"Biblioth\u00e8que",exam:"Examens",cahier:"Cahier",memo:"M\u00e9mos",res:"Ressources",set:"Param\u00e8tres"},
+      ar:{dash:"\u0644\u0648\u062d\u0629 \u0627\u0644\u0642\u064a\u0627\u062f\u0629",sim:"\u0645\u062d\u0627\u0643\u0627\u0629",new:"\u0648\u062b\u064a\u0642\u0629 \u062c\u062f\u064a\u062f\u0629",lib:"\u0627\u0644\u0645\u0643\u062a\u0628\u0629",exam:"\u0627\u0644\u0627\u0645\u062a\u062d\u0627\u0646\u0627\u062a",cahier:"\u062f\u0641\u062a\u0631 \u0627\u0644\u0646\u0635\u0648\u0635",memo:"\u0627\u0644\u0645\u0630\u0643\u0631\u0627\u062a",res:"\u0627\u0644\u0645\u0648\u0627\u0631\u062f",set:"\u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a"}
+    };
+    var STR={
+      "Tronc commun coll\u00e8ge":"\u0627\u0644\u062a\u0639\u0644\u064a\u0645 \u0627\u0644\u0625\u0639\u062f\u0627\u062f\u064a",
+      "Tronc Commun Scientifique":"\u0627\u0644\u062c\u0630\u0639 \u0627\u0644\u0645\u0634\u062a\u0631\u0643 \u0627\u0644\u0639\u0644\u0645\u064a",
+      "Tronc Commun Technologique":"\u0627\u0644\u062c\u0630\u0639 \u0627\u0644\u0645\u0634\u062a\u0631\u0643 \u0627\u0644\u062a\u0643\u0646\u0648\u0644\u0648\u062c\u064a",
+      "Tronc Commun Lettres et Sciences humaines":"\u0627\u0644\u062c\u0630\u0639 \u0627\u0644\u0645\u0634\u062a\u0631\u0643 \u0644\u0644\u0622\u062f\u0627\u0628 \u0648\u0627\u0644\u0639\u0644\u0648\u0645 \u0627\u0644\u0625\u0646\u0633\u0627\u0646\u064a\u0629",
+      "Sciences Exp\u00e9rimentales":"\u0627\u0644\u0639\u0644\u0648\u0645 \u0627\u0644\u062a\u062c\u0631\u064a\u0628\u064a\u0629",
+      "Sciences Math\u00e9matiques":"\u0627\u0644\u0639\u0644\u0648\u0645 \u0627\u0644\u0631\u064a\u0627\u0636\u064a\u0629",
+      "Sciences et Technologies (\u00e9lectrique/m\u00e9canique)":"\u0627\u0644\u0639\u0644\u0648\u0645 \u0648\u0627\u0644\u062a\u0643\u0646\u0648\u0644\u0648\u062c\u064a\u0627\u062a (\u0643\u0647\u0631\u0628\u0627\u0626\u064a\u0629/\u0645\u064a\u0643\u0627\u0646\u064a\u0643\u064a\u0629)",
+      "Lettres/Sciences humaines":"\u0627\u0644\u0622\u062f\u0627\u0628 \u0648\u0627\u0644\u0639\u0644\u0648\u0645 \u0627\u0644\u0625\u0646\u0633\u0627\u0646\u064a\u0629",
+      "Sciences Physiques (PC)":"\u0627\u0644\u0639\u0644\u0648\u0645 \u0627\u0644\u0641\u064a\u0632\u064a\u0627\u0626\u064a\u0629",
+      "Sciences de la Vie et de la Terre (SVT)":"\u0639\u0644\u0648\u0645 \u0627\u0644\u062d\u064a\u0627\u0629 \u0648\u0627\u0644\u0623\u0631\u0636",
+      "Sciences Math\u00e9matiques A":"\u0627\u0644\u0639\u0644\u0648\u0645 \u0627\u0644\u0631\u064a\u0627\u0636\u064a\u0629 \u0623",
+      "Sciences Math\u00e9matiques B":"\u0627\u0644\u0639\u0644\u0648\u0645 \u0627\u0644\u0631\u064a\u0627\u0636\u064a\u0629 \u0628",
+      "Sciences et Technologies \u00c9lectriques":"\u0627\u0644\u0639\u0644\u0648\u0645 \u0648\u0627\u0644\u062a\u0643\u0646\u0648\u0644\u0648\u062c\u064a\u0627\u062a \u0627\u0644\u0643\u0647\u0631\u0628\u0627\u0626\u064a\u0629",
+      "Sciences et Technologies M\u00e9caniques":"\u0627\u0644\u0639\u0644\u0648\u0645 \u0648\u0627\u0644\u062a\u0643\u0646\u0648\u0644\u0648\u062c\u064a\u0627\u062a \u0627\u0644\u0645\u064a\u0643\u0627\u0646\u064a\u0643\u064a\u0629",
+      "Sciences Agronomiques":"\u0627\u0644\u0639\u0644\u0648\u0645 \u0627\u0644\u0632\u0631\u0627\u0639\u064a\u0629"
+    };
+    function lang(){try{return (typeof L8!=="undefined"&&L8)?L8:"fr"}catch(e){return "fr"}}
+    function fixTabs(){
+      var t=document.getElementById("tabs");if(!t)return;
+      var map=SHORT[lang()]||SHORT.fr;
+      for(var i=0;i<t.children.length;i++){
+        var b=t.children[i],oc=b.getAttribute("onclick")||"";
+        var m=/ui_go\('([a-z]+)'\)/.exec(oc);if(!m)continue;
+        var lbl=map[m[1]];if(!lbl)continue;
+        var sp=b.querySelector(".lbl");
+        if(!sp){
+          var tn=null;
+          for(var k=0;k<b.childNodes.length;k++){var n=b.childNodes[k];if(n.nodeType===3&&n.textContent.trim()){tn=n;break}}
+          sp=document.createElement("span");sp.className="lbl";
+          if(tn)b.replaceChild(sp,tn);else b.appendChild(sp);
+        }
+        if(sp.textContent!==lbl)sp.textContent=lbl;
+        if(b.getAttribute("title")!==lbl)b.setAttribute("title",lbl);
+      }
+    }
+    function fixStreams(){
+      if(lang()!=="ar")return;
+      var s=document.getElementById("s_st");if(!s||!s.options)return;
+      for(var i=0;i<s.options.length;i++){
+        var o=s.options[i],ar=STR[o.value];
+        if(ar&&o.textContent!==ar)o.textContent=ar;
+      }
+    }
+    function fix(){try{fixTabs()}catch(e){}try{fixStreams()}catch(e){}}
+    var st=document.createElement("style");
+    st.textContent="#tabs{scroll-snap-type:x proximity}#tabs button{flex:0 0 auto;width:88px;min-width:88px;max-width:88px;padding:6px 4px;scroll-snap-align:start;overflow:hidden}#tabs button .lbl{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25}";
+    (document.head||document.documentElement).appendChild(st);
+    try{
+      if(typeof window.render==="function"){
+        var _r=window.render;
+        window.render=function(){var x=_r.apply(this,arguments);setTimeout(fix,0);return x;};
+      }
+    }catch(e){}
+    document.addEventListener("DOMContentLoaded",fix);
+    setTimeout(fix,300);setTimeout(fix,1200);setTimeout(fix,2500);
+  }catch(e){}
+})();
