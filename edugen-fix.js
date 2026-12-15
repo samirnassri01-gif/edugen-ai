@@ -594,6 +594,12 @@ if(typeof ensureFigs==="function"){
        si le document n'en produit aucune, on l'ajoute juste après la question. */
     try{
       var src=splitQ(String(md||""));
+      /* la phrase qui renvoie a la figure ("la figure ci-dessous") doit rester dans le texte :
+         on la protege le temps du traitement, puis on la remet telle quelle. */
+      var __prot=[];
+      try{
+        src=String(src).replace(/((?:la\s+|le\s+|l[\u2019'])?figures?\s+ci-(?:dessous|contre|dessus))/gi,function(m){__prot.push(m);return "\u0001R"+(__prot.length-1)+"\u0001"});
+      }catch(e){}
       var hasCurve=/\[Figure[^\]]*courbe/i.test(src);
       if(!hasCurve&&/courbe/i.test(src)&&/figure\s*\d|figure\s*ci-/i.test(src)){
         var bl=src.split(/\n{2,}/);
@@ -616,6 +622,9 @@ if(typeof ensureFigs==="function"){
       t=ensureFigs2(src);
     }catch(e){t=md}
     try{t=figEnsure(t)}catch(e){}
+    try{
+      t=String(t).replace(/\u0001R(\d+)\u0001/g,function(_,i){return __prot[+i]||""});
+    }catch(e){}
     return t;
   };
 }
