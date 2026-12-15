@@ -2549,3 +2549,26 @@ if(typeof ui_guard==="function"){
     };
   }catch(e){}
 })();
+
+/* ===== 10. annee absente d'un sujet importe : le dire dans le document =====
+   Defaut corrige : l'import d'un vrai sujet dont la couverture ne porte pas
+   d'annee laisse le marqueur interne « ? » (sentinelle utilisee par le
+   regroupement des pages). Ce marqueur finissait tel quel dans le titre du
+   document exporte : « ## [? · Session Normale] ... ».
+   Ici on ne touche pas a la sentinelle : on remplace le marqueur par
+   « Annee a completer » au moment de fabriquer le PDF, et seulement sur ce
+   marqueur exact. Les autres documents passent inchanges. */
+(function(){
+  try{
+    if(typeof window.docPdfBlob!=="function")return;
+    var _p=window.docPdfBlob;
+    window.docPdfBlob=function(doc){
+      try{
+        if(doc&&typeof doc.md==="string"&&doc.md.indexOf("[? \u00b7 Session ")>-1){
+          doc.md=doc.md.replace(/\[\? \u00b7 Session /g,"[Ann\u00e9e \u00e0 compl\u00e9ter \u00b7 Session ");
+        }
+      }catch(e){}
+      return _p.apply(this,arguments);
+    };
+  }catch(e){}
+})();
