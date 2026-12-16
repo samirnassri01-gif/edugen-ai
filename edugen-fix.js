@@ -3167,6 +3167,22 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
     h=String(h||"").replace(/\s+/g," ").trim();
     var rep=/^(exercice\s*(?:[0-9]{1,2}|[IVX]{1,5})\s*[:.\-–]?\s*)(?=exercice)/i,m2;
     while((m2=rep.exec(h))){h=h.slice(m2[1].length)}
+    /* titre concaténé avec lui-même (« A A », « A A A ») : on garde un seul exemplaire */
+    for(var k=8;k<=Math.floor(h.length/2);k++){
+      var unit=h.slice(0,k);
+      if(h.slice(k,2*k)!==unit)continue;
+      var r=h;
+      while(r.slice(k,2*k)===unit)r=r.slice(k);
+      h=r;break;
+    }
+    /* le texte du PDF répète parfois le titre, la seconde fois tronqué : on coupe à la reprise */
+    var w=h.split(/\s+/),cut=-1;
+    for(var i2=0;i2<w.length&&cut<0;i2++){
+      for(var L=3;i2+2*L<=w.length;L++){
+        if(w.slice(i2,i2+L).join(" ")===w.slice(i2+L,i2+2*L).join(" ")){cut=i2+L;break}
+      }
+    }
+    if(cut>0)h=w.slice(0,cut).join(" ");
     for(var k=0;k<3;k++){
       var n=h.length;
       if(n>10&&n%2===0&&h.slice(0,n/2)===h.slice(n/2)){h=h.slice(0,n/2).trim();continue}
