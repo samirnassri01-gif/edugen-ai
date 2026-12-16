@@ -548,18 +548,44 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
   function numOf(t){
     t=String(t||"").toUpperCase();
     if(/^[0-9]+$/.test(t))return +t;
+    var ar={"\u0660":"0","\u0661":"1","\u0662":"2","\u0663":"3","\u0664":"4","\u0665":"5","\u0666":"6","\u0667":"7","\u0668":"8","\u0669":"9"};
+    if(/^[\u0660-\u0669]+$/.test(t)){var d="";for(var q=0;q<t.length;q++)d+=ar[t[q]];return +d}
+    var ord={"\u0627\u0644\u0623\u0648\u0644":1,"\u0627\u0644\u0627\u0648\u0644":1,"\u0623\u0648\u0644":1,"\u0627\u0644\u0623\u0648\u0644\u0649":1,"\u0627\u0644\u062b\u0627\u0646\u064a":2,"\u0627\u0644\u062b\u0627\u0646\u064a\u0629":2,"\u0627\u0644\u062b\u0627\u0644\u062b":3,"\u0627\u0644\u062b\u0627\u0644\u062b\u0629":3,"\u0627\u0644\u0631\u0627\u0628\u0639":4,"\u0627\u0644\u0631\u0627\u0628\u0639\u0629":4,"\u0627\u0644\u062e\u0627\u0645\u0633":5,"\u0627\u0644\u062e\u0627\u0645\u0633\u0629":5};
+    if(ord[t])return ord[t];
     var map={I:1,V:5,X:10},n=0;
     for(var i=0;i<t.length;i++){var v=map[t[i]]||0,w=map[t[i+1]]||0;n+=(v<w)?-v:v}
     return n||0;
+  }
+  function arHeadNum(line){
+    var t=String(line||"");
+    if(t.normalize)t=t.normalize("NFKC");
+    t=t.replace(/[\u0640\u064b-\u0652\u0670]/g,"").replace(/[\u0623\u0625\u0622]/g,"\u0627");
+    if(!/^(?:\u0627\u0644)?\u062a\u0645\u0631\u064a\u0646/.test(t))return 0;
+    var rest=t.replace(/^(?:\u0627\u0644)?\u062a\u0645\u0631\u064a\u0646/,"");
+    rest=rest.replace(/^[\s:.)\-\u2013\]]+/,"").replace(/^\u0627\u0644/,"");
+    var d=rest.match(/^[\u0660-\u0669]{1,2}|^[0-9]{1,2}/);
+    if(d){
+      var str=d[0],n=0,i,c;
+      for(i=0;i<str.length;i++){c=str.charCodeAt(i);n=n*10+((c>=0x0660&&c<=0x0669)?(c-0x0660):(c-48))}
+      return n||0;
+    }
+    if(rest.indexOf("\u062e\u0627\u0645\u0633")===0)return 5;
+    if(rest.indexOf("\u0631\u0627\u0628\u0639")===0)return 4;
+    if(rest.indexOf("\u062b\u0627\u0644\u062b")===0)return 3;
+    if(rest.indexOf("\u062b\u0627\u0646\u064a")===0)return 2;
+    if(/^(?:\u0627)?\u0648\u0644/.test(rest))return 1;
+    return 0;
   }
   function splitExercises(text){
     var ls=String(text||"").split(/\n+/),out=[],cur=null;
     for(var i=0;i<ls.length;i++){
       var l=ls[i].trim();
-      var m=/^exercice\s*([0-9]{1,2}|[IVX]{1,5})\s*[:.\-–]?\s*(.*)$/i.exec(l);
-      if(m){
+      var ln=l.normalize?l.normalize("NFKC"):l;
+      var m=/^exercice\s*([0-9]{1,2}|[IVX]{1,5})\s*[:.\-–]?\s*(.*)$/i.exec(ln);
+      var arn=m?0:arHeadNum(ln);
+      if(m||arn){
         if(cur)out.push(cur);
-        cur={n:numOf(m[1]),head:l,body:[]};
+        cur={n:m?numOf(m[1]):arn,head:l,body:[]};
       }else if(cur&&l)cur.body.push(l);
     }
     if(cur)out.push(cur);
@@ -686,16 +712,18 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
       document.head.appendChild(s);
     });
   }
-  function ocrPaper(buf){
+  function ocrPaper(buf,onStep){
     var pdfjs=null,doc=null;
+    function step(msg){try{if(onStep)onStep(msg)}catch(e){}}
     return loadPdfJs().then(function(pj){pdfjs=pj;return pj.getDocument({data:buf}).promise}).then(function(d){
-      doc=d;return loadTesseract();
+      doc=d;step("moteur de lecture…");
+      return loadTesseract();
     }).then(function(T){
       var lang=(S.stream==="ar")?"ara":"fra";
       return T.createWorker(lang).then(function(w){
         var pages=[],seq=Promise.resolve();
         for(let p=1;p<=Math.min(doc.numPages,8);p++){(function(p){
-          seq=seq.then(function(){return doc.getPage(p)}).then(function(pg){
+          seq=seq.then(function(){step("page "+p+" sur "+Math.min(doc.numPages,8));return doc.getPage(p)}).then(function(pg){
             var vp=pg.getViewport({scale:2}),cv=document.createElement("canvas");
             cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);
             return pg.render({canvasContext:cv.getContext("2d"),viewport:vp}).promise.then(function(){
@@ -711,14 +739,17 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
     });
   }
   function startOcr(r,res,body,rd){
-    if(S.stream==="ar"){
-      body.innerHTML='<div style="padding:24px;color:#fff"><div class="egx-note">L\'édition arabe de cette épreuve n\'est pas publiée : il n\'y a pas de texte à lire ici.</div><div style="margin-top:12px"><button class="egx-b sec" id="egx-bk">Retour</button></div></div>';
-      document.getElementById("egx-bk").onclick=function(){rd.classList.remove("on")};return;
-    }
-    body.innerHTML='<div class="egx-spin">Sujet scanné : lecture OCR en cours… (la première fois, le moteur se télécharge)</div>';
+    var ar=(S.stream==="ar");
+    body.innerHTML='<div style="padding:24px;color:#fff"><div style="font-weight:600;margin-bottom:6px">Sujet scanné — lecture automatique en cours</div>'+
+      '<div class="egx-note" id="egx-ocrst">Préparation…</div>'+
+      '<div class="egx-note" style="margin-top:8px;opacity:.75">La première fois, le moteur de lecture ('+(ar?"arabe":"français")+') se télécharge : compte une minute. Les pages sont lues une par une, la page en cours s\'affiche ici.</div>'+
+      '<div style="margin-top:12px"><button class="egx-b sec" id="egx-bk">Arrêter</button></div></div>';
+    var bk0=document.getElementById("egx-bk");
+    if(bk0)bk0.onclick=function(){rd.classList.remove("on")};
+    function st(msg){var el=document.getElementById("egx-ocrst");if(el)el.textContent=msg.charAt(0).toUpperCase()+msg.slice(1);}
     var id=idOf(r,"paper"),url=urlsFor(r,"paper")[0]||r.paper;
     cacheGet(id).then(function(c){return c||fetchBytes(url).then(function(b){cachePut(id,b).catch(function(){});return b})})
-    .then(function(buf){return ocrPaper(buf)})
+    .then(function(buf){return ocrPaper(buf,st)})
     .then(function(pages){
       var conf=0,n=0;
       pages.forEach(function(p){conf+=p.conf;n++});
@@ -814,7 +845,8 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
     ex.forEach(function(x){
       var k=r.stream+"-"+r.year+"-"+r.session+"-"+x.n;
       var bodyTxt=x.body.filter(function(l){return !/^\[\[/.test(l)}).join("\n");
-      var L=lessonsOf(x.head,bodyTxt);
+      var lead=x.body.filter(function(l){return !/^\[\[/.test(l)}).slice(0,2).join(" ");
+      var L=lessonsOf(x.head+" "+lead,bodyTxt);
       var rec={k:k,y:r.year,s:r.session,st:r.stream,n:x.n,head:tidyHead(x.head).slice(0,120),l:L,b:bodyTxt.slice(0,1200)};
       var old=null;
       for(var j=0;j<idx.length;j++){if(idx[j].k===k){old=idx[j];break}}
