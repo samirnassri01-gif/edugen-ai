@@ -582,10 +582,24 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
       var l=ls[i].trim();
       var ln=l.normalize?l.normalize("NFKC"):l;
       var m=/^exercice\s*([0-9]{1,2}|[IVX]{1,5})\s*[:.\-–]?\s*(.*)$/i.exec(ln);
-      var arn=m?0:arHeadNum(ln);
+      var arn=m?0:arHeadNum(ln), arTail=null, midAt=-1;
+      if(!m&&!arn){
+        var ai=ln.search(/(?:\u0627\u0644)?\u062a\u0645\u0631\u064a\u0646/);
+        var fi=ln.search(/exercice\s*(?:[0-9]{1,2}|[IVX]{1,5})\b/i);
+        var mi=(ai>0&&ai<80)?ai:((fi>0&&fi<80)?fi:-1);
+        if(mi>0){
+          var sub=ln.slice(mi), n2=arHeadNum(sub);
+          if(!n2){
+            var fm=/^exercice\s*([0-9]{1,2}|[IVX]{1,5})\b/i.exec(sub);
+            if(fm)n2=numOf(fm[1]);
+          }
+          if(n2){arn=n2;midAt=mi;arTail=ln.slice(0,mi).trim();}
+        }
+      }
       if(m||arn){
+        if(cur&&arTail&&arTail.length>3)cur.body.push(arTail);
         if(cur)out.push(cur);
-        cur={n:m?numOf(m[1]):arn,head:l,body:[]};
+        cur={n:m?numOf(m[1]):arn,head:(midAt>0?l.slice(midAt):l),body:[]};
       }else if(cur&&l)cur.body.push(l);
     }
     if(cur)out.push(cur);
