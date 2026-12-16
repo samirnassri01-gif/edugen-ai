@@ -2896,14 +2896,16 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
     h+=r.paper?'<button class="egx-b" data-k="paper">Ouvrir le sujet</button>':'<button class="egx-b" disabled>Sujet non publié</button>';
     h+=r.key?'<button class="egx-b sec" data-k="key">Ouvrir le corrigé</button>':'<button class="egx-b sec" disabled>Corrigé non publié</button>';
     h+='</div>';
+    if(aiEligible(r))h+='<div class="egx-btns" style="margin-top:10px"><button class="egx-b sec" data-k="aicor">Corriger avec l\'IA</button></div>';
     h+='<div class="egx-btns" style="margin-top:10px"><button class="egx-b sec" data-k="extract">Extraire un exercice</button></div>';
     h+='<div id="egx-msg"></div>';
     if(r.hosted)h+='<div class="egx-src" style="color:#14532d">'+esc(mirrorLabel(r))+'</div>';
+    if(aiEligible(r))h+='<div class="egx-src" style="color:#7c2d12">corrigé généré par l\'IA — à vérifier, ce n\'est pas le corrigé officiel.</div>';
     h+='<div class="egx-src">'+esc(srcLabel(r.source))+(r.note?' · '+esc(r.note):'')+'</div>';
     c.innerHTML=h;
     c.querySelectorAll("[data-k]").forEach(function(b){
       var k=b.getAttribute("data-k");
-      b.onclick=function(){ if(k==="extract")startExtract(r); else openDoc(r,k); };
+      b.onclick=function(){ if(k==="extract")startExtract(r); else if(k==="aicor")aiCorrigeList(r); else openDoc(r,k); };
     });
     /* état du cache, sans bloquer l'affichage */
     ["paper","key"].forEach(function(k){
@@ -2923,6 +2925,15 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
   function mirrorLabel(r){
     if(r.mirrorKind==="scan-watermarked")return "Copie scannée — source AdrarPhysic (filigrane). S'ouvre même si le lien du Ministère ne répond pas.";
     return "Copie fournie par EduGen — s'ouvre même si la source ne répond pas.";
+  }
+  function hasKey(r){return !!(r&&r.key&&/^https?:/i.test(String(r.key)))}
+  /* l'IA ne corrige que si aucun corrigé publié n'est servable : pas de copie chez nous,
+     et soit rien de publié, soit un lien du Ministère qu'on ne peut pas servir. */
+  function aiEligible(r){
+    if(!r||!r.paper)return false;
+    if(r.mirrorKey)return false;
+    if(!hasKey(r))return true;
+    return /cnee\.men\.gov\.ma/i.test(String(r.key));
   }
   function urlsFor(r,k){
     var out=[];
@@ -3072,14 +3083,21 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
 
 
   /* ---------- extraction d'un exercice ---------- */
+  function numOf(t){
+    t=String(t||"").toUpperCase();
+    if(/^[0-9]+$/.test(t))return +t;
+    var map={I:1,V:5,X:10},n=0;
+    for(var i=0;i<t.length;i++){var v=map[t[i]]||0,w=map[t[i+1]]||0;n+=(v<w)?-v:v}
+    return n||0;
+  }
   function splitExercises(text){
     var ls=String(text||"").split(/\n+/),out=[],cur=null;
     for(var i=0;i<ls.length;i++){
       var l=ls[i].trim();
-      var m=/^exercice\s*([0-9]{1,2})\s*[:.\-–]?\s*(.*)$/i.exec(l);
+      var m=/^exercice\s*([0-9]{1,2}|[IVX]{1,5})\s*[:.\-–]?\s*(.*)$/i.exec(l);
       if(m){
         if(cur)out.push(cur);
-        cur={n:+m[1],head:l,body:[]};
+        cur={n:numOf(m[1]),head:l,body:[]};
       }else if(cur&&l)cur.body.push(l);
     }
     if(cur)out.push(cur);
@@ -3160,7 +3178,7 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
     body.innerHTML='<div class="egx-spin">Lecture du sujet…</div>';
     rd.classList.add("on");
     rd.querySelector('[data-a="dl"]').style.display="none";
-    var id=idOf(r,"paper"),url=r.paper;
+    var id=idOf(r,"paper"),url=urlsFor(r,"paper")[0]||r.paper;
     cacheGet(id).then(function(c){return c||fetchBytes(url).then(function(b){cachePut(id,b).catch(function(){});return b})})
     .then(function(buf){return readPaper(buf)})
     .then(function(res){
@@ -3224,8 +3242,12 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
     });
   }
   function startOcr(r,res,body,rd){
+    if(S.stream==="ar"){
+      body.innerHTML='<div style="padding:24px;color:#fff"><div class="egx-note">L\'édition arabe de cette épreuve n\'est pas publiée : il n\'y a pas de texte à lire ici.</div><div style="margin-top:12px"><button class="egx-b sec" id="egx-bk">Retour</button></div></div>';
+      document.getElementById("egx-bk").onclick=function(){rd.classList.remove("on")};return;
+    }
     body.innerHTML='<div class="egx-spin">Sujet scanné : lecture OCR en cours… (la première fois, le moteur se télécharge)</div>';
-    var id=idOf(r,"paper"),url=r.paper;
+    var id=idOf(r,"paper"),url=urlsFor(r,"paper")[0]||r.paper;
     cacheGet(id).then(function(c){return c||fetchBytes(url).then(function(b){cachePut(id,b).catch(function(){});return b})})
     .then(function(buf){return ocrPaper(buf)})
     .then(function(pages){
@@ -3233,16 +3255,28 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
       pages.forEach(function(p){conf+=p.conf;n++});
       conf=n?conf/n:0;
       var text=pages.map(function(p){return p.text}).join("\n");
-      var ex=splitExercises(text);
       LASTPAPER={ocr:true,pages:pages,conf:conf,dirty:{},spans:{},figNeed:[],text:text};
+      /* chaque exercice garde la page qui le porte (et sa propre confiance) */
+      var seen={};
+      pages.forEach(function(p){
+        splitExercises(p.text).forEach(function(x){
+          x.page=p.n;x.img=p.img;x.conf=p.conf||0;
+          var prev=seen[x.n];
+          if(!prev||x.body.join(" ").length>prev.body.join(" ").length)seen[x.n]=x;
+        });
+      });
+      var ex=[];
+      Object.keys(seen).forEach(function(k){ex.push(seen[k])});
+      ex.sort(function(a,b){return a.n-b.n});
       if(!ex.length){
         body.innerHTML='<div style="padding:24px;color:#fff"><div class="egx-note">Aucun exercice reconnu par l\'OCR (confiance moyenne '+Math.round(conf)+'%). L\'épreuve reste lisible en image.</div><div style="margin-top:12px"><button class="egx-b sec" id="egx-bk">Retour</button></div></div>';
         document.getElementById("egx-bk").onclick=function(){rd.classList.remove("on")};return;
       }
       var h='<div style="padding:16px;color:#fff"><div style="font-weight:600;margin-bottom:6px">'+ex.length+' exercice(s) lus par OCR — confiance moyenne '+Math.round(conf)+'%</div>'+
-            '<div style="font-size:12px;opacity:.75;margin-bottom:10px">Le texte est lu automatiquement : l\'image de la page reste jointe pour vérifier.</div>';
+            '<div style="font-size:12px;opacity:.75;margin-bottom:10px">Texte lu automatiquement, marqué « lu par OCR — à vérifier » : l\'image de la page reste jointe. Sous 60 %, tu reçois l\'image de l\'exercice sans texte deviné.</div>';
       ex.forEach(function(x,i){
-        h+='<button class="egx-b" data-i="'+i+'" style="display:block;width:100%;text-align:left;margin-bottom:8px">'+esc(x.head.slice(0,90))+'</button>';
+        h+='<button class="egx-b" data-i="'+i+'" style="display:block;width:100%;text-align:left;margin-bottom:8px">'+esc(x.head.slice(0,80))+
+           ' <span style="opacity:.7;font-size:12px">· p.'+x.page+' · '+Math.round(x.conf)+'%'+(x.conf<60?' · image':'')+'</span></button>';
       });
       h+='<div style="margin-top:12px"><button class="egx-b sec" id="egx-bk">Retour</button></div></div>';
       body.innerHTML=h;
@@ -3260,9 +3294,14 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
     var srcLine="*Source : "+srcLabel(r.source).replace(/^\*?Source\s*:\s*/,"")+" — "+(S.stream==="fr"?"option française":"arabe")+", "+sessLabel(S.session)+" "+S.year+".*";
     var imgs={},n=0;
     var bodyText=x.body.filter(function(l){return !/^\[\[/.test(l)}).join("\n\n");
-    var md="> **lu par OCR** — texte reconnu automatiquement, vérifie-le sur l'image de la page.\n\n## "+head+"\n\n"+bodyText+"\n\n";
-    /* l'image de la page qui porte l'exercice, juste après le texte */
-    var pg=(P.pages||[])[0];
+    var low=(x.conf||0)<60;
+    var md="> **lu par OCR — à vérifier** — "+(low?"confiance faible ("+Math.round(x.conf||0)+" %) : l'exercice est donné en image, sans texte deviné.":"texte reconnu automatiquement, vérifie-le sur l'image de la page.")+"\n\n";
+    md+="## "+head+"\n\n";
+    if(!low)md+=bodyText+"\n\n";
+    /* l'image de la page qui porte CET exercice, juste après le texte */
+    var pg=null;
+    (P.pages||[]).forEach(function(p){if(p.n===x.page)pg=p});
+    if(!pg&&x.img)pg={img:x.img};
     if(pg&&pg.img){n++;imgs[n]=pg.img;md+="[XIMG "+n+"]\n\n"}
     md+="---\n\n"+srcLine;
     var d={id:"ex"+Date.now().toString(36),kind:"serie",title:title,md:md,dl:S.stream==="ar"?"ar":"fr",
@@ -3274,6 +3313,68 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
       document.getElementById("egx").classList.remove("on");
       document.getElementById("egx-rd").classList.remove("on");
     }catch(e){alert("Création impossible : "+e.message)}
+  }
+
+  /* ---------- corrigé généré par l'IA (épreuves sans corrigé publié) ---------- */
+  function aiCorrigeList(r){
+    var rd=document.getElementById("egx-rd");
+    rd.querySelector("#egx-rd-hd b").textContent=r.year+" · "+sessLabel(r.session)+" · Corrigé IA";
+    var body=rd.querySelector("#egx-rd-bd");
+    body.innerHTML='<div class="egx-spin">Lecture du sujet pour corriger…</div>';
+    rd.classList.add("on");
+    var id=idOf(r,"paper"),url=urlsFor(r,"paper")[0]||r.paper;
+    cacheGet(id).then(function(c){return c||fetchBytes(url).then(function(b){cachePut(id,b).catch(function(){});return b})})
+    .then(function(buf){
+      return readPaper(buf).then(function(res){
+        var ex=splitExercises(res.text);
+        if(res.chars>=400&&ex.length)return {ex:ex};
+        return ocrPaper(buf).then(function(pages){
+          var seen={};
+          pages.forEach(function(p){splitExercises(p.text).forEach(function(x){x.page=p.n;var pr=seen[x.n];if(!pr||x.body.join(" ").length>pr.body.join(" ").length)seen[x.n]=x})});
+          var e2=[];Object.keys(seen).forEach(function(k){e2.push(seen[k])});e2.sort(function(a,b){return a.n-b.n});
+          return {ex:e2};
+        });
+      });
+    })
+    .then(function(o){
+      var ex=o.ex||[];
+      if(!ex.length){
+        body.innerHTML='<div style="padding:24px;color:#fff"><div class="egx-note">Aucun exercice reconnu dans ce sujet : je ne peux pas corriger sans énoncé.</div><div style="margin-top:12px"><button class="egx-b sec" id="egx-bk">Retour</button></div></div>';
+        document.getElementById("egx-bk").onclick=function(){rd.classList.remove("on")};return;
+      }
+      var h='<div style="padding:16px;color:#fff"><div style="font-weight:600;margin-bottom:6px">Corrigé généré par l\'IA — choisis l\'exercice</div>'+
+            '<div style="font-size:12px;opacity:.75;margin-bottom:10px">Ce n\'est pas le corrigé officiel : il est rédigé par l\'IA, marqué « corrigé généré par l\'IA », et tu peux le modifier comme tes autres documents.</div>';
+      ex.forEach(function(x,i){h+='<button class="egx-b" data-i="'+i+'" style="display:block;width:100%;text-align:left;margin-bottom:8px">'+esc(x.head.slice(0,80))+'</button>'});
+      h+='<div style="margin-top:12px"><button class="egx-b sec" id="egx-bk">Retour</button></div></div>';
+      body.innerHTML=h;
+      body.querySelectorAll("[data-i]").forEach(function(b){b.onclick=function(){aiCorrigeDoc(r,ex[+b.getAttribute("data-i")],body,rd)}});
+      document.getElementById("egx-bk").onclick=function(){rd.classList.remove("on")};
+    }).catch(function(e){
+      body.innerHTML='<div style="padding:24px;color:#fff"><div class="egx-err">'+esc(r.dead||"Sujet illisible")+'</div><div style="margin-top:12px"><button class="egx-b sec" id="egx-bk">Retour</button></div></div>';
+      document.getElementById("egx-bk").onclick=function(){rd.classList.remove("on")};
+    });
+  }
+  function aiCorrigeDoc(r,x,body,rd){
+    body.innerHTML='<div class="egx-spin">Rédaction du corrigé par l\'IA…</div>';
+    var head=x.head.replace(/^exercice\s*[0-9]+\s*[:.\-–]?\s*/i,"Exercice "+x.n+" : ").trim();
+    var enonce=x.body.filter(function(l){return !/^\[\[/.test(l)}).join("\n");
+    var prompt="Rédige le corrigé complet de l'exercice ci-dessous, tiré de l'épreuve nationale de physique-chimie "+S.year+" ("+sessLabel(S.session)+", option française).\n"+
+      "Règles :\n- Réponds uniquement en Markdown, en français.\n- Pour chaque question, garde son numéro et suis : Données, Inconnue, Formule, Application numérique, Résultat avec unité, Interprétation (ou deux phrases nettes pour une question qualitative).\n- N'invente aucune donnée absente de l'énoncé : si une valeur manque, écris « donnée manquante : … » en la nommant.\n- N'attribue rien au Ministère, ne cite aucun site, manuel ou URL.\n- Ne recopie pas l'énoncé en entier.\n\nÉnoncé :\n"+enonce.slice(0,6000);
+    Promise.resolve().then(function(){return callAI(cfg,SYS,prompt)}).then(function(out){
+      var srcLine="*Source de l'énoncé : "+srcLabel(r.source).replace(/^\*?Source\s*:\s*/,"")+" — option française, "+sessLabel(S.session)+" "+S.year+". Corrigé rédigé par l'IA, à vérifier.*";
+      var md="> **corrigé généré par l'IA — à vérifier** : ce n'est pas le corrigé officiel, aucune réponse n'a été validée par un correcteur.\n\n## "+head+"\n\n"+String(out||"").trim()+"\n\n---\n\n"+srcLine;
+      var d={id:"ai"+Date.now().toString(36),kind:"serie",title:"Corrigé IA — Exercice "+x.n+" — "+S.year+" "+(S.session==="normale"?"(normale)":"(rattrapage)"),md:md,dl:"fr",
+             level:"2ème Bac",stream:"PC",ts:Date.now(),srcOrigin:"exams",exLabel:head,aiCorr:true};
+      try{
+        DB.unshift(d);store.set("docs",DB);
+        if(typeof ui_open==="function"){ui_open(d.id)}else{CUR=d.id;PG="doc";EDIT=false;render()}
+        document.getElementById("egx").classList.remove("on");
+        rd.classList.remove("on");
+      }catch(e){alert("Création impossible : "+e.message)}
+    }).catch(function(e){
+      body.innerHTML='<div style="padding:24px;color:#fff"><div class="egx-note">Corrigé impossible : '+esc(String(e&&e.message||e))+'</div><div style="margin-top:12px"><button class="egx-b sec" id="egx-bk">Retour</button></div></div>';
+      document.getElementById("egx-bk").onclick=function(){rd.classList.remove("on")};
+    });
   }
 
   var LASTPAPER=null;
