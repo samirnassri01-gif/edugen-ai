@@ -2800,7 +2800,51 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
     ".egx-spin{padding:40px;color:#ddd;font-size:14px}"
   ].join("");
 
+  /* ---------- panneau « Mises à jour » : version installée + version publiée, lisible ---------- */
+  var EGX_VER_RAW="https://raw.githubusercontent.com/samirnassri01-gif/edugen-ai/main/version.json";
+  function egUpdRefreshFix(){
+    var mine=document.getElementById("egupd_mine"),pub=document.getElementById("egupd_pub"),
+        note=document.getElementById("egupd_note"),btn=document.getElementById("egupd_btn");
+    if(!note)return;
+    if(btn)btn.style.display="none";
+    var local=null;
+    if(mine)mine.textContent="build …";
+    if(pub)pub.textContent="build …";
+    fetch("build.json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){
+      local=(j&&j.build)||null;
+      if(mine)mine.textContent=local?("build "+local):"build inconnu";
+      return fetch(EGX_VER_RAW,{cache:"no-store"});
+    }).then(function(r){
+      if(!r.ok)throw new Error("HTTP "+r.status);
+      return r.json();
+    }).then(function(j){
+      var p=(j&&j.build)||null;
+      if(pub)pub.textContent=p?("build "+p):"build inconnu";
+      if(!p){note.textContent="La version publiée n'a pas pu être lue : le fichier publié est vide ou illisible.";return}
+      if(local&&p>local){note.textContent="Nouvelle version disponible : build "+p+". Ouvre le lien de téléchargement pour l'installer.";return}
+      if(local&&p===local){note.textContent="À jour : build "+local+".";return}
+      note.textContent="La version publiée (build "+p+") est plus ancienne que la tienne (build "+(local||"?")+"). Rien à installer.";
+    }).catch(function(e){
+      if(mine&&local)mine.textContent="build "+local;
+      if(pub)pub.textContent="non lue";
+      note.textContent="Impossible de lire la version publiée : le téléphone n'a peut-être pas de réseau, ou le serveur ne répond pas. Ta version installée est le build "+(local||"inconnu")+".";
+    });
+  }
+  function hookUpd(){
+    try{
+      window.egUpdRefresh=egUpdRefreshFix;
+      if(typeof window.pgSet==="function"){
+        var old=window.pgSet;
+        window.pgSet=function(){
+          var h=old.apply(this,arguments);
+          if(typeof h==="string"&&h.indexOf("egupd_note")>=0)setTimeout(function(){try{egUpdRefreshFix()}catch(e){}},80);
+          return h;
+        };
+      }
+    }catch(e){}
+  }
   function boot(){
+    hookUpd();
     if(document.getElementById("egx-css"))return;
     var st=document.createElement("style");st.id="egx-css";st.textContent=CSS;document.head.appendChild(st);
 
