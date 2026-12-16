@@ -3258,7 +3258,7 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
     function finish(){
       md+="---\n\n"+srcLine;
       var d={id:"ex"+Date.now().toString(36),kind:"serie",title:title,md:md,dl:S.stream==="ar"?"ar":"fr",
-             level:"2ème Bac",stream:"PC",ts:Date.now(),srcOrigin:"exams"};
+             level:"2ème Bac",stream:"PC",ts:Date.now(),srcOrigin:"exams",exLabel:head};
       if(n)d.imgs=imgs;
       try{
         DB.unshift(d);store.set("docs",DB);
@@ -3309,10 +3309,32 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
   }
 
 
+  /* document issu d'un examen : pas de fausse « figure non reproduite », et le numéro du sujet est conservé */
+  function fixExamDoc(d){
+    try{
+      var main=document.getElementById("main");if(!main)return;
+      main.querySelectorAll(".figmiss").forEach(function(n){n.remove()});
+      main.querySelectorAll("p,div").forEach(function(n){
+        var t=(n.textContent||"").trim();
+        if(/^\[?\s*Figure non reproduite\s*\]?$/.test(t)&&n.children.length<2)n.remove();
+      });
+      main.querySelectorAll("div,p").forEach(function(n){
+        if(/^Question liée à une figure qui n'a pas pu être dessinée/.test((n.textContent||"").trim()))n.remove();
+      });
+      if(d.exLabel){
+        var hs=main.querySelectorAll("h1,h2,h3,.h2,.sech");
+        for(var i=0;i<hs.length;i++){
+          var t=(hs[i].textContent||"").trim();
+          if(/^exercice\s*[0-9]+/i.test(t)&&t!==d.exLabel){hs[i].textContent=d.exLabel;break}
+        }
+      }
+    }catch(e){}
+  }
   function paintXimgs(){
     try{
       if(typeof PG==="undefined"||PG!=="doc"||typeof CUR==="undefined")return;
       var d=(typeof DB!=="undefined"?DB:[]).find(function(x){return x.id===CUR});
+      if(d&&d.srcOrigin==="exams")fixExamDoc(d);
       if(!d||!d.imgs)return;
       var main=document.getElementById("main");if(!main)return;
       var ps=main.querySelectorAll("p");
