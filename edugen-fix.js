@@ -3083,6 +3083,18 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
 
 
   /* ---------- extraction d'un exercice ---------- */
+  /* un titre de PDF répété par la couche texte (« A A A ») redevient un seul titre */
+  function tidyHead(h){
+    h=String(h||"").replace(/\s+/g," ").trim();
+    for(var k=0;k<3;k++){
+      var n=h.length;
+      if(n>10&&n%2===0&&h.slice(0,n/2)===h.slice(n/2)){h=h.slice(0,n/2).trim();continue}
+      var m=h.match(/^(.{8,}?)\s\1$/);
+      if(m){h=m[1].trim();continue}
+      break;
+    }
+    return h;
+  }
   function numOf(t){
     t=String(t||"").toUpperCase();
     if(/^[0-9]+$/.test(t))return +t;
@@ -3290,7 +3302,7 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
   function buildOcrDoc(r,x){
     var P=LASTPAPER||{pages:[]};
     var title="Exercice "+x.n+" — "+S.year+" "+(S.session==="normale"?"(normale)":"(rattrapage)");
-    var head=x.head.replace(/^exercice\s*[0-9]+\s*[:.\-–]?\s*/i,"Exercice "+x.n+" : ").trim();
+    var head=tidyHead(x.head).replace(/^exercice\s*[0-9]+\s*[:.\-–]?\s*/i,"Exercice "+x.n+" : ").trim();
     var srcLine="*Source : "+srcLabel(r.source).replace(/^\*?Source\s*:\s*/,"")+" — "+(S.stream==="fr"?"option française":"arabe")+", "+sessLabel(S.session)+" "+S.year+".*";
     var imgs={},n=0;
     var bodyText=x.body.filter(function(l){return !/^\[\[/.test(l)}).join("\n\n");
@@ -3356,7 +3368,7 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
   }
   function aiCorrigeDoc(r,x,body,rd){
     body.innerHTML='<div class="egx-spin">Rédaction du corrigé par l\'IA…</div>';
-    var head=x.head.replace(/^exercice\s*[0-9]+\s*[:.\-–]?\s*/i,"Exercice "+x.n+" : ").trim();
+    var head=tidyHead(x.head).replace(/^exercice\s*[0-9]+\s*[:.\-–]?\s*/i,"Exercice "+x.n+" : ").trim();
     var enonce=x.body.filter(function(l){return !/^\[\[/.test(l)}).join("\n");
     var prompt="Rédige le corrigé complet de l'exercice ci-dessous, tiré de l'épreuve nationale de physique-chimie "+S.year+" ("+sessLabel(S.session)+", option française).\n"+
       "Règles :\n- Réponds uniquement en Markdown, en français.\n- Pour chaque question, garde son numéro et suis : Données, Inconnue, Formule, Application numérique, Résultat avec unité, Interprétation (ou deux phrases nettes pour une question qualitative).\n- N'invente aucune donnée absente de l'énoncé : si une valeur manque, écris « donnée manquante : … » en la nommant.\n- N'attribue rien au Ministère, ne cite aucun site, manuel ou URL.\n- Ne recopie pas l'énoncé en entier.\n\nÉnoncé :\n"+enonce.slice(0,6000);
@@ -3456,7 +3468,7 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
   function buildExerciseDoc(r,x){
     var P=LASTPAPER||{figNeed:[],spans:{},dirty:{}};
     var title="Exercice "+x.n+" — "+S.year+" "+(S.session==="normale"?"(normale)":"(rattrapage)");
-    var head=x.head.replace(/^exercice\s*[0-9]+\s*[:.\-–]?\s*/i,"Exercice "+x.n+" : ").trim();
+    var head=tidyHead(x.head).replace(/^exercice\s*[0-9]+\s*[:.\-–]?\s*/i,"Exercice "+x.n+" : ").trim();
     var srcLine="*Source : "+srcLabel(r.source).replace(/^\*?Source\s*:\s*/,"")+" — "+(S.stream==="fr"?"option française":"arabe")+", "+sessLabel(S.session)+" "+S.year+".*";
     var asImage=!!P.dirty[x.n];
     var md="> **"+(asImage?"image du sujet":"retypé depuis le PDF")+"** — "+
