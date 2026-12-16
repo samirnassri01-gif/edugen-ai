@@ -598,10 +598,6 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
     if(!/^(?:\u0627\u0644)?\u062a\u0645\u0631\u064a\u0646/.test(t))return 0;
     var rest=t.replace(/^(?:\u0627\u0644)?\u062a\u0645\u0631\u064a\u0646/,"");
     rest=rest.replace(/^[\s:.)\-\u2013\]]+/,"").replace(/^\u0627\u0644/,"");
-    /* « تمرين 1 (7 نقط) » ressort en « تمرين 7) 1 نقط » quand le sens d'ecriture inverse
-       les nombres : le numero de l'exercice est alors celui qui suit la parenthese. */
-    var swap=rest.match(/^([0-9]{1,2})\s*\)\s*([0-9]{1,2})/);
-    if(swap)rest=swap[2]+" "+rest.slice(swap[0].length);
     var d=rest.match(/^[\u0660-\u0669]{1,2}|^[0-9]{1,2}/);
     if(d){
       var str=d[0],n=0,i,c;
@@ -650,7 +646,15 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
       var PL=p?p.body.join(" ").replace(/\[\[[^\]]*\]\]/g,"").length:-1;
       if(!p||L>PL)by[x.n]=x;
     });
-    return Object.keys(by).map(function(k){return by[k]}).sort(function(a,b){return a.n-b.n});
+    var res=Object.keys(by).map(function(k){return by[k]}).sort(function(a,b){return a.n-b.n});
+    /* Les numeros lus dans un sujet arabe ne sont pas fiables : le sens d'ecriture deplace
+       les nombres, et « تمرين 1 (7 نقط) » peut donner 7. Les exercices se suivent dans
+       l'ordre du sujet : si la suite lue n'est pas 1,2,3… on renumérote dans l'ordre,
+       APRES le regroupement, sinon deux morceaux du meme exercice compteraient double. */
+    var seq=true;
+    for(var k2=0;k2<res.length;k2++){if(Number(res[k2].n)!==k2+1){seq=false;break}}
+    if(!seq)res.forEach(function(x,k3){x.n=k3+1});
+    return res;
   }
 
   /* Certains sujets arabes sont composés avec les formes de présentation (ﺗﻤﺮﯾﻦ au lieu de تمرين).
