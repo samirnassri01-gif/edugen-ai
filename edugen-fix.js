@@ -3250,14 +3250,20 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
       LASTPAPER=res;
       var h='<div style="padding:16px;color:#fff"><div style="font-weight:600;margin-bottom:10px">'+ex.length+' exercice(s) reconnu(s) — lequel veux-tu ?</div>';
       ex.forEach(function(x,i){
+        x.img_only=!!res.dirty[x.n];
         var nf=(x.body.join("\n").match(/\[\[FIG:[0-9]+\]\]/g)||[]).length;
-        h+='<button class="egx-b" data-i="'+i+'" style="display:block;width:100%;text-align:left;margin-bottom:8px">'+esc(x.head.slice(0,90))+
+        h+='<div style="display:flex;gap:6px;margin-bottom:8px">'+
+           '<button class="egx-b" data-i="'+i+'" style="flex:1;text-align:left">'+esc(x.head.slice(0,80))+
            (nf?' <span style="opacity:.7;font-size:12px">· '+nf+' figure'+(nf>1?'s':'')+'</span>':'')+
-           (res.dirty[x.n]?' <span style="opacity:.7;font-size:12px">· image</span>':'')+'</button>';
+           (res.dirty[x.n]?' <span style="opacity:.7;font-size:12px">· image</span>':'')+'</button>'+
+           (res.dirty[x.n]?'':'<button class="egx-b sec" data-add="'+i+'" style="width:88px">+ Série</button>')+
+           '</div>';
       });
       h+='<div style="margin-top:12px"><button class="egx-b sec" id="egx-bk">Retour</button></div></div>';
       body.innerHTML=h;
       body.querySelectorAll("[data-i]").forEach(function(b){b.onclick=function(){buildExerciseDoc(r,ex[+b.getAttribute("data-i")])}});
+      body.querySelectorAll("[data-add]").forEach(function(b){b.onclick=function(){addToSer(r,ex[+b.getAttribute("data-add")],body,b)}});
+      serBar(body);
       document.getElementById("egx-bk").onclick=function(){rd.classList.remove("on")};
     }).catch(function(e){
       body.innerHTML='<div style="padding:24px;color:#fff"><div class="egx-err">'+esc(r.dead)+'</div><div style="margin-top:12px"><button class="egx-b sec" id="egx-bk">Retour</button></div></div>';
@@ -3366,6 +3372,50 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
     var d={id:"ex"+Date.now().toString(36),kind:"serie",title:title,md:md,dl:S.stream==="ar"?"ar":"fr",
            level:"2ème Bac",stream:"PC",ts:Date.now(),srcOrigin:"exams",exLabel:head};
     if(n)d.imgs=imgs;
+    try{
+      DB.unshift(d);store.set("docs",DB);
+      if(typeof ui_open==="function"){ui_open(d.id)}else{CUR=d.id;PG="doc";EDIT=false;render()}
+      document.getElementById("egx").classList.remove("on");
+      document.getElementById("egx-rd").classList.remove("on");
+    }catch(e){alert("Création impossible : "+e.message)}
+  }
+
+  /* ---------- série assemblée depuis les examens nationaux ---------- */
+  var SER=[];
+  function serKey(r,x){return r.year+"-"+r.session+"-"+r.stream+"-"+x.n}
+  function inSer(r,x){for(var i=0;i<SER.length;i++){if(SER[i].k===serKey(r,x))return i}return -1}
+  function serBar(body){
+    var old=document.getElementById("egx-serbar");if(old)old.remove();
+    if(!SER.length)return;
+    var bar=document.createElement("div");bar.id="egx-serbar";
+    bar.style.cssText="position:sticky;bottom:0;padding:10px;background:#0b1220;border-top:1px solid #223;display:flex;gap:10px;align-items:center;justify-content:space-between";
+    bar.innerHTML='<div style="color:#fff;font-size:13px">'+SER.length+' exercice(s) dans la série</div>'+
+      '<div><button class="egx-b" id="egx-sermake">Créer la série</button> <button class="egx-b sec" id="egx-serclr">Vider</button></div>';
+    body.appendChild(bar);
+    document.getElementById("egx-sermake").onclick=function(){buildSeries()};
+    document.getElementById("egx-serclr").onclick=function(){SER=[];var b=document.getElementById("egx-serbar");if(b)b.remove()};
+  }
+  function addToSer(r,x,body,btn){
+    var k=serKey(r,x);
+    if(inSer(r,x)>=0){SER.splice(inSer(r,x),1);if(btn)btn.textContent="+ Série";}
+    else{
+      if(x.img_only){alert("Cet exercice est en image : il ne peut pas entrer dans une série en texte.");return}
+      SER.push({k:k,year:r.year,session:r.session,stream:r.stream,source:r.source,n:x.n,head:x.head,body:x.body.slice(),page:x.page||1});
+      if(btn)btn.textContent="Ajouté ✓";
+    }
+    serBar(body);
+  }
+  function buildSeries(){
+    if(!SER.length)return;
+    var md="> **série assemblée depuis les examens nationaux** — chaque exercice porte sa source (année, session, filière). Rien n'est inventé ici.\n\n";
+    SER.forEach(function(it,i){
+      var head=tidyHead(it.head).replace(/^exercice\s*(?:[0-9]{1,2}|[IVX]{1,5})(?:\s*(?:[IVX]{1,5}))?\s*[:.\-–]?\s*/i,"").trim();
+      md+="## Exercice "+(i+1)+" : "+(head||("extrait "+(it.year)))+"\n\n";
+      md+="*"+it.year+" · "+sessLabel(it.session)+" · "+(it.stream==="ar"?"arabe":"option française")+" · "+srcLabel(it.source).replace(/^\*?Source\s*:\s*/,"")+"*\n\n";
+      md+=it.body.filter(function(l){return !/^\[\[/.test(l)}).join("\n\n")+"\n\n---\n\n";
+    });
+    var d={id:"se"+Date.now().toString(36),kind:"serie",title:"Série d'examens — "+SER.length+" exercices",md:md,dl:"fr",
+           level:"2ème Bac",stream:"PC",ts:Date.now(),srcOrigin:"exams"};
     try{
       DB.unshift(d);store.set("docs",DB);
       if(typeof ui_open==="function"){ui_open(d.id)}else{CUR=d.id;PG="doc";EDIT=false;render()}
