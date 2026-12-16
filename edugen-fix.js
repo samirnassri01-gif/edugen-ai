@@ -251,7 +251,7 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
     if(!r){c.innerHTML='<h3>Aucune entrée</h3>';return}
     var h='<h3>'+S.year+' · '+sessLabel(S.session)+' · '+(S.stream==="fr"?"Français":"Arabe")+'</h3>';
     h+='<div class="egx-meta">Physique-chimie · 2e année Baccalauréat</div>';
-    if(r.status==="not_published"||(!r.paper&&!r.key)){
+    if((r.status==="not_published"||(!r.paper&&!r.key))&&!hasCopy(r,"paper")&&!hasCopy(r,"key")){
       h+='<div class="egx-note">'+esc(r.dead)+'</div>';
       h+='<div class="egx-src">'+esc(srcLabel(r.source))+'</div>';
       c.innerHTML=h;return;
@@ -721,6 +721,7 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
     .then(function(res){
       if(res.chars<400){return startOcr(r,res,body,rd);}
       var ex=splitExercises(res.text);
+      if(!ex.length&&res.chars<2500){return startOcr(r,res,body,rd);}
       if(!ex.length){
         body.innerHTML='<div style="padding:24px;color:#fff"><div class="egx-note">Aucun titre « Exercice N » reconnu dans ce sujet.</div><div style="margin-top:12px"><button class="egx-b sec" id="egx-bk">Retour</button></div></div>';
         document.getElementById("egx-bk").onclick=function(){rd.classList.remove("on")};return;
