@@ -3285,7 +3285,7 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
         document.getElementById("egx-bk").onclick=function(){rd.classList.remove("on")};return;
       }
       var h='<div style="padding:16px;color:#fff"><div style="font-weight:600;margin-bottom:6px">'+ex.length+' exercice(s) lus par OCR — confiance moyenne '+Math.round(conf)+'%</div>'+
-            '<div style="font-size:12px;opacity:.75;margin-bottom:10px">Texte lu automatiquement, marqué « lu par OCR — à vérifier » : l\'image de la page reste jointe. Sous 60 %, tu reçois l\'image de l\'exercice sans texte deviné.</div>';
+            '<div style="font-size:12px;opacity:.75;margin-bottom:10px">Texte lu automatiquement, marqué « lu par OCR — à vérifier » : l\'image de la page reste jointe. Si la confiance est sous 60 % ou si le texte reconnu est trop incomplet, tu reçois l\'image de l\'exercice sans texte deviné.</div>';
       ex.forEach(function(x,i){
         h+='<button class="egx-b" data-i="'+i+'" style="display:block;width:100%;text-align:left;margin-bottom:8px">'+esc(x.head.slice(0,80))+
            ' <span style="opacity:.7;font-size:12px">· p.'+x.page+' · '+Math.round(x.conf)+'%'+(x.conf<60?' · image':'')+'</span></button>';
@@ -3306,8 +3306,8 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
     var srcLine="*Source : "+srcLabel(r.source).replace(/^\*?Source\s*:\s*/,"")+" — "+(S.stream==="fr"?"option française":"arabe")+", "+sessLabel(S.session)+" "+S.year+".*";
     var imgs={},n=0;
     var bodyText=x.body.filter(function(l){return !/^\[\[/.test(l)}).join("\n\n");
-    var low=(x.conf||0)<60;
-    var md="> **lu par OCR — à vérifier** — "+(low?"confiance faible ("+Math.round(x.conf||0)+" %) : l'exercice est donné en image, sans texte deviné.":"texte reconnu automatiquement, vérifie-le sur l'image de la page.")+"\n\n";
+    var low=(x.conf||0)<60||String(bodyText).replace(/\s+/g,"").length<180;
+    var md="> **lu par OCR — à vérifier** — "+(low?(String(bodyText).replace(/\s+/g,"").length<180?"texte reconnu trop incomplet ("+String(bodyText).replace(/\s+/g,"").length+" caractères) : l'exercice est donné en image, sans texte deviné.":"confiance faible ("+Math.round(x.conf||0)+" %) : l'exercice est donné en image, sans texte deviné."):"texte reconnu automatiquement, vérifie-le sur l'image de la page.")+"\n\n";
     md+="## "+head+"\n\n";
     if(!low)md+=bodyText+"\n\n";
     /* l'image de la page qui porte CET exercice, juste après le texte */
