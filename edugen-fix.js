@@ -257,15 +257,19 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
       c.innerHTML=h;return;
     }
     h+='<div class="egx-btns">';
-    h+=r.paper?'<button class="egx-b" data-k="paper">Ouvrir le sujet</button>':'<button class="egx-b" disabled>Sujet non publié</button>';
-    h+=r.key?'<button class="egx-b sec" data-k="key">Ouvrir le corrigé</button>':'<button class="egx-b sec" disabled>Corrigé non publié</button>';
+    if(hasCopy(r,"paper"))h+='<button class="egx-b" data-k="paper">Ouvrir le sujet</button>';
+    else if(r.paper)h+='<button class="egx-b" disabled>Copie en préparation</button>';
+    else h+='<button class="egx-b" disabled>Sujet non publié</button>';
+    if(hasCopy(r,"key"))h+='<button class="egx-b sec" data-k="key">Ouvrir le corrigé</button>';
+    else h+='<button class="egx-b sec" disabled>Corrigé non publié</button>';
     h+='</div>';
+    if(r.paper&&!hasCopy(r,"paper"))h+='<div class="egx-src" style="color:#7c2d12">Cette épreuve n\'a pas encore de copie servie par EduGen : elle ne s\'ouvre pas dans l\'application pour le moment.</div>';
     if(aiEligible(r))h+='<div class="egx-btns" style="margin-top:10px"><button class="egx-b sec" data-k="aicor">Corriger avec l\'IA</button></div>';
-    h+='<div class="egx-btns" style="margin-top:10px"><button class="egx-b sec" data-k="extract">Extraire un exercice</button></div>';
+    if(hasCopy(r,"paper"))h+='<div class="egx-btns" style="margin-top:10px"><button class="egx-b sec" data-k="extract">Extraire un exercice</button></div>';
     h+='<div id="egx-msg"></div>';
     if(r.hosted)h+='<div class="egx-src" style="color:#14532d">'+esc(mirrorLabel(r))+'</div>';
     if(aiEligible(r))h+='<div class="egx-src" style="color:#7c2d12">corrigé généré par l\'IA — à vérifier, ce n\'est pas le corrigé officiel.</div>';
-    h+='<div class="egx-src">'+esc(srcLabel(r.source))+(r.note?' · '+esc(r.note):'')+'</div>';
+    h+='<div class="egx-src">'+esc(hasCopy(r,"paper")?"Copie servie par EduGen — l\'application la lit elle-même, sans navigateur ni compte.":srcLabel(r.source))+(r.note?' · '+esc(r.note):'')+'</div>';
     c.innerHTML=h;
     c.querySelectorAll("[data-k]").forEach(function(b){
       var k=b.getAttribute("data-k");
@@ -307,9 +311,9 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
     var out=[];
     var m=(k==="paper")?r.mirrorPaper:r.mirrorKey;
     if(m)out.push(storeUrl(m));
-    if(r[k])out.push(r[k]);
-    return out;
+    return out;   /* jamais de lien externe : l'application lit sa propre copie, rien d'autre */
   }
+  function hasCopy(r,k){return !!((k==="paper")?r.mirrorPaper:r.mirrorKey)}
   function idOf(r,k){return r.stream+"-"+r.year+"-"+r.session+"-"+k}
   function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 
@@ -355,22 +359,19 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
   }
   function failCard(body,r,opts){
     opts=opts||{};
-    var msg=opts.msg||"Le fichier n'a pas pu être téléchargé — réessaie, ou ouvre-le dans le navigateur.";
+    var msg=opts.msg||"Le fichier n'a pas pu être téléchargé. Réessaie dans un instant.";
     body.innerHTML='<div style="padding:18px">'+
       '<div style="background:#fff;border-radius:14px;padding:18px;box-shadow:0 2px 10px rgba(0,0,0,.18)">'+
         '<div style="font-weight:700;color:#111;font-size:16px;margin-bottom:4px">'+esc(r.year+" · "+sessLabel(r.session)+" · "+(S.stream==="fr"?"Français":"Arabe"))+'</div>'+
         '<div style="color:#555;font-size:13px;margin-bottom:10px">'+(opts.kind||"Sujet")+' · Physique-chimie · 2e année Baccalauréat</div>'+
         '<div style="color:#111;font-size:14px;line-height:1.5;margin-bottom:14px">'+esc(msg)+'</div>'+
-        '<div style="color:#777;font-size:12px;margin-bottom:14px">'+esc(srcLabel(r.source))+'</div>'+
+        '<div style="color:#777;font-size:12px;margin-bottom:14px">'+esc(r.mirrorPaper?"Copie servie par EduGen — aucun lien externe.":srcLabel(r.source))+'</div>'+
         '<div style="display:flex;gap:10px;flex-wrap:wrap">'+
           '<button class="egx-b sec" id="egx-retry">Réessayer</button>'+
-          '<button class="egx-b" id="egx-open">Ouvrir dans le navigateur</button>'+
           '<button class="egx-b sec" id="egx-bk">Retour</button>'+
         '</div>'+
       '</div></div>';
     var rb=document.getElementById("egx-retry");if(rb&&opts.onRetry)rb.onclick=opts.onRetry;
-    var ob=document.getElementById("egx-open");
-    if(ob){ob.onclick=function(){var u=opts.url||(urlsFor(r,"paper")[0]||r.paper||"");if(u)window.open(u,"_blank")}}
     var bk=document.getElementById("egx-bk");
     if(bk)bk.onclick=opts.onBack||function(){document.getElementById("egx-rd").classList.remove("on")};
   }
@@ -491,25 +492,22 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
       });
     }).catch(function(e){
       var damaged=(e&&e.egKind==="damaged");
-      var msg=damaged?"Ce fichier est abîmé chez nous, on le remplace. En attendant, ouvre-le dans le navigateur.":"Le fichier n'a pas pu être téléchargé — réessaie, ou ouvre-le dans le navigateur.";
+      var msg=damaged?"Cette copie est abîmée chez nous : elle est remplacée. Réessaie dans un instant.":"Le fichier n'a pas pu être téléchargé. Réessaie dans un instant.";
       body.innerHTML='<div style="padding:18px">'+
         '<div style="background:#fff;border-radius:14px;padding:18px;box-shadow:0 2px 10px rgba(0,0,0,.18)">'+
           '<div style="font-weight:700;color:#111;font-size:16px;margin-bottom:4px">'+esc(r.year+" · "+sessLabel(r.session)+" · "+(S.stream==="fr"?"Français":"Arabe"))+'</div>'+
           '<div style="color:#555;font-size:13px;margin-bottom:10px">'+(k==="paper"?"Sujet":"Corrigé")+' · Physique-chimie · 2e année Baccalauréat</div>'+
           '<div style="color:#111;font-size:14px;line-height:1.5;margin-bottom:14px">'+esc(msg)+'</div>'+
-          '<div style="color:#777;font-size:12px;margin-bottom:14px">'+esc(srcLabel(r.source))+'</div>'+
+          '<div style="color:#777;font-size:12px;margin-bottom:14px">'+esc(r.mirrorPaper?"Copie servie par EduGen — aucun lien externe.":srcLabel(r.source))+'</div>'+
           '<div style="display:flex;gap:10px;flex-wrap:wrap">'+
             '<button class="egx-b sec" id="egx-retry">Réessayer</button>'+
-            '<button class="egx-b" id="egx-open">Ouvrir dans le navigateur</button>'+
+            '<button class="egx-b sec" id="egx-bk">Retour</button>'+
           '</div>'+
         '</div></div>';
       var rb=document.getElementById("egx-retry");
       if(rb)rb.onclick=function(){openDoc(r,k)};
-      var ob=document.getElementById("egx-open");
-      if(ob)ob.onclick=function(){
-        var target=(r[k]||url);
-        try{window.open(target,"_blank")}catch(e){location.href=target}
-      };
+      var bk=document.getElementById("egx-bk");
+      if(bk)bk.onclick=function(){document.getElementById("egx-rd").classList.remove("on")};
     });
   }
 
