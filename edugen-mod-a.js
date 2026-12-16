@@ -2476,7 +2476,9 @@ function pptSlides(d){
     });
   }catch(e){}
   /* pas de diapo presque vide : une diapo d'un seul élément rejoint la suivante */
-  const weight=function(sl){return (sl.items||[]).length+(sl.img?4:0)+(sl.table?4:0)+((sl.formula||sl.formulaLatex)?2:0)};
+  /* une diapo qui ne porte que des paragraphes (la mise en situation) compte aussi :
+     sinon son poids valait zéro et la règle « pas de diapo presque vide » l'avalait. */
+  const weight=function(sl){return (sl.items||[]).length+((sl.paras||[]).length)+(sl.img?4:0)+(sl.table?4:0)+((sl.formula||sl.formulaLatex)?2:0)};
   /* dans une fiche pédagogique, une section EST une diapo : « Identification » avec sa seule
      ligne « Matière : … » ne doit pas être avalée par la section suivante. On ne fusionne donc
      pas les diapos dont le titre est un titre de section de fiche. */
@@ -2547,7 +2549,7 @@ function pptSlides(d){
     const sit=egSituationFor(d);
     if(sit){
       const lines=sit.split(/\n+/).map(function(x){return x.replace(/^\s*[-*•]\s*/,"").trim()}).filter(Boolean);
-      const sl={type:"content",title:"Mise en situation",bullets:[],items:[],table:null,formula:null,img:null,
+      const sl={type:"content",title:"Mise en situation",bullets:[],items:lines.map(function(x){return {p:x}}),table:null,formula:null,img:null,
         paras:lines,raw:true};
       let at=0;
       for(let i=0;i<out.length;i++){
