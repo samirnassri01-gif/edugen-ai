@@ -2830,6 +2830,62 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
       note.textContent="Impossible de lire la version publiée : le téléphone n'a peut-être pas de réseau, ou le serveur ne répond pas. Ta version installée est le build "+(local||"inconnu")+".";
     });
   }
+  /* ---------- symboles hors banque : dire ce que c'est, et pouvoir les ajouter ---------- */
+  function egBankAdd(sym,niv){
+    sym=String(sym||"").trim();if(!sym)return;
+    try{if(typeof EG_SYM!=="undefined"&&EG_SYM.push)EG_SYM.push([niv||"2BAC","(ajouté depuis la liste)","(vérifié par l'enseignant)",sym,sym,"","","",""])}catch(e){}
+    try{
+      var K=(typeof EG_MISS_KEY!=="undefined")?EG_MISS_KEY:"egmiss.v1";
+      var l=JSON.parse(localStorage.getItem(K)||"[]");
+      l=l.filter(function(x){return String(x.canon||x.symbole||"")!==sym});
+      localStorage.setItem(K,JSON.stringify(l));
+    }catch(e){}
+    hookMiss(true);
+  }
+  window.egBankAdd=egBankAdd;
+  /* ---------- fournisseur « activé » sans clé : le dire au lieu de le laisser croire ---------- */
+  function hookProv(){
+    try{
+      if(typeof cfg==="undefined"||!cfg||!cfg.provs)return;
+      var btns=document.querySelectorAll("button");
+      for(var i=0;i<btns.length;i++){
+        var b=btns[i],oc=b.getAttribute("onclick")||"";
+        var m=/ui_ptoggle\(['"]([a-z]+)['"]\)/.exec(oc);if(!m)continue;
+        var p=m[1],st=cfg.provs[p]||{};
+        if(!st.on)continue;
+        if(st.key&&String(st.key).length>=8)continue;
+        b.textContent="Clé manquante";
+        b.style.background="#fde68a";b.style.color="#7c2d12";b.style.borderColor="#f59e0b";
+        b.title="Fournisseur activé mais aucune clé enregistrée : l'IA ne peut pas répondre tant que la clé est vide.";
+      }
+    }catch(e){}
+  }
+  function hookMiss(force){
+    var card=document.getElementById("egmisscard");if(!card)return;
+    var hd=card.querySelector(".cardh");
+    if(hd&&hd.getAttribute("data-egx")!=="1"){
+      hd.setAttribute("data-egx","1");
+      var badge=hd.querySelector(".badge");
+      var cnt=badge?badge.textContent:"";
+      hd.innerHTML='Symboles à vérifier — écrits par l\'IA hors de la banque'+(cnt?' <span class="badge">'+cnt+'</span>':'');
+      var p=document.createElement("p");p.className="mu";p.style.margin="0 0 8px";
+      p.textContent="Ces symboles viennent de documents générés : l'IA les a écrits mais ils ne sont pas dans la banque de l'application. Ce ne sont pas des caractères manquants dans la police. Ajoute-les à la banque pour que le prompt les utilise correctement.";
+      hd.parentNode.insertBefore(p,hd.nextSibling);
+    }
+    var rows=card.querySelectorAll(".sec");
+    for(var i=0;i<rows.length;i++){
+      var row=rows[i];
+      if(row.getAttribute("data-egb")==="1")continue;
+      var b=row.querySelector("b");if(!b)continue;
+      var sym=b.textContent.trim();
+      var btn=document.createElement("button");
+      btn.className="btn sec sm";btn.style.marginLeft="8px";btn.textContent="Ajouter à la banque";
+      (function(sym2){btn.onclick=function(){egBankAdd(sym2,"2BAC")}})(sym);
+      var holder=row.querySelector("span");
+      (holder||row).appendChild(btn);
+      row.setAttribute("data-egb","1");
+    }
+  }
   function hookUpd(){
     try{
       window.egUpdRefresh=egUpdRefreshFix;
@@ -2837,7 +2893,7 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
         var old=window.pgSet;
         window.pgSet=function(){
           var h=old.apply(this,arguments);
-          if(typeof h==="string"&&h.indexOf("egupd_note")>=0)setTimeout(function(){try{egUpdRefreshFix()}catch(e){}},80);
+          if(typeof h==="string")setTimeout(function(){try{egUpdRefreshFix()}catch(e){};try{hookMiss()}catch(e){};try{hookProv()}catch(e){}},80);
           return h;
         };
       }
@@ -3521,8 +3577,23 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
   }
 
   /* ---------- corrigé généré par l'IA (épreuves sans corrigé publié) ---------- */
+  function aiKeyReady(){
+    try{
+      if(typeof cfg==="undefined"||!cfg||!cfg.provs)return false;
+      var o=cfg.order||[];
+      for(var i=0;i<o.length;i++){var p=cfg.provs[o[i]];if(p&&p.on&&p.key)return true}
+    }catch(e){}
+    return false;
+  }
   function aiCorrigeList(r){
     var rd=document.getElementById("egx-rd");
+    if(!aiKeyReady()){
+      var bd0=rd.querySelector("#egx-rd-bd");
+      rd.querySelector("#egx-rd-hd b").textContent=r.year+" · "+sessLabel(r.session)+" · Corrigé IA";
+      rd.classList.add("on");
+      failCard(bd0,r,{kind:"Corrigé IA",msg:"Le corrigé par l'IA a besoin d'une clé API : ouvre Paramètres → Fournisseur d'IA, colle ta clé, puis reviens ici. Aucune clé n'est enregistrée sur ce téléphone pour le moment."});
+      return;
+    }
     rd.querySelector("#egx-rd-hd b").textContent=r.year+" · "+sessLabel(r.session)+" · Corrigé IA";
     var body=rd.querySelector("#egx-rd-bd");
     body.innerHTML='<div class="egx-spin">Lecture du sujet pour corriger…</div>';
