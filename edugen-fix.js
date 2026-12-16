@@ -598,6 +598,10 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
     if(!/^(?:\u0627\u0644)?\u062a\u0645\u0631\u064a\u0646/.test(t))return 0;
     var rest=t.replace(/^(?:\u0627\u0644)?\u062a\u0645\u0631\u064a\u0646/,"");
     rest=rest.replace(/^[\s:.)\-\u2013\]]+/,"").replace(/^\u0627\u0644/,"");
+    /* « تمرين 1 (7 نقط) » ressort en « تمرين 7) 1 نقط » quand le sens d'ecriture inverse
+       les nombres : le numero de l'exercice est alors celui qui suit la parenthese. */
+    var swap=rest.match(/^([0-9]{1,2})\s*\)\s*([0-9]{1,2})/);
+    if(swap)rest=swap[2]+" "+rest.slice(swap[0].length);
     var d=rest.match(/^[\u0660-\u0669]{1,2}|^[0-9]{1,2}/);
     if(d){
       var str=d[0],n=0,i,c;
@@ -655,6 +659,12 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
   function arBase(x){
     var t=String(x==null?"":x);
     try{if(t.normalize)t=t.normalize("NFKC")}catch(e){}
+    /* NFKC ramene les formes de presentation, mais laisse le y persan (U+06CC) et le kaf
+       persan (U+06A9) : « تمرین » ne ressemble plus a « تمرين » pour le decodeur. On les
+       ramene aux lettres arabes, et on retire les marques de sens d'ecriture qui collent
+       aux lignes (U+200E/200F, U+202A-202E, U+2066-2069). */
+    t=t.replace(/\u06CC/g,"\u064A").replace(/\u06A9/g,"\u0643").replace(/\u06D2/g,"\u064A").replace(/\u06D3/g,"\u064A");
+    t=t.replace(/[\u200E\u200F\u061C\u202A-\u202E\u2066-\u2069]/g,"");
     return t;
   }
   function linesOfPage(tc){
