@@ -2874,7 +2874,7 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
        '<div class="egx-chip'+(S.session==="rattrapage"?" on":"")+'" data-ss="rattrapage">Rattrapage</div></div>';
     var r=row(S.stream,S.year,S.session);
     h+='<div class="egx-card" id="egx-card"></div>';
-    h+='<div class="egx-src" style="margin-top:14px;line-height:1.5">Chaque épreuve s\'ouvre depuis sa source. Après la première ouverture, l\'application en garde une copie sur le téléphone : elle reste lisible sans réseau.</div>';
+    h+='<div class="egx-src" style="margin-top:14px;line-height:1.5">Chaque épreuve s\'ouvre depuis la meilleure copie disponible ; la source d\'origine est indiquée sous chaque fiche. Après la première ouverture, l\'application en garde une copie sur le téléphone : elle reste lisible sans réseau.</div>';
     bd.innerHTML=h;
     bd.querySelectorAll("[data-s]").forEach(function(n){n.onclick=function(){S.stream=n.getAttribute("data-s");S.year=null;render()}});
     bd.querySelectorAll("[data-y]").forEach(function(n){n.onclick=function(){S.year=+n.getAttribute("data-y");render()}});
