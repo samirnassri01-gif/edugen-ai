@@ -338,7 +338,22 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
       t.onsuccess=function(){res(true)};t.onerror=function(){rej(t.error)};
     })});
   }
-  function cacheHas(id){return cacheGet(id).then(function(v){return !!v}).catch(function(){return false})}
+  function cacheHas(id){return cacheGetPdf(id).then(function(v){return !!v}).catch(function(){return false})}
+  function cacheDel(id){
+    return db().then(function(d){return new Promise(function(res){
+      var t=d.transaction("files","readwrite").objectStore("files").delete(id);
+      t.onsuccess=function(){res(true)};t.onerror=function(){res(false)};
+    })}).catch(function(){return false});
+  }
+  /* une copie gardée ne sert que si c'est vraiment un PDF ; sinon on l'efface et on retélécharge */
+  function cacheGetPdf(id){
+    return cacheGet(id).then(function(v){
+      if(!v)return null;
+      var b=(typeof v==="string")?toBuf(v):v;
+      if(isPdf(b))return b;
+      return cacheDel(id).then(function(){return null});
+    }).catch(function(){return null});
+  }
 
   /* ---------- récupération du fichier ---------- */
   function b64ToBuf(s){
@@ -359,7 +374,7 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
   }
   function failCard(body,r,opts){
     opts=opts||{};
-    var msg=opts.msg||"Le fichier n'a pas pu être téléchargé. Réessaie dans un instant.";
+    var msg=opts.msg||"Le téléchargement a échoué après plusieurs tentatives. La copie est toujours disponible : « Réessayer » relance un téléchargement neuf (rien n'est gardé d'une tentative ratée).";
     body.innerHTML='<div style="padding:18px">'+
       '<div style="background:#fff;border-radius:14px;padding:18px;box-shadow:0 2px 10px rgba(0,0,0,.18)">'+
         '<div style="font-weight:700;color:#111;font-size:16px;margin-bottom:4px">'+esc(r.year+" · "+sessLabel(r.session)+" · "+(S.stream==="fr"?"Français":"Arabe"))+'</div>'+
@@ -396,22 +411,36 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
     },function(e){throw egErr("download",String(e&&e.message||e))});
   }
   /* une copie, deux transports, une seconde chance : on ne renvoie que des octets qui commencent par %PDF- */
-  function fetchBytes(url){
+  function bustUrl(url,n){
+    if(!n)return url;
+    var u=String(url);
+    return u+(u.indexOf("?")<0?"?":"&")+"egx="+n+"_"+Date.now();
+  }
+  /* trois tentatives, chacune avec une requete neuve (jamais un cache), puis on rend la main */
+  function fetchBytes(url,onStep){
     var order=(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.CapacitorHttp)?[fetchNative,fetchWeb]:[fetchWeb,fetchNative];
-    function tryOnce(i){
-      if(i>=order.length)return Promise.reject(egErr("download","aucun transport"));
-      return order[i](url).then(function(b){
-        if(isPdf(b))return b;
-        throw egErr("damaged","octets reçus mais pas un PDF");
-      }).catch(function(e){
+    var MAX=3;
+    function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
+    function attempt(n){
+      if(n>MAX)return Promise.reject(egErr("download","apres "+MAX+" tentatives"));
+      if(onStep)onStep(n,MAX);
+      var target=bustUrl(url,n-1);
+      function tryOnce(i){
+        if(i>=order.length)return Promise.reject(egErr("download","aucun transport"));
+        return order[i](target).then(function(b){
+          if(isPdf(b))return b;
+          throw egErr("damaged","octets reçus mais pas un PDF");
+        }).catch(function(e){
+          if(e&&e.egKind==="damaged")throw e;
+          return tryOnce(i+1);
+        });
+      }
+      return tryOnce(0).catch(function(e){
         if(e&&e.egKind==="damaged")throw e;
-        return tryOnce(i+1);
+        return sleep(1200*n).then(function(){return attempt(n+1)});
       });
     }
-    return tryOnce(0).catch(function(e){
-      if(e&&e.egKind==="damaged")throw e;
-      return tryOnce(0); /* une seule seconde chance, puis on rend la main */
-    });
+    return attempt(1);
   }
 
   /* ---------- lecteur PDF ---------- */
@@ -453,15 +482,23 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
           .catch(function(){dlBtn.textContent="Échec de la copie"});
       });
     };
-    cacheGet(id).then(function(cached){
+    cacheGetPdf(id).then(function(cached){
       if(cached)return cached;
       var i=0,lastErr=null;
+      function spin(n,max){
+        var el=body.querySelector(".egx-spin");
+        if(el)el.textContent=(n>1?"Nouvelle tentative ("+n+"/"+max+") — le téléchargement a échoué, je réessaie…":"Téléchargement de la copie…");
+      }
       function attempt(){
         if(i>=cands.length)throw (lastErr||egErr("download","aucune copie accessible"));
         var u=cands[i++];
-        return fetchBytes(u).catch(function(e){lastErr=e;return attempt()});
+        return fetchBytes(u,spin).catch(function(e){lastErr=e;return attempt()});
       }
-      return attempt().then(function(b){cachePut(id,b).then(function(){try{paintCard(currentRow())}catch(e){}}).catch(function(){});return b});
+      return attempt().then(function(b){
+        if(!isPdf(b))throw egErr("damaged","octets reçus mais pas un PDF");
+        cachePut(id,b).then(function(){try{paintCard(currentRow())}catch(e){}}).catch(function(){});
+        return b;
+      });
     }).then(function(buf){
       return loadPdfJs().then(function(pdfjs){
         return pdfjs.getDocument({data:buf}).promise;
@@ -679,7 +716,7 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
     rd.classList.add("on");
     rd.querySelector('[data-a="dl"]').style.display="none";
     var id=idOf(r,"paper"),url=urlsFor(r,"paper")[0]||r.paper;
-    cacheGet(id).then(function(c){return c||fetchBytes(url).then(function(b){cachePut(id,b).catch(function(){});return b})})
+    cacheGetPdf(id).then(function(c){return c||fetchBytes(url).then(function(b){cachePut(id,b).catch(function(){});return b})})
     .then(function(buf){return readPaper(buf)})
     .then(function(res){
       if(res.chars<400){return startOcr(r,res,body,rd);}
@@ -760,7 +797,7 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
     if(bk0)bk0.onclick=function(){rd.classList.remove("on")};
     function st(msg){var el=document.getElementById("egx-ocrst");if(el)el.textContent=msg.charAt(0).toUpperCase()+msg.slice(1);}
     var id=idOf(r,"paper"),url=urlsFor(r,"paper")[0]||r.paper;
-    cacheGet(id).then(function(c){return c||fetchBytes(url).then(function(b){cachePut(id,b).catch(function(){});return b})})
+    cacheGetPdf(id).then(function(c){return c||fetchBytes(url).then(function(b){cachePut(id,b).catch(function(){});return b})})
     .then(function(buf){return ocrPaper(buf,st)})
     .then(function(pages){
       var conf=0,n=0;
@@ -983,7 +1020,7 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
     body.innerHTML='<div class="egx-spin">Lecture du sujet pour corriger…</div>';
     rd.classList.add("on");
     var id=idOf(r,"paper"),url=urlsFor(r,"paper")[0]||r.paper;
-    cacheGet(id).then(function(c){return c||fetchBytes(url).then(function(b){cachePut(id,b).catch(function(){});return b})})
+    cacheGetPdf(id).then(function(c){return c||fetchBytes(url).then(function(b){cachePut(id,b).catch(function(){});return b})})
     .then(function(buf){
       return readPaper(buf).then(function(res){
         var ex=splitExercises(res.text);
