@@ -2874,14 +2874,25 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
        '<div class="egx-chip'+(S.session==="rattrapage"?" on":"")+'" data-ss="rattrapage">Rattrapage</div></div>';
     var r=row(S.stream,S.year,S.session);
     h+='<div class="egx-card" id="egx-card"></div>';
-    h+='<div class="egx-src" style="margin-top:14px;line-height:1.5">Chaque épreuve s\'ouvre depuis la meilleure copie disponible ; la source d\'origine est indiquée sous chaque fiche. Après la première ouverture, l\'application en garde une copie sur le téléphone : elle reste lisible sans réseau.</div>';
+    h+='<div class="egx-src" style="margin-top:14px;line-height:1.5">Chaque épreuve s\'ouvre depuis la meilleure copie disponible ; la source d\'origine est indiquée sous chaque fiche. Après la première ouverture, l\'application en garde une copie sur le téléphone : elle reste lisible sans réseau.</div>'+
+       '<div class="egx-src" id="egx-ver" style="margin-top:6px;opacity:.7">version…</div>';
     bd.innerHTML=h;
     bd.querySelectorAll("[data-s]").forEach(function(n){n.onclick=function(){S.stream=n.getAttribute("data-s");S.year=null;render()}});
     bd.querySelectorAll("[data-y]").forEach(function(n){n.onclick=function(){S.year=+n.getAttribute("data-y");render()}});
     bd.querySelectorAll("[data-ss]").forEach(function(n){n.onclick=function(){S.session=n.getAttribute("data-ss");render()}});
     paintCard(r);
+    showVer();
   }
 
+  var EGX_VER=null;
+  function showVer(){
+    var el=document.getElementById("egx-ver");if(!el)return;
+    if(EGX_VER){el.textContent="version "+EGX_VER;return}
+    fetch("build.json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){
+      EGX_VER=(j&&j.build)||"?";
+      var e2=document.getElementById("egx-ver");if(e2)e2.textContent="version "+EGX_VER;
+    }).catch(function(){el.textContent="version ?"});
+  }
   function paintCard(r){
     var c=document.getElementById("egx-card");if(!c)return;
     if(!r){c.innerHTML='<h3>Aucune entrée</h3>';return}
@@ -2988,6 +2999,27 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
     var n=d.length,u=new Uint8Array(n);
     for(var i=0;i<n;i++)u[i]=d.charCodeAt(i)&255;
     return u.buffer;
+  }
+  function failCard(body,r,opts){
+    opts=opts||{};
+    var msg=opts.msg||"Le fichier n'a pas pu être téléchargé — réessaie, ou ouvre-le dans le navigateur.";
+    body.innerHTML='<div style="padding:18px">'+
+      '<div style="background:#fff;border-radius:14px;padding:18px;box-shadow:0 2px 10px rgba(0,0,0,.18)">'+
+        '<div style="font-weight:700;color:#111;font-size:16px;margin-bottom:4px">'+esc(r.year+" · "+sessLabel(r.session)+" · "+(S.stream==="fr"?"Français":"Arabe"))+'</div>'+
+        '<div style="color:#555;font-size:13px;margin-bottom:10px">'+(opts.kind||"Sujet")+' · Physique-chimie · 2e année Baccalauréat</div>'+
+        '<div style="color:#111;font-size:14px;line-height:1.5;margin-bottom:14px">'+esc(msg)+'</div>'+
+        '<div style="color:#777;font-size:12px;margin-bottom:14px">'+esc(srcLabel(r.source))+'</div>'+
+        '<div style="display:flex;gap:10px;flex-wrap:wrap">'+
+          '<button class="egx-b sec" id="egx-retry">Réessayer</button>'+
+          '<button class="egx-b" id="egx-open">Ouvrir dans le navigateur</button>'+
+          '<button class="egx-b sec" id="egx-bk">Retour</button>'+
+        '</div>'+
+      '</div></div>';
+    var rb=document.getElementById("egx-retry");if(rb&&opts.onRetry)rb.onclick=opts.onRetry;
+    var ob=document.getElementById("egx-open");
+    if(ob){ob.onclick=function(){var u=opts.url||(urlsFor(r,"paper")[0]||r.paper||"");if(u)window.open(u,"_blank")}}
+    var bk=document.getElementById("egx-bk");
+    if(bk)bk.onclick=opts.onBack||function(){document.getElementById("egx-rd").classList.remove("on")};
   }
   function egErr(kind,msg){var e=new Error(msg||kind);e.egKind=kind;return e}
   function fetchNative(url){
@@ -3133,6 +3165,8 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
   /* un titre de PDF répété par la couche texte (« A A A ») redevient un seul titre */
   function tidyHead(h){
     h=String(h||"").replace(/\s+/g," ").trim();
+    var rep=/^(exercice\s*(?:[0-9]{1,2}|[IVX]{1,5})\s*[:.\-–]?\s*)(?=exercice)/i,m2;
+    while((m2=rep.exec(h))){h=h.slice(m2[1].length)}
     for(var k=0;k<3;k++){
       var n=h.length;
       if(n>10&&n%2===0&&h.slice(0,n/2)===h.slice(n/2)){h=h.slice(0,n/2).trim();continue}
@@ -3253,7 +3287,7 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
         x.img_only=!!res.dirty[x.n];
         var nf=(x.body.join("\n").match(/\[\[FIG:[0-9]+\]\]/g)||[]).length;
         h+='<div style="display:flex;gap:6px;margin-bottom:8px">'+
-           '<button class="egx-b" data-i="'+i+'" style="flex:1;text-align:left">'+esc(x.head.slice(0,80))+
+           '<button class="egx-b" data-i="'+i+'" style="flex:1;text-align:left">'+esc(tidyHead(x.head).slice(0,80))+
            (nf?' <span style="opacity:.7;font-size:12px">· '+nf+' figure'+(nf>1?'s':'')+'</span>':'')+
            (res.dirty[x.n]?' <span style="opacity:.7;font-size:12px">· image</span>':'')+'</button>'+
            (res.dirty[x.n]?'':'<button class="egx-b sec" data-add="'+i+'" style="width:88px">+ Série</button>')+
@@ -3266,8 +3300,8 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
       serBar(body);
       document.getElementById("egx-bk").onclick=function(){rd.classList.remove("on")};
     }).catch(function(e){
-      body.innerHTML='<div style="padding:24px;color:#fff"><div class="egx-err">'+esc(r.dead)+'</div><div style="margin-top:12px"><button class="egx-b sec" id="egx-bk">Retour</button></div></div>';
-      document.getElementById("egx-bk").onclick=function(){rd.classList.remove("on")};
+      var dl=(e&&e.egKind==="damaged");
+      failCard(body,r,{kind:"Extraire un exercice",msg:dl?"Ce fichier est abîmé chez nous, on le remplace. En attendant, ouvre-le dans le navigateur.":"Le fichier n'a pas pu être téléchargé — réessaie, ou ouvre-le dans le navigateur.",onRetry:function(){startExtract(r)},url:urlsFor(r,"paper")[0]||r.paper});
     });
   }
 
@@ -3348,8 +3382,7 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
       body.querySelectorAll("[data-i]").forEach(function(b){b.onclick=function(){buildOcrDoc(r,ex[+b.getAttribute("data-i")])}});
       document.getElementById("egx-bk").onclick=function(){rd.classList.remove("on")};
     }).catch(function(e){
-      body.innerHTML='<div style="padding:24px;color:#fff"><div class="egx-note">Lecture OCR impossible : '+esc(String(e&&e.message||e))+'. L\'épreuve reste lisible en image depuis le catalogue.</div><div style="margin-top:12px"><button class="egx-b sec" id="egx-bk">Retour</button></div></div>';
-      document.getElementById("egx-bk").onclick=function(){rd.classList.remove("on")};
+      failCard(body,r,{kind:"Extraire un exercice",msg:"La lecture automatique n'a pas abouti sur ce sujet. Tu peux l'ouvrir en image et le lire directement, ou réessayer.",onRetry:function(){startExtract(r)},url:urlsFor(r,"paper")[0]||r.paper});
     });
   }
   function buildOcrDoc(r,x){
@@ -3462,8 +3495,8 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
       body.querySelectorAll("[data-i]").forEach(function(b){b.onclick=function(){aiCorrigeDoc(r,ex[+b.getAttribute("data-i")],body,rd)}});
       document.getElementById("egx-bk").onclick=function(){rd.classList.remove("on")};
     }).catch(function(e){
-      body.innerHTML='<div style="padding:24px;color:#fff"><div class="egx-err">'+esc(r.dead||"Sujet illisible")+'</div><div style="margin-top:12px"><button class="egx-b sec" id="egx-bk">Retour</button></div></div>';
-      document.getElementById("egx-bk").onclick=function(){rd.classList.remove("on")};
+      var dl2=(e&&e.egKind==="damaged");
+      failCard(body,r,{kind:"Corrigé IA",msg:dl2?"Ce fichier est abîmé chez nous, on le remplace. En attendant, ouvre-le dans le navigateur.":"Le fichier n'a pas pu être téléchargé — réessaie, ou ouvre-le dans le navigateur.",onRetry:function(){aiCorrigeList(r)},url:urlsFor(r,"paper")[0]||r.paper});
     });
   }
   function aiCorrigeDoc(r,x,body,rd){
