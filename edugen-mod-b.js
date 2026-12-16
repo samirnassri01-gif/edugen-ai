@@ -604,9 +604,14 @@ async function pptBuild(d){
         }else{
           /* un vrai indice ou exposant : le texte passe en runs, sinon le Δ de J_Δ
              retombait sur la ligne de base */
+          let bulleted=false;
           parts.forEach(function(q,ix){
             const oo={};
-            if(ix===0&&it.b&&!it.num)oo.bullet={code:"25CF"};
+            /* la puce va sur le premier morceau qui porte du texte : sur un morceau vide
+               (la ligne commence par une formule), PowerPoint ne dessine rien et la puce
+               disparaissait de la diapo. */
+            const hasTxt=String(q.text||"").replace(/\s/g,"").length>0;
+            if(it.b&&!it.num&&!bulleted&&hasTxt){oo.bullet={code:"25CF"};bulleted=true}
             if(ix===parts.length-1)oo.breakLine=true;
             if(q.sub)oo.baseline=-600;
             if(q.sup)oo.baseline=600;
