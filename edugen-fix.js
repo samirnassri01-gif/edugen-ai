@@ -3412,7 +3412,10 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
       var head=tidyHead(it.head).replace(/^exercice\s*(?:[0-9]{1,2}|[IVX]{1,5})(?:\s*(?:[IVX]{1,5}))?\s*[:.\-–]?\s*/i,"").trim();
       md+="## Exercice "+(i+1)+" : "+(head||("extrait "+(it.year)))+"\n\n";
       md+="*"+it.year+" · "+sessLabel(it.session)+" · "+(it.stream==="ar"?"arabe":"option française")+" · "+srcLabel(it.source).replace(/^\*?Source\s*:\s*/,"")+"*\n\n";
-      md+=it.body.filter(function(l){return !/^\[\[/.test(l)}).join("\n\n")+"\n\n---\n\n";
+      var nfig=it.body.filter(function(l){return /^\[\[FIG:[0-9]+\]\]$/.test(l)}).length;
+      md+=it.body.filter(function(l){return !/^\[\[/.test(l)}).join("\n\n");
+      if(nfig)md+="\n\n*"+nfig+" figure"+(nfig>1?"s":"")+" dans l'épreuve d'origine — voir le sujet.*";
+      md+="\n\n---\n\n";
     });
     var d={id:"se"+Date.now().toString(36),kind:"serie",title:"Série d'examens — "+SER.length+" exercices",md:md,dl:"fr",
            level:"2ème Bac",stream:"PC",ts:Date.now(),srcOrigin:"exams"};
