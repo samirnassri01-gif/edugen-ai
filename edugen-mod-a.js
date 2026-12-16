@@ -250,6 +250,15 @@ function egTexParse(src,st){
   while(i<s.length){
     const c=s[i];
     if(c==="\\"){
+      /* espaces LaTeX : \, \; \: \! et \quad. Avant, la barre oblique inverse tombait
+         et la virgule restait : « q = C\,u_C » s'imprimait « q = C,uC ». */
+      const spc=/^\\(?:[,;:! ]|quad|qquad)/.exec(s.slice(i));
+      if(spc){
+        const nm=spc[0].slice(1);
+        i+=spc[0].length;
+        push((nm==="quad"||nm==="qquad")?" ":"\u2009");
+        continue;
+      }
       const m=/^\\([a-zA-Z]+)/.exec(s.slice(i));
       if(m){
         const name=m[1];i+=m[0].length;
