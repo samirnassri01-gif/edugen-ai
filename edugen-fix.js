@@ -611,7 +611,7 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
     if(/^(?:\u0627)?\u0648\u0644/.test(rest))return 1;
     return 0;
   }
-  function splitExercises(text){
+  function splitExercises(text,renumber){
     var ls=String(text||"").split(/\n+/),out=[],cur=null;
     for(var i=0;i<ls.length;i++){
       var l=ls[i].trim();
@@ -653,7 +653,9 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
        APRES le regroupement, sinon deux morceaux du meme exercice compteraient double. */
     var seq=true;
     for(var k2=0;k2<res.length;k2++){if(Number(res[k2].n)!==k2+1){seq=false;break}}
-    if(!seq)res.forEach(function(x,k3){x.n=k3+1});
+    /* seulement quand on découpe le document entier : page par page (OCR), chaque page
+       repartirait à 1 et deux exercices différents se confondraient. */
+    if(renumber&&!seq)res.forEach(function(x,k3){x.n=k3+1});
     return res;
   }
 
@@ -743,7 +745,7 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
     .then(function(buf){return readPaper(buf)})
     .then(function(res){
       if(res.chars<400){return startOcr(r,res,body,rd);}
-      var ex=splitExercises(res.text);
+      var ex=splitExercises(res.text,true);
       if(!ex.length&&res.chars<2500){return startOcr(r,res,body,rd);}
       if(!ex.length){
         body.innerHTML='<div style="padding:24px;color:#fff"><div class="egx-note">Aucun titre « Exercice N » reconnu dans ce sujet.</div><div style="margin-top:12px"><button class="egx-b sec" id="egx-bk">Retour</button></div></div>';
@@ -1048,7 +1050,7 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
     cacheGetPdf(id).then(function(c){return c||fetchBytes(url).then(function(b){cachePut(id,b).catch(function(){});return b})})
     .then(function(buf){
       return readPaper(buf).then(function(res){
-        var ex=splitExercises(res.text);
+        var ex=splitExercises(res.text,true);
         if(res.chars>=400&&ex.length)return {ex:ex};
         return ocrPaper(buf).then(function(pages){
           var seen={};
