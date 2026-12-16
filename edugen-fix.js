@@ -649,10 +649,19 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
     return Object.keys(by).map(function(k){return by[k]}).sort(function(a,b){return a.n-b.n});
   }
 
+  /* Certains sujets arabes sont composés avec les formes de présentation (ﺗﻤﺮﯾﻦ au lieu de تمرين).
+     Le découpage cherche « تمرين » et ne trouvait rien : on ramène le texte à ses lettres
+     de base (NFKC) une seule fois, ici, pour toutes les lectures. */
+  function arBase(x){
+    var t=String(x==null?"":x);
+    try{if(t.normalize)t=t.normalize("NFKC")}catch(e){}
+    return t;
+  }
   function linesOfPage(tc){
     var by={},lines=[];
     (tc.items||[]).forEach(function(it){
       if(!it.str||!it.str.trim())return;
+      it={str:arBase(it.str),transform:it.transform,hasEOL:it.hasEOL};
       var y=Math.round((it.transform[5]||0)*2)/2;
       if(!by[y]){by[y]={y:y,x:it.transform[4],str:""};lines.push(by[y])}
       by[y].x=Math.min(by[y].x,it.transform[4]);
@@ -756,9 +765,10 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
     if(window.Tesseract)return Promise.resolve(window.Tesseract);
     return new Promise(function(res,rej){
       var s=document.createElement("script");
-      s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+      /* le moteur est livré dans l'application : la lecture d'un scan ne dépend plus du réseau */
+      s.src="tesseract.min.js";
       s.onload=function(){window.Tesseract?res(window.Tesseract):rej(new Error("moteur absent"))};
-      s.onerror=function(){rej(new Error("moteur OCR indisponible (réseau)"))};
+      s.onerror=function(){rej(new Error("moteur OCR absent de l'application"))};
       document.head.appendChild(s);
     });
   }
@@ -770,7 +780,7 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
       return loadTesseract();
     }).then(function(T){
       var lang=(S.stream==="ar")?"ara":"fra";
-      return T.createWorker(lang).then(function(w){
+      return T.createWorker(lang,1,{workerPath:"worker.min.js",corePath:"./",langPath:"./tessdata",gzip:false}).then(function(w){
         var pages=[],seq=Promise.resolve();
         for(let p=1;p<=Math.min(doc.numPages,8);p++){(function(p){
           seq=seq.then(function(){step("page "+p+" sur "+Math.min(doc.numPages,8));return doc.getPage(p)}).then(function(pg){
@@ -792,7 +802,7 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
     var ar=(S.stream==="ar");
     body.innerHTML='<div style="padding:24px;color:#fff"><div style="font-weight:600;margin-bottom:6px">Sujet scanné — lecture automatique en cours</div>'+
       '<div class="egx-note" id="egx-ocrst">Préparation…</div>'+
-      '<div class="egx-note" style="margin-top:8px;opacity:.75">La première fois, le moteur de lecture ('+(ar?"arabe":"français")+') se télécharge : compte une minute. Les pages sont lues une par une, la page en cours s\'affiche ici.</div>'+
+      '<div class="egx-note" style="margin-top:8px;opacity:.75">Le moteur de lecture ('+(ar?"arabe":"français")+') est livré avec l\'application : aucun téléchargement. Les pages sont lues une par une, la page en cours s\'affiche ici.</div>'+
       '<div style="margin-top:12px"><button class="egx-b sec" id="egx-bk">Arrêter</button></div></div>';
     var bk0=document.getElementById("egx-bk");
     if(bk0)bk0.onclick=function(){rd.classList.remove("on")};
