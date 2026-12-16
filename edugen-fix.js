@@ -2978,19 +2978,53 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
     for(var i=0;i<n;i++)u[i]=bin.charCodeAt(i);
     return u.buffer;
   }
-  function fetchBytes(url){
+  function isPdf(b){
+    try{var u=new Uint8Array(b);return u.length>4&&u[0]===0x25&&u[1]===0x50&&u[2]===0x44&&u[3]===0x46}catch(e){return false}
+  }
+  function toBuf(d){
+    if(typeof d!=="string")return d;
+    /* Capacitor renvoie tantôt du base64, tantôt une chaîne binaire : on prend ce qui donne un vrai PDF */
+    try{var b=b64ToBuf(d);if(isPdf(b))return b}catch(e){}
+    var n=d.length,u=new Uint8Array(n);
+    for(var i=0;i<n;i++)u[i]=d.charCodeAt(i)&255;
+    return u.buffer;
+  }
+  function egErr(kind,msg){var e=new Error(msg||kind);e.egKind=kind;return e}
+  function fetchNative(url){
     var cap=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.CapacitorHttp;
-    if(cap){
-      return cap.get({url:url,responseType:"arraybuffer",connectTimeout:20000,readTimeout:60000}).then(function(r){
-        if(!r||r.status<200||r.status>=300)throw new Error("HTTP "+(r&&r.status));
-        var d=r.data;
-        if(typeof d==="string")return b64ToBuf(d);
-        return d;
+    if(!cap)return Promise.reject(egErr("download","pas de transport natif"));
+    return cap.get({url:url,responseType:"arraybuffer",connectTimeout:20000,readTimeout:60000}).then(function(r){
+      if(!r||r.status<200||r.status>=300)throw egErr("download","HTTP "+(r&&r.status));
+      var b=toBuf(r.data);
+      if(!isPdf(b))throw egErr("damaged","octets reçus mais pas un PDF");
+      return b;
+    },function(e){throw egErr("download",String(e&&e.message||e))});
+  }
+  function fetchWeb(url){
+    return fetch(url,{mode:"cors",cache:"no-store"}).then(function(r){
+      if(!r.ok)throw egErr("download","HTTP "+r.status);
+      return r.arrayBuffer().then(function(b){
+        if(!isPdf(b))throw egErr("damaged","octets reçus mais pas un PDF");
+        return b;
+      });
+    },function(e){throw egErr("download",String(e&&e.message||e))});
+  }
+  /* une copie, deux transports, une seconde chance : on ne renvoie que des octets qui commencent par %PDF- */
+  function fetchBytes(url){
+    var order=(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.CapacitorHttp)?[fetchNative,fetchWeb]:[fetchWeb,fetchNative];
+    function tryOnce(i){
+      if(i>=order.length)return Promise.reject(egErr("download","aucun transport"));
+      return order[i](url).then(function(b){
+        if(isPdf(b))return b;
+        throw egErr("damaged","octets reçus mais pas un PDF");
+      }).catch(function(e){
+        if(e&&e.egKind==="damaged")throw e;
+        return tryOnce(i+1);
       });
     }
-    return fetch(url,{mode:"cors"}).then(function(r){
-      if(!r.ok)throw new Error("HTTP "+r.status);
-      return r.arrayBuffer();
+    return tryOnce(0).catch(function(e){
+      if(e&&e.egKind==="damaged")throw e;
+      return tryOnce(0); /* une seule seconde chance, puis on rend la main */
     });
   }
 
@@ -3035,11 +3069,11 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
     };
     cacheGet(id).then(function(cached){
       if(cached)return cached;
-      var i=0;
+      var i=0,lastErr=null;
       function attempt(){
-        if(i>=cands.length)throw new Error("aucune copie accessible");
+        if(i>=cands.length)throw (lastErr||egErr("download","aucune copie accessible"));
         var u=cands[i++];
-        return fetchBytes(u).catch(function(){return attempt()});
+        return fetchBytes(u).catch(function(e){lastErr=e;return attempt()});
       }
       return attempt().then(function(b){cachePut(id,b).then(function(){try{paintCard(currentRow())}catch(e){}}).catch(function(){});return b});
     }).then(function(buf){
@@ -3071,10 +3105,19 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
         });
       });
     }).catch(function(e){
-      body.innerHTML='<div style="padding:24px;color:#fff"><div class="egx-err">'+esc(r.dead)+'</div>'+
-        '<div style="margin-top:12px"><button class="egx-b sec" id="egx-retry">Réessayer</button> '+
-        '<button class="egx-b" id="egx-open">Ouvrir dans le navigateur</button></div>'+
-        '<div style="margin-top:10px;font-size:12px;color:#aaa">'+esc(String(e&&e.message||e))+'</div></div>';
+      var damaged=(e&&e.egKind==="damaged");
+      var msg=damaged?"Ce fichier est abîmé chez nous, on le remplace. En attendant, ouvre-le dans le navigateur.":"Le fichier n'a pas pu être téléchargé — réessaie, ou ouvre-le dans le navigateur.";
+      body.innerHTML='<div style="padding:18px">'+
+        '<div style="background:#fff;border-radius:14px;padding:18px;box-shadow:0 2px 10px rgba(0,0,0,.18)">'+
+          '<div style="font-weight:700;color:#111;font-size:16px;margin-bottom:4px">'+esc(r.year+" · "+sessLabel(r.session)+" · "+(S.stream==="fr"?"Français":"Arabe"))+'</div>'+
+          '<div style="color:#555;font-size:13px;margin-bottom:10px">'+(k==="paper"?"Sujet":"Corrigé")+' · Physique-chimie · 2e année Baccalauréat</div>'+
+          '<div style="color:#111;font-size:14px;line-height:1.5;margin-bottom:14px">'+esc(msg)+'</div>'+
+          '<div style="color:#777;font-size:12px;margin-bottom:14px">'+esc(srcLabel(r.source))+'</div>'+
+          '<div style="display:flex;gap:10px;flex-wrap:wrap">'+
+            '<button class="egx-b sec" id="egx-retry">Réessayer</button>'+
+            '<button class="egx-b" id="egx-open">Ouvrir dans le navigateur</button>'+
+          '</div>'+
+        '</div></div>';
       var rb=document.getElementById("egx-retry");
       if(rb)rb.onclick=function(){openDoc(r,k)};
       var ob=document.getElementById("egx-open");
