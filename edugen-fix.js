@@ -3192,8 +3192,13 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
       var pages=res.pages,text="",spans={},figNeed=[],straddles=0,dirty={},cur=null;
       pages.forEach(function(pg){
         var g=pg.geom,seq=[];
+        var yranges=g.bands.map(function(b){return [b.y0,b.y1]});
         orderLines(pg.lines,g).forEach(function(l){
           if(inBand(l,g))return;
+          /* reste d'étiquette de figure ou de tableau : ligne très courte dans la bande d'une figure */
+          var t3=(l.str||"").trim(), toks=t3.split(/\s+/);
+          var debris=toks.length<=6&&toks.every(function(w){return w.replace(/[^0-9A-Za-zÀ-ÿ]/g,"").length<=3})&&/[A-Za-zÀ-ÿ]/.test(t3);
+          if(debris&&yranges.some(function(r){return l.y>=r[0]-6&&l.y<=r[1]+6}))return;
           seq.push({t:"line",y:l.y,x:l.x,s:l.str,right:(l.x>=g.gutter)});
         });
         g.bands.forEach(function(b){seq.push({t:"fig",y:b.y1,b:b,right:b.right})});
