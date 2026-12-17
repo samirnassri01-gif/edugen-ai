@@ -2115,3 +2115,180 @@ if(_pdf){
   };
 }
 })();
+
+/* ================= 195 : simulations interactives (écran propre) =================
+   L'onglet Simulation du module ne montre que les scènes attachées à un document,
+   et son registre de scènes n'est pas accessible depuis ce fichier. On ajoute donc,
+   sous la carte de l'onglet, une bibliothèque et un écran de simulation autonomes :
+   un paramètre que l'élève bouge, une conséquence physique visible, une lecture
+   qu'il peut citer dans un exercice.
+   Aucune modification du module épinglé. */
+(function(){
+"use strict";
+var SIMS=[];
+var FR=function(fr,ar){try{return (typeof L8!=="undefined"&&L8==="ar")?ar:fr}catch(e){return fr}};
+function h(tag,attrs,html){
+  var e=document.createElement(tag);
+  if(attrs)for(var k in attrs){if(k==="class")e.className=attrs[k];else e.setAttribute(k,attrs[k])}
+  if(html!=null)e.innerHTML=html;
+  return e;
+}
+function num(v,d){return (Math.round(v*Math.pow(10,d))/Math.pow(10,d)).toFixed(d).replace(".",",")}
+function css(){return "egsim-ov{position:fixed;inset:0;z-index:9999;background:#F2F6FB;overflow:auto;padding:14px 12px 24px}"}
+
+/* ---------- oscilloscope : charge d'un condensateur (RC) ---------- */
+function oscSim(root){
+  var p={E:6,R:10,C:10,tb:20,vd:2};
+  root.innerHTML="";
+  var head=h("div",{class:"card",style:"margin:0 0 10px"});
+  head.innerHTML='<div class="cardh">Oscilloscope — charge d\'un condensateur</div>'
+    +'<p class="mu" style="margin:6px 0 0">On ferme l\'interrupteur à t = 0. La tension u aux bornes du condensateur monte : '
+    +'la trace se lit en divisions, horizontales en ms, verticales en volts.</p>';
+  root.appendChild(head);
+  var fig=h("div",{class:"card",style:"margin:0 0 10px;padding:8px"});
+  var svg=h("div",{id:"egosc_fig"});
+  fig.appendChild(svg);root.appendChild(fig);
+  var ctl=h("div",{class:"card",style:"margin:0 0 10px"});
+  ctl.innerHTML='<div class="cardh">Réglages</div><div id="egosc_ctl"></div>';
+  root.appendChild(ctl);
+  var rd=h("div",{class:"card",style:"margin:0"});
+  rd.innerHTML='<div class="cardh">Lecture</div><div id="egosc_rd"></div>';
+  root.appendChild(rd);
+
+  var S=[
+    {k:"E",fr:"Tension E",min:1,max:12,step:0.5,unit:"V"},
+    {k:"R",fr:"Résistance R",min:1,max:100,step:1,unit:"kΩ"},
+    {k:"C",fr:"Capacité C",min:1,max:100,step:1,unit:"µF"},
+    {k:"tb",fr:"Balayage",min:1,max:50,step:1,unit:"ms/div"},
+    {k:"vd",fr:"Sensibilité",min:0.5,max:5,step:0.5,unit:"V/div"}
+  ];
+  var box=ctl.querySelector("#egosc_ctl");
+  S.forEach(function(s){
+    var row=h("div",{style:"margin:10px 0"});
+    row.innerHTML='<div style="display:flex;justify-content:space-between"><span>'+s.fr+'</span>'
+      +'<b id="egosc_v_'+s.k+'"></b></div>';
+    var inp=h("input",{type:"range",min:s.min,max:s.max,step:s.step,value:p[s.k],"data-k":s.k,style:"width:100%"});
+    inp.addEventListener("input",function(){p[s.k]=parseFloat(inp.value);draw()});
+    row.appendChild(inp);box.appendChild(row);
+  });
+
+  function draw(){
+    S.forEach(function(s){
+      var lab=box.querySelector("#egosc_v_"+s.k);
+      if(lab)lab.textContent=num(p[s.k],s.step<1?1:0)+" "+s.unit;
+    });
+    var tau=p.R*p.C;                     /* ms */
+    var span=10*p.tb;                    /* ms affichés */
+    var W=360,H=300,x0=34,y0=16,gw=300,gh=240,dx=gw/10,dy=gh/8;
+    var o='<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="max-width:420px;display:block;margin:0 auto">';
+    o+='<rect x="'+x0+'" y="'+y0+'" width="'+gw+'" height="'+gh+'" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.2"/>';
+    for(var i=1;i<10;i++)o+='<line x1="'+(x0+i*dx)+'" y1="'+y0+'" x2="'+(x0+i*dx)+'" y2="'+(y0+gh)+'" stroke="#E2E8F0" stroke-width="1"/>';
+    for(var j=1;j<8;j++)o+='<line x1="'+x0+'" y1="'+(y0+j*dy)+'" x2="'+(x0+gw)+'" y2="'+(y0+j*dy)+'" stroke="#E2E8F0" stroke-width="1"/>';
+    /* axe des temps (0 V en bas) */
+    o+='<line x1="'+x0+'" y1="'+(y0+gh)+'" x2="'+(x0+gw)+'" y2="'+(y0+gh)+'" stroke="#0B3A8A" stroke-width="1.6"/>';
+    /* trace u(t) = E(1-exp(-t/tau)) */
+    var pts=[],clip=false;
+    for(var k=0;k<=240;k++){
+      var t=span*k/240,u=p.E*(1-Math.exp(-t/tau));
+      var div=u/p.vd;
+      if(div>8){clip=true;div=8}
+      pts.push((x0+gw*k/240).toFixed(1)+","+(y0+gh-div*dy).toFixed(1));
+    }
+    o+='<polyline points="'+pts.join(" ")+'" fill="none" stroke="#0E7490" stroke-width="2.4" stroke-linejoin="round"/>';
+    /* repère t = tau, si visible */
+    if(tau<=span){
+      var xt=x0+gw*(tau/span), yt=y0+gh-(p.E*(1-Math.exp(-1))/p.vd)*dy;
+      o+='<line x1="'+xt.toFixed(1)+'" y1="'+y0+'" x2="'+xt.toFixed(1)+'" y2="'+(y0+gh)+'" stroke="#F59E0B" stroke-width="1.4" stroke-dasharray="5 4"/>';
+      o+='<line x1="'+x0+'" y1="'+yt.toFixed(1)+'" x2="'+xt.toFixed(1)+'" y2="'+yt.toFixed(1)+'" stroke="#F59E0B" stroke-width="1.4" stroke-dasharray="5 4"/>';
+      o+='<text x="'+(xt+4).toFixed(1)+'" y="'+(y0+14)+'" font-family="Inter,Arial" font-size="11" fill="#B45309">t = \u03c4</text>';
+    }
+    o+='<text x="'+(x0+gw/2)+'" y="'+(y0+gh+22)+'" text-anchor="middle" font-family="Inter,Arial" font-size="11" fill="#475569">'+num(p.tb,0)+' ms/div</text>';
+    o+='<text x="'+(x0-6)+'" y="'+(y0+gh/2)+'" text-anchor="middle" transform="rotate(-90 '+(x0-6)+' '+(y0+gh/2)+')" font-family="Inter,Arial" font-size="11" fill="#475569">'+num(p.vd,1)+' V/div</text>';
+    o+='</svg>';
+    svg.innerHTML=o;
+    /* lecture */
+    var divH=p.E/p.vd;
+    var rows=[
+      ["\u03c4 = R\u00b7C", num(tau,1)+" ms"],
+      ["u \u00e0 t = \u03c4", num(p.E*(1-Math.exp(-1)),2)+" V"],
+      ["charge \u00e0 99 % (5\u03c4)", num(5*tau,1)+" ms"],
+      ["dur\u00e9e affich\u00e9e (10 div)", num(span,1)+" ms"],
+      ["hauteur du signal", num(divH,1)+" divisions"+(divH>8?" \u2014 d\u00e9borde de l'\u00e9cran":"")]
+    ];
+    rd.querySelector("#egosc_rd").innerHTML=rows.map(function(r){
+      return '<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #E2E8F0">'
+        +'<span class="mu">'+r[0]+'</span><b>'+r[1]+'</b></div>';
+    }).join("");
+  }
+  draw();
+  return {draw:draw};
+}
+
+SIMS.push({key:"oscillo",fr:"Oscilloscope \u2014 charge RC",ar:"\u0631\u0627\u0633\u0645 \u0627\u0644\u0627\u0647\u062a\u0632\u0627\u0632",fam:"\u00c9lectricit\u00e9 \u00b7 2\u1d49\u1d50\u1d49 Bac",build:oscSim});
+
+/* ---------- écran ---------- */
+function openSim(sim){
+  var ov=h("div",{id:"egsim_ov",style:"position:fixed;inset:0;z-index:9999;background:#F2F6FB;overflow:auto;padding:14px 12px 30px"});
+  var bar=h("div",{style:"display:flex;align-items:center;gap:10px;margin-bottom:10px"});
+  var back=h("button",{class:"btn sec sm"},"\u2190 "+FR("Retour","\u0631\u062c\u0648\u0639"));
+  back.addEventListener("click",function(){ov.remove()});
+  var ttl=h("div",{style:"font-weight:800;font-size:15px"},sim.fr);
+  bar.appendChild(back);bar.appendChild(ttl);
+  ov.appendChild(bar);
+  var body=h("div",{});
+  ov.appendChild(body);
+  document.body.appendChild(ov);
+  try{sim.build(body)}catch(e){body.innerHTML='<div class="card">Simulation indisponible : '+String(e&&e.message||e)+'</div>'}
+}
+
+/* ---------- bibliothèque dans l'onglet Simulation ---------- */
+function libHtml(){
+  var o='<div class="card" id="egsim_lib" style="margin-top:12px"><div class="cardh">'
+    +FR("Simulations interactives","\u0645\u062d\u0627\u0643\u0627\u0629 \u062a\u0641\u0627\u0639\u0644\u064a\u0629")+'</div>'
+    +'<p class="mu" style="margin-top:0">'+FR("Un param\u00e8tre \u00e0 bouger, une cons\u00e9quence visible, une lecture \u00e0 citer. Aucun document n\u00e9cessaire.","")+'</p>';
+  for(var i=0;i<SIMS.length;i++){
+    o+='<div class="item" style="cursor:pointer;align-items:flex-start" data-egsim="'+i+'">'
+      +'<div class="tx"><b>'+SIMS[i].fr+'</b><span class="mu">'+SIMS[i].fam+'</span></div>'
+      +'<span class="pill">\u25b6</span></div>';
+  }
+  return o+'</div>';
+}
+function tryInject(){
+  try{
+    var main=document.getElementById("main");
+    if(!main)return;
+    if(!/Simulation/.test(main.textContent||""))return;
+    if(document.getElementById("egsim_lib"))return;
+    var wrap=document.createElement("div");
+    wrap.innerHTML=libHtml();
+    var card=wrap.firstChild;
+    main.appendChild(card);
+    card.querySelectorAll("[data-egsim]").forEach(function(it){
+      it.addEventListener("click",function(){
+        var s=SIMS[parseInt(it.getAttribute("data-egsim"),10)];
+        if(s)openSim(s);
+      });
+    });
+  }catch(e){}
+}
+function hook(){
+  document.addEventListener("click",function(ev){
+    var t=ev.target;
+    while(t&&t!==document.body){
+      if(t.tagName==="BUTTON"&&/Simulation|\u0645\u062d\u0627\u0643\u0627\u0629/i.test(t.textContent||"")){
+        setTimeout(tryInject,250);setTimeout(tryInject,900);return;
+      }
+      t=t.parentNode;
+    }
+  },true);
+  try{
+    var mo=new MutationObserver(function(){clearTimeout(mo._t);mo._t=setTimeout(tryInject,120)});
+    var m=document.getElementById("main");
+    if(m)mo.observe(m,{childList:true,subtree:true});
+  }catch(e){}
+  setTimeout(tryInject,1200);
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",hook);
+else hook();
+try{window.__egSims={list:SIMS,open:openSim,inject:tryInject}}catch(e){}
+})();
