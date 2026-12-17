@@ -611,6 +611,19 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
     if(/^(?:\u0627)?\u0648\u0644/.test(rest))return 1;
     return 0;
   }
+  /* Un titre arabe lu dans un PDF ressort avec ses nombres dans l'ordre visuel :
+     « تمرين 2 3 ) نقط ( » au lieu de « تمرين 2 (3 نقط) ». On ne réécrit pas la ligne :
+     on la reconstruit à partir du numéro et des points, ce qui donne un titre lisible
+     dans les deux chemins (couche de texte et OCR). */
+  function arHeadPretty(n,line){
+    var t=String(line||"");
+    var pm=/([0-9]{1,2}(?:[.,][0-9]{1,2})?)[\s)\-\u2013(]*\u0646\u0642\u0637/.exec(t);
+    var pts=pm?pm[1]:null,title="";
+    if(pm)title=t.slice(pm.index+pm[0].length).replace(/^[\s:.)\-\u2013(]+/,"").replace(/[\s:.)\-\u2013(]+$/,"").trim();
+    var head="\u062a\u0645\u0631\u064a\u0646 "+n+(pts?" ("+pts+" \u0646\u0642\u0637)":"");
+    if(title)head+=" : "+title;
+    return head;
+  }
   function splitExercises(text,renumber){
     var ls=String(text||"").split(/\n+/),out=[],cur=null;
     for(var i=0;i<ls.length;i++){
@@ -634,7 +647,7 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
       if(m||arn){
         if(cur&&arTail&&arTail.length>3)cur.body.push(arTail);
         if(cur)out.push(cur);
-        cur={n:m?numOf(m[1]):arn,head:(midAt>0?l.slice(midAt):l),body:[]};
+        cur={n:m?numOf(m[1]):arn,head:(m?l:arHeadPretty(arn,l)),body:[]};
       }else if(cur&&l)cur.body.push(l);
     }
     if(cur)out.push(cur);
