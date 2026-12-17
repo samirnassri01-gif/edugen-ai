@@ -2901,12 +2901,13 @@ try{
       fig.innerHTML=o;
       var ratio=p.a/p.lam;
       var th=(p.lam<p.a)?Math.asin(p.lam/p.a)*180/Math.PI:null;
+      var thv=(th==null)?90:th;
       var rows=[
         ["longueur d'onde \u03bb", num(p.lam,1)+" cm"],
         ["largeur de l'ouverture a", num(p.a,1)+" cm"],
         ["rapport a / \u03bb", num(ratio,2)],
         ["demi-angle d'\u00e9talement \u03b8 = arcsin(\u03bb/a)", th==null?"aucune direction privil\u00e9gi\u00e9e":num(th,1)+" \u00b0"],
-        ["ce qu'on observe", ratio>=3?"l'onde reste presque droite derri\u00e8re l'ouverture":(ratio>=1?"l'onde s'\u00e9tale nettement":"l'ouverture se comporte comme une source ponctuelle")]
+        ["ce qu'on observe", ratio<1?"l'ouverture se comporte comme une source ponctuelle : l'onde repart dans toutes les directions":(thv>=60?"l'onde s'\u00e9tale dans presque toutes les directions":(thv>=30?"l'onde s'\u00e9tale largement : le faisceau s'\u00e9largit bien au-del\u00e0 de l'ouverture":(thv>=15?"l'onde s'\u00e9tale mod\u00e9r\u00e9ment : le faisceau se resserre vers la largeur de l'ouverture":"l'onde s'\u00e9tale peu : le faisceau garde presque la largeur de l'ouverture")))]
       ];
       rd.querySelector("#egond_rd").innerHTML=rows.map(function(r){
         return '<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #E2E8F0;gap:8px">'
