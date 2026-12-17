@@ -1338,24 +1338,24 @@ if(typeof figBuild!=="function"||typeof figLibFor!=="function")return;
 
 /* ---------- la figure ---------- */
 function figTests4(){
-  var S="#0F172A", W=900, H=430;
+  var S="#0F172A", W=800, H=430;
   var uid="egt4";   /* identifiant fixe : deux appels produisent le m\u00eame svg, ce qui permet de ne pas r\u00e9p\u00e9ter la figure */
   var TX=function(x,y,txt,size,weight){
     return '<text x="'+x+'" y="'+y+'" font-family="system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif" font-size="'+size+'" font-weight="'+weight+'" fill="'+S+'" text-anchor="middle">'+txt+'</text>';
   };
   var cols=[
-    {cx:130,name:"Eau",fill:"#EAF3FF",y:204,dep:"#1D4ED8",dots:0,reag:["sulfate de cuivre","anhydre"],res:"devient bleu"},
-    {cx:350,name:'CO<tspan font-size="17" dy="6">2</tspan>',fill:"#F5F5F0",y:196,dep:null,dots:1,reag:["eau de chaux"],res:"trouble blanc"},
-    {cx:570,name:"Amidon",fill:"#242A5C",y:210,dep:null,dots:0,reag:["eau iod\u00e9e"],res:"bleu-noir"},
-    {cx:790,name:"Glucose",fill:"#FBF6EC",y:196,dep:"#A63A17",dots:0,reag:["liqueur de Fehling","(chauff\u00e9)"],res:"rouge brique"}
+    {cx:105,name:"Eau",fill:"#EAF3FF",y:204,dep:"#1D4ED8",dots:0,reag:["sulfate de cuivre","anhydre"],res:"devient bleu"},
+    {cx:300,name:'CO<tspan font-size="17" dy="6">2</tspan>',fill:"#F5F5F0",y:196,dep:null,dots:1,reag:["eau de chaux"],res:"trouble blanc"},
+    {cx:495,name:"Amidon",fill:"#242A5C",y:210,dep:null,dots:0,reag:["eau iod\u00e9e"],res:"bleu-noir"},
+    {cx:690,name:"Glucose",fill:"#FBF6EC",y:196,dep:"#A63A17",dots:0,reag:["liqueur de Fehling","(chauff\u00e9)"],res:"rouge brique"}
   ];
-  var M0=118, MY=280, RX=27, RY=16, BOT=296;
+  var M0=118, MY=282, RX=23, RY=14, BOT=296;
   var tube=function(cx){return 'M'+(cx-RX)+' '+M0+' L'+(cx-RX)+' '+MY+' A '+RX+' '+RY+' 0 0 0 '+(cx+RX)+' '+MY+' L'+(cx+RX)+' '+M0};
-  var s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" style="width:100%;max-width:150mm;height:auto;display:block;margin:0 auto">';
+  var s='<svg xmlns="http://www.w3.org/2000/svg" data-wide="1" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" style="width:100%;height:auto;display:block;margin:0 auto">';
   /* portoir dessiné avant les tubes : les tubes passent devant la barre */
-  s+='<rect x="34" y="244" width="832" height="28" rx="7" fill="#F3EADA" stroke="'+S+'" stroke-width="2.2"/>';
-  s+='<rect x="34" y="244" width="16" height="66" rx="4" fill="#F3EADA" stroke="'+S+'" stroke-width="2.2"/>';
-  s+='<rect x="850" y="244" width="16" height="66" rx="4" fill="#F3EADA" stroke="'+S+'" stroke-width="2.2"/>';
+  s+='<rect x="14" y="244" width="772" height="28" rx="7" fill="#F3EADA" stroke="'+S+'" stroke-width="2.2"/>';
+  s+='<rect x="14" y="244" width="15" height="66" rx="4" fill="#F3EADA" stroke="'+S+'" stroke-width="2.2"/>';
+  s+='<rect x="771" y="244" width="15" height="66" rx="4" fill="#F3EADA" stroke="'+S+'" stroke-width="2.2"/>';
   for(var i=0;i<cols.length;i++){
     var c=cols[i];
     s+='<clipPath id="'+uid+i+'"><path d="'+tube(c.cx)+'"/></clipPath>';
@@ -1369,10 +1369,10 @@ function figTests4(){
     s+='</g>';
     s+='<path d="'+tube(c.cx)+'" fill="none" stroke="'+S+'" stroke-width="2.6"/>';
     s+='<ellipse cx="'+c.cx+'" cy="'+M0+'" rx="'+RX+'" ry="6" fill="#fff" stroke="'+S+'" stroke-width="2.2"/>';
-    s+=TX(c.cx,100,c.name,28,700);
-    s+=TX(c.cx,340,c.reag[0],19,500);
-    if(c.reag[1])s+=TX(c.cx,364,c.reag[1],19,500);
-    s+=TX(c.cx,408,c.res,22,700);
+    s+=TX(c.cx,100,c.name,30,700);
+    s+=TX(c.cx,338,c.reag[0],21,500);
+    if(c.reag[1])s+=TX(c.cx,366,c.reag[1],21,500);
+    s+=TX(c.cx,408,c.res,24,700);
   }
   s+='</svg>';
   return s;
