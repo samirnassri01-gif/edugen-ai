@@ -1611,3 +1611,179 @@ try{
   }
 }catch(e){}
 })();
+/* ================= build 193 =================
+   Quatre corrections de fond, toutes posées ici pour ne pas toucher index.html
+   au-delà des deux patchs ciblés (GEOM + ancre « Schéma »).
+   1. maths : aucun LaTeX brut ne peut plus atteindre une page ni une diapo
+   2. niveau : la cellule Niveau de la fiche et le sous-titre du diaporama
+   3. surlignage : jamais un seul ==…== isolé
+   4. verrerie : éprouvette graduée redessinée (fond plat, bec, graduations numérotées)
+   ============================================= */
+(function(){
+"use strict";
+function safe(f){try{return f()}catch(e){return null}}
+
+/* ---------- 1a. réparation des commandes \text abîmées ---------- */
+function egTexRepair(t){
+  var x=String(t==null?"":t);
+  if(x.indexOf("\\")<0)return x;
+  /* \tex{…} : commande tronquée d'une lettre */
+  x=x.replace(/\\tex(?![a-zA-Z])/g,"\\text");
+  /* \textHO^{-} : argument non accoladé -> \text{HO}^{-} */
+  x=x.replace(/\\(text|mathrm|mathbf|mathit|textrm|textit|operatorname)\s*([A-Za-z0-9]+)(?![A-Za-z0-9{])/g,
+    function(m,c,a){return "\\"+c+"{"+a+"}"});
+  /* \text {HO} : espace entre la commande et son argument */
+  x=x.replace(/\\(text|mathrm|mathbf|mathit)\s+\{/g,"\\$1{");
+  return x;
+}
+
+/* ---------- 1b. dernier recours : tout en Unicode, jamais de commande ---------- */
+function egTexUni(t){
+  var x=String(t==null?"":t);
+  safe(function(){x=latexLite(x)});
+  /* filet de sécurité : plus aucune commande ne sort d'ici */
+  x=String(x).replace(/\\[a-zA-Z]+\s*/g,"").replace(/\$/g,"");
+  return x;
+}
+
+var _texHtml=(typeof texHtml==="function")?texHtml:null;
+if(_texHtml){
+  texHtml=function(t,disp){
+    var src=String(t==null?"":t);
+    var fixed=safe(function(){return egTexRepair(src)})||src;
+    var out=_texHtml(fixed,disp);
+    /* un antislash + des lettres dans la sortie = du LaTeX imprimé en clair
+       (branche de secours, ou source recopiée dans une erreur KaTeX) */
+    if(/\\[a-zA-Z]{2,}/.test(String(out||""))){
+      var plain=egTexUni(fixed);
+      var h=safe(function(){return nHtml(tparse(plain))});
+      if(h)return '<span class="'+(disp?"mthd":"mth")+'">'+h+'</span>';
+    }
+    return out;
+  };
+}
+
+/* ---------- 2a. fiche : la cellule Niveau vient du niveau choisi ---------- */
+var _withHdr=(typeof withHdr==="function")?withHdr:null;
+if(_withHdr){
+  withHdr=function(d){
+    var out=_withHdr(d);
+    if(!d||d.kind!=="fiche")return out;
+    return safe(function(){return egFixNiveau(out,d)})||out;
+  };
+}
+function egFixNiveau(md,d){
+  var lvl=String(d.level||"").trim();
+  if(!lvl)return md;
+  var lab=(typeof LV==="function")?LV(lvl):lvl;
+  var st=String(d.stream||"").trim();
+  /* au collège la filière répète le niveau : « 3AC (Tronc commun collège) » n'a pas de sens */
+  var canon=/coll[eè]ge/i.test(lvl)?String(lab):(st?String(lab)+" — "+st:String(lab));
+  var L=String(md).split("\n");
+  for(var i=0;i<L.length;i++){
+    if(!/^\s*\|/.test(L[i]))continue;
+    var head=L[i].split("|");
+    var ni=-1;
+    for(var k=1;k<head.length;k++){
+      var c=head[k].replace(/\*\*/g,"").replace(/[:\s]/g,"").toLowerCase();
+      if(c==="niveau"||c==="المستوى"){ni=k;break}
+    }
+    if(ni<0)continue;
+    for(var j=i+1;j<L.length;j++){
+      if(!/^\s*\|/.test(L[j]))break;
+      if(/^\s*\|[\s:|-]+\|?\s*$/.test(L[j]))continue;
+      var row=L[j].split("|");
+      if(row.length>ni){row[ni]=" "+canon+" ";L[j]=row.join("|")}
+      break;
+    }
+    break;
+  }
+  return L.join("\n");
+}
+
+/* ---------- 2b. diaporama : le sous-titre ne répète plus le collège ---------- */
+var _pptBuild=(typeof pptBuild==="function")?pptBuild:null;
+if(_pptBuild){
+  pptBuild=function(d){
+    try{
+      if(d&&/coll[eè]ge/i.test(String(d.level||""))&&String(d.stream||"").trim()){
+        d=Object.assign({},d);d.stream="";
+      }
+    }catch(e){}
+    return _pptBuild(d);
+  };
+}
+
+/* ---------- 1c. diaporama : les diapos « brutes » convertissent aussi les maths ---------- */
+var _egTexSplit=(typeof egTexSplit==="function")?egTexSplit:null;
+if(_egTexSplit){
+  egTexSplit=function(t){
+    var s=String(t==null?"":t);
+    if(s.indexOf("$")<0)return _egTexSplit(s);
+    s=s.replace(/\$\$?([^$]+)\$\$?/g,function(m,inner){
+      var u=safe(function(){return latexLite(inner)});
+      return (u==null||u==="")?inner:u;
+    });
+    return _egTexSplit(s);
+  };
+}
+
+/* ---------- 3. surlignage : jamais un seul, jamais orphelin ---------- */
+var _fixMdOut=(typeof fixMdOut==="function")?fixMdOut:null;
+if(_fixMdOut){
+  fixMdOut=function(md){
+    var out=_fixMdOut(md);
+    var n=(String(out).match(/==[^=\n]+==/g)||[]).length;
+    if(n===1)out=String(out).replace(/==([^=\n]+)==/g,"**$1**");
+    return out;
+  };
+}
+
+/* ---------- 4. éprouvette graduée : fond plat, pied, bec, graduations numérotées ---------- */
+safe(function(){
+  var bank=(typeof PPT_BANK_CHEM!=="undefined")?PPT_BANK_CHEM:null;
+  if(!bank||!bank.eprouvette)return;
+  bank.eprouvette.w=0.62;bank.eprouvette.h=2.62;
+  bank.eprouvette.anchors={mouth:{x:0.31,y:0.04},base:{x:0.31,y:2.56},body:{x:0.31,y:1.40},foot:{x:0.31,y:2.52}};
+  bank.eprouvette.draw=function(s,o){
+    var w=(PPT_SW/s).toFixed(4),st=(o&&o.state)||"filled";
+    var L=0.15,R=0.47,TOP=0.14,BOT=2.18;      /* paroi : cylindre droit jusqu'au pied */
+    var out="";
+    /* corps + pied évasé + fond plat */
+    out+='<path d="M '+L+' '+TOP+' L '+L+' '+BOT+' L 0.09 2.50 L 0.09 2.56 L 0.53 2.56 L 0.53 2.50 L '+R+' '+BOT+' L '+R+' '+TOP+'" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'" stroke-linejoin="round"/>';
+    /* lèvre du haut + bec verseur, à droite */
+    out+='<line x1="'+L+'" y1="'+TOP+'" x2="'+R+'" y2="'+TOP+'" stroke="'+PPTP.plane+'" stroke-width="'+(PPT_SW*0.5/s).toFixed(4)+'"/>';
+    out+='<path d="M '+R+' '+TOP+' L 0.545 0.045 L 0.505 '+TOP+'" fill="none" stroke="'+PPTP.plane+'" stroke-width="'+w+'" stroke-linejoin="round"/>';
+    /* liquide */
+    if(st==="filled")out+='<rect x="'+(L+0.012)+'" y="1.02" width="'+(R-L-0.024)+'" height="'+(BOT-1.02-0.02)+'" fill="'+PPTP.blue+'" fill-opacity="0.16" stroke="none"/>';
+    /* graduations : trait long + nombre tous les 20 mL, depuis le fond */
+    var vals=[0,20,40,60,80,100],y0=2.10,step=0.20;
+    for(var i=0;i<vals.length;i++){
+      var y=(y0-i*step).toFixed(3);
+      out+='<line x1="'+L+'" y1="'+y+'" x2="'+(L+0.12).toFixed(3)+'" y2="'+y+'" stroke="'+PPTP.plane+'" stroke-width="'+(PPT_SW*0.55/s).toFixed(4)+'"/>';
+      out+='<text x="'+(L+0.12).toFixed(3)+'" y="'+(parseFloat(y)+0.030).toFixed(3)+'" font-family="Arial" font-size="0.085" fill="'+PPTP.muted+'">'+vals[i]+'</text>';
+      if(i<vals.length-1){
+        var ym=(parseFloat(y)-step/2).toFixed(3);
+        out+='<line x1="'+L+'" y1="'+ym+'" x2="'+(L+0.07).toFixed(3)+'" y2="'+ym+'" stroke="'+PPTP.plane+'" stroke-width="'+(PPT_SW*0.4/s).toFixed(4)+'"/>';
+      }
+    }
+    /* ménisque */
+    out+='<line x1="'+(L+0.012)+'" y1="1.02" x2="'+(R-0.012)+'" y2="1.02" stroke="'+PPTP.accent+'" stroke-width="'+(PPT_SW*0.6/s).toFixed(4)+'" stroke-opacity="0.75"/>';
+    return out;
+  };
+  bank.eprouvette._ext=null;
+});
+
+/* ---------- 5. prompts : équations sans unités, et un précipité n'est pas « microscopique » ---------- */
+safe(function(){
+  if(typeof DOCS==="undefined"||!DOCS.resume||typeof DOCS.resume.p!=="string")return;
+  var p=DOCS.resume.p;
+  var oldLois="## Lois et formules : TABLEAU à 4 colonnes (Loi ou relation | Grandeurs | Unités SI | Conditions d'application).";
+  var newLois="## Lois et formules : TABLEAU à 4 colonnes (Loi ou relation | Grandeurs | Unités SI | Conditions d'application). EXCEPTION : si les seules relations de la leçon sont des équations chimiques (précipitation, combustion, neutralisation…), la section devient « ## Équations de réaction : » avec un TABLEAU à 2 colonnes (Transformation | Équation bilan), SANS colonne Grandeurs ni Unités — une équation chimique ne s'accompagne d'aucune unité.";
+  if(p.indexOf(oldLois)>=0)p=p.replace(oldLois,newLois);
+  var oldFmt="- Mets en **gras** chaque grandeur, nom de loi, valeur numérique clé et mot important, partout dans le document.";
+  var newFmt=oldFmt+"\n- Exactitude : un précipité est un solide insoluble (ne l'écris pas « microscopique ») ; un réactif est l'espèce ajoutée qui provoque la réaction.";
+  if(p.indexOf(oldFmt)>=0)p=p.replace(oldFmt,newFmt);
+  DOCS.resume.p=p;
+});
+})();
