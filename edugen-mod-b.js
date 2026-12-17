@@ -2727,8 +2727,9 @@ try{
         o+='<line x1="'+(caX-aD*0.46)+'" y1="2.52" x2="'+(caX-aD*0.14)+'" y2="2.52" stroke="'+INK+'" stroke-width="0.014"/>';
         o+='<path d="M'+(caX-aD*0.14)+' 2.52 L'+(caX-aD*0.24)+' 2.48 L'+(caX-aD*0.24)+' 2.56 Z" fill="'+INK+'"/>';
         /* anode et cathode, nommées sous chaque bécher */
-        o+='<text x="'+((leftIsAn?0.55:3.98)+0.93)+'" y="3.24" text-anchor="middle" font-family="Arial" font-size="0.105" fill="'+INK+'">'+(leftIsAn?"anode (−)":"cathode (+)")+'</text>';
-        o+='<text x="'+((leftIsAn?3.98:0.55)+0.93)+'" y="3.24" text-anchor="middle" font-family="Arial" font-size="0.105" fill="'+INK+'">'+(leftIsAn?"cathode (+)":"anode (−)")+'</text>';
+        /* le nom va sous le bécher qui porte vraiment l'électrode : anode à gauche, ou à droite */
+        o+='<text x="1.49" y="3.24" text-anchor="middle" font-family="Arial" font-size="0.105" fill="'+INK+'">'+(leftIsAn?"anode (−)":"cathode (+)")+'</text>';
+        o+='<text x="4.92" y="3.24" text-anchor="middle" font-family="Arial" font-size="0.105" fill="'+INK+'">'+(leftIsAn?"cathode (+)":"anode (−)")+'</text>';
         var co=function(k){return k>1?String(k):""};
         var eq=co(st.ca)+st.an.sym+" + "+co(st.cc)+st.cath.sym+sup(st.cath.z)+" → "+co(st.ca)+st.an.sym+sup(st.an.z)+" + "+co(st.cc)+st.cath.sym;
         o+='<text x="3.20" y="3.42" text-anchor="middle" font-family="Arial" font-size="0.105" fill="'+INK+'">'+eq+'</text>';
