@@ -2625,7 +2625,7 @@ try{
         o+='<text x="4.85" y="1.04" font-family="Arial" font-size="0.13" fill="'+INK+'">u = '+fr(uT.toFixed(2))+' V</text>';
         o+='<text x="4.85" y="1.28" font-family="Arial" font-size="0.13" fill="'+INK+'">soit '+fr(divs.toFixed(2))+' div</text>';
         o+='<text x="4.85" y="1.70" font-family="Arial" font-size="0.115" fill="'+MUT+'">E = '+fr(Ev.toFixed(1))+' V</text>';
-        o+='<text x="4.85" y="1.94" font-family="Arial" font-size="0.115" fill="'+MUT+'">τ = R·C</text>';
+        o+='<text x="4.85" y="1.94" font-family="Arial" font-size="0.115" fill="'+MUT+'">τ = R·C = '+fr(tau.toFixed(1))+' ms</text>';
         if(uT>8*vdiv)o+='<text x="4.85" y="2.10" font-family="Arial" font-size="0.105" fill="#c0392b">la trace sort de l\u2019écran (trop haut)</text>';
         if(tau>span)o+='<text x="4.85" y="2.32" font-family="Arial" font-size="0.105" fill="#c0392b">τ = '+fr(tau.toFixed(0))+' ms &gt; '+fr(span.toFixed(0))+' ms : la montée sort à droite</text>';
         return o;
