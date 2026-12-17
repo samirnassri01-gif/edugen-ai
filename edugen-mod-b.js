@@ -1863,7 +1863,9 @@ try{
         /* l'angle, au pied du plan */
         if(!fig){
           o+='<path d="M'+(x0+0.46).toFixed(3)+' '+y0+' A 0.46 0.46 0 0 0 '+(x0+0.46*ca).toFixed(3)+' '+(y0-0.46*sa).toFixed(3)+'" fill="none" stroke="'+MUT+'" stroke-width="0.015"/>';
-          o+='<text x="'+(x0+0.56).toFixed(3)+'" y="'+(y0+0.21).toFixed(3)+'" font-family="Arial" font-size="0.11" fill="'+MUT+'">α = '+p.ang+'°</text>';
+          /* l'etiquette sortait sous le pied du plan, la ou passe la fleche P quand le bloc
+             arrive en bas : elle est posee dans le coin, au-dessus de la base. */
+          o+='<text x="'+(x0+0.24).toFixed(3)+'" y="'+(y0-0.12).toFixed(3)+'" font-family="Arial" font-size="0.11" fill="'+MUT+'">α = '+p.ang+'°</text>';
         }
         o+='<g transform="rotate('+(-p.ang)+' '+cx.toFixed(3)+' '+cy.toFixed(3)+')"><rect x="'+(cx-bw/2).toFixed(3)+'" y="'+(cy-bh/2).toFixed(3)+'" width="'+bw+'" height="'+bh+'" fill="'+ACC+'"/></g>';
         /* les forces partent du centre du bloc, tete en polygone ferme : aucune police d'arrowhead */
@@ -2212,6 +2214,9 @@ try{
       /* la leçon qui parle de résistance ou d'ohms ouvre cette scène plutôt que celle des piles :
          ici la tension est un curseur continu, pas un nombre de piles */
       match:/loi d.?ohm|resistance electrique|effet de la resistance|mesure d.?une resistance|\bohm/,
+      /* le circuit garde sa taille : la caractéristique U = f(I) s'ajoute à droite, donc la
+         scène est plus large que les autres */
+      vb:"0 0 6.4 3.8",
       sliders:[{k:"U",fr:"Tension",ar:"التوتر",min:0,max:12,step:0.5,val:6,unit:"V"},
                {k:"R",fr:"Résistance",ar:"المقاومة",min:5,max:100,step:1,val:20,unit:"Ω"}],
       read:function(p){
@@ -2257,6 +2262,33 @@ try{
         o+='<text x="1.80" y="'+(y0-0.18).toFixed(2)+'" text-anchor="middle" font-family="Arial" font-size="0.13" fill="'+INK+'">R = '+fr(p.R.toFixed(0))+' Ω</text>';
         o+='<text x="3.15" y="1.55" text-anchor="end" font-family="Arial" font-size="0.13" fill="'+INK+'">I = '+fr(I.toFixed(3))+' A</text>';
         o+='<text x="1.80" y="3.32" text-anchor="middle" font-family="Arial" font-size="0.13" fill="'+MUT+'">P = '+fr(P.toFixed(2))+' W</text>';
+        /* --- caractéristique U = f(I), à droite du circuit : droite passant par l'origine,
+               de pente R, et le point de fonctionnement des curseurs posé dessus --- */
+        var gx0=3.95,gx1=6.05,gy0=2.95,gy1=1.05,Imax=2.4,Umax=12;
+        var gx=function(i){return gx0+(i/Imax)*(gx1-gx0)};
+        var gy=function(u){return gy0-(u/Umax)*(gy0-gy1)};
+        o+='<line x1="'+gx0+'" y1="'+gy0+'" x2="'+(gx1+0.12)+'" y2="'+gy0+'" stroke="'+INK+'" stroke-width="0.016"/>';
+        o+='<line x1="'+gx0+'" y1="'+gy0+'" x2="'+gx0+'" y2="'+(gy1-0.14)+'" stroke="'+INK+'" stroke-width="0.016"/>';
+        for(var ti=0;ti<=4;ti++){var iv=Imax*ti/4;
+          o+='<line x1="'+gx(iv).toFixed(3)+'" y1="'+gy0+'" x2="'+gx(iv).toFixed(3)+'" y2="'+(gy0+0.055)+'" stroke="'+MUT+'" stroke-width="0.010"/>';
+          o+='<text x="'+gx(iv).toFixed(3)+'" y="'+(gy0+0.17)+'" text-anchor="middle" font-family="Arial" font-size="0.082" fill="'+MUT+'">'+fr(iv.toFixed(1))+'</text>';}
+        for(var tu=0;tu<=4;tu++){var uv=Umax*tu/4;
+          o+='<line x1="'+(gx0-0.055)+'" y1="'+gy(uv).toFixed(3)+'" x2="'+gx0+'" y2="'+gy(uv).toFixed(3)+'" stroke="'+MUT+'" stroke-width="0.010"/>';
+          o+='<text x="'+(gx0-0.095)+'" y="'+(gy(uv)+0.028).toFixed(3)+'" text-anchor="end" font-family="Arial" font-size="0.082" fill="'+MUT+'">'+fr(uv.toFixed(0))+'</text>';}
+        o+='<text x="'+(gx1+0.16)+'" y="'+(gy0+0.34)+'" text-anchor="end" font-family="Arial" font-size="0.10" fill="'+INK+'">I (A)</text>';
+        o+='<text x="'+(gx0-0.16)+'" y="'+(gy1-0.16)+'" text-anchor="start" font-family="Arial" font-size="0.10" fill="'+INK+'">U (V)</text>';
+        /* la droite se trace avec le temps, puis le point se pose dessus */
+        var iEnd=Math.min(Imax,Umax/p.R);
+        var rev=(tt!=null&&tt>0)?Math.min(1,tt/1.2):1;
+        o+='<line x1="'+gx0+'" y1="'+gy0+'" x2="'+gx(iEnd*rev).toFixed(3)+'" y2="'+gy(p.R*iEnd*rev).toFixed(3)+'" stroke="'+ACC+'" stroke-width="0.022"/>';
+        var px=gx(Math.min(I,Imax)),py=gy(Math.min(p.U,Umax));
+        if(rev>=1){
+          o+='<line x1="'+gx0+'" y1="'+py.toFixed(3)+'" x2="'+px.toFixed(3)+'" y2="'+py.toFixed(3)+'" stroke="#c0392b" stroke-width="0.008" stroke-dasharray="0.05 0.04"/>';
+          o+='<line x1="'+px.toFixed(3)+'" y1="'+gy0+'" x2="'+px.toFixed(3)+'" y2="'+py.toFixed(3)+'" stroke="#c0392b" stroke-width="0.008" stroke-dasharray="0.05 0.04"/>';
+          o+='<circle cx="'+px.toFixed(3)+'" cy="'+py.toFixed(3)+'" r="0.055" fill="#c0392b"/>';
+        }
+        o+='<text x="'+gx0+'" y="3.32" font-family="Arial" font-size="0.095" fill="'+MUT+'">droite : U = R·I, pente = R = '+fr(p.R.toFixed(0))+' Ω</text>';
+        o+='<text x="'+gx0+'" y="3.52" font-family="Arial" font-size="0.085" fill="'+MUT+'">le résistor est ohmique ; la lampe du circuit, elle, ne l\u2019est pas</text>';
         return o;
       }},
     /* --- circuit RC : charge et decharge d'un condensateur, instrument de cours --- */
@@ -2430,8 +2462,10 @@ try{
     return out;
   }
 
-  function svgWrap(inner){
-    return egFigFix('<svg viewBox="0 0 3.6 3.8" width="100%" height="auto" style="max-width:400px;max-height:340px;background:#fff;border-radius:12px;border:1px solid #d7dee8">'+inner+'</svg>');
+  function svgWrap(inner,vb){
+    /* une scene plus large (loi d'Ohm : circuit + caracteristique) recoit une image plus large,
+       sinon tout le dessin retrecit pour tenir dans 400 px */
+    return egFigFix('<svg viewBox="'+(vb||"0 0 3.6 3.8")+'" width="100%" height="auto" style="max-width:'+(vb?"660px":"400px")+';max-height:340px;background:#fff;border-radius:12px;border:1px solid #d7dee8">'+inner+'</svg>');
   }
   var INK="#12233a",MUT="#8b98a8",ACC="#0B3A8A";
 
@@ -2445,7 +2479,7 @@ try{
   };
   function sceneSvg(s,p,tt,vid){
     var _sd=SCENES[s];
-    if(_sd&&_sd.draw)return svgWrap(_sd.draw(p,tt,vid));
+    if(_sd&&_sd.draw)return svgWrap(_sd.draw(p,tt,vid),_sd.vb);
     return "";
   }
 
