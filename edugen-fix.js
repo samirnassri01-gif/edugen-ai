@@ -1787,3 +1787,277 @@ safe(function(){
   DOCS.resume.p=p;
 });
 })();
+/* ================= build 194 =================
+   Contrôle du document produit, avant qu'il ne parte :
+   - toute commande LaTeX encore visible est réparée puis re-vérifiée ;
+   - un caractère de remplacement / carré vide (tofu) ne s'imprime pas : l'export est bloqué
+     avec un message clair plutôt que de livrer une page trouée.
+   Le contrôle lit le HTML que l'export rasterise (docHtml) et le texte des diapositives
+   qui part dans le fichier, pas la chaîne Markdown d'origine.
+   ============================================= */
+(function(){
+"use strict";
+var TOFU=/[\uFFFD\u25A1\u25AF\u2751\uE000-\uF8FF]/;
+var LATEX=/\\[a-zA-Z]{2,}/;
+
+function txtNodes(html){
+  var out=[];
+  try{
+    var d=document.createElement("div");d.innerHTML=html;
+    var w=document.createTreeWalker(d,NodeFilter.SHOW_TEXT,null,false),n;
+    while((n=w.nextNode())){var t=n.nodeValue||"";if(t.trim())out.push(t)}
+  }catch(e){}
+  return out;
+}
+function scanTexts(list){
+  var out=[];
+  for(var i=0;i<list.length;i++){
+    var t=String(list[i]==null?"":list[i]);
+    if(!t.trim())continue;
+    var m=t.match(LATEX);
+    if(m){out.push({k:"latex",s:m[0],t:t.slice(0,70)});continue}
+    var q=t.match(TOFU);
+    if(q){out.push({k:"tofu",s:q[0],t:t.slice(0,70)})}
+  }
+  return out;
+}
+function msgOf(p){
+  var e=p[0];
+  var quoi=e.k==="latex"?("une commande LaTeX non rendue « "+e.s+" »"):("un caractère illisible (« "+e.s+" »)");
+  return "Export bloqué : le document contient encore "+quoi+" dans « "+e.t+" ». "+
+         "La section concernée doit être régénérée — le document n'est pas livré troué.";
+}
+function repairDoc(d){
+  var c=Object.assign({},d);
+  var md=String(d&&d.md||"");
+  /* les maths : mêmes réparations que l'affichage, puis conversion Unicode */
+  md=md.replace(/\$\$?([^$]*?)\$\$?/g,function(m,inner){
+    var u=null;try{u=latexLite(inner)}catch(e){u=null}
+    return (u==null||u==="")?m:u;
+  });
+  /* reste-t-il une commande hors maths ? on convertit, on ne supprime pas le contenu */
+  if(LATEX.test(md)){
+    try{md=md.replace(/\\[a-zA-Z]+\s*\{([^{}]*)\}/g,"$1")}catch(e){}
+    try{md=md.replace(/\\[a-zA-Z]+\s*/g,"")}catch(e){}
+  }
+  c.md=md;
+  return c;
+}
+
+/* ---------- PDF : on lit le HTML que l'export rasterise ---------- */
+var _docPdfBlob=(typeof docPdfBlob==="function")?docPdfBlob:null;
+if(_docPdfBlob){
+  docPdfBlob=async function(d,frame,imgs){
+    var probs=[];
+    try{probs=scanTexts(txtNodes(docHtml(d)))}catch(e){probs=[]}
+    if(probs.length){
+      var c=null;try{c=repairDoc(d)}catch(e){c=null}
+      if(c){
+        var p2=[];try{p2=scanTexts(txtNodes(docHtml(c)))}catch(e){p2=probs}
+        if(!p2.length){d=c;probs=[]}else{probs=p2}
+      }
+    }
+    if(probs.length){
+      var msg=msgOf(probs);
+      try{toast(msg)}catch(e){}
+      throw new Error(msg);
+    }
+    return _docPdfBlob(d,frame,imgs);
+  };
+}
+
+/* ---------- diaporama : on lit le texte des diapositives qui part dans le fichier ---------- */
+var _pptBuild=(typeof pptBuild==="function")?pptBuild:null;
+if(_pptBuild){
+  pptBuild=async function(d){
+    var probs=deckProbs(d);
+    if(probs.length){
+      var c=null;try{c=repairDoc(d)}catch(e){c=null}
+      if(c){
+        var p2=deckProbs(c);
+        if(!p2.length){d=c;probs=[]}else{probs=p2}
+      }
+    }
+    if(probs.length){
+      var msg=msgOf(probs);
+      try{toast(msg)}catch(e){}
+      throw new Error(msg);
+    }
+    return _pptBuild(d);
+  };
+}
+function deckProbs(d){
+  var slides=[];
+  try{slides=pptSlides(d)||[]}catch(e){return []}
+  var texts=[];
+  for(var i=0;i<slides.length;i++){
+    var sl=slides[i]||{};
+    if(sl.title)texts.push(sl.title);
+    (sl.bullets||[]).forEach(function(x){texts.push(String(x&&x.b!=null?x.b:x))});
+    (sl.paras||[]).forEach(function(x){texts.push(String(x&&x.p!=null?x.p:x))});
+    (sl.items||[]).forEach(function(x){texts.push(String(x.b||x.p||x))});
+    if(sl.formula)texts.push(String(sl.formula));
+    if(sl.caption)texts.push(String(sl.caption));
+  }
+  return scanTexts(texts);
+}
+
+/* ---------- exposé pour les essais ---------- */
+try{window.__egQa={scan:function(html){return scanTexts(txtNodes(html))},deck:deckProbs,repair:repairDoc}}catch(e){}
+})();
+/* ================= build 194 =================
+   Contrôle du document produit, avant qu'il ne parte.
+   Le texte de l'application est déjà nettoyé en amont (les caractères de remplacement
+   disparaissent avant la page) : ce qui reste visible pour l'élève, ce sont les glyphes
+   que la police ne sait pas dessiner — le carré vide. On mesure donc les caractères
+   réellement rendus, dans la police du document, contre le glyphe « manquant ».
+   - commande LaTeX encore visible  -> réparée puis re-vérifiée
+   - caractère sans glyphe (tofu)    -> export bloqué, message clair, rien n'est supprimé
+   ============================================= */
+(function(){
+"use strict";
+var TOFU=/[\uFFFD\u25A1\u25AF\u2751\uE000-\uF8FF]/;
+var LATEX=/\\[a-zA-Z]{2,}/;
+var _cv=null,_cx=null;
+function ctx(){
+  if(!_cx){
+    _cv=document.createElement("canvas");_cv.width=28;_cv.height=36;
+    _cx=_cv.getContext("2d",{willReadFrequently:true});
+  }
+  return _cx;
+}
+function sig(cx,ch){
+  try{
+    cx.clearRect(0,0,28,36);cx.fillStyle="#000";cx.textBaseline="top";cx.fillText(ch,2,2);
+    var d=cx.getImageData(0,0,28,36).data,h=0;
+    for(var i=3;i<d.length;i+=4){h=(h*31+(d[i]?1:0))|0}
+    return h;
+  }catch(e){return -1}
+}
+/* caractères que la police du document ne sait pas dessiner */
+function noGlyph(texts,fontCss){
+  var cx=ctx();if(!cx)return [];
+  try{cx.font=fontCss||"16px sans-serif"}catch(e){return []}
+  var missing=sig(cx,"\uE000");            /* usage privé : toujours le glyphe « manquant » */
+  var space=sig(cx," ");
+  var seen={},out=[];
+  for(var i=0;i<texts.length;i++){
+    var t=String(texts[i]==null?"":texts[i]);
+    for(var j=0;j<t.length;j++){
+      var ch=t[j],c=t.charCodeAt(j);
+      if(c<0xA0)continue;                   /* ASCII : toujours couvert */
+      if(seen[ch])continue;seen[ch]=1;
+      var s=sig(cx,ch);
+      if(s===missing||s===space)out.push(ch);   /* carré vide, ou glyphe absent (largeur nulle) */
+    }
+  }
+  return out;
+}
+function txtNodes(html){
+  var out=[];
+  try{
+    var d=document.createElement("div");d.innerHTML=html;
+    var w=document.createTreeWalker(d,NodeFilter.SHOW_TEXT,null,false),n;
+    while((n=w.nextNode())){var t=n.nodeValue||"";if(t.trim())out.push(t)}
+  }catch(e){}
+  return out;
+}
+function fontOf(kind){
+  try{
+    var p=document.createElement("div");
+    p.className="paper pk-"+String(kind||"fiche");
+    p.style.cssText="position:absolute;left:-9999px;top:0";
+    document.body.appendChild(p);
+    var cs=getComputedStyle(p);
+    var f=(cs.fontStyle||"normal")+" "+(cs.fontWeight||"400")+" "+(parseFloat(cs.fontSize)||15)+"px "+(cs.fontFamily||"sans-serif");
+    p.remove();
+    return f;
+  }catch(e){return "16px sans-serif"}
+}
+function scan(html,kind){
+  var texts=txtNodes(html),out=[];
+  for(var i=0;i<texts.length;i++){
+    var t=texts[i],m=t.match(LATEX);
+    if(m){out.push({k:"latex",s:m[0],t:t.slice(0,70)})}
+  }
+  var g=noGlyph(texts,fontOf(kind));
+  if(g.length)out.push({k:"tofu",s:g.slice(0,4).join(" "),t:("U+"+g[0].charCodeAt(0).toString(16).toUpperCase())});
+  return out;
+}
+function msgOf(p){
+  var e=p[0];
+  var quoi=e.k==="latex"?("une commande LaTeX non rendue « "+e.s+" »"):("un caractère que la police ne sait pas dessiner (« "+e.s+" », "+e.t+")");
+  return "Export bloqué : le document contient encore "+quoi+" dans « "+e.t+" ». "+
+         "La section concernée doit être régénérée — le document n'est pas livré troué.";
+}
+function repairDoc(d){
+  var c=Object.assign({},d),md=String(d&&d.md||"");
+  md=md.replace(/\$\$?([^$]*?)\$\$?/g,function(m,inner){
+    var u=null;try{u=latexLite(inner)}catch(e){u=null}
+    return (u==null||u==="")?m:u;
+  });
+  if(LATEX.test(md)){
+    try{md=md.replace(/\\[a-zA-Z]+\s*\{([^{}]*)\}/g,"$1")}catch(e){}
+    try{md=md.replace(/\\[a-zA-Z]+\s*/g,"")}catch(e){}
+  }
+  c.md=md;
+  return c;
+}
+/* ---------- PDF ---------- */
+var _docPdfBlob=(typeof docPdfBlob==="function")?docPdfBlob:null;
+if(_docPdfBlob){
+  docPdfBlob=async function(d,frame,imgs){
+    var probs=[];try{probs=scan(docHtml(d),d&&d.kind)}catch(e){probs=[]}
+    if(probs.some(function(x){return x.k==="latex"})){
+      var c=null;try{c=repairDoc(d)}catch(e){c=null}
+      if(c){var p2=[];try{p2=scan(docHtml(c),c.kind)}catch(e){p2=probs};probs=p2;d=c}
+    }
+    if(probs.length){
+      var msg=msgOf(probs);try{toast(msg)}catch(e){}
+      throw new Error(msg);
+    }
+    return _docPdfBlob(d,frame,imgs);
+  };
+}
+/* ---------- diaporama ---------- */
+function deckTexts(d){
+  var slides=[],texts=[];
+  try{slides=pptSlides(d)||[]}catch(e){return texts}
+  for(var i=0;i<slides.length;i++){
+    var sl=slides[i]||{};
+    if(sl.title)texts.push(String(sl.title));
+    (sl.bullets||[]).forEach(function(x){texts.push(String(x&&x.b!=null?x.b:x))});
+    (sl.paras||[]).forEach(function(x){texts.push(String(x&&x.p!=null?x.p:x))});
+    (sl.items||[]).forEach(function(x){texts.push(String(x.b||x.p||x))});
+    if(sl.formula)texts.push(String(sl.formula));
+    if(sl.caption)texts.push(String(sl.caption));
+  }
+  return texts;
+}
+function deckProbs(d){
+  var texts=deckTexts(d),out=[];
+  for(var i=0;i<texts.length;i++){
+    var m=String(texts[i]).match(LATEX);
+    if(m)out.push({k:"latex",s:m[0],t:String(texts[i]).slice(0,70)});
+  }
+  var g=noGlyph(texts,fontOf("resume"));
+  if(g.length)out.push({k:"tofu",s:g.slice(0,4).join(" "),t:("U+"+g[0].charCodeAt(0).toString(16).toUpperCase())});
+  return out;
+}
+var _pptBuild=(typeof pptBuild==="function")?pptBuild:null;
+if(_pptBuild){
+  pptBuild=async function(d){
+    var probs=deckProbs(d);
+    if(probs.some(function(x){return x.k==="latex"})){
+      var c=null;try{c=repairDoc(d)}catch(e){c=null}
+      if(c){probs=deckProbs(c);d=c}
+    }
+    if(probs.length){
+      var msg=msgOf(probs);try{toast(msg)}catch(e){}
+      throw new Error(msg);
+    }
+    return _pptBuild(d);
+  };
+}
+try{window.__egQa={scan:scan,deck:deckProbs,repair:repairDoc,noglyph:noGlyph,font:fontOf}}catch(e){}
+})();
