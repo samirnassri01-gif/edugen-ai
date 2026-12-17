@@ -2365,28 +2365,43 @@ try{
       sliders:[{k:"E",fr:"Tension du générateur",ar:"توتر المولد",min:1,max:12,step:0.5,val:6,unit:"V"},
                {k:"R",fr:"Résistance",ar:"المقاومة",min:1,max:100,step:1,val:10,unit:"kΩ"},
                {k:"C",fr:"Capacité",ar:"السعة",min:1,max:100,step:1,val:10,unit:"µF"}],
+      /* les deux phases se choisissent : ce ne sont pas deux morceaux d'un même cycle qu'on
+         subit, ce sont deux expériences avec chacune sa condition initiale. */
+      picks:[{k:"ph",fr:"Phase",ar:"المرحلة",
+              opts:[{v:"charge",fr:"Charge (K fermé, u=0 au départ)"},
+                    {v:"decharge",fr:"Décharge (K ouvert, u=E au départ)"},
+                    {v:"cycle",fr:"Les deux à la suite"}]}],
       /* une seule constante de temps, deux phases : K ferme puis K ouvert */
+      /* état des deux phases, calculé une seule fois pour la lecture et pour le dessin */
+      state:function(p,t){
+        var tau=p.R*p.C/1000,mode=(p.ph||"charge");
+        var tt=Math.max(0,t||0);
+        if(mode==="cycle"){
+          var per=12*tau,ph=tt%per;
+          if(ph<6*tau)return {tau:tau,mode:mode,chg:true,t:ph,uc:p.E*(1-Math.exp(-ph/tau))};
+          var t2=ph-6*tau;
+          return {tau:tau,mode:mode,chg:false,t:t2,uc:p.E*(1-Math.exp(-6))*Math.exp(-t2/tau)};
+        }
+        if(mode==="decharge")return {tau:tau,mode:mode,chg:false,t:Math.min(tt,6*tau),uc:p.E*Math.exp(-Math.min(tt,6*tau)/tau)};
+        return {tau:tau,mode:mode,chg:true,t:Math.min(tt,6*tau),uc:p.E*(1-Math.exp(-Math.min(tt,6*tau)/tau))};
+      },
       read:function(p){
-        var tau=p.R*p.C/1000;
-        var ph=((S&&S.t!=null)?S.t:0)%(12*tau),chg=ph<6*tau,t1=chg?ph:ph-6*tau;
-        /* u_C est CONTINU a l'ouverture de K : la decharge part de la ou la charge est arrivee,
-           E(1-e^-6), et non de E ; c'est i qui saute, pas la tension */
-        var u6=p.E*(1-Math.exp(-6));
-        var uc=chg?p.E*(1-Math.exp(-t1/tau)):u6*Math.exp(-t1/tau);
-        var i=chg?(p.E/(p.R*1000))*Math.exp(-t1/tau):-(u6/(p.R*1000))*Math.exp(-t1/tau);
+        var st=SCENES.rc.state(p,(S&&S.t!=null)?S.t:0);
+        var tau=st.tau,uc=st.uc;
+        var i=st.chg?(p.E-uc)/(p.R*1000):-uc/(p.R*1000);
         return [["τ = R·C",fr((tau*1000).toFixed(1))+" ms"],
-                ["phase",chg?"charge (K fermé)":"décharge (K ouvert)"],
+                ["phase",st.chg?"charge · u(0) = 0":"décharge · u(0) = E"],
+                ["t depuis le début",fr((st.t*1000).toFixed(1))+" ms"],
                 ["u<sub>C</sub>",fr(uc.toFixed(2))+" V"],
                 ["i",fr((i*1000).toFixed(3))+" mA"],
-                ["u<sub>C</sub> à 5τ",fr((p.E*(1-Math.exp(-5))).toFixed(2))+" V"]];
+                ["u<sub>C</sub> à 5τ",fr((st.chg?p.E*(1-Math.exp(-5)):p.E*Math.exp(-5)).toFixed(2))+" V"]];
       },
       /* le circuit a gauche, l'oscilloscope a droite : une seule scene, deux vues du meme montage */
       draw:function(p,tt){
-        var tau=p.R*p.C/1000;
-        var ph=(tt||0)%(12*tau),chg=ph<6*tau,t1=chg?ph:ph-6*tau;
-        var u6=p.E*(1-Math.exp(-6));
-        var uc=chg?p.E*(1-Math.exp(-t1/tau)):u6*Math.exp(-t1/tau);
-        var iN=chg?Math.exp(-t1/tau):-((u6/p.E))*Math.exp(-t1/tau);
+        var st0=SCENES.rc.state(p,tt||0);
+        var tau=st0.tau,chg=st0.chg,t1=st0.t;
+        var uc=st0.uc;
+        var iN=chg?Math.exp(-t1/tau):-(uc/Math.max(p.E,0.001));
         var o="",x0=0.25,y0=0.55,x1=1.70,y1=2.45;
         o+='<rect x="'+x0+'" y="'+y0+'" width="'+(x1-x0).toFixed(2)+'" height="'+(y1-y0).toFixed(2)+'" fill="none" stroke="'+INK+'" stroke-width="0.02"/>';
         o+='<rect x="'+(x0-0.10).toFixed(2)+'" y="1.38" width="0.20" height="0.20" fill="#fff" stroke="none"/>';
@@ -2417,8 +2432,11 @@ try{
         for(var k=0;k<=N;k++){
           var tk=12*tau*k/N,x=gx0+(gx1-gx0)*k/N;
           var c=tk<6*tau,t2=c?tk:tk-6*tau;
-          var u=c?(1-Math.exp(-t2/tau)):(1-Math.exp(-6))*Math.exp(-t2/tau);
-          var ii=c?Math.exp(-t2/tau):-(1-Math.exp(-6))*Math.exp(-t2/tau);
+          /* la courbe suit la phase choisie : une seule phase ne montre qu'une seule branche */
+          var u,ii;
+          if((p.ph||"charge")==="charge"){u=1-Math.exp(-Math.min(tk,6*tau)/tau);ii=Math.exp(-Math.min(tk,6*tau)/tau)}
+          else if((p.ph||"charge")==="decharge"){u=Math.exp(-Math.min(tk,6*tau)/tau);ii=-Math.exp(-Math.min(tk,6*tau)/tau)}
+          else{u=c?(1-Math.exp(-t2/tau)):(1-Math.exp(-6))*Math.exp(-t2/tau);ii=c?Math.exp(-t2/tau):-(1-Math.exp(-6))*Math.exp(-t2/tau)}
           var yu=gm-(gm-gy0)*u;
           var yi=gm+(gy1-gm)*Math.max(-1,Math.min(1,-ii));
           pu+=(k?" L ":"M ")+x.toFixed(3)+" "+yu.toFixed(3);
@@ -2426,7 +2444,8 @@ try{
         }
         o+='<path d="'+pu+'" fill="none" stroke="'+ACC+'" stroke-width="0.02"/>';
         o+='<path d="'+pi+'" fill="none" stroke="'+INK+'" stroke-width="0.02" stroke-dasharray="0.05 0.035"/>';
-        var xm=gx0+(gx1-gx0)*ph/(12*tau);
+        var phPos=((p.ph||"charge")==="cycle")?((tt||0)%(12*tau)):Math.min((tt||0),6*tau);
+        var xm=gx0+(gx1-gx0)*phPos/(12*tau);
         o+='<line x1="'+xm.toFixed(3)+'" y1="'+gy0+'" x2="'+xm.toFixed(3)+'" y2="'+gy1+'" stroke="'+MUT+'" stroke-width="0.008"/>';
         o+='<circle cx="'+xm.toFixed(3)+'" cy="'+(gm-(gm-gy0)*Math.max(0,Math.min(1,uc/Math.max(p.E,0.001)))).toFixed(3)+'" r="0.028" fill="'+ACC+'"/>';
         o+='<circle cx="'+xm.toFixed(3)+'" cy="'+(gm+(gy1-gm)*Math.max(-1,Math.min(1,-iN))).toFixed(3)+'" r="0.028" fill="'+INK+'"/>';
@@ -2437,6 +2456,178 @@ try{
         o+='<text x="'+((gx0+gx1)/2).toFixed(2)+'" y="'+(gy1+0.18).toFixed(2)+'" text-anchor="middle" font-family="Arial" font-size="0.09" fill="'+MUT+'">6τ</text>';
         o+='<text x="'+(gx1+0.02).toFixed(2)+'" y="'+(gy1+0.18).toFixed(2)+'" text-anchor="start" font-family="Arial" font-size="0.10" fill="'+MUT+'">12τ</text>';
         o+='<text x="'+((gx0+gx1)/2).toFixed(2)+'" y="3.30" text-anchor="middle" font-family="Arial" font-size="0.12" fill="'+INK+'">'+fr(uc.toFixed(2))+' V   ·   '+fr((iN*p.E/(p.R*1000)*1000).toFixed(3))+' mA</text>';
+        return o;
+      }},
+
+    /* --- RLC libre : condensateur chargé, bobine, résistance ; régimes et pseudo-période --- */
+    rlc:{fr:"Circuit RLC libre",ar:"دارة RLC الحرة",fam:"circuit",
+      match:/rlc|oscillations libres|pseudo.?p[eé]riode|amortissement|r[eé]gime ap[eé]riodique/,
+      vb:"0 0 6.4 3.8",
+      sliders:[{k:"E",fr:"Tension de charge",ar:"توتر الشحن",min:1,max:12,step:0.5,val:6,unit:"V"},
+               {k:"L",fr:"Inductance L",ar:"الوشيعة",min:10,max:500,step:10,val:100,unit:"mH"},
+               {k:"C",fr:"Capacité C",ar:"السعة",min:1,max:50,step:1,val:10,unit:"µF"},
+               {k:"R",fr:"Résistance R",ar:"المقاومة",min:0,max:100,step:1,val:10,unit:"Ω"}],
+      /* ω0 = 1/√(LC), α = R/2L ; ω = √(ω0²-α²). Le régime est décidé par le signe de ω0²-α²,
+         et la résistance critique vaut 2√(L/C) : c'est ce que la classe appelle « R critique ». */
+      state:function(p){
+        var L=(+p.L)/1000,C=(+p.C)/1e6,R=+p.R;
+        var w0=1/Math.sqrt(L*C),a=R/(2*L),disc=w0*w0-a*a;
+        var w=disc>0?Math.sqrt(disc):0;
+        return {L:L,C:C,R:R,w0:w0,a:a,w:w,T:w?2*Math.PI/w:0,T0:2*Math.PI/w0,
+                regime:disc>0?"pseudo-périodique":(Math.abs(disc)<1e-9?"critique":"apériodique"),
+                Rc:2*Math.sqrt(L/C),disc:disc};
+      },
+      /* u_C(t) pour les trois régimes, sans forcer une sinusoïde là où il n'y en a pas */
+      u:function(st,E,t){
+        if(st.w>0)return E*Math.exp(-st.a*t)*Math.cos(st.w*t);
+        var beta=Math.sqrt(Math.max(0,-st.disc));
+        if(beta>0)return E*Math.exp(-st.a*t)*(Math.cosh(beta*t)+(st.a/beta)*Math.sinh(beta*t));
+        return E*(1+st.a*t)*Math.exp(-st.a*t);
+      },
+      read:function(p){
+        var st=SCENES.rlc.state(p);
+        var t1=st.T||(st.a>0?1/st.a:0.01);
+        return [["régime",st.regime],
+                ["T mesurée",st.T?fr((st.T*1000).toFixed(2))+" ms":"—"],
+                ["2π√(LC)",fr((st.T0*1000).toFixed(2))+" ms"],
+                ["R critique 2√(L/C)",fr(st.Rc.toFixed(1))+" Ω"],
+                [st.T?"u<sub>C</sub> après 1 T":"u<sub>C</sub> à t = 1/α",fr(SCENES.rlc.u(st,p.E,t1).toFixed(2))+" V"]];
+      },
+      draw:function(p,tt){
+        var st=SCENES.rlc.state(p),E=+p.E;
+        var o="",x0=0.30,y0=0.60,x1=1.85,y1=2.60;
+        /* le montage : C, L et R en série avec l'interrupteur, condensateur chargé au départ */
+        o+='<rect x="'+x0+'" y="'+y0+'" width="'+(x1-x0).toFixed(2)+'" height="'+(y1-y0).toFixed(2)+'" fill="none" stroke="'+INK+'" stroke-width="0.02"/>';
+        o+='<rect x="'+(x0-0.12).toFixed(2)+'" y="1.44" width="0.24" height="0.20" fill="#fff" stroke="none"/>';
+        o+='<line x1="'+(x0-0.14).toFixed(2)+'" y1="1.46" x2="'+(x0+0.14).toFixed(2)+'" y2="1.46" stroke="'+INK+'" stroke-width="0.03"/>';
+        o+='<line x1="'+(x0-0.14).toFixed(2)+'" y1="1.58" x2="'+(x0+0.14).toFixed(2)+'" y2="1.58" stroke="'+INK+'" stroke-width="0.03"/>';
+        o+='<text x="'+(x0-0.22).toFixed(2)+'" y="1.56" text-anchor="middle" font-family="Arial" font-size="0.12" fill="'+MUT+'">C</text>';
+        /* la bobine : trois arcs, dessinée sur le haut du cadre */
+        /* la bobine et la résistance côte à côte sur le fil du haut, sans se chevaucher */
+        var bx=0.88,by=y0;
+        for(var k=0;k<3;k++){o+='<path d="M'+(bx+k*0.16).toFixed(2)+' '+by+' a 0.08 0.08 0 0 1 0.16 0" fill="none" stroke="'+INK+'" stroke-width="0.02"/>'}
+        o+='<text x="'+(bx+0.24).toFixed(2)+'" y="'+(by-0.14).toFixed(2)+'" text-anchor="middle" font-family="Arial" font-size="0.11" fill="'+MUT+'">L</text>';
+        o+='<rect x="1.46" y="'+(y0-0.10).toFixed(2)+'" width="0.34" height="0.20" fill="#fff" stroke="'+INK+'" stroke-width="0.02"/>';
+        o+='<text x="1.63" y="'+(y0-0.16).toFixed(2)+'" text-anchor="middle" font-family="Arial" font-size="0.11" fill="'+MUT+'">R</text>';
+        o+='<text x="'+((x0+x1)/2).toFixed(2)+'" y="'+(y1+0.24).toFixed(2)+'" text-anchor="middle" font-family="Arial" font-size="0.12" fill="'+INK+'">u<'+'tspan font-size="0.09" dy="0.035">C</'+'tspan>'+'</text>';
+        /* la courbe : u_C(t) sur trois pseudo-périodes (ou la durée d'amortissement) */
+        var span=st.T?3*st.T:(st.a>0?4/st.a:0.05);
+        var gx0=2.30,gx1=6.15,gy0=1.80,gm=1.80,amp=0.95;
+        o+='<line x1="'+gx0+'" y1="'+gy0+'" x2="'+gx1+'" y2="'+gy0+'" stroke="'+MUT+'" stroke-width="0.010"/>';
+        o+='<line x1="'+gx0+'" y1="'+(gy0-amp-0.10).toFixed(2)+'" x2="'+gx0+'" y2="'+(gy0+amp+0.10).toFixed(2)+'" stroke="'+MUT+'" stroke-width="0.010"/>';
+        var N=160,path="",env1="",env2="";
+        var rev=(tt!=null&&tt>0)?Math.min(1,tt/1.4):1;
+        for(var i=0;i<=N;i++){
+          var f=i/N,tau=span*f,x=gx0+(gx1-gx0)*f;
+          var uu=SCENES.rlc.u(st,E,tau)/Math.max(E,0.001);
+          var y=gm-amp*uu;
+          if(f<=rev)path+=(path?" L ":"M ")+x.toFixed(3)+" "+y.toFixed(3);
+          var ev=Math.exp(-st.a*tau);
+          env1+=(i?" L ":"M ")+x.toFixed(3)+" "+(gm-amp*ev).toFixed(3);
+          env2+=(i?" L ":"M ")+x.toFixed(3)+" "+(gm+amp*ev).toFixed(3);
+        }
+        /* l'enveloppe ±E e^{-αt} n'encadre que le régime pseudo-périodique : la tracer
+           sur un régime apériodique serait un dessin faux */
+        if(st.w>0){
+          o+='<path d="'+env1+'" fill="none" stroke="'+MUT+'" stroke-width="0.008" stroke-dasharray="0.04 0.04"/>';
+          o+='<path d="'+env2+'" fill="none" stroke="'+MUT+'" stroke-width="0.008" stroke-dasharray="0.04 0.04"/>';
+        }
+        o+='<path d="'+path+'" fill="none" stroke="'+ACC+'" stroke-width="0.022"/>';
+        o+='<text x="'+(gx0-0.06).toFixed(2)+'" y="'+(gm-amp).toFixed(2)+'" text-anchor="end" font-family="Arial" font-size="0.095" fill="'+MUT+'">'+fr(E.toFixed(1))+'</text>';
+        o+='<text x="'+(gx0-0.06).toFixed(2)+'" y="'+(gm+0.03).toFixed(2)+'" text-anchor="end" font-family="Arial" font-size="0.095" fill="'+MUT+'">0</text>';
+        o+='<text x="'+(gx0-0.06).toFixed(2)+'" y="'+(gm+amp).toFixed(2)+'" text-anchor="end" font-family="Arial" font-size="0.095" fill="'+MUT+'">'+fr((-E).toFixed(1))+'</text>';
+        if(st.T){
+          for(var q=1;q<=3;q++){
+            var xq=gx0+(gx1-gx0)*((q*st.T)/span);
+            if(xq>gx1-0.02)break;
+            o+='<line x1="'+xq.toFixed(3)+'" y1="'+gm+'" x2="'+xq.toFixed(3)+'" y2="'+(gm+0.05).toFixed(2)+'" stroke="'+MUT+'" stroke-width="0.008"/>';
+            o+='<text x="'+xq.toFixed(3)+'" y="'+(gm+0.18).toFixed(2)+'" text-anchor="middle" font-family="Arial" font-size="0.09" fill="'+MUT+'">'+q+'T</text>';
+          }
+        }
+        /* une pseudo-période marquée sur l'axe */
+        if(st.T){
+          var xa=gx0,xb=gx0+(gx1-gx0)*(st.T/span);
+          o+='<line x1="'+xa.toFixed(3)+'" y1="'+(gy0+amp+0.20).toFixed(2)+'" x2="'+xb.toFixed(3)+'" y2="'+(gy0+amp+0.20).toFixed(2)+'" stroke="'+ACC+'" stroke-width="0.014"/>';
+          o+='<line x1="'+xa.toFixed(3)+'" y1="'+(gy0+amp+0.14).toFixed(2)+'" x2="'+xa.toFixed(3)+'" y2="'+(gy0+amp+0.26).toFixed(2)+'" stroke="'+ACC+'" stroke-width="0.012"/>';
+          o+='<line x1="'+xb.toFixed(3)+'" y1="'+(gy0+amp+0.14).toFixed(2)+'" x2="'+xb.toFixed(3)+'" y2="'+(gy0+amp+0.26).toFixed(2)+'" stroke="'+ACC+'" stroke-width="0.012"/>';
+          o+='<text x="'+((xa+xb)/2).toFixed(3)+'" y="'+(gy0+amp+0.40).toFixed(2)+'" text-anchor="middle" font-family="Arial" font-size="0.10" fill="'+ACC+'">T = '+fr((st.T*1000).toFixed(1))+' ms</text>';
+        }
+        o+='<text x="'+gx0+'" y="'+(gy0-amp-0.16).toFixed(2)+'" font-family="Arial" font-size="0.105" fill="'+INK+'">u<'+'tspan font-size="0.08" dy="0.03">C</'+'tspan>'+' (V)</text>';
+        o+='<text x="'+gx1+'" y="'+(gy0+amp+0.62).toFixed(2)+'" text-anchor="end" font-family="Arial" font-size="0.10" fill="'+MUT+'">t (ms), 0 → '+fr((span*1000).toFixed(0))+'</text>';
+        o+='<text x="'+gx0+'" y="3.30" font-family="Arial" font-size="0.125" fill="'+INK+'">'+st.regime+' · 2π√(LC) = '+fr((st.T0*1000).toFixed(2))+' ms'+(st.T?' · T lue = '+fr((st.T*1000).toFixed(2))+' ms':'')+'</text>';
+        o+='<text x="'+gx0+'" y="3.52" font-family="Arial" font-size="0.105" fill="'+MUT+'">R critique = 2√(L/C) = '+fr(st.Rc.toFixed(1))+' Ω · ici R = '+fr(st.R.toFixed(0))+' Ω · α = R/2L = '+fr(st.a.toFixed(1))+' s⁻¹</text>';
+        return o;
+      }},
+
+    /* --- oscilloscope : le même montage RC, regardé avec l'instrument du laboratoire --- */
+    oscillo:{fr:"Oscilloscope (charge RC)",ar:"راسم الاهتزاز (شحن RC)",fam:"circuit",
+      match:/oscilloscope|oscillo|balayage|volts? par division/,
+      vb:"0 0 6.4 3.8",
+      sliders:[{k:"E",fr:"Tension E",ar:"التوتر",min:1,max:12,step:0.5,val:6,unit:"V"},
+               {k:"R",fr:"Résistance R",ar:"المقاومة",min:1,max:100,step:1,val:10,unit:"kΩ"},
+               {k:"C",fr:"Capacité C",ar:"السعة",min:1,max:100,step:1,val:10,unit:"µF"},
+               {k:"tb",fr:"Balayage",ar:"التمسح",min:1,max:50,step:1,val:20,unit:"ms/div"},
+               {k:"vd",fr:"Sensibilité",ar:"الحساسية",min:0.5,max:5,step:0.5,val:2,unit:"V/div"}],
+      read:function(p){
+        var tau=(+p.R)*(+p.C),span=10*(+p.tb);
+        var ut=(+p.E)*(1-Math.exp(-1));
+        return [["τ = R·C",fr(tau.toFixed(1))+" ms"],
+                ["balayage",fr((+p.tb).toFixed(1))+" ms/div"],
+                ["sensibilité",fr((+p.vd).toFixed(1))+" V/div"],
+                ["durée affichée",fr(span.toFixed(1))+" ms"],
+                ["u à t = τ",fr(ut.toFixed(2))+" V"]];
+      },
+      draw:function(p,tt){
+        var tau=(+p.R)*(+p.C),span=10*(+p.tb),o="",vdiv=+p.vd,Ev=+p.E;
+        /* la face de l'instrument : écran à gauche, commandes à droite */
+        o+='<rect x="0.15" y="0.35" width="4.55" height="3.10" rx="0.10" fill="#f3f5f8" stroke="'+INK+'" stroke-width="0.018"/>';
+        var sx0=0.35,sy0=0.55,sx1=4.05,sy1=2.45;
+        o+='<rect x="'+sx0+'" y="'+sy0+'" width="'+(sx1-sx0).toFixed(2)+'" height="'+(sy1-sy0).toFixed(2)+'" fill="#0b1a12" stroke="'+INK+'" stroke-width="0.014"/>';
+        /* la grille : 10 divisions horizontales, 8 verticales */
+        var dx=(sx1-sx0)/10,dy=(sy1-sy0)/8;
+        for(var i=1;i<10;i++)o+='<line x1="'+(sx0+i*dx).toFixed(3)+'" y1="'+sy0+'" x2="'+(sx0+i*dx).toFixed(3)+'" y2="'+sy1+'" stroke="#2b6a48" stroke-width="0.006"/>';
+        for(var j=1;j<8;j++)o+='<line x1="'+sx0+'" y1="'+(sy0+j*dy).toFixed(3)+'" x2="'+sx1+'" y2="'+(sy0+j*dy).toFixed(3)+'" stroke="#2b6a48" stroke-width="0.006"/>';
+        for(var i2=0;i2<=10;i2++)o+='<line x1="'+(sx0+i2*dx).toFixed(3)+'" y1="'+sy0+'" x2="'+(sx0+i2*dx).toFixed(3)+'" y2="'+(sy1-0.02)+'" stroke="#2f6b4a" stroke-width="0.002" opacity="0.5"/>';
+        /* la trace : u_C(t) sur 10 divisions, 0 V sur la ligne du bas */
+        var baseY=sy1,rev=(tt!=null&&tt>0)?Math.min(1,tt/1.2):1;
+        var path="";
+        for(var k=0;k<=200;k++){
+          var f=k/200;if(f>rev)break;
+          var tms=span*f;
+          var u=Ev*(1-Math.exp(-tms/tau));
+          var y=baseY-(u/vdiv)*dy;
+          var yy=Math.max(sy0+0.01,Math.min(sy1-0.01,y));
+          path+=(path?" L ":"M ")+(sx0+(sx1-sx0)*f).toFixed(3)+" "+yy.toFixed(3);
+        }
+        o+='<path d="'+path+'" fill="none" stroke="#5ef08a" stroke-width="0.016"/>';
+        /* le point de mesure à t = τ */
+        var fx=sx0+(sx1-sx0)*Math.min(1,tau/span);
+        var uT=Ev*(1-Math.exp(-1));
+        var fy=Math.max(sy0+0.01,Math.min(sy1-0.01,baseY-(uT/vdiv)*dy));
+        if(rev>=1){
+          o+='<line x1="'+fx.toFixed(3)+'" y1="'+sy0+'" x2="'+fx.toFixed(3)+'" y2="'+sy1+'" stroke="#f0a24a" stroke-width="0.006" stroke-dasharray="0.03 0.03"/>';
+          o+='<circle cx="'+fx.toFixed(3)+'" cy="'+fy.toFixed(3)+'" r="0.035" fill="#f0a24a"/>';
+        }
+        o+='<text x="'+(sx0+0.06)+'" y="'+(sy0+0.16)+'" font-family="Arial" font-size="0.10" fill="#8fe6ae">'+fr((+p.tb).toFixed(1))+' ms/div · '+fr(vdiv.toFixed(1))+' V/div</text>';
+        /* les deux commandes, sous l'écran */
+        var kn=function(cx,lab,val){
+          return '<circle cx="'+cx+'" cy="2.78" r="0.17" fill="#dfe5ec" stroke="'+INK+'" stroke-width="0.012"/>'
+            +'<line x1="'+cx+'" y1="2.78" x2="'+(cx+0.13).toFixed(2)+'" y2="'+(2.68).toFixed(2)+'" stroke="'+INK+'" stroke-width="0.014"/>'
+            +'<text x="'+cx+'" y="3.12" text-anchor="middle" font-family="Arial" font-size="0.09" fill="'+MUT+'">'+lab+'</text>'
+            +'<text x="'+cx+'" y="3.26" text-anchor="middle" font-family="Arial" font-size="0.10" fill="'+INK+'">'+val+'</text>';
+        };
+        o+=kn(1.10,"BALAYAGE",fr((+p.tb).toFixed(1))+" ms/div");
+        o+=kn(2.30,"SENSIBILITÉ",fr(vdiv.toFixed(1))+" V/div");
+        o+=kn(3.50,"τ = R·C",fr(tau.toFixed(1))+" ms");
+        /* ce que l'élève lit sur l'écran */
+        var divs=(uT/vdiv);
+        o+='<text x="4.85" y="0.80" font-family="Arial" font-size="0.13" fill="'+INK+'">à t = τ :</text>';
+        o+='<text x="4.85" y="1.04" font-family="Arial" font-size="0.13" fill="'+INK+'">u = '+fr(uT.toFixed(2))+' V</text>';
+        o+='<text x="4.85" y="1.28" font-family="Arial" font-size="0.13" fill="'+INK+'">soit '+fr(divs.toFixed(2))+' div</text>';
+        o+='<text x="4.85" y="1.70" font-family="Arial" font-size="0.115" fill="'+MUT+'">E = '+fr(Ev.toFixed(1))+' V</text>';
+        o+='<text x="4.85" y="1.94" font-family="Arial" font-size="0.115" fill="'+MUT+'">τ = R·C</text>';
+        if(uT>8*vdiv)o+='<text x="4.85" y="2.10" font-family="Arial" font-size="0.105" fill="#c0392b">la trace sort de l\u2019écran (trop haut)</text>';
+        if(tau>span)o+='<text x="4.85" y="2.32" font-family="Arial" font-size="0.105" fill="#c0392b">τ = '+fr(tau.toFixed(0))+' ms &gt; '+fr(span.toFixed(0))+' ms : la montée sort à droite</text>';
         return o;
       }},
   };
