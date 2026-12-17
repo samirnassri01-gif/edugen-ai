@@ -2292,3 +2292,130 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 else hook();
 try{window.__egSims={list:SIMS,open:openSim,inject:tryInject}}catch(e){}
 })();
+
+/* ================= 197 : circuit RLC série (résonance) =================
+   L'élève règle la fréquence, R, L et C ; il voit la réponse du circuit et le
+   déphasage entre la tension et le courant. Trois conséquences réelles :
+   la résonance se déplace avec L et C, la courbe s'aiguise quand R diminue,
+   et le courant passe de l'avance au retard en traversant f0. */
+(function(){
+"use strict";
+try{
+  var reg=window.__egSims;if(!reg||!reg.list)return;
+  var FR=function(fr,ar){try{return (typeof L8!=="undefined"&&L8==="ar")?ar:fr}catch(e){return fr}};
+  function num(v,d){return (Math.round(v*Math.pow(10,d))/Math.pow(10,d)).toFixed(d).replace(".",",")}
+  function h(tag,attrs,html){var e=document.createElement(tag);if(attrs)for(var k in attrs){if(k==="class")e.className=attrs[k];else e.setAttribute(k,attrs[k])}if(html!=null)e.innerHTML=html;return e}
+
+  function rlcSim(root){
+    var p={U:6,f:120,R:20,L:200,C:10};   /* V, Hz, ohm, mH, µF */
+    root.innerHTML="";
+    var head=h("div",{class:"card",style:"margin:0 0 10px"});
+    head.innerHTML='<div class="cardh">Circuit RLC s\u00e9rie \u2014 r\u00e9sonance</div>'
+      +'<p class="mu" style="margin:6px 0 0">Un g\u00e9n\u00e9rateur impose une tension sinuso\u00eddalle ; R, L et C sont en s\u00e9rie. '
+      +'On regarde l\'intensit\u00e9 qui circule et le d\u00e9phasage entre la tension et le courant.</p>';
+    root.appendChild(head);
+    var figCard=h("div",{class:"card",style:"margin:0 0 10px;padding:8px"});
+    var fig=h("div",{id:"egrlc_fig"});figCard.appendChild(fig);root.appendChild(figCard);
+    var ctl=h("div",{class:"card",style:"margin:0 0 10px"});
+    ctl.innerHTML='<div class="cardh">R\u00e9glages</div><div id="egrlc_ctl"></div>';
+    root.appendChild(ctl);
+    var rd=h("div",{class:"card",style:"margin:0"});
+    rd.innerHTML='<div class="cardh">Lecture</div><div id="egrlc_rd"></div>';
+    root.appendChild(rd);
+
+    var S=[
+      {k:"f",fr:"Fr\u00e9quence",min:20,max:500,step:1,unit:"Hz"},
+      {k:"U",fr:"Tension efficace",min:1,max:12,step:0.5,unit:"V"},
+      {k:"R",fr:"R\u00e9sistance R",min:5,max:100,step:1,unit:"\u03a9"},
+      {k:"L",fr:"Inductance L",min:20,max:500,step:10,unit:"mH"},
+      {k:"C",fr:"Capacit\u00e9 C",min:1,max:50,step:1,unit:"\u00b5F"}
+    ];
+    var box=ctl.querySelector("#egrlc_ctl");
+    S.forEach(function(s){
+      var row=h("div",{style:"margin:10px 0"});
+      row.innerHTML='<div style="display:flex;justify-content:space-between"><span>'+s.fr+'</span><b id="egrlc_v_'+s.k+'"></b></div>';
+      var inp=h("input",{type:"range",min:s.min,max:s.max,step:s.step,value:p[s.k],"data-k":s.k,style:"width:100%"});
+      inp.addEventListener("input",function(){p[s.k]=parseFloat(inp.value);draw()});
+      row.appendChild(inp);box.appendChild(row);
+    });
+
+    function calc(f){
+      var w=2*Math.PI*f,L=p.L/1000,C=p.C*1e-6;
+      var XL=w*L,XC=1/(w*C),Z=Math.sqrt(p.R*p.R+Math.pow(XL-XC,2));
+      return {XL:XL,XC:XC,Z:Z,I:p.U/Z,phi:Math.atan2(XL-XC,p.R)};
+    }
+    function draw(){
+      S.forEach(function(s){
+        var lab=box.querySelector("#egrlc_v_"+s.k);
+        if(lab)lab.textContent=num(p[s.k],s.step<1?1:0)+" "+s.unit;
+      });
+      var L=p.L/1000,C=p.C*1e-6;
+      var f0=1/(2*Math.PI*Math.sqrt(L*C));
+      var Q=(1/p.R)*Math.sqrt(L/C);
+      var now=calc(p.f);
+      var W=360,H=430,x0=44,gw=280,y0=18,gh=170;
+      var fmin=20,fmax=500;
+      /* courant max pour l'échelle : au pic de résonance */
+      var Imax=calc(f0).I;
+      var o='<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="max-width:440px;display:block;margin:0 auto">';
+      /* --- panneau 1 : I(f) --- */
+      o+='<rect x="'+x0+'" y="'+y0+'" width="'+gw+'" height="'+gh+'" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.2"/>';
+      var pts=[];
+      for(var i=0;i<=180;i++){
+        var f=fmin+(fmax-fmin)*i/180, v=calc(f).I;
+        var yy=y0+gh-(Imax>0?v/Imax:0)*gh;
+        pts.push((x0+gw*i/180).toFixed(1)+","+yy.toFixed(1));
+      }
+      o+='<polyline points="'+pts.join(" ")+'" fill="none" stroke="#0E7490" stroke-width="2.2"/>';
+      if(f0>=fmin&&f0<=fmax){
+        var xf0=x0+gw*(f0-fmin)/(fmax-fmin);
+        o+='<line x1="'+xf0.toFixed(1)+'" y1="'+y0+'" x2="'+xf0.toFixed(1)+'" y2="'+(y0+gh)+'" stroke="#F59E0B" stroke-width="1.3" stroke-dasharray="5 4"/>';
+        o+='<text x="'+(xf0+4).toFixed(1)+'" y="'+(y0+13)+'" font-family="Inter,Arial" font-size="10" fill="#B45309">f\u2080</text>';
+      }
+      var xnow=x0+gw*(Math.min(fmax,Math.max(fmin,p.f))-fmin)/(fmax-fmin);
+      var ynow=y0+gh-(Imax>0?now.I/Imax:0)*gh;
+      o+='<circle cx="'+xnow.toFixed(1)+'" cy="'+ynow.toFixed(1)+'" r="4.2" fill="#0B3A8A"/>';
+      o+='<text x="'+(x0+gw/2)+'" y="'+(y0+gh+16)+'" text-anchor="middle" font-family="Inter,Arial" font-size="10" fill="#475569">fr\u00e9quence (Hz)</text>';
+      o+='<text x="'+(x0-8)+'" y="'+(y0+gh/2)+'" text-anchor="middle" transform="rotate(-90 '+(x0-8)+' '+(y0+gh/2)+')" font-family="Inter,Arial" font-size="10" fill="#475569">I (mA)</text>';
+
+      /* --- panneau 2 : u(t) et i(t) --- */
+      var y2=y0+gh+40,gh2=150;
+      o+='<rect x="'+x0+'" y="'+y2+'" width="'+gw+'" height="'+gh2+'" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.2"/>';
+      var T=1/p.f, mid=y2+gh2/2, amp=gh2/2-20;
+      var up=[],ip=[];
+      for(var j=0;j<=180;j++){
+        var t=T*2*j/180, u=p.U*Math.SQRT2*Math.sin(2*Math.PI*p.f*t);
+        var ii=now.I*Math.SQRT2*Math.sin(2*Math.PI*p.f*t-now.phi);
+        up.push((x0+gw*j/180).toFixed(1)+","+(mid-u/(p.U*Math.SQRT2)*amp).toFixed(1));
+        ip.push((x0+gw*j/180).toFixed(1)+","+(mid-ii/(Imax>0?Imax:1)*amp*0.78).toFixed(1));
+      }
+      o+='<line x1="'+x0+'" y1="'+mid+'" x2="'+(x0+gw)+'" y2="'+mid+'" stroke="#CBD5E1" stroke-width="1"/>';
+      o+='<polyline points="'+up.join(" ")+'" fill="none" stroke="#0B3A8A" stroke-width="2"/>';
+      o+='<polyline points="'+ip.join(" ")+'" fill="none" stroke="#0E7490" stroke-width="2" stroke-dasharray="6 3"/>';
+      o+='<text x="'+(x0+6)+'" y="'+(y2+14)+'" font-family="Inter,Arial" font-size="10" fill="#0B3A8A">u(t)</text>';
+      o+='<text x="'+(x0+58)+'" y="'+(y2+14)+'" font-family="Inter,Arial" font-size="10" fill="#0E7490">i(t)</text>';
+      o+='<text x="'+(x0+gw/2)+'" y="'+(y2+gh2+16)+'" text-anchor="middle" font-family="Inter,Arial" font-size="10" fill="#475569">temps (2 p\u00e9riodes \u00e0 '+num(p.f,0)+' Hz)</text>';
+      o+='</svg>';
+      fig.innerHTML=o;
+
+      var phiDeg=now.phi*180/Math.PI;
+      var res=(Math.abs(p.f-f0)/f0<0.03);
+      var rows=[
+        ["f\u2080 = 1/(2\u03c0\u221aLC)", num(f0,1)+" Hz"],
+        ["facteur de qualit\u00e9 Q", num(Q,2)],
+        ["imp\u00e9dance Z \u00e0 f", num(now.Z,1)+" \u03a9"],
+        ["intensit\u00e9 efficace I", num(now.I*1000,1)+" mA"],
+        ["d\u00e9phasage \u03c6 (i / u)", num(phiDeg,1)+" \u00b0"+(phiDeg>1?" (i en retard)":(phiDeg<-1?" (i en avance)":" (en phase)"))],
+        ["r\u00e9gime", res?"r\u00e9sonance : I est maximale":(p.f<f0?"sous la r\u00e9sonance (capacitif)":"au-dessus de la r\u00e9sonance (inductif)")]
+      ];
+      rd.querySelector("#egrlc_rd").innerHTML=rows.map(function(r){
+        return '<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #E2E8F0;gap:8px">'
+          +'<span class="mu">'+r[0]+'</span><b style="text-align:right">'+r[1]+'</b></div>';
+      }).join("");
+    }
+    draw();
+  }
+
+  reg.list.push({key:"rlc",fr:"Circuit RLC s\u00e9rie \u2014 r\u00e9sonance",ar:"\u062f\u0627\u0631\u0629 RLC",fam:"\u00c9lectricit\u00e9 \u00b7 2\u1d49\u1d50\u1d49 Bac",build:rlcSim});
+}catch(e){}
+})();
