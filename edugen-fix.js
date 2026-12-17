@@ -759,7 +759,10 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
     .then(function(res){
       if(res.chars<400){return startOcr(r,res,body,rd);}
       var ex=splitExercises(res.text,true);
-      if(!ex.length&&res.chars<2500){return startOcr(r,res,body,rd);}
+      /* Aucun exercice reconnu sur un sujet arabe : la couche de texte est souvent dans
+         l'ordre visuel (mots inversés) ou en glyphes privés. On lit alors les pages par OCR
+         au lieu d'annoncer qu'il n'y a rien. */
+      if(!ex.length&&(res.chars<2500||S.stream==="ar")){return startOcr(r,res,body,rd);}
       if(!ex.length){
         body.innerHTML='<div style="padding:24px;color:#fff"><div class="egx-note">Aucun titre « Exercice N » reconnu dans ce sujet.</div><div style="margin-top:12px"><button class="egx-b sec" id="egx-bk">Retour</button></div></div>';
         document.getElementById("egx-bk").onclick=function(){rd.classList.remove("on")};return;
@@ -1165,7 +1168,11 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
       window.__egPaper={doc:res.doc,pages:pages};
       var geoms=pages.map(function(pg){return {n:pg.n,geom:pg.geom}});
       return {text:text,figNeed:figNeed,spans:spans,dirty:dirty,straddles:straddles,geoms:geoms,
-              chars:text.replace(/[\s\[\]FIGSTRADDLE:0-9]/g,"").length,pages:pages.length};
+              /* Certains scans (Moutamadris) portent une couche de texte en caractères
+                 privés (U+F2xx) : illisible, mais abondante. Elle ne compte pas comme
+                 du texte lu, sinon l'OCR n'est jamais déclenché et rien n'est reconnu. */
+              chars:text.replace(/[\uE000-\uF8FF]/g,"").replace(/[\s\[\]FIGSTRADDLE:0-9]/g,"").length,
+              pua:(text.match(/[\uE000-\uF8FF]/g)||[]).length,pages:pages.length};
     });
   }
 
