@@ -2587,3 +2587,124 @@ try{
   reg.list.push({key:"mesure",fr:"Mesurer une tension et une intensit\u00e9",ar:"\u0642\u064a\u0627\u0633 \u0627\u0644\u062a\u0648\u062a\u0631 \u0648\u0634\u062f\u0629 \u0627\u0644\u062a\u064a\u0627\u0631",fam:"\u00c9lectricit\u00e9 \u00b7 1AC",build:mesureSim});
 }catch(e){}
 })();
+
+/* ================= 199 : diffraction de la lumière =================
+   Un faisceau laser traverse une fente de largeur a et dessine des franges sur un
+   écran placé à la distance D. L'élève change la longueur d'onde, la largeur de la
+   fente et la distance : l'interfrange i = λD/a change, et la figure s'élargit ou
+   se resserre sous ses yeux. */
+(function(){
+"use strict";
+try{
+  var reg=window.__egSims;if(!reg||!reg.list)return;
+  function num(v,d){return (Math.round(v*Math.pow(10,d))/Math.pow(10,d)).toFixed(d).replace(".",",")}
+  function h(tag,attrs,html){var e=document.createElement(tag);if(attrs)for(var k in attrs){if(k==="class")e.className=attrs[k];else e.setAttribute(k,attrs[k])}if(html!=null)e.innerHTML=html;return e}
+  function lam2rgb(nm){
+    var r=0,g=0,b=0;
+    if(nm>=380&&nm<440){r=-(nm-440)/60;b=1}
+    else if(nm<490){g=(nm-440)/50;b=1}
+    else if(nm<510){g=1;b=-(nm-510)/20}
+    else if(nm<580){r=(nm-510)/70;g=1}
+    else if(nm<645){r=1;g=-(nm-645)/65}
+    else if(nm<=780){r=1}
+    var f=1;
+    if(nm>700)f=0.3+0.7*(780-nm)/80; else if(nm<420)f=0.3+0.7*(nm-380)/40;
+    function q(x){return Math.round(255*Math.pow(Math.max(0,Math.min(1,x))*f,0.8))}
+    return "rgb("+q(r)+","+q(g)+","+q(b)+")";
+  }
+  function diffSim(root){
+    var p={lam:550,a:80,D:1.5};    /* nm, µm, m */
+    root.innerHTML="";
+    var head=h("div",{class:"card",style:"margin:0 0 10px"});
+    head.innerHTML='<div class="cardh">Diffraction de la lumi\u00e8re par une fente</div>'
+      +'<p class="mu" style="margin:6px 0 0">Un laser \u00e9claire une fente fine ; la lumi\u00e8re s\'\u00e9tale sur un \u00e9cran. '
+      +'L\'\u00e9cart entre les franges d\u00e9pend de la longueur d\'onde, de la largeur de la fente et de la distance \u00e0 l\'\u00e9cran.</p>';
+    root.appendChild(head);
+    var figCard=h("div",{class:"card",style:"margin:0 0 10px;padding:8px"});
+    var fig=h("div",{id:"egdif_fig"});figCard.appendChild(fig);root.appendChild(figCard);
+    var ctl=h("div",{class:"card",style:"margin:0 0 10px"});
+    ctl.innerHTML='<div class="cardh">R\u00e9glages</div><div id="egdif_ctl"></div>';
+    root.appendChild(ctl);
+    var rd=h("div",{class:"card",style:"margin:0"});
+    rd.innerHTML='<div class="cardh">Lecture</div><div id="egdif_rd"></div>';
+    root.appendChild(rd);
+    var S=[{k:"lam",fr:"Longueur d'onde \u03bb",min:400,max:700,step:5,unit:"nm"},
+           {k:"a",fr:"Largeur de la fente a",min:20,max:200,step:5,unit:"\u00b5m"},
+           {k:"D",fr:"Distance \u00e0 l'\u00e9cran D",min:0.5,max:3,step:0.1,unit:"m"}];
+    var box=ctl.querySelector("#egdif_ctl");
+    S.forEach(function(s){
+      var row=h("div",{style:"margin:10px 0"});
+      row.innerHTML='<div style="display:flex;justify-content:space-between"><span>'+s.fr+'</span><b id="egdif_v_'+s.k+'"></b></div>';
+      var inp=h("input",{type:"range",min:s.min,max:s.max,step:s.step,value:p[s.k],"data-k":s.k,style:"width:100%"});
+      inp.addEventListener("input",function(){p[s.k]=parseFloat(inp.value);draw()});
+      row.appendChild(inp);box.appendChild(row);
+    });
+    function draw(){
+      S.forEach(function(s){
+        var lab=box.querySelector("#egdif_v_"+s.k);
+        if(lab)lab.textContent=num(p[s.k],s.step<1?1:0)+" "+s.unit;
+      });
+      var lam=p.lam*1e-9,a=p.a*1e-6,D=p.D;
+      var i=lam*D/a;                 /* m */
+      var im=i*1000;                 /* mm */
+      var theta=lam/a;               /* rad */
+      var W=360,H=330;
+      var o='<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="max-width:440px;display:block;margin:0 auto">';
+      /* --- vue de dessus : laser, fente, écran --- */
+      var yv=64;
+      o+='<rect x="16" y="'+(yv-9)+'" width="42" height="18" rx="4" fill="#0B3A8A"/>';
+      o+='<text x="37" y="'+(yv+4)+'" text-anchor="middle" font-family="Inter,Arial" font-size="9" fill="#FFFFFF">laser</text>';
+      o+='<line x1="58" y1="'+yv+'" x2="150" y2="'+yv+'" stroke="'+lam2rgb(p.lam)+'" stroke-width="2.4"/>';
+      /* fente : deux plaques */
+      o+='<rect x="150" y="'+(yv-26)+'" width="6" height="18" fill="#334155"/>';
+      o+='<rect x="150" y="'+(yv+8)+'" width="6" height="18" fill="#334155"/>';
+      o+='<text x="153" y="'+(yv-32)+'" text-anchor="middle" font-family="Inter,Arial" font-size="10" fill="#334155">a</text>';
+      /* rayons divergents vers l'écran */
+      var xS=300;
+      o+='<line x1="156" y1="'+yv+'" x2="'+xS+'" y2="'+yv+'" stroke="'+lam2rgb(p.lam)+'" stroke-width="1.4" stroke-opacity="0.55"/>';
+      o+='<text x="'+(xS-40)+'" y="'+(yv-8)+'" text-anchor="middle" font-family="Inter,Arial" font-size="9" fill="#64748B">faisceau</text>';
+      o+='<text x="180" y="'+(yv+52)+'" font-family="Inter,Arial" font-size="9" fill="#94A3B8">sch\u00e9ma non \u00e0 l\u2019\u00e9chelle</text>';
+      o+='<rect x="'+xS+'" y="8" width="5" height="132" fill="#E2E8F0" stroke="#94A3B8"/>';
+      o+='<text x="'+xS+'" y="152" text-anchor="middle" font-family="Inter,Arial" font-size="10" fill="#475569">\u00e9cran \u00e0 '+num(p.D,1)+' m</text>';
+      /* --- figure sur l'écran : intensite --- */
+      var y0=176,gh=100,x0=24,gw=312;
+      o+='<rect x="'+x0+'" y="'+y0+'" width="'+gw+'" height="'+gh+'" fill="#0B1220" stroke="#94A3B8"/>';
+      var xmax=3.5*i;                    /* m sur l'écran, de part et d'autre */
+      var pts=[];
+      for(var j=0;j<=240;j++){
+        var x=-xmax+2*xmax*j/240;
+        var th=x/D;
+        var u=Math.PI*a*Math.sin(th)/lam;
+        var I=u===0?1:Math.pow(Math.sin(u)/u,2);
+        pts.push((x0+gw*j/240).toFixed(1)+","+(y0+gh-I*gh*0.94).toFixed(1));
+      }
+      o+='<polyline points="'+pts.join(" ")+'" fill="none" stroke="'+lam2rgb(p.lam)+'" stroke-width="2"/>';
+      o+='<text x="'+(x0+gw/2)+'" y="'+(y0+gh+14)+'" text-anchor="middle" font-family="Inter,Arial" font-size="10" fill="#475569">position sur l\'\u00e9cran (\u00b1 '+num(xmax*100,1)+' cm)</text>';
+      /* repere de l'interfrange */
+      if(xmax>0){
+        var xi=x0+gw*(i/xmax);
+        if(xi<x0+gw-2){
+          o+='<line x1="'+(x0+gw/2)+'" y1="'+(y0+gh-3)+'" x2="'+xi.toFixed(1)+'" y2="'+(y0+gh-3)+'" stroke="#F59E0B" stroke-width="2"/>';
+          o+='<text x="'+((x0+gw/2+xi)/2).toFixed(1)+'" y="'+(y0+gh-8)+'" text-anchor="middle" font-family="Inter,Arial" font-size="11" font-weight="700" fill="#F59E0B">i</text>';
+        }
+      }
+      o+='</svg>';
+      fig.innerHTML=o;
+      var rows=[
+        ["interfrange i = \u03bbD/a", num(im,2)+" mm"],
+        ["largeur de la tache centrale 2i", num(2*im,2)+" mm"],
+        ["demi-angle \u03b8 = \u03bb/a", num(theta*1000,2)+" mrad"],
+        ["longueur d'onde", num(p.lam,0)+" nm"],
+        ["largeur de la fente", num(p.a,0)+" \u00b5m"],
+        ["distance \u00e0 l'\u00e9cran", num(p.D,1)+" m"]
+      ];
+      rd.querySelector("#egdif_rd").innerHTML=rows.map(function(r){
+        return '<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #E2E8F0;gap:8px">'
+          +'<span class="mu">'+r[0]+'</span><b style="text-align:right">'+r[1]+'</b></div>';
+      }).join("");
+    }
+    draw();
+  }
+  reg.list.push({key:"diffraction",fr:"Diffraction de la lumi\u00e8re",ar:"\u0627\u0646\u0639\u0631\u0627\u062c \u0627\u0644\u0636\u0648\u0621",fam:"Optique \u00b7 2\u1d49\u1d50\u1d49 Bac",build:diffSim});
+}catch(e){}
+})();
