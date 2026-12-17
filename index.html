@@ -3361,6 +3361,8 @@ const cur=w.querySelector("figure,img");if(!cur)return;
 cur.outerHTML=orig?'<img class="figimg" src="'+img+'" alt="figure">':"<figure class=\"fig\">"+svg+"</figure>";
 b.textContent=orig?t("fig_redraw"):t("fig_orig")}
 function gemCfg(model){const g0=cfg.provs&&cfg.provs.gemini||{};return{order:["gemini"],provs:{gemini:Object.assign({},g0,model?{model}:{})}}}
+/* gemCfg() ne porte pas de champ « key » : la clé se lit ici, sur le fournisseur enregistré */
+function gemKey(){try{return String((cfg.provs&&cfg.provs.gemini&&cfg.provs.gemini.key)||"").trim()}catch(e){return ""}}
 async function hwrGemini(sys,user,imgUrl){
 let e=null;
 try{return await callAI(gemCfg(),sys,user,[imgUrl])}catch(e0){e=e0}
@@ -3570,8 +3572,9 @@ function secPrompt(d,title,block,full){
 }
 async function ui_regen_sec(id){
   const d=DB.find(x=>x.id==id);if(!d)return;
-  const cfg=(typeof gemCfg=="function")?gemCfg():null;
-  if(!cfg||!cfg.key){toast(t("need_key"));return}
+  if(!gemKey()){toast(t("need_key"));return}
+  const gcfg=(typeof gemCfg=="function")?gemCfg():null;
+  if(!gcfg)return;
   const sel=document.getElementById("secpick");const idx=sel?+sel.value:0;
   const full=(d.kind=="serie"||d.kind=="exos"||d.kind=="eval")?serieParts(d).ex:d.md;
   const blocks=String(full).split(/\n(?=##\s)/);const S=secList(full);
@@ -3582,7 +3585,7 @@ async function ui_regen_sec(id){
   const block=blocks[bi];
   toast(t("sec_run"));
   try{
-    const raw=await callAI(cfg,SYS,secPrompt(d,title,block,full));
+    const raw=await callAI(gcfg,SYS,secPrompt(d,title,block,full));
     let txt=String(raw||"").trim();
     txt=txt.replace(/^```[a-z]*\s*/i,"").replace(/```\s*$/,"").trim();
     const m=/^##\s+.*\n/.exec(txt);
@@ -4019,13 +4022,13 @@ let iss=gNow();
 if(iss.length){const fx=txtFix(d.md);if(fx!==d.md){d.md=fx;keep();iss=gNow()}}
 if(iss.length){
 const cfg0=(typeof gemCfg=="function")?gemCfg():null;
-if(cfg0&&cfg0.key){toast("Réparation des symboles…");
+if(cfg0&&gemKey()){toast("Réparation des symboles…");
 const r0=await repairMdModel(d.md,cfg0);
 if(r0&&r0.ok){d.md=r0.md;keep();iss=gNow()}}}
 if(iss.length){
 ui_guard(iss,function(){ui_pdf(id,tmp,frame,Object.assign({},out||{},{force:true}))},async function(){
 const cfg=(typeof gemCfg=="function")?gemCfg():null;
-if(!cfg||!cfg.key){toast("Aucune clé API : réparation par le modèle impossible. Vous pouvez exporter quand même.");return}
+if(!cfg||!gemKey()){toast("Aucune clé API : réparation par le modèle impossible. Vous pouvez exporter quand même.");return}
 toast("Réparation par le modèle…");
 const r=await repairMdModel(d.md,cfg);
 if(r&&r.ok){d.md=r.md;keep()}else if(r&&r.err){toast("Réparation impossible : "+r.err)}
@@ -4161,7 +4164,7 @@ return out}
 function ui_guard(iss,onGo,onFix){
 const ph=function(x){return String(x).replace(/[\u20D0-\u20FF]/g,"\u25FB")};
 const hard=iss.some(function(x){return x.k=="vec"||x.k=="qty"||x.k=="formula"});
-const noKey=!(typeof gemCfg=="function"&&gemCfg()&&gemCfg().key);
+const noKey=!gemKey();
 const ACT={vec:"Réparer avec le modèle remet les lettres des vecteurs ; sinon corrigez cette ligne dans le document.",qty:"Réparer avec le modèle complète la valeur ; sinon saisissez-la dans le document.",formula:"Réparer avec le modèle complète la formule ; sinon corrigez cette ligne.",latex:"Réparer avec le modèle remet la formule en texte simple ; sinon corrigez cette ligne.",glyph:"Réparer avec le modèle remplace le caractère illisible ; sinon corrigez cette ligne.",dollar:"Fermer le signe $ de la formule.",brace:"Enlever les accolades LaTeX restées dans le texte.",trunc:"Terminer la formule coupée.",bullet:"Remettre la question numérotée en ligne, pas en puce.",part:"Séparer le titre de partie du texte qui le suit.",apos:"Coller l'apostrophe au mot.",dup:"Supprimer la ligne répétée.",count:"Vérifier que tous les exercices de l'énoncé sont présents."};
 const rows=iss.map(function(x){const a=ACT[x.k];return "<div style=\"margin:6px 0;padding:7px 10px;border-left:4px solid #b45309;background:rgba(0,0,0,.03);border-radius:8px;font-size:13px\"><div>"+esc(ph(x.m))+"</div>"+(a?"<div style=\"font-size:12px;color:#64748b;margin-top:3px\">→ "+esc(a)+"</div>":"")+"</div>"}).join("");
 const w=document.createElement("div");w.style.cssText="position:fixed;inset:0;background:rgba(6,17,31,.6);z-index:121;display:grid;place-items:center;padding:18px";
