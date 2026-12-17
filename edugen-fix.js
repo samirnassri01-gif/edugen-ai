@@ -2419,3 +2419,171 @@ try{
   reg.list.push({key:"rlc",fr:"Circuit RLC s\u00e9rie \u2014 r\u00e9sonance",ar:"\u062f\u0627\u0631\u0629 RLC",fam:"\u00c9lectricit\u00e9 \u00b7 2\u1d49\u1d50\u1d49 Bac",build:rlcSim});
 }catch(e){}
 })();
+
+/* ================= 198 : mesurer une tension et une intensité (1AC) =================
+   L'élève branche lui-même le voltmètre et l'ampèremètre. Le bon branchement
+   donne les bonnes valeurs ; le mauvais donne la conséquence physique réelle :
+   un voltmètre en série coupe le circuit, un ampèremètre en dérivation le court-circuite. */
+(function(){
+"use strict";
+try{
+  var reg=window.__egSims;if(!reg||!reg.list)return;
+  function num(v,d){return (Math.round(v*Math.pow(10,d))/Math.pow(10,d)).toFixed(d).replace(".",",")}
+  function h(tag,attrs,html){var e=document.createElement(tag);if(attrs)for(var k in attrs){if(k==="class")e.className=attrs[k];else e.setAttribute(k,attrs[k])}if(html!=null)e.innerHTML=html;return e}
+
+  function mesureSim(root){
+    var p={E:6,R:20,vMode:"deriv",aMode:"serie"};   /* V, ohm */
+    root.innerHTML="";
+    var head=h("div",{class:"card",style:"margin:0 0 10px"});
+    head.innerHTML='<div class="cardh">Mesurer une tension et une intensit\u00e9</div>'
+      +'<p class="mu" style="margin:6px 0 0">Le g\u00e9n\u00e9rateur alimente une r\u00e9sistance. Branche le voltm\u00e8tre et '
+      +'l\'amp\u00e8rem\u00e8tre, puis lis les valeurs. Un appareil mal branch\u00e9 ne donne pas une petite erreur : il change le circuit.</p>';
+    root.appendChild(head);
+    var figCard=h("div",{class:"card",style:"margin:0 0 10px;padding:8px"});
+    var fig=h("div",{id:"egmes_fig"});figCard.appendChild(fig);root.appendChild(figCard);
+    var ctl=h("div",{class:"card",style:"margin:0 0 10px"});
+    ctl.innerHTML='<div class="cardh">Branchement et r\u00e9glages</div><div id="egmes_ctl"></div>';
+    root.appendChild(ctl);
+    var rd=h("div",{class:"card",style:"margin:0"});
+    rd.innerHTML='<div class="cardh">Lecture des appareils</div><div id="egmes_rd"></div>';
+    root.appendChild(rd);
+
+    var box=ctl.querySelector("#egmes_ctl");
+    function group(label,key,opts){
+      var wrap=h("div",{style:"margin:10px 0"});
+      wrap.innerHTML='<div style="display:flex;justify-content:space-between"><span>'+label+'</span></div>';
+      var row=h("div",{style:"display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"});
+      opts.forEach(function(o){
+        var btn=h("button",{class:"btn sm"+(p[key]===o.v?"":" sec"),"data-g":key,"data-v":o.v},o.fr);
+        btn.addEventListener("click",function(){
+          p[key]=o.v;
+          row.querySelectorAll("button").forEach(function(b){b.className="btn sm"+(b.getAttribute("data-v")===p[key]?"":" sec")});
+          draw();
+        });
+        row.appendChild(btn);
+      });
+      wrap.appendChild(row);box.appendChild(wrap);
+    }
+    group("Voltm\u00e8tre","vMode",[{v:"deriv",fr:"en d\u00e9rivation sur R"},{v:"serie",fr:"en s\u00e9rie"}]);
+    group("Amp\u00e8rem\u00e8tre","aMode",[{v:"serie",fr:"en s\u00e9rie"},{v:"deriv",fr:"en d\u00e9rivation sur R"}]);
+    var S=[{k:"E",fr:"Tension du g\u00e9n\u00e9rateur",min:3,max:12,step:0.5,unit:"V"},
+           {k:"R",fr:"R\u00e9sistance R",min:5,max:50,step:1,unit:"\u03a9"}];
+    S.forEach(function(s){
+      var row=h("div",{style:"margin:10px 0"});
+      row.innerHTML='<div style="display:flex;justify-content:space-between"><span>'+s.fr+'</span><b id="egmes_v_'+s.k+'"></b></div>';
+      var inp=h("input",{type:"range",min:s.min,max:s.max,step:s.step,value:p[s.k],"data-k":s.k,style:"width:100%"});
+      inp.addEventListener("input",function(){p[s.k]=parseFloat(inp.value);draw()});
+      row.appendChild(inp);box.appendChild(row);
+    });
+
+    var RV=1e6,RA=0.01;   /* résistances internes : c'est tout le sujet */
+    function calc(){
+      var E=p.E,R=p.R,I,U;
+      var vSer=(p.vMode==="serie"), aDer=(p.aMode==="deriv");
+      if(aDer){                       /* ampèremètre en dérivation : il court-circuite R */
+        var Rp=(R*RA)/(R+RA);
+        var tot=(vSer?Rp+RV:Rp);
+        I=E/tot;U=I*Rp;
+      }else if(vSer){                 /* voltmètre en série : circuit ouvert */
+        I=E/(R+RV);U=I*R;
+      }else{
+        I=E/R;U=E;
+      }
+      return {I:I,U:U,vSer:vSer,aDer:aDer};
+    }
+    function draw(){
+      S.forEach(function(s){
+        var lab=box.querySelector("#egmes_v_"+s.k);
+        if(lab)lab.textContent=num(p[s.k],s.step<1?1:0)+" "+s.unit;
+      });
+      var c=calc(),W=360,H=250;
+      var o='<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="max-width:440px;display:block;margin:0 auto">';
+      var y=54,xL=54,xR=306,yb=176;
+      /* générateur */
+      o+='<line x1="'+(xL-13)+'" y1="'+(y-10)+'" x2="'+(xL+13)+'" y2="'+(y-10)+'" stroke="#0B3A8A" stroke-width="2.4"/>';
+      o+='<line x1="'+(xL-6)+'" y1="'+(y+10)+'" x2="'+(xL+6)+'" y2="'+(y+10)+'" stroke="#0B3A8A" stroke-width="4.5"/>';
+      o+='<text x="'+(xL-22)+'" y="'+(y+5)+'" font-family="Inter,Arial" font-size="13" fill="#0B3A8A">E</text>';
+      o+='<text x="'+(xL+17)+'" y="'+(y-14)+'" font-family="Inter,Arial" font-size="11" fill="#0B3A8A">+</text>';
+      o+='<line x1="'+xL+'" y1="'+(y-10)+'" x2="'+xL+'" y2="'+(y-30)+'" stroke="#0B3A8A" stroke-width="2"/>';
+      o+='<line x1="'+xL+'" y1="'+(y+10)+'" x2="'+xL+'" y2="'+yb+'" stroke="#0B3A8A" stroke-width="2"/>';
+      o+='<line x1="'+xL+'" y1="'+(y-30)+'" x2="'+xR+'" y2="'+(y-30)+'" stroke="#0B3A8A" stroke-width="2"/>';
+      o+='<line x1="'+xR+'" y1="'+(y-30)+'" x2="'+xR+'" y2="'+yb+'" stroke="#0B3A8A" stroke-width="2"/>';
+      o+='<line x1="'+xL+'" y1="'+yb+'" x2="'+xR+'" y2="'+yb+'" stroke="#0B3A8A" stroke-width="2"/>';
+      /* résistance au milieu du fil du haut */
+      var rx=168,ry=y-30;
+      o+='<rect x="'+rx+'" y="'+(ry-13)+'" width="52" height="26" fill="#FFFFFF" stroke="#0B3A8A" stroke-width="2"/>';
+      o+='<text x="'+(rx+26)+'" y="'+(ry+4)+'" text-anchor="middle" font-family="Inter,Arial" font-size="12" fill="#0B3A8A">R</text>';
+      /* ampèremètre : en série sur le fil du haut, ou en dérivation sur R */
+      function circle(cx,cy,lab,col){
+        return '<circle cx="'+cx+'" cy="'+cy+'" r="15" fill="#FFFFFF" stroke="'+col+'" stroke-width="2"/>'
+          +'<text x="'+cx+'" y="'+(cy+4)+'" text-anchor="middle" font-family="Inter,Arial" font-size="13" font-weight="700" fill="'+col+'">'+lab+'</text>';
+      }
+      if(p.aMode==="serie"){
+        o+=circle(110,ry,"A","#0E7490");
+        o+='<line x1="'+xL+'" y1="'+ry+'" x2="95" y2="'+ry+'" stroke="#0B3A8A" stroke-width="2"/>';
+        o+='<line x1="125" y1="'+ry+'" x2="'+rx+'" y2="'+ry+'" stroke="#0B3A8A" stroke-width="2"/>';
+        o+='<line x1="'+(rx+52)+'" y1="'+ry+'" x2="'+xR+'" y2="'+ry+'" stroke="#0B3A8A" stroke-width="2"/>';
+      }else{
+        /* en dérivation : deux fils qui prennent R de part et d'autre */
+        o+=circle(194,116,"A","#B91C1C");
+        o+='<line x1="'+(rx+4)+'" y1="'+(ry-13)+'" x2="'+(rx+4)+'" y2="116" stroke="#B91C1C" stroke-width="2"/>';
+        o+='<line x1="'+(rx+4)+'" y1="116" x2="179" y2="116" stroke="#B91C1C" stroke-width="2"/>';
+        o+='<line x1="209" y1="116" x2="'+(rx+48)+'" y2="116" stroke="#B91C1C" stroke-width="2"/>';
+        o+='<line x1="'+(rx+48)+'" y1="116" x2="'+(rx+48)+'" y2="'+(ry-13)+'" stroke="#B91C1C" stroke-width="2"/>';
+        o+='<line x1="'+xL+'" y1="'+ry+'" x2="'+rx+'" y2="'+ry+'" stroke="#0B3A8A" stroke-width="2"/>';
+        o+='<line x1="'+(rx+52)+'" y1="'+ry+'" x2="'+xR+'" y2="'+ry+'" stroke="#0B3A8A" stroke-width="2"/>';
+      }
+      /* voltmètre : en dérivation sous R, ou en série */
+      if(p.vMode==="deriv"){
+        o+=circle(194,140,"V","#0E7490");
+        o+='<line x1="'+(rx+4)+'" y1="'+(ry+13)+'" x2="'+(rx+4)+'" y2="140" stroke="#0E7490" stroke-width="2"/>';
+        o+='<line x1="'+(rx+4)+'" y1="140" x2="179" y2="140" stroke="#0E7490" stroke-width="2"/>';
+        o+='<line x1="209" y1="140" x2="'+(rx+48)+'" y2="140" stroke="#0E7490" stroke-width="2"/>';
+        o+='<line x1="'+(rx+48)+'" y1="140" x2="'+(rx+48)+'" y2="'+(ry+13)+'" stroke="#0E7490" stroke-width="2"/>';
+      }else{
+        o+=circle(110,ry,"V","#B91C1C");
+        o+='<line x1="'+xL+'" y1="'+ry+'" x2="95" y2="'+ry+'" stroke="#0B3A8A" stroke-width="2"/>';
+        o+='<line x1="125" y1="'+ry+'" x2="'+rx+'" y2="'+ry+'" stroke="#0B3A8A" stroke-width="2"/>';
+        o+='<line x1="'+(rx+52)+'" y1="'+ry+'" x2="'+xR+'" y2="'+ry+'" stroke="#0B3A8A" stroke-width="2"/>';
+      }
+      /* courant : sens et valeur, épaisseur du trait */
+      var Ima=c.I*1000;
+      var thick=Math.max(1.4,Math.min(3.2,1.0+Math.log10(Math.max(1,Ima))*0.8));
+      o+='<text x="'+W/2+'" y="'+(yb+22)+'" text-anchor="middle" font-family="Inter,Arial" font-size="11" fill="#475569">'
+        +'I = '+num(c.I,3)+' A   \u00b7   U aux bornes de R = '+num(c.U,2)+' V</text>';
+      o+='<line x1="'+(xL+10)+'" y1="'+(yb-8)+'" x2="'+(xL+44)+'" y2="'+(yb-8)+'" stroke="#0E7490" stroke-width="'+thick.toFixed(1)+'" marker-end="url(#egmes_ar)"/>';
+      o+='<defs><marker id="egmes_ar" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#0E7490"/></marker></defs>';
+      o+='</svg>';
+      fig.innerHTML=o;
+
+      /* lecture */
+      var verdict,valI,valU;
+      /* ce que l'appareil affiche vraiment : en serie, le voltmetre mesure sa propre tension */
+      var Uvolt=c.vSer?Math.max(0,p.E-c.U):c.U;
+      if(c.aDer){
+        verdict="Amp\u00e8rem\u00e8tre en d\u00e9rivation : il court-circuite la r\u00e9sistance. L\u2019intensit\u00e9 devient tr\u00e8s grande et l\u2019appareil peut \u00eatre endommag\u00e9.";
+        valI="tr\u00e8s grande ("+num(c.I,1)+" A)";valU=num(c.U,3)+" V";
+      }else if(c.vSer){
+        verdict="Voltm\u00e8tre en s\u00e9rie : il coupe le circuit. L\u2019intensit\u00e9 est quasi nulle et la lampe ne s\u2019allume pas.";
+        valI=num(c.I,6)+" A (quasi nulle)";valU=num(Uvolt,2)+" V (toute la tension du g\u00e9n\u00e9rateur)";
+      }else{
+        verdict="Branchement correct : voltm\u00e8tre en d\u00e9rivation, amp\u00e8rem\u00e8tre en s\u00e9rie.";
+        valI=num(c.I,3)+" A";valU=num(Uvolt,2)+" V";
+      }
+      var rows=[
+        ["lecture du voltm\u00e8tre", valU],
+        ["lecture de l\u2019amp\u00e8rem\u00e8tre", valI],
+        ["R = U / I", (c.aDer||c.vSer)?"non mesurable dans ce montage":num(p.R,1)+" \u03a9"],
+        ["v\u00e9rification", verdict]
+      ];
+      rd.querySelector("#egmes_rd").innerHTML=rows.map(function(r){
+        return '<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #E2E8F0;gap:10px">'
+          +'<span class="mu" style="flex:0 0 auto">'+r[0]+'</span><b style="text-align:right">'+r[1]+'</b></div>';
+      }).join("");
+    }
+    draw();
+  }
+
+  reg.list.push({key:"mesure",fr:"Mesurer une tension et une intensit\u00e9",ar:"\u0642\u064a\u0627\u0633 \u0627\u0644\u062a\u0648\u062a\u0631 \u0648\u0634\u062f\u0629 \u0627\u0644\u062a\u064a\u0627\u0631",fam:"\u00c9lectricit\u00e9 \u00b7 1AC",build:mesureSim});
+}catch(e){}
+})();
