@@ -1847,7 +1847,13 @@ try{
         var ca=Math.cos(ang),sa=Math.sin(ang);
         var bw=0.34,bh=0.22,sMax=Lp-bw-0.30;
         /* le bloc part du haut du plan et descend : s est la distance qui lui reste a parcourir */
-        var s=st.holds?sMax:Math.max(0,sMax-0.5*st.a*(tt||0)*(tt||0));
+        /* le bloc parcourt sMax en sqrt(2·sMax/a) secondes réelles : à 25° c'est moins d'une
+           seconde, et la descente était finie avant qu'on ait vu bouger. On étale la descente
+           sur ~3 s d'animation et on s'arrête un peu avant le coin, pour qu'il reste sur le plan. */
+        var tReal=(st.a>0.01)?Math.sqrt(2*sMax/st.a):1;
+        var ttAnim=(tt||0)*Math.min(1,tReal/3);
+        var sMin=0.04;
+        var s=st.holds?sMax:Math.max(sMin,sMax-0.5*st.a*ttAnim*ttAnim);
         /* point de contact au milieu de la face posee, puis centre du bloc le long de la normale
            sortante (-sin, -cos) : le bloc est POSE sur le plan, il ne le traverse pas */
         var px=x0+ca*(s+bw/2),py=y0-sa*(s+bw/2);
