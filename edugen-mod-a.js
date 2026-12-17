@@ -618,6 +618,11 @@ function pptFigChoice(sl){
   const forcesTitled=/bilan des forces|diagramme des forces|forces?\b/i.test(egNorm(bt));
   if(!forcesTitled&&(/^(objectifs?|pr[ée]requis|à retenir|a retenir|synth[èe]se|bilan|comp[ée]tences|mise en situation)\b/i.test(egBareTitle(egNorm(bt)))||/^(objectifs?|pr[ée]requis|à retenir|mise en situation)/i.test(bt)))
     return {kind:null,needs:[],cands:[],why:"diapo de cours (objectifs, prérequis ou synthèse) : pas une expérience"};
+  /* une ligne « Matériel : … » est un inventaire, pas une expérience : on ne dessine pas un
+     montage à partir d'une liste de matériel. Une diapo qui décrit vraiment une expérience
+     (verbe d'action, montage, dosage) garde sa figure. */
+  if(/mat[ée]riel\s*:/i.test(txt)&&!/exp[ée]rience|montage|dosage|titrage|on verse|on mesure|on plonge|on chauffe|on relie/i.test(txt))
+    return {kind:null,needs:[],cands:[],why:"liste de matériel : aucun montage n'est demandé"};
   /* une diapo qui nomme une force recoit le diagramme des forces, pas une photo de paillasse */
   const fch=egForcesChoice(sl);
   if(fch&&!fch.none)return {kind:"forces",force:fch,ions:[],needs:[],cands:[],why:fch.why};
