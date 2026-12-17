@@ -2831,3 +2831,90 @@ try{
   reg.list.push({key:"dispersion",fr:"Dispersion de la lumi\u00e8re (prisme)",ar:"\u062a\u0641\u0631\u0642 \u0627\u0644\u0636\u0648\u0621",fam:"Optique \u00b7 2\u1d49\u1d50\u1d49 Bac",build:dispSim});
 }catch(e){}
 })();
+
+/* ================= 201 : diffraction des ondes mécaniques =================
+   Une onde plane arrive sur une ouverture : chaque point de l'ouverture se comporte
+   comme une source (Huygens), et l'onde s'étale d'autant plus que l'ouverture est
+   petite devant la longueur d'onde. Le dessin est la construction elle-même. */
+(function(){
+"use strict";
+try{
+  var reg=window.__egSims;if(!reg||!reg.list)return;
+  function num(v,d){return (Math.round(v*Math.pow(10,d))/Math.pow(10,d)).toFixed(d).replace(".",",")}
+  function h(tag,attrs,html){var e=document.createElement(tag);if(attrs)for(var k in attrs){if(k==="class")e.className=attrs[k];else e.setAttribute(k,attrs[k])}if(html!=null)e.innerHTML=html;return e}
+  function ondeSim(root){
+    var p={lam:4,a:4};    /* cm */
+    root.innerHTML="";
+    var head=h("div",{class:"card",style:"margin:0 0 10px"});
+    head.innerHTML='<div class="cardh">Diffraction d\u2019une onde m\u00e9canique</div>'
+      +'<p class="mu" style="margin:6px 0 0">Une onde plane arrive sur une ouverture. Chaque point de l\u2019ouverture se comporte comme une source : '
+      +'l\u2019onde s\'\u00e9tale derri\u00e8re, et d\u2019autant plus que l\u2019ouverture est petite devant la longueur d\u2019onde.</p>';
+    root.appendChild(head);
+    var figCard=h("div",{class:"card",style:"margin:0 0 10px;padding:8px"});
+    var fig=h("div",{id:"egond_fig"});figCard.appendChild(fig);root.appendChild(figCard);
+    var ctl=h("div",{class:"card",style:"margin:0 0 10px"});
+    ctl.innerHTML='<div class="cardh">R\u00e9glages</div><div id="egond_ctl"></div>';
+    root.appendChild(ctl);
+    var rd=h("div",{class:"card",style:"margin:0"});
+    rd.innerHTML='<div class="cardh">Lecture</div><div id="egond_rd"></div>';
+    root.appendChild(rd);
+    var S=[{k:"lam",fr:"Longueur d'onde \u03bb",min:2,max:8,step:0.5,unit:"cm"},
+           {k:"a",fr:"Largeur de l'ouverture a",min:2,max:12,step:0.5,unit:"cm"}];
+    var box=ctl.querySelector("#egond_ctl");
+    S.forEach(function(s){
+      var row=h("div",{style:"margin:10px 0"});
+      row.innerHTML='<div style="display:flex;justify-content:space-between"><span>'+s.fr+'</span><b id="egond_v_'+s.k+'"></b></div>';
+      var inp=h("input",{type:"range",min:s.min,max:s.max,step:s.step,value:p[s.k],"data-k":s.k,style:"width:100%"});
+      inp.addEventListener("input",function(){p[s.k]=parseFloat(inp.value);draw()});
+      row.appendChild(inp);box.appendChild(row);
+    });
+    function draw(){
+      S.forEach(function(s){
+        var lab=box.querySelector("#egond_v_"+s.k);
+        if(lab)lab.textContent=num(p[s.k],1)+" "+s.unit;
+      });
+      var W=360,H=320,SC=9;              /* 1 cm = 9 px */
+      var lam=p.lam*SC, aw=p.a*SC;
+      var xB=150, cy=H/2, half=aw/2;
+      var o='<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="max-width:440px;display:block;margin:0 auto">';
+      o+='<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="#EFF6FF"/>';
+      /* ondes planes incidentes */
+      for(var x=xB-8;x>4;x-=lam){
+        o+='<line x1="'+x.toFixed(1)+'" y1="10" x2="'+x.toFixed(1)+'" y2="'+(H-10)+'" stroke="#1D4ED8" stroke-width="1.6" stroke-opacity="0.55"/>';
+      }
+      /* barriere avec ouverture */
+      o+='<rect x="'+xB+'" y="10" width="7" height="'+(cy-half-10).toFixed(1)+'" fill="#334155"/>';
+      o+='<rect x="'+xB+'" y="'+(cy+half).toFixed(1)+'" width="7" height="'+(H-10-(cy+half)).toFixed(1)+'" fill="#334155"/>';
+      o+='<text x="'+(W-8)+'" y="20" text-anchor="end" font-family="Inter,Arial" font-size="10" fill="#334155">ouverture a = '+num(p.a,1)+' cm</text>';
+      /* sources de Huygens le long de l'ouverture, et leurs creux */
+      var N=7;
+      for(var k=0;k<N;k++){
+        var sy=cy-half+(aw*k/(N-1||1));
+        for(var r=lam;r<300;r+=lam){
+          if(xB+7+r>W+40)continue;
+          o+='<circle cx="'+(xB+7)+'" cy="'+sy.toFixed(1)+'" r="'+r.toFixed(1)+'" fill="none" stroke="#1D4ED8" stroke-width="1" stroke-opacity="0.30"/>';
+        }
+      }
+      o+='<line x1="'+(xB+3.5)+'" y1="'+(cy-half)+'" x2="'+(xB+3.5)+'" y2="'+(cy+half)+'" stroke="#EFF6FF" stroke-width="1"/>';
+      o+='<text x="'+(W-8)+'" y="'+(H-10)+'" text-anchor="end" font-family="Inter,Arial" font-size="9" fill="#64748B">construction de Huygens</text>';
+      o+='</svg>';
+      fig.innerHTML=o;
+      var ratio=p.a/p.lam;
+      var th=(p.lam<p.a)?Math.asin(p.lam/p.a)*180/Math.PI:null;
+      var rows=[
+        ["longueur d'onde \u03bb", num(p.lam,1)+" cm"],
+        ["largeur de l'ouverture a", num(p.a,1)+" cm"],
+        ["rapport a / \u03bb", num(ratio,2)],
+        ["demi-angle d'\u00e9talement \u03b8 = arcsin(\u03bb/a)", th==null?"aucune direction privil\u00e9gi\u00e9e":num(th,1)+" \u00b0"],
+        ["ce qu'on observe", ratio>=3?"l'onde reste presque droite derri\u00e8re l'ouverture":(ratio>=1?"l'onde s'\u00e9tale nettement":"l'ouverture se comporte comme une source ponctuelle")]
+      ];
+      rd.querySelector("#egond_rd").innerHTML=rows.map(function(r){
+        return '<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #E2E8F0;gap:8px">'
+          +'<span class="mu">'+r[0]+'</span><b style="text-align:right">'+r[1]+'</b></div>';
+      }).join("");
+    }
+    draw();
+  }
+  reg.list.push({key:"ondes",fr:"Diffraction d\u2019une onde m\u00e9canique",ar:"\u0627\u0646\u0639\u0631\u0627\u062c \u0645\u0648\u062c\u0629",fam:"Ondes \u00b7 2\u1d49\u1d50\u1d49 Bac",build:ondeSim});
+}catch(e){}
+})();
