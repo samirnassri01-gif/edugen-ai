@@ -2708,3 +2708,126 @@ try{
   reg.list.push({key:"diffraction",fr:"Diffraction de la lumi\u00e8re",ar:"\u0627\u0646\u0639\u0631\u0627\u062c \u0627\u0644\u0636\u0648\u0621",fam:"Optique \u00b7 2\u1d49\u1d50\u1d49 Bac",build:diffSim});
 }catch(e){}
 })();
+
+/* ================= 200 : dispersion de la lumière par un prisme =================
+   Un faisceau blanc traverse un prisme : chaque longueur d'onde a son indice,
+   donc sa déviation, et la lumière blanche s'étale en spectre. L'élève change le
+   verre et l'angle du prisme et voit l'étalement changer. */
+(function(){
+"use strict";
+try{
+  var reg=window.__egSims;if(!reg||!reg.list)return;
+  function num(v,d){return (Math.round(v*Math.pow(10,d))/Math.pow(10,d)).toFixed(d).replace(".",",")}
+  function h(tag,attrs,html){var e=document.createElement(tag);if(attrs)for(var k in attrs){if(k==="class")e.className=attrs[k];else e.setAttribute(k,attrs[k])}if(html!=null)e.innerHTML=html;return e}
+  function lam2rgb(nm){
+    var r=0,g=0,b=0;
+    if(nm<440){r=-(nm-440)/60;b=1}
+    else if(nm<490){g=(nm-440)/50;b=1}
+    else if(nm<510){g=1;b=-(nm-510)/20}
+    else if(nm<580){r=(nm-510)/70;g=1}
+    else if(nm<645){r=1;g=-(nm-645)/65}
+    else {r=1}
+    function q(x){return Math.round(255*Math.pow(Math.max(0,Math.min(1,x)),0.8))}
+    return "rgb("+q(r)+","+q(g)+","+q(b)+")";
+  }
+  var GLASS={crown:{fr:"crown (verre \u00e0 lunettes)",A:1.5046,B:4200},flint:{fr:"flint (verre lourd)",A:1.6126,B:5900}};
+  function dispSim(root){
+    var p={glass:"crown",ang:60};
+    root.innerHTML="";
+    var head=h("div",{class:"card",style:"margin:0 0 10px"});
+    head.innerHTML='<div class="cardh">Dispersion de la lumi\u00e8re par un prisme</div>'
+      +'<p class="mu" style="margin:6px 0 0">La lumi\u00e8re blanche contient toutes les couleurs. Dans le verre, l\'indice n\'est pas le m\u00eame '
+      +'pour toutes : le violet est plus d\u00e9vi\u00e9 que le rouge, et le prisme \u00e9tale la lumi\u00e8re en spectre.</p>';
+    root.appendChild(head);
+    var figCard=h("div",{class:"card",style:"margin:0 0 10px;padding:8px"});
+    var fig=h("div",{id:"egdis_fig"});figCard.appendChild(fig);root.appendChild(figCard);
+    var ctl=h("div",{class:"card",style:"margin:0 0 10px"});
+    ctl.innerHTML='<div class="cardh">R\u00e9glages</div><div id="egdis_ctl"></div>';
+    root.appendChild(ctl);
+    var rd=h("div",{class:"card",style:"margin:0"});
+    rd.innerHTML='<div class="cardh">Lecture</div><div id="egdis_rd"></div>';
+    root.appendChild(rd);
+    var box=ctl.querySelector("#egdis_ctl");
+    var wrap=h("div",{style:"margin:10px 0"});
+    wrap.innerHTML='<div style="display:flex;justify-content:space-between"><span>Verre du prisme</span></div>';
+    var row=h("div",{style:"display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"});
+    Object.keys(GLASS).forEach(function(g){
+      var btn=h("button",{class:"btn sm"+(p.glass===g?"":" sec"),"data-g":g},GLASS[g].fr);
+      btn.addEventListener("click",function(){
+        p.glass=g;
+        row.querySelectorAll("button").forEach(function(b){b.className="btn sm"+(b.getAttribute("data-g")===p.glass?"":" sec")});
+        draw();
+      });
+      row.appendChild(btn);
+    });
+    wrap.appendChild(row);box.appendChild(wrap);
+    var S=[{k:"ang",fr:"Angle du prisme A",min:30,max:70,step:1,unit:"\u00b0"}];
+    S.forEach(function(s){
+      var r2=h("div",{style:"margin:10px 0"});
+      r2.innerHTML='<div style="display:flex;justify-content:space-between"><span>'+s.fr+'</span><b id="egdis_v_'+s.k+'"></b></div>';
+      var inp=h("input",{type:"range",min:s.min,max:s.max,step:s.step,value:p[s.k],"data-k":s.k,style:"width:100%"});
+      inp.addEventListener("input",function(){p[s.k]=parseFloat(inp.value);draw()});
+      r2.appendChild(inp);box.appendChild(r2);
+    });
+    function nOf(lam){var G=GLASS[p.glass];return G.A+G.B/(lam*lam)}
+    function dev(lam){
+      var A=p.ang*Math.PI/180,n=nOf(lam);
+      var s=n*Math.sin(A/2);
+      if(s>=1)return null;                 /* réflexion totale : plus de rayon émergent */
+      return (2*Math.asin(s)-A)*180/Math.PI;   /* déviation minimale, en degrés */
+    }
+    function draw(){
+      S.forEach(function(s){
+        var lab=box.querySelector("#egdis_v_"+s.k);
+        if(lab)lab.textContent=num(p[s.k],0)+" "+s.unit;
+      });
+      var W=360,H=300;
+      var o='<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="max-width:440px;display:block;margin:0 auto">';
+      /* prisme : triangle équilatéral adapté à l'angle */
+      var cx=150,cy=140,side=96;
+      var A=p.ang*Math.PI/180;
+      var bx=cx-side/2, by=cy+side*0.42;
+      var apexX=cx, apexY=by-side*0.9;
+      var lx=apexX-side*Math.sin(A/2), ly=apexY+side*Math.cos(A/2)*0.9;
+      var rx=apexX+side*Math.sin(A/2), ry=ly;
+      o+='<polygon points="'+apexX.toFixed(1)+','+apexY.toFixed(1)+' '+lx.toFixed(1)+','+ly.toFixed(1)+' '+rx.toFixed(1)+','+ry.toFixed(1)+'" fill="#E0F2FE" stroke="#0B3A8A" stroke-width="2"/>';
+      /* faisceau incident */
+      var inY=apexY+(ly-apexY)*0.55;
+      o+='<line x1="10" y1="'+(inY-26)+'" x2="'+((lx+apexX)/2).toFixed(1)+'" y2="'+inY.toFixed(1)+'" stroke="#111827" stroke-width="3"/>';
+      o+='<text x="14" y="'+(inY-34)+'" font-family="Inter,Arial" font-size="10" fill="#111827">lumi\u00e8re blanche</text>';
+      /* rayons émergents : un par longueur d'onde, déviation croissante vers le violet */
+      var dRef=dev(700);
+      var sx=rx, sy=(ly+ry)/2, len=150;
+      for(var lam=700;lam>=400;lam-=30){
+        var d=dev(lam);
+        if(d==null)continue;
+        /* l'écart réel est de l'ordre du degré : on l'exagère x8 pour qu'il soit visible */
+        var phiDeg=18+(d-(dRef==null?0:dRef))*8;
+        var phi=phiDeg*Math.PI/180;
+        var ex=sx+Math.cos(phi)*len, ey=sy+Math.sin(phi)*len;
+        o+='<line x1="'+sx.toFixed(1)+'" y1="'+sy.toFixed(1)+'" x2="'+ex.toFixed(1)+'" y2="'+ey.toFixed(1)+'" stroke="'+lam2rgb(lam)+'" stroke-width="2.4" stroke-opacity="0.95"/>';
+      }
+      o+='<text x="'+(sx+18)+'" y="'+(sy+len*0.62)+'" font-family="Inter,Arial" font-size="9" fill="#64748B">écart exagéré ×8</text>';
+      o+='<text x="'+(W-10)+'" y="'+(H-12)+'" text-anchor="end" font-family="Inter,Arial" font-size="9" fill="#94A3B8">sch\u00e9ma non \u00e0 l\u2019\u00e9chelle</text>';
+      o+='</svg>';
+      fig.innerHTML=o;
+      var d400=dev(400),d700=dev(700);
+      var rows=[
+        ["verre", GLASS[p.glass].fr],
+        ["indice \u00e0 400 nm (violet)", num(nOf(400),4)],
+        ["indice \u00e0 700 nm (rouge)", num(nOf(700),4)],
+        ["d\u00e9viation du violet D(400)", d400==null?"r\u00e9flexion totale":num(d400,2)+" \u00b0"],
+        ["d\u00e9viation du rouge D(700)", d700==null?"r\u00e9flexion totale":num(d700,2)+" \u00b0"],
+        ["\u00e9talement angulaire \u0394D", (d400==null||d700==null)?"\u2014":num(d400-d700,2)+" \u00b0"],
+        ["angle du prisme A", num(p.ang,0)+" \u00b0"]
+      ];
+      rd.querySelector("#egdis_rd").innerHTML=rows.map(function(r){
+        return '<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #E2E8F0;gap:8px">'
+          +'<span class="mu">'+r[0]+'</span><b style="text-align:right">'+r[1]+'</b></div>';
+      }).join("");
+    }
+    draw();
+  }
+  reg.list.push({key:"dispersion",fr:"Dispersion de la lumi\u00e8re (prisme)",ar:"\u062a\u0641\u0631\u0642 \u0627\u0644\u0636\u0648\u0621",fam:"Optique \u00b7 2\u1d49\u1d50\u1d49 Bac",build:dispSim});
+}catch(e){}
+})();
