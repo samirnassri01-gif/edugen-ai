@@ -1916,6 +1916,8 @@ try{
           o+='<text x="0.25" y="0.28" font-family="Arial" font-size="0.115" fill="'+INK+'">μ = '+fr(p.f.toFixed(2))+' · tan α = '+fr(st.tanA.toFixed(2))+'</text>';
           o+='<text x="0.25" y="0.48" font-family="Arial" font-size="0.115" fill="'+(st.holds?"#2c7a4b":"#c0392b")+'">'+(st.holds?"immobile : le frottement le tient":"le bloc glisse vers le bas")+'</text>';
           o+='<text x="0.25" y="0.66" font-family="Arial" font-size="0.09" fill="'+MUT+'">μ sert de coefficient statique et cinétique</text>';
+          /* l'échelle est dite à l'écran : aucune flèche n'est grossie pour être vue */
+          o+='<text x="0.25" y="0.84" font-family="Arial" font-size="0.09" fill="'+MUT+'">même échelle pour les trois flèches : '+fr((st.P||0).toFixed(2))+' N = 0,56 unité ; f garde sa vraie longueur</text>';
         }
         /* la geometrie est publiee : la figure de diapo pose ses libelles sur les fleches
            dessinees ici, donc un seul calcul sert la simulation et la diapo */
@@ -2005,9 +2007,18 @@ try{
       /* les deux forces sont le sujet de la scene : elles sont dessinees, de meme longueur,
          opposees, une sur chaque masse */
       draw:function(p,tt){
-        var G=6.67e-11,F=G*p.m1*p.m2/(p.d*p.d);
+        var G=6.67e-11;
+        /* les deux masses tombent l'une vers l'autre, mais à cette échelle le temps réel
+           se compte en jours : on l'accélère d'un facteur affiché à l'écran, jamais caché.
+           a = G(m1+m2)/d², fermeture = ½ a t², t réel = (tt/4)·t_fermeture. */
+        var a0=G*(p.m1+p.m2)/(p.d*p.d);
+        var tClose=Math.sqrt(2*p.d/Math.max(a0,1e-18));
+        var tReal=Math.min((tt||0)/4,1)*tClose;
+        var closed=Math.min(p.d*0.85,0.5*a0*tReal*tReal);
+        var dEff=Math.max(p.d*0.15,p.d-closed);
+        var F=G*p.m1*p.m2/(dEff*dEff);
         var Fmax=G*100*100/(0.5*0.5);
-        var d=p.d,xa=1.80-(0.36+d/5*0.92),xb=1.80+(0.36+d/5*0.92);
+        var d=dEff,xa=1.80-(0.36+d/5*0.92),xb=1.80+(0.36+d/5*0.92);
         var r1=0.10+0.0015*p.m1,r2=0.10+0.0015*p.m2;
         var len=0.26+0.42*Math.pow(Math.min(1,F/Fmax),0.34);
         var o="";
@@ -2028,7 +2039,10 @@ try{
         o+='<text x="'+(xa-r1-0.02).toFixed(3)+'" y="'+(2.15-len-0.08).toFixed(3)+'" text-anchor="middle" font-family="Arial" font-size="0.11" fill="#2c7a4b">F</text>';
         o+='<text x="'+(xb+r2+0.02).toFixed(3)+'" y="'+(2.15-len-0.08).toFixed(3)+'" text-anchor="middle" font-family="Arial" font-size="0.11" fill="#2c7a4b">F</text>';
         o+='<text x="1.80" y="3.42" text-anchor="middle" font-family="Arial" font-size="0.115" fill="'+INK+'">F = '+fr(F.toExponential(2))+' N</text>';
-        o+='<text x="1.80" y="0.42" text-anchor="middle" font-family="Arial" font-size="0.10" fill="'+MUT+'">rien ne bouge à l\u2019écran : à ces masses le déplacement est invisible</text>';
+        /* ce que l'écran accélère est écrit, avec le facteur et le temps réel écoulé */
+        var k=Math.max(1,tClose/4);
+        var jours=tReal/86400;
+        o+='<text x="1.80" y="0.42" text-anchor="middle" font-family="Arial" font-size="0.10" fill="'+MUT+'">temps accéléré ×'+fr(k.toExponential(1).replace("e+","·10^"))+' — '+fr(jours<1?(tReal/3600).toFixed(1)+" h":jours.toFixed(1)+" jours")+' écoulés</text>';
         return o;
       }},
     ions:{fr:"Tests d'identification des ions",ar:"اختبار الكشف عن الأيونات",fam:"chimie",
