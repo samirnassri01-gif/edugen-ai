@@ -1347,7 +1347,7 @@ function figTests4(){
     {cx:105,name:"Eau",fill:"#EAF3FF",y:204,dep:"#1D4ED8",dots:0,reag:["sulfate de cuivre","anhydre"],res:"devient bleu"},
     {cx:300,name:'CO<tspan font-size="17" dy="6">2</tspan>',fill:"#F5F5F0",y:196,dep:null,dots:1,reag:["eau de chaux"],res:"trouble blanc"},
     {cx:495,name:"Amidon",fill:"#242A5C",y:210,dep:null,dots:0,reag:["eau iod\u00e9e"],res:"bleu-noir"},
-    {cx:690,name:"Glucose",fill:"#FBF6EC",y:196,dep:"#A63A17",dots:0,reag:["liqueur de Fehling","(chauff\u00e9)"],res:"rouge brique"}
+    {cx:690,name:"Glucose",fill:"#DCE9F7",y:196,dep:"#A63A17",dots:0,reag:["liqueur de Fehling","(chauff\u00e9)"],res:"rouge brique"}
   ];
   var M0=118, MY=282, RX=23, RY=14, BOT=296;
   var tube=function(cx){return 'M'+(cx-RX)+' '+M0+' L'+(cx-RX)+' '+MY+' A '+RX+' '+RY+' 0 0 0 '+(cx+RX)+' '+MY+' L'+(cx+RX)+' '+M0};
