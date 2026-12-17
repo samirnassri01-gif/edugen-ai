@@ -1318,3 +1318,142 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
   window.__egExamsOpen=open;
   window.__egDirty=function(n){try{LASTPAPER.dirty[n]=1}catch(e){}};
 })();
+
+/* ===== EduGen AI — figures : niveau, tests de reconnaissance, règles resserrées =====
+   (2026-12-17) Trois défauts corrigés ici, sans toucher au moteur :
+   1. les tests de reconnaissance (collège) n'avaient aucune figure : la phrase sur
+      l'eau de chaux sortait la planche de verrerie du lycée. Quatre tubes, réactif,
+      résultat, étiquettes lisibles au projecteur.
+   2. aucune figure ne portait de niveau : une figure de lycée pouvait illustrer une
+      leçon de collège. Chaque figure est étiquetée, et le choix automatique refuse
+      une figure d'un autre niveau. La figure insérée à la main (galerie) n'est
+      jamais filtrée.
+   3. « série » sortait un circuit et « courbe » un graphique dans n'importe quel
+      texte. Ces deux règles ne se déclenchent plus que si le texte parle vraiment
+      d'électricité, ou demande vraiment de tracer la courbe.
+*/
+(function(){
+"use strict";
+if(typeof figBuild!=="function"||typeof figLibFor!=="function")return;
+
+/* ---------- la figure ---------- */
+function figTests4(){
+  var S="#0F172A", W=900, H=430;
+  var uid="egt4";   /* identifiant fixe : deux appels produisent le m\u00eame svg, ce qui permet de ne pas r\u00e9p\u00e9ter la figure */
+  var TX=function(x,y,txt,size,weight){
+    return '<text x="'+x+'" y="'+y+'" font-family="system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif" font-size="'+size+'" font-weight="'+weight+'" fill="'+S+'" text-anchor="middle">'+txt+'</text>';
+  };
+  var cols=[
+    {cx:130,name:"Eau",fill:"#EAF3FF",y:204,dep:"#1D4ED8",dots:0,reag:["sulfate de cuivre","anhydre"],res:"devient bleu"},
+    {cx:350,name:'CO<tspan font-size="17" dy="6">2</tspan>',fill:"#F5F5F0",y:196,dep:null,dots:1,reag:["eau de chaux"],res:"trouble blanc"},
+    {cx:570,name:"Amidon",fill:"#242A5C",y:210,dep:null,dots:0,reag:["eau iod\u00e9e"],res:"bleu-noir"},
+    {cx:790,name:"Glucose",fill:"#FBF6EC",y:196,dep:"#A63A17",dots:0,reag:["liqueur de Fehling","(chauff\u00e9)"],res:"rouge brique"}
+  ];
+  var M0=118, MY=280, RX=27, RY=16, BOT=296;
+  var tube=function(cx){return 'M'+(cx-RX)+' '+M0+' L'+(cx-RX)+' '+MY+' A '+RX+' '+RY+' 0 0 0 '+(cx+RX)+' '+MY+' L'+(cx+RX)+' '+M0};
+  var s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" style="width:100%;max-width:150mm;height:auto;display:block;margin:0 auto">';
+  /* portoir dessiné avant les tubes : les tubes passent devant la barre */
+  s+='<rect x="34" y="244" width="832" height="28" rx="7" fill="#F3EADA" stroke="'+S+'" stroke-width="2.2"/>';
+  s+='<rect x="34" y="244" width="16" height="66" rx="4" fill="#F3EADA" stroke="'+S+'" stroke-width="2.2"/>';
+  s+='<rect x="850" y="244" width="16" height="66" rx="4" fill="#F3EADA" stroke="'+S+'" stroke-width="2.2"/>';
+  for(var i=0;i<cols.length;i++){
+    var c=cols[i];
+    s+='<clipPath id="'+uid+i+'"><path d="'+tube(c.cx)+'"/></clipPath>';
+    s+='<g clip-path="url(#'+uid+i+')">';
+    s+='<rect x="'+(c.cx-RX)+'" y="'+c.y+'" width="'+(2*RX)+'" height="'+(BOT-c.y+2)+'" fill="'+c.fill+'"/>';
+    if(c.dep)s+='<rect x="'+(c.cx-RX)+'" y="'+(BOT-26)+'" width="'+(2*RX)+'" height="30" fill="'+c.dep+'"/>';
+    if(c.dots){
+      var pts=[[-14,232],[6,244],[-4,258],[14,262],[-16,274],[2,282],[-8,290],[12,292],[0,246],[-10,266]];
+      for(var k=0;k<pts.length;k++)s+='<circle cx="'+(c.cx+pts[k][0])+'" cy="'+pts[k][1]+'" r="2.6" fill="#9AA3AE"/>';
+    }
+    s+='</g>';
+    s+='<path d="'+tube(c.cx)+'" fill="none" stroke="'+S+'" stroke-width="2.6"/>';
+    s+='<ellipse cx="'+c.cx+'" cy="'+M0+'" rx="'+RX+'" ry="6" fill="#fff" stroke="'+S+'" stroke-width="2.2"/>';
+    s+=TX(c.cx,100,c.name,28,700);
+    s+=TX(c.cx,340,c.reag[0],19,500);
+    if(c.reag[1])s+=TX(c.cx,364,c.reag[1],19,500);
+    s+=TX(c.cx,408,c.res,22,700);
+  }
+  s+='</svg>';
+  return s;
+}
+var _figBuild=figBuild;
+figBuild=function(name,pr){
+  if(name==="tests4")return figTests4();
+  return _figBuild(name,pr);
+};
+
+/* ---------- niveau de chaque figure ----------
+   col : collège (1AC à 3AC)   lyc : lycée   all : les deux programmes.
+   Les techniques de séparation, la verrerie et le tableau périodique servent aux deux. */
+var FIGLV={
+  tests4:"col",
+  glassware:"all",filtration:"all",decantation:"all",distillation:"all",extraction:"all",
+  chromato:"all",periodic:"all",prism:"all",shadow:"col",cyl3d:"all",circuit:"all",graph:"all",
+  points:"lyc",freefall:"lyc",inclined:"lyc",dischole:"lyc",trapezoid:"lyc",squarecut:"lyc",
+  rect4:"lyc",spheres2:"lyc",diffscreen:"lyc",diffraction:"lyc",energychain:"lyc",segre:"lyc",
+  oscillo:"lyc",wavetypes:"lyc",wavelength:"lyc",sourcedelay:"lyc",ropet:"lyc",
+  pendulum:"lyc",spring:"lyc",projectile:"lyc",levels:"lyc",reflux:"lyc",daniel:"lyc",
+  titration:"lyc",titrage:"lyc",phcurve:"lyc",condcurve:"lyc"
+};
+function egLv(){
+  try{
+    if(typeof CUR!=="undefined"&&typeof DB!=="undefined"&&CUR){
+      var d=DB.find(function(x){return x&&x.id===CUR});
+      if(d&&d.level)return String(d.level);
+    }
+  }catch(e){}
+  try{if(typeof fm!=="undefined"&&fm&&fm.level)return String(fm.level)}catch(e){}
+  return "";
+}
+function egIsCol(l){return /coll[e\u00e8]ge/i.test(String(l||""))}
+function egFigAllowed(name){
+  var lv=egLv();
+  if(!lv)return true;                /* niveau inconnu : on ne refuse rien */
+  var tag=FIGLV[name];
+  if(!tag||tag==="all")return true;
+  return egIsCol(lv)?(tag==="col"):(tag==="lyc");
+}
+window.__egFigAllowed=egFigAllowed;window.__egLv=egLv;window.__egFigTests4=figTests4;
+
+/* ---------- choix de la figure ---------- */
+var _figLibFor=figLibFor;
+var SUBS=[/sulfate\s+de\s+cuivre/,/eau\s+de\s+chaux/,/eau\s+iod[e\u00e9]e/,/liqueur\s+de\s+fehling/,/amidon/,/glucose/];
+var testsHit=function(s){
+  if(/tests?\s+(?:de\s+)?(?:reconnaissance|identification)/.test(s))return true;
+  var n=0;for(var i=0;i<SUBS.length;i++)if(SUBS[i].test(s))n++;
+  if(n>=2)return true;
+  if(/tubes?\s+[a\u00e0]\s+essais|portoir\s+[a\u00e0]\s+tubes/.test(s))return true;
+  return false;
+};
+var ELEC=/circuit|lampe|g[e\u00e9]n[e\u00e9]rateur|interrupteur|amp[e\u00e8]rem[e\u00e8]tre|voltme|dip[o\u00f4]le|montages?[^.\n]{0,24}(?:s[e\u00e9]rie|parall)|s[e\u00e9]rie\s*\/\s*parall|en\s+d[e\u00e9]rivation/;
+var GW=/courbe|graphe|graphique/, GA=/tracer|reproduire|repr[e\u00e9]senter|dessiner|allure|ci-(?:dessous|contre)|exp[e\u00e9]rimental/;
+figLibFor=function(t){
+  var s=String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  var out=null;
+  if(testsHit(s))out=["tests4",{}];
+  else if(/courbe\s*(?:de\s*)?ph|variations?\s+du\s+ph|ph\s+en\s+fonction/.test(s))out=["phcurve",{}];
+  else if(/dosage|titrage|burette|ph-?m[e\u00e8]tre/.test(s))out=["titrage",{}];
+  else if(/cha[i\u00ee]ne\s+[e\u00e9]nerg[e\u00e9]tique|bilan\s+[e\u00e9]nerg[e\u00e9]tique|convertisseur|rendement/.test(s))out=["energychain",{}];
+  else if(ELEC.test(s))out=["circuit",{}];
+  else if(GW.test(s)&&GA.test(s))out=["graph",{}];
+  if(!out){
+    var r=null;try{r=_figLibFor(t)}catch(e){r=null}
+    /* les deux règles attrape-tout du moteur (« série » -> circuit, « courbe » -> graph)
+       ne passent plus seules : ce sont les seules qui peuvent produire ces deux figures. */
+    if(r&&(r[0]==="circuit"||r[0]==="graph"))r=null;
+    out=r;
+  }
+  if(!out&&/cylindre/.test(s))out=["cyl3d",{}];
+  if(out&&!egFigAllowed(out[0]))out=null;
+  return out;
+};
+window.__egFigLibFor=figLibFor;
+
+/* ---------- galerie « Figures prêtes » ---------- */
+try{
+  if(typeof FIGCAT!=="undefined"&&FIGCAT&&FIGCAT.push&&!FIGCAT.some(function(f){return f.id==="tests_reconnaissance"})){
+    FIGCAT.push({id:"tests_reconnaissance",c:"Chimie",n:"Tests de reconnaissance (4 tubes)",s:"tests4"});
+  }
+}catch(e){}
+})();
