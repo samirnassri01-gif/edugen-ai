@@ -2630,6 +2630,348 @@ try{
         if(tau>span)o+='<text x="4.85" y="2.32" font-family="Arial" font-size="0.105" fill="#c0392b">τ = '+fr(tau.toFixed(0))+' ms &gt; '+fr(span.toFixed(0))+' ms : la montée sort à droite</text>';
         return o;
       }},
+    /* --- pile : deux demi-piles, pont salin, électrons et ions ; f.é.m. calculée, jamais inventée --- */
+    galv:{fr:"Pile : deux demi-piles",ar:"العمود الكهربائي",fam:"chimie",
+      match:/demi.?piles?|pont salin|potentiel standard|force [eé]lectromotrice|f\.?[eé]\.?m/,
+      vb:"0 0 6.4 3.8",
+      /* les potentiels standards utilisés, à 25 °C, solutions à 1 mol/L. Aucun métal hors de
+         cette table n'est proposé : on ne complète pas un tableau par une valeur inventée. */
+      metals:{Zn:{n:"zinc",sym:"Zn",E:-0.76,z:2},Fe:{n:"fer",sym:"Fe",E:-0.44,z:2},
+              Pb:{n:"plomb",sym:"Pb",E:-0.13,z:2},Cu:{n:"cuivre",sym:"Cu",E:0.34,z:2},
+              Ag:{n:"argent",sym:"Ag",E:0.80,z:1}},
+      pairs:["Zn/Cu","Fe/Cu","Zn/Ag","Pb/Ag","Cu/Ag"],
+      picks:[{k:"pa",fr:"Couple de métaux",ar:"زوج المعدنين",
+              opts:[{v:"Zn/Cu",fr:"Zn et Cu"},{v:"Fe/Cu",fr:"Fe et Cu"},{v:"Zn/Ag",fr:"Zn et Ag"},
+                    {v:"Pb/Ag",fr:"Pb et Ag"},{v:"Cu/Ag",fr:"Cu et Ag"}]}],
+      sliders:[],
+      state:function(p){
+        var M=SCENES.galv.metals,a=(p.pa||"Zn/Cu").split("/")[0],b=(p.pa||"Zn/Cu").split("/")[1];
+        var A=M[a],B=M[b];
+        /* la cathode est l'électrode de plus haut potentiel : c'est la définition, pas un choix */
+        var cath=(B.E>A.E)?B:A, an=(B.E>A.E)?A:B;
+        var g=function(x,y){return y?g(y,x%y):x};
+        var ne=an.z*cath.z/g(an.z,cath.z);
+        return {an:an,cath:cath,ne:ne,emf:cath.E-an.E,
+                ca:ne/an.z,cc:ne/cath.z};
+      },
+      read:function(p){
+        var st=SCENES.galv.state(p);
+        return [["anode (−)",st.an.sym+" : oxydation"],
+                ["cathode (+)",st.cath.sym+" : réduction"],
+                ["E° (anode)",fr(st.an.E.toFixed(2))+" V"],
+                ["E° (cathode)",fr(st.cath.E.toFixed(2))+" V"],
+                ["f.é.m. E = E°(+) − E°(−)",fr(st.emf.toFixed(2))+" V"],
+                ["électrons échangés",st.ne+" par bilan"]];
+      },
+      draw:function(p,tt){
+        var st=SCENES.galv.state(p),o="";
+        /* la charge de l'ion suit le métal : Ag⁺ n'est pas Ag²⁺ */
+        var sup=function(z){return z===1?"⁺":(z===2?"²⁺":"³⁺")};
+        var yRim=1.16,yBot=3.02,ySol=1.86,yWire=0.42;
+        function beaker(x0,x1){
+          var s="";
+          s+='<path d="M'+x0+' '+yRim+' L'+x0+' '+yBot+' L'+x1+' '+yBot+' L'+x1+' '+yRim+'" fill="none" stroke="'+INK+'" stroke-width="0.022"/>';
+          s+='<rect x="'+(x0+0.015)+'" y="'+ySol+'" width="'+(x1-x0-0.03)+'" height="'+(yBot-ySol-0.015)+'" fill="#EAF1FA" stroke="none"/>';
+          s+='<line x1="'+(x0+0.015)+'" y1="'+ySol+'" x2="'+(x1-0.015)+'" y2="'+ySol+'" stroke="'+MUT+'" stroke-width="0.009"/>';
+          return s;
+        }
+        o+=beaker(0.55,2.42)+beaker(3.98,5.85);
+        var colOf=function(sym){return sym==="Zn"?"#B9BEC4":sym==="Cu"?"#C8763A":sym==="Fe"?"#8C8F94":sym==="Pb"?"#7D8590":"#CFD3D8"};
+        var leftIsAn=(st.an.sym==="Zn"||st.an.sym==="Fe"||st.an.sym==="Pb");
+        var mxL=1.42,mxR=4.88;
+        var anX=leftIsAn?mxL:mxR, caX=leftIsAn?mxR:mxL;
+        function plate(cx,col,lab){
+          var s='<rect x="'+(cx-0.07)+'" y="1.05" width="0.14" height="1.62" fill="'+col+'" stroke="'+INK+'" stroke-width="0.014"/>';
+          s+='<text x="'+cx+'" y="0.97" text-anchor="middle" font-family="Arial" font-size="0.11" fill="'+INK+'">'+lab+'</text>';
+          return s;
+        }
+        o+=plate(anX,colOf(st.an.sym),st.an.sym);
+        o+=plate(caX,colOf(st.cath.sym),st.cath.sym);
+        /* le pont salin : un tube en U au-dessus des deux béchers, dont les jambes trempent dans les solutions */
+        var bl=2.24,br=4.16,btop=1.02,bbot=1.92;
+        var bp='M'+bl+' '+bbot+' L'+bl+' '+(btop+0.10)+' Q'+bl+' '+btop+' '+(bl+0.12)+' '+btop+' L'+(br-0.12)+' '+btop+' Q'+br+' '+btop+' '+br+' '+(btop+0.10)+' L'+br+' '+bbot;
+        o+='<path d="'+bp+'" fill="none" stroke="#EFE8D6" stroke-width="0.10" stroke-linecap="round"/>';
+        o+='<path d="'+bp+'" fill="none" stroke="'+INK+'" stroke-width="0.018"/>';
+        o+='<text x="3.20" y="0.92" text-anchor="middle" font-family="Arial" font-size="0.09" fill="'+MUT+'">pont salin (KCl)</text>';
+        /* dans le pont : les cations vers la cathode, les anions vers l'anode */
+        var kdir=leftIsAn?1:-1;
+        o+='<text x="'+(3.20-kdir*0.30)+'" y="1.16" text-anchor="middle" font-family="Arial" font-size="0.095" fill="'+ACC+'">K⁺</text>';
+        o+='<line x1="'+(3.20-kdir*0.22)+'" y1="1.12" x2="'+(3.20-kdir*0.05)+'" y2="1.12" stroke="'+ACC+'" stroke-width="0.012"/>';
+        o+='<path d="M'+(3.20-kdir*0.05)+' 1.12 L'+(3.20-kdir*0.13)+' 1.09 L'+(3.20-kdir*0.13)+' 1.15 Z" fill="'+ACC+'"/>';
+        o+='<text x="'+(3.20+kdir*0.30)+'" y="1.16" text-anchor="middle" font-family="Arial" font-size="0.095" fill="'+MUT+'">Cl⁻</text>';
+        o+='<line x1="'+(3.20+kdir*0.22)+'" y1="1.12" x2="'+(3.20+kdir*0.05)+'" y2="1.12" stroke="'+MUT+'" stroke-width="0.012"/>';
+        o+='<path d="M'+(3.20+kdir*0.05)+' 1.12 L'+(3.20+kdir*0.13)+' 1.09 L'+(3.20+kdir*0.13)+' 1.15 Z" fill="'+MUT+'"/>';
+        /* le fil extérieur et le voltmètre */
+        var vx=anX+(caX-anX)/2;
+        o+='<path d="M'+anX+' 1.05 L'+anX+' '+yWire+' L'+(vx-0.28)+' '+yWire+'" fill="none" stroke="'+INK+'" stroke-width="0.018"/>';
+        o+='<path d="M'+(vx+0.28)+' '+yWire+' L'+caX+' '+yWire+' L'+caX+' 1.05" fill="none" stroke="'+INK+'" stroke-width="0.018"/>';
+        o+='<circle cx="'+vx+'" cy="'+yWire+'" r="0.28" fill="#fff" stroke="'+INK+'" stroke-width="0.016"/>';
+        o+='<text x="'+vx+'" y="'+(yWire+0.05)+'" text-anchor="middle" font-family="Arial" font-size="0.14" fill="'+ACC+'">'+fr(st.emf.toFixed(2))+' V</text>';
+        o+='<text x="'+vx+'" y="'+(yWire-0.34)+'" text-anchor="middle" font-family="Arial" font-size="0.095" fill="'+MUT+'">voltmètre</text>';
+        /* les électrons : de l'anode vers la cathode par le fil */
+        var dirE=(caX>anX)?1:-1,ex1=vx-dirE*0.66,ex2=vx-dirE*0.34;
+        o+='<line x1="'+ex1+'" y1="'+yWire+'" x2="'+ex2+'" y2="'+yWire+'" stroke="'+ACC+'" stroke-width="0.018"/>';
+        o+='<path d="M'+ex2+' '+yWire+' L'+(ex2-dirE*0.10)+' '+(yWire-0.04)+' L'+(ex2-dirE*0.10)+' '+(yWire+0.04)+' Z" fill="'+ACC+'"/>';
+        o+='<text x="'+((ex1+ex2)/2)+'" y="'+(yWire-0.09)+'" text-anchor="middle" font-family="Arial" font-size="0.10" fill="'+ACC+'">e⁻</text>';
+        /* le courant conventionnel, en sens inverse : la leçon les distingue */
+        var cx1=vx+dirE*0.66,cx2=vx+dirE*0.36;
+        o+='<line x1="'+cx1+'" y1="'+(yWire+0.18)+'" x2="'+cx2+'" y2="'+(yWire+0.18)+'" stroke="'+MUT+'" stroke-width="0.016"/>';
+        o+='<path d="M'+cx2+' '+(yWire+0.18)+' L'+(cx2+dirE*0.10)+' '+(yWire+0.14)+' L'+(cx2+dirE*0.10)+' '+(yWire+0.22)+' Z" fill="'+MUT+'"/>';
+        o+='<text x="'+((cx1+cx2)/2)+'" y="'+(yWire+0.34)+'" text-anchor="middle" font-family="Arial" font-size="0.095" fill="'+MUT+'">I</text>';
+        /* les ions dans chaque demi-pile */
+        var aD=leftIsAn?1:-1;
+        o+='<text x="'+(anX+aD*0.62)+'" y="2.42" text-anchor="middle" font-family="Arial" font-size="0.105" fill="'+INK+'">'+st.an.sym+sup(st.an.z)+'</text>';
+        o+='<line x1="'+(anX+aD*0.14)+'" y1="2.52" x2="'+(anX+aD*0.46)+'" y2="2.52" stroke="'+INK+'" stroke-width="0.014"/>';
+        o+='<path d="M'+(anX+aD*0.46)+' 2.52 L'+(anX+aD*0.36)+' 2.48 L'+(anX+aD*0.36)+' 2.56 Z" fill="'+INK+'"/>';
+        o+='<text x="'+(caX-aD*0.62)+'" y="2.42" text-anchor="middle" font-family="Arial" font-size="0.105" fill="'+INK+'">'+st.cath.sym+sup(st.cath.z)+'</text>';
+        o+='<line x1="'+(caX-aD*0.46)+'" y1="2.52" x2="'+(caX-aD*0.14)+'" y2="2.52" stroke="'+INK+'" stroke-width="0.014"/>';
+        o+='<path d="M'+(caX-aD*0.14)+' 2.52 L'+(caX-aD*0.24)+' 2.48 L'+(caX-aD*0.24)+' 2.56 Z" fill="'+INK+'"/>';
+        /* anode et cathode, nommées sous chaque bécher */
+        o+='<text x="'+((leftIsAn?0.55:3.98)+0.93)+'" y="3.24" text-anchor="middle" font-family="Arial" font-size="0.105" fill="'+INK+'">'+(leftIsAn?"anode (−)":"cathode (+)")+'</text>';
+        o+='<text x="'+((leftIsAn?3.98:0.55)+0.93)+'" y="3.24" text-anchor="middle" font-family="Arial" font-size="0.105" fill="'+INK+'">'+(leftIsAn?"cathode (+)":"anode (−)")+'</text>';
+        var co=function(k){return k>1?String(k):""};
+        var eq=co(st.ca)+st.an.sym+" + "+co(st.cc)+st.cath.sym+sup(st.cath.z)+" → "+co(st.ca)+st.an.sym+sup(st.an.z)+" + "+co(st.cc)+st.cath.sym;
+        o+='<text x="3.20" y="3.42" text-anchor="middle" font-family="Arial" font-size="0.105" fill="'+INK+'">'+eq+'</text>';
+        o+='<text x="3.20" y="3.62" text-anchor="middle" font-family="Arial" font-size="0.095" fill="'+MUT+'">E = E°('+st.cath.sym+sup(st.cath.z)+'/'+st.cath.sym+') − E°('+st.an.sym+sup(st.an.z)+'/'+st.an.sym+') = '+fr(st.cath.E.toFixed(2))+' − ('+fr(st.an.E.toFixed(2))+') = '+fr(st.emf.toFixed(2))+' V</text>';
+        return o;
+      }},
+    electrolyse:{fr:"Électrolyse (CuSO₄)",ar:"التحليل الكهربائي",fam:"chimie",
+      match:/[eé]lectrolyse|[eé]lectrolyseur|c[uü]ve d.?[eé]lectrolyse/,
+      vb:"0 0 6.4 3.8",
+      sliders:[{k:"I",fr:"Intensité I",ar:"شدة التيار",min:0.1,max:2,step:0.05,val:0.5,unit:"A"},
+               {k:"t",fr:"Durée t",ar:"المدة",min:1,max:60,step:1,val:20,unit:"min"}],
+      /* constantes utilisées, écrites ici pour qu'on puisse les vérifier */
+      F:96500,MCu:63.5,Vm:24,
+      read:function(p){
+        var S2=SCENES.electrolyse,I=+p.I,tmin=+p.t,t=tmin*60,Q=I*t;
+        var ne=Q/S2.F,nCu=ne/2,nO2=ne/4;
+        var m=nCu*S2.MCu,v=nO2*S2.Vm;
+        return [["Q = I·t",fr(Q.toFixed(0))+" C"],
+                ["n(e⁻) = Q/F",fr(ne.toFixed(4))+" mol"],
+                ["m(Cu) déposée",fr(m.toFixed(3))+" g"],
+                ["n(O₂) = n(e⁻)/4",fr(nO2.toFixed(4))+" mol"],
+                ["V(O₂) à 25 °C",fr(v.toFixed(3))+" L"],
+                ["tension minimale",fr((1.23-0.34).toFixed(2))+" V (sans surtension)"]];
+      },
+      draw:function(p,tt){
+        var S2=SCENES.electrolyse,I=+p.I,tmin=+p.t,o="";
+        var t=tmin*60,Q=I*t,ne=Q/S2.F,nCu=ne/2,m=nCu*S2.MCu,nO2=ne/4,vO2=nO2*S2.Vm;
+        /* la cuve */
+        var x0=1.05,x1=4.35,yT=1.45,yB=3.05;
+        o+='<path d="M'+x0+' '+yT+' L'+x0+' '+yB+' L'+x1+' '+yB+' L'+x1+' '+yT+'" fill="none" stroke="'+INK+'" stroke-width="0.022"/>';
+        o+='<rect x="'+(x0+0.015)+'" y="1.72" width="'+(x1-x0-0.03)+'" height="'+(yB-1.735)+'" fill="#DCE9F7" stroke="none"/>';
+        o+='<line x1="'+(x0+0.015)+'" y1="1.72" x2="'+(x1-0.015)+'" y2="1.72" stroke="'+MUT+'" stroke-width="0.009"/>';
+        o+='<text x="2.70" y="1.30" text-anchor="middle" font-family="Arial" font-size="0.095" fill="'+MUT+'">solution de CuSO₄</text>';
+        /* les deux électrodes de graphite */
+        var exC=1.70,exA=3.70,ey0=1.05,ey1=2.80;
+        o+='<rect x="'+(exC-0.06)+'" y="'+ey0+'" width="0.12" height="'+(ey1-ey0)+'" fill="#3A3F45" stroke="'+INK+'" stroke-width="0.012"/>';
+        o+='<rect x="'+(exA-0.06)+'" y="'+ey0+'" width="0.12" height="'+(ey1-ey0)+'" fill="#3A3F45" stroke="'+INK+'" stroke-width="0.012"/>';
+        /* le dépôt de cuivre : son épaisseur suit la masse calculée, pas une animation décorative */
+        var dep=Math.min(0.070,0.010+m*0.055);
+        o+='<rect x="'+(exC-0.06-dep)+'" y="'+ey0+'" width="'+dep.toFixed(3)+'" height="'+(ey1-ey0)+'" fill="#C8763A" stroke="none"/>';
+        /* les bulles d'oxygène à l'anode : leur nombre suit le volume calculé */
+        var nb=Math.max(1,Math.min(10,Math.round(vO2*25)));
+        for(var k=0;k<nb;k++){
+          /* les bulles montent le long de l'anode, du bas vers la surface */
+          var frac=((k/nb)+(tt?((tt*0.18)%1)*0.12:0))%1;
+          var by=2.72-frac*0.90;
+          var bx=exA+0.16+(k%3)*0.075;
+          o+='<circle cx="'+bx.toFixed(3)+'" cy="'+by.toFixed(3)+'" r="'+(0.026+(k%3)*0.008).toFixed(3)+'" fill="none" stroke="#4C8FC9" stroke-width="0.009"/>';
+        }
+        /* le générateur et son sens imposé */
+        o+='<path d="M'+exC+' '+ey0+' L'+exC+' 0.72 L2.55 0.72" fill="none" stroke="'+INK+'" stroke-width="0.018"/>';
+        o+='<path d="M2.85 0.72 L'+exA+' 0.72 L'+exA+' '+ey0+'" fill="none" stroke="'+INK+'" stroke-width="0.018"/>';
+        o+='<circle cx="2.70" cy="0.72" r="0.24" fill="#fff" stroke="'+INK+'" stroke-width="0.016"/>';
+        o+='<line x1="2.70" y1="0.54" x2="2.70" y2="0.90" stroke="'+INK+'" stroke-width="0.014"/>';
+        o+='<text x="2.44" y="0.78" text-anchor="middle" font-family="Arial" font-size="0.13" fill="'+INK+'">−</text>';
+        o+='<text x="2.96" y="0.78" text-anchor="middle" font-family="Arial" font-size="0.13" fill="'+INK+'">+</text>';
+        o+='<text x="2.70" y="0.36" text-anchor="middle" font-family="Arial" font-size="0.095" fill="'+MUT+'">générateur : il impose le sens du courant</text>';
+        /* les électrons, du pôle − vers la cathode, donc à contre-sens du courant */
+        o+='<line x1="2.28" y1="0.72" x2="1.94" y2="0.72" stroke="'+ACC+'" stroke-width="0.016"/>';
+        o+='<path d="M1.94 0.72 L2.03 0.685 L2.03 0.755 Z" fill="'+ACC+'"/>';
+        o+='<text x="2.11" y="0.60" text-anchor="middle" font-family="Arial" font-size="0.09" fill="'+ACC+'">e⁻</text>';
+        /* les demi-équations, à côté de chaque électrode */
+        /* les demi-équations sous la cuve, à l'aplomb de chaque électrode */
+        o+='<text x="'+exC+'" y="3.28" text-anchor="middle" font-family="Arial" font-size="0.10" fill="'+INK+'">cathode (−)</text>';
+        o+='<text x="'+exC+'" y="3.46" text-anchor="middle" font-family="Arial" font-size="0.10" fill="'+INK+'">Cu²⁺ + 2e⁻ → Cu</text>';
+        o+='<text x="'+exA+'" y="3.28" text-anchor="middle" font-family="Arial" font-size="0.10" fill="'+INK+'">anode (+)</text>';
+        o+='<text x="'+exA+'" y="3.46" text-anchor="middle" font-family="Arial" font-size="0.10" fill="'+INK+'">2H₂O → O₂ + 4H⁺ + 4e⁻</text>';
+        /* les quantités, avec les valeurs courantes */
+        o+='<text x="4.55" y="1.75" font-family="Arial" font-size="0.10" fill="'+INK+'">Q = '+fr(Q.toFixed(0))+' C</text>';
+        o+='<text x="4.55" y="1.98" font-family="Arial" font-size="0.10" fill="'+INK+'">m(Cu) = '+fr(m.toFixed(3))+' g</text>';
+        o+='<text x="4.55" y="2.21" font-family="Arial" font-size="0.10" fill="'+INK+'">V(O₂) = '+fr(vO2.toFixed(3))+' L</text>';
+        o+='<text x="4.55" y="2.44" font-family="Arial" font-size="0.095" fill="'+MUT+'">F = 96 500 C/mol</text>';
+        o+='<text x="4.55" y="2.64" font-family="Arial" font-size="0.095" fill="'+MUT+'">M(Cu) = 63,5 g/mol</text>';
+        o+='<text x="4.55" y="2.84" font-family="Arial" font-size="0.095" fill="'+MUT+'">Vm = 24 L/mol (25 °C)</text>';
+        o+='<text x="3.20" y="3.66" text-anchor="middle" font-family="Arial" font-size="0.095" fill="'+MUT+'">m(Cu) = M·I·t / (2F)  ·  V(O₂) = Vm·I·t / (4F)</text>';
+        return o;
+      }},
+    /* --- dosage : la courbe pH = f(V) est calculée à chaque goutte, l'équivalence est lue dessus --- */
+    dosage:{fr:"Dosage acide fort / base forte",ar:"المعايرة",fam:"chimie",
+      match:/dosage|titrage|[eé]quivalence|burette|phenolphtal[eé]ine|ph ?m[eè]tre/,
+      vb:"0 0 6.4 3.8",
+      sliders:[{k:"Ca",fr:"Concentration de l'acide",ar:"تركيز الحمض",min:0.02,max:0.2,step:0.01,val:0.1,unit:"mol/L"},
+               {k:"Cb",fr:"Concentration de la soude",ar:"تركيز الصودا",min:0.05,max:0.25,step:0.01,val:0.1,unit:"mol/L"}],
+      Va:10,
+      /* pH exact d'un mélange acide fort / base forte, sans approximation au voisinage de l'équivalence */
+      ph:function(Ca,Cb,Vb,Va){
+        var na=Ca*Va/1000,nb=Cb*Vb/1000,vt=(Va+Vb)/1000;
+        if(vt<=0)return 7;
+        var d=(na-nb)/vt;
+        if(Math.abs(na-nb)<1e-12)return 7;
+        if(d>0)return Math.max(0,-Math.log(d)/Math.LN10);
+        return Math.min(14,14+Math.log(-d)/Math.LN10);
+      },
+      state:function(p){
+        var Ca=+p.Ca,Cb=+p.Cb,Va=SCENES.dosage.Va;
+        return {Ca:Ca,Cb:Cb,Va:Va,Veq:Ca*Va/Cb};
+      },
+      read:function(p){
+        var st=SCENES.dosage.state(p);
+        return [["V équivalent",fr(st.Veq.toFixed(2))+" mL"],
+                ["pH à l'équivalence","7,00 (acide fort + base forte)"],
+                ["C acide retrouvée","C = Cb·Veq/Va = "+fr(st.Ca.toFixed(3))+" mol/L"],
+                ["indicateur","phénolphtaléine : rose après 8,2"]];
+      },
+      draw:function(p,tt){
+        var st=SCENES.dosage.state(p),o="";
+        var Veq=st.Veq,span=2*Veq;
+        var prog=(tt!=null&&tt>0)?Math.min(1,tt/2.2):1;
+        var Vnow=span*prog;
+        /* --- à gauche : la burette, la goutte, le bécher --- */
+        var bx=1.10;
+        o+='<rect x="'+(bx-0.09)+'" y="0.55" width="0.18" height="1.45" fill="#EDF3FA" stroke="'+INK+'" stroke-width="0.016"/>';
+        o+='<rect x="'+(bx-0.09)+'" y="'+(0.55+1.45*(1-Math.min(1,Vnow/span)))+'" width="0.18" height="'+(1.45*Math.min(1,Vnow/span))+'" fill="#CBDDF2" stroke="none"/>';
+        o+='<path d="M'+(bx-0.05)+' 2.00 L'+(bx+0.05)+' 2.00 L'+(bx+0.018)+' 2.14 L'+(bx-0.018)+' 2.14 Z" fill="#CBDDF2" stroke="'+INK+'" stroke-width="0.010"/>';
+        o+='<text x="'+bx+'" y="0.44" text-anchor="middle" font-family="Arial" font-size="0.09" fill="'+MUT+'">soude Cb = '+fr(st.Cb.toFixed(2))+' mol/L</text>';
+        /* la goutte qui tombe : sa position suit la progression, elle n'apparaît pas au hasard */
+        var dy=2.14+((Vnow*7)%1)*0.5;
+        o+='<circle cx="'+bx+'" cy="'+dy.toFixed(3)+'" r="0.035" fill="#9CC3E8" stroke="none"/>';
+        /* le bécher et son contenu, rose dès que le pH passe le virage */
+        var px=SCENES.dosage.ph(st.Ca,st.Cb,Vnow,st.Va);
+        var pink=Math.max(0,Math.min(1,(px-8.2)/1.6));
+        var w0=0.80,w1=1.55,y0=2.30,y1=3.15;
+        o+='<path d="M'+w0+' '+y0+' L'+w0+' '+y1+' L'+w1+' '+y1+' L'+w1+' '+y0+'" fill="none" stroke="'+INK+'" stroke-width="0.020"/>';
+        var col="rgb("+Math.round(234+18*pink)+","+Math.round(243-60*pink)+","+Math.round(250-10*pink)+")";
+        o+='<rect x="'+(w0+0.015)+'" y="2.62" width="'+(w1-w0-0.03)+'" height="'+(y1-2.63)+'" fill="'+col+'" stroke="none"/>';
+        o+='<text x="'+((w0+w1)/2)+'" y="3.32" text-anchor="middle" font-family="Arial" font-size="0.09" fill="'+MUT+'">acide + phénolphtaléine</text>';
+        o+='<text x="'+((w0+w1)/2)+'" y="2.22" text-anchor="middle" font-family="Arial" font-size="0.095" fill="'+INK+'">'+fr(Vnow.toFixed(1))+' mL versés</text>';
+        /* --- à droite : la courbe pH = f(V) --- */
+        var gx0=2.55,gx1=6.15,gy0=3.30,gy1=0.75;
+        o+='<line x1="'+gx0+'" y1="'+gy0+'" x2="'+gx1+'" y2="'+gy0+'" stroke="'+MUT+'" stroke-width="0.010"/>';
+        o+='<line x1="'+gx0+'" y1="'+gy0+'" x2="'+gx0+'" y2="'+gy1+'" stroke="'+MUT+'" stroke-width="0.010"/>';
+        var yOf=function(ph){return gy0-(gy0-gy1)*Math.max(0,Math.min(14,ph))/14};
+        var xOf=function(v){return gx0+(gx1-gx0)*Math.max(0,Math.min(1,v/span))};
+        /* la zone de virage de la phénolphtaléine */
+        o+='<rect x="'+gx0+'" y="'+yOf(10).toFixed(3)+'" width="'+(gx1-gx0)+'" height="'+(yOf(8.2)-yOf(10)).toFixed(3)+'" fill="#F7DCE9" stroke="none"/>';
+        o+='<text x="'+(gx1-0.06)+'" y="'+(yOf(9.1)+0.04).toFixed(3)+'" text-anchor="end" font-family="Arial" font-size="0.075" fill="#A8567E">virage 8,2 – 10</text>';
+        /* la courbe, tracée jusqu'au volume versé */
+        var path="";
+        for(var k=0;k<=220;k++){
+          var f=k/220,v=span*f;
+          if(v>Vnow+1e-9)break;
+          var ph=SCENES.dosage.ph(st.Ca,st.Cb,v,st.Va);
+          path+=(path?" L ":"M ")+xOf(v).toFixed(3)+" "+yOf(ph).toFixed(3);
+        }
+        o+='<path d="'+path+'" fill="none" stroke="'+ACC+'" stroke-width="0.020"/>';
+        /* l'équivalence marquée sur l'axe et sur la courbe */
+        o+='<line x1="'+xOf(Veq).toFixed(3)+'" y1="'+gy0+'" x2="'+xOf(Veq).toFixed(3)+'" y2="'+(gy1+0.05)+'" stroke="'+MUT+'" stroke-width="0.008" stroke-dasharray="0.035 0.035"/>';
+        o+='<circle cx="'+xOf(Veq).toFixed(3)+'" cy="'+yOf(7).toFixed(3)+'" r="0.045" fill="'+ACC+'"/>';
+        o+='<text x="'+(xOf(Veq)+0.08).toFixed(3)+'" y="'+(yOf(7)-0.10).toFixed(3)+'" font-family="Arial" font-size="0.085" fill="'+ACC+'">équivalence '+fr(Veq.toFixed(2))+' mL, pH 7</text>';
+        /* le point courant sur la courbe */
+        o+='<circle cx="'+xOf(Vnow).toFixed(3)+'" cy="'+yOf(px).toFixed(3)+'" r="0.038" fill="#C0392B"/>';
+        o+='<text x="'+gx0+'" y="'+(gy1-0.14).toFixed(2)+'" font-family="Arial" font-size="0.09" fill="'+INK+'">pH</text>';
+        o+='<text x="'+gx1+'" y="'+(gy0+0.20).toFixed(2)+'" text-anchor="end" font-family="Arial" font-size="0.09" fill="'+MUT+'">V de soude versé (mL), 0 → '+fr(span.toFixed(0))+'</text>';
+        for(var q=0;q<=14;q+=2){
+          o+='<text x="'+(gx0-0.06).toFixed(2)+'" y="'+(yOf(q)+0.03).toFixed(3)+'" text-anchor="end" font-family="Arial" font-size="0.075" fill="'+MUT+'">'+q+'</text>';
+        }
+        o+='<text x="3.20" y="3.60" text-anchor="middle" font-family="Arial" font-size="0.095" fill="'+MUT+'">Va = '+fr(st.Va.toFixed(1))+' mL · Ca = '+fr(st.Ca.toFixed(2))+' mol/L · Cb = '+fr(st.Cb.toFixed(2))+' mol/L · Veq = Ca·Va/Cb = '+fr(Veq.toFixed(2))+' mL</text>';
+        return o;
+      }},
+    /* --- saponification : le corps gras et la base choisis donnent le savon et le glycérol écrits --- */
+    sapo:{fr:"Saponification",ar:"التصبن",fam:"chimie",
+      match:/saponification|savon|triglyc[eé]ride|glyc[eé]rol|corps gras/,
+      vb:"0 0 6.4 3.8",
+      /* masses molaires calculées à partir des formules, pas reprises d'un aide-mémoire */
+      fats:{oleine:{fr:"oléine (huile d'olive)",C:57,H:104,O:6,M:885.4,soapFr:"oléate",soapC:18,soapH:33,soapM:304.4},
+            stearine:{fr:"stéarine (suif)",C:57,H:110,O:6,M:891.5,soapFr:"stéarate",soapC:18,soapH:35,soapM:306.5},
+            laurine:{fr:"laurine (huile de coco)",C:39,H:74,O:6,M:639.0,soapFr:"laurate",soapC:12,soapH:23,soapM:222.3}},
+      MNaOH:40.0,MKOH:56.1,MGLY:92.1,
+      picks:[{k:"fat",fr:"Corps gras",ar:"الجسم الدسم",
+              opts:[{v:"oleine",fr:"Oléine"},{v:"stearine",fr:"Stéarine"},{v:"laurine",fr:"Laurine"}]},
+             {k:"base",fr:"Base",ar:"القاعدة",
+              opts:[{v:"NaOH",fr:"Soude NaOH"},{v:"KOH",fr:"Potasse KOH"}]}],
+      sliders:[{k:"m",fr:"Masse de corps gras",ar:"كتلة الجسم الدسم",min:1,max:50,step:1,val:10,unit:"g"}],
+      state:function(p){
+        var S2=SCENES.sapo,F=S2.fats[p.fat||"oleine"],m=+p.m;
+        var nFat=m/F.M,nSoap=3*nFat;
+        var isK=(p.base||"NaOH")==="KOH";
+        var Msoap=F.soapM+(isK?16.11:0);
+        return {F:F,m:m,nFat:nFat,nSoap:nSoap,Msoap:Msoap,isK:isK,
+                mSoap:nSoap*Msoap,mBase:3*nFat*(isK?S2.MKOH:S2.MNaOH),
+                mGly:nFat*S2.MGLY,soapName:F.soapFr+" de "+(isK?"potassium":"sodium")};
+      },
+      read:function(p){
+        var st=SCENES.sapo.state(p);
+        return [["n(corps gras)",fr((st.nFat*1000).toFixed(2))+" mmol"],
+                ["n(savon) = 3 n",fr((st.nSoap*1000).toFixed(2))+" mmol"],
+                ["masse de savon",fr(st.mSoap.toFixed(2))+" g"],
+                ["masse de base",fr(st.mBase.toFixed(2))+" g"],
+                ["glycérol formé",fr(st.mGly.toFixed(2))+" g"],
+                ["savon obtenu",st.soapName]];
+      },
+      draw:function(p,tt){
+        var st=SCENES.sapo.state(p),F=st.F,o="";
+        /* une chaîne grasse : zigzag régulier, longueur lue sur le nombre de carbones */
+        var chain=function(x,y,len,col){
+          var s="",n=6,dx=len/n;
+          for(var i=0;i<n;i++){
+            var x1=x+i*dx,y1=y+((i%2)?-0.09:0.09);
+            s+='<line x1="'+x1.toFixed(3)+'" y1="'+y1.toFixed(3)+'" x2="'+(x1+dx).toFixed(3)+'" y2="'+(y+(((i+1)%2)?-0.09:0.09)).toFixed(3)+'" stroke="'+(col||INK)+'" stroke-width="0.018"/>';
+          }
+          return s;
+        };
+        /* le triglycéride : un glycérol à trois branches */
+        o+='<text x="1.25" y="0.62" text-anchor="middle" font-family="Arial" font-size="0.10" fill="'+INK+'">'+esc2(F.fr)+'</text>';
+        o+='<text x="1.25" y="0.80" text-anchor="middle" font-family="Arial" font-size="0.09" fill="'+MUT+'">C'+F.C+'H'+F.H+'O'+F.O+'  ·  M = '+fr(F.M.toFixed(1))+' g/mol</text>';
+        o+='<path d="M0.62 1.62 L0.62 2.22 L1.05 2.42 L1.05 1.82 Z" fill="#F6E7C8" stroke="'+INK+'" stroke-width="0.014"/>';
+        for(var b=0;b<3;b++){
+          var yy=1.72+b*0.34;
+          o+='<line x1="1.05" y1="'+yy.toFixed(2)+'" x2="1.30" y2="'+yy.toFixed(2)+'" stroke="'+INK+'" stroke-width="0.014"/>';
+          o+=chain(1.05,yy,0.34+0.030*F.soapC);
+        }
+        o+='<text x="0.62" y="2.64" text-anchor="middle" font-family="Arial" font-size="0.085" fill="'+MUT+'">glycérol</text>';
+        /* la base, en quantités stoechiométriques */
+        o+='<text x="2.72" y="1.85" text-anchor="middle" font-family="Arial" font-size="0.10" fill="'+INK+'">+ 3 '+(st.isK?"KOH":"NaOH")+'</text>';
+        o+='<path d="M2.30 2.05 L3.10 2.05" stroke="'+INK+'" stroke-width="0.016"/>';
+        o+='<path d="M3.10 2.05 L3.00 2.01 L3.00 2.09 Z" fill="'+INK+'"/>';
+        o+='<text x="2.72" y="2.24" text-anchor="middle" font-family="Arial" font-size="0.08" fill="'+MUT+'">à chaud</text>';
+        /* les trois savons et le glycérol */
+        o+='<text x="4.55" y="0.62" text-anchor="middle" font-family="Arial" font-size="0.10" fill="'+INK+'">3 savons : '+esc2(st.soapName)+'</text>';
+        for(var s2=0;s2<3;s2++){
+          var y2=1.12+s2*0.42;
+          o+='<circle cx="3.55" cy="'+y2.toFixed(2)+'" r="0.075" fill="#DCE9F7" stroke="'+INK+'" stroke-width="0.012"/>';
+          o+='<text x="3.55" y="'+(y2+0.03).toFixed(2)+'" text-anchor="middle" font-family="Arial" font-size="0.065" fill="'+INK+'">'+(st.isK?"K⁺":"Na⁺")+'</text>';
+          o+='<line x1="3.63" y1="'+y2.toFixed(2)+'" x2="3.78" y2="'+y2.toFixed(2)+'" stroke="'+INK+'" stroke-width="0.014"/>';
+          o+=chain(3.78,y2,0.30+0.026*F.soapC,"#8A5A2B");
+        }
+        o+='<text x="3.55" y="2.62" text-anchor="middle" font-family="Arial" font-size="0.085" fill="'+MUT+'">tête ionique + chaîne</text>';
+        o+='<text x="4.30" y="2.86" font-family="Arial" font-size="0.095" fill="'+INK+'">+ glycérol C₃H₈O₃ ('+fr(st.mGly.toFixed(2))+' g)</text>';
+        /* le mélange qui se sépare après relargage */
+        var vx0=5.35,vx1=6.10,vy0=1.00,vy1=2.60;
+        o+='<path d="M'+vx0+' '+vy0+' L'+vx0+' '+vy1+' L'+vx1+' '+vy1+' L'+vx1+' '+vy0+'" fill="none" stroke="'+INK+'" stroke-width="0.018"/>';
+        o+='<rect x="'+(vx0+0.015)+'" y="1.18" width="'+(vx1-vx0-0.03)+'" height="0.52" fill="#F2E6CE" stroke="none"/>';
+        o+='<rect x="'+(vx0+0.015)+'" y="1.70" width="'+(vx1-vx0-0.03)+'" height="'+(vy1-1.71)+'" fill="#D9E6F2" stroke="none"/>';
+        o+='<text x="'+((vx0+vx1)/2)+'" y="0.92" text-anchor="middle" font-family="Arial" font-size="0.085" fill="'+MUT+'">après relargage</text>';
+        o+='<text x="'+((vx0+vx1)/2)+'" y="1.48" text-anchor="middle" font-family="Arial" font-size="0.07" fill="'+INK+'">savon</text>';
+        o+='<text x="'+((vx0+vx1)/2)+'" y="2.10" text-anchor="middle" font-family="Arial" font-size="0.07" fill="'+INK+'">eau salée</text>';
+        o+='<text x="'+((vx0+vx1)/2)+'" y="2.24" text-anchor="middle" font-family="Arial" font-size="0.07" fill="'+INK+'">+ glycérol</text>';
+        /* le bilan, avec les formules réelles */
+        var eq='C'+F.C+'H'+F.H+'O'+F.O+' + 3 '+(st.isK?"KOH":"NaOH")+' → 3 C'+F.soapC+'H'+F.soapH+'O₂'+(st.isK?"K":"Na")+' + C₃H₈O₃';
+        o+='<text x="3.20" y="3.42" text-anchor="middle" font-family="Arial" font-size="0.095" fill="'+INK+'">'+eq+'</text>';
+        o+='<text x="3.20" y="3.62" text-anchor="middle" font-family="Arial" font-size="0.09" fill="'+MUT+'">'+fr(st.m.toFixed(0))+' g de corps gras → '+fr(st.mSoap.toFixed(2))+' g de savon avec '+fr(st.mBase.toFixed(2))+' g de base (rendement 100 %)</text>';
+        return o;
+      }},
   };
 
   /* --- quel document ouvre quelle scène --- */
@@ -3888,6 +4230,7 @@ function egMissHtml(){
       +'<span class="mu"> · '+esc2(src)+(x.niveau?" · "+esc2(x.niveau):"")+(x.document?" · "+esc2(String(x.document).slice(0,40)):"")+'</span>'
       +(x.contexte?'<div class="mu" style="font-size:12px">'+esc2(String(x.contexte).slice(0,90))+'</div>':"")+'</span>'
       +'<span class="badge">'+(x.vus||1)+'</span></div>';
+
   };
   return '<div class="card"><div class="cardh">'+ic("alert",18)+' '
     +(L8x?"رموز خارج البنك":"Symboles hors banque")+' <span class="badge">'+l.length+'</span></div>'
