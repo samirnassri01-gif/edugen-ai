@@ -2390,7 +2390,7 @@ try{
         var tau=st.tau,uc=st.uc;
         var i=st.chg?(p.E-uc)/(p.R*1000):-uc/(p.R*1000);
         return [["τ = R·C",fr((tau*1000).toFixed(1))+" ms"],
-                ["phase",st.chg?"charge · u(0) = 0":"décharge · u(0) = E"],
+                ["phase",st.chg?"charge · u(0) = 0":(st.mode==="cycle"?"décharge · u(0) = E(1−e⁻⁶) = 0,998 E":"décharge · u(0) = E")],
                 ["t depuis le début",fr((st.t*1000).toFixed(1))+" ms"],
                 ["u<sub>C</sub>",fr(uc.toFixed(2))+" V"],
                 ["i",fr((i*1000).toFixed(3))+" mA"],
@@ -2854,7 +2854,12 @@ try{
         var w0=0.80,w1=1.55,y0=2.30,y1=3.15;
         o+='<path d="M'+w0+' '+y0+' L'+w0+' '+y1+' L'+w1+' '+y1+' L'+w1+' '+y0+'" fill="none" stroke="'+INK+'" stroke-width="0.020"/>';
         var col="rgb("+Math.round(234+18*pink)+","+Math.round(243-60*pink)+","+Math.round(250-10*pink)+")";
-        o+='<rect x="'+(w0+0.015)+'" y="2.62" width="'+(w1-w0-0.03)+'" height="'+(y1-2.63)+'" fill="'+col+'" stroke="none"/>';
+        /* le niveau monte vraiment : le bécher contient Va au départ, Va + V versé ensuite */
+        var yTop=2.34,yBotB=y1-0.01;
+        var frac=Math.max(0,Math.min(1,(st.Va+Vnow)/(st.Va+span)));
+        var yLev=yBotB-(yBotB-yTop)*frac;
+        o+='<rect x="'+(w0+0.015)+'" y="'+yLev.toFixed(3)+'" width="'+(w1-w0-0.03)+'" height="'+(yBotB-yLev).toFixed(3)+'" fill="'+col+'" stroke="none"/>';
+        o+='<line x1="'+(w0+0.015)+'" y1="'+yLev.toFixed(3)+'" x2="'+(w1-0.015)+'" y2="'+yLev.toFixed(3)+'" stroke="#9AA6B4" stroke-width="0.008"/>';
         o+='<text x="'+((w0+w1)/2)+'" y="3.32" text-anchor="middle" font-family="Arial" font-size="0.09" fill="'+MUT+'">acide + phénolphtaléine</text>';
         o+='<text x="'+((w0+w1)/2)+'" y="2.22" text-anchor="middle" font-family="Arial" font-size="0.095" fill="'+INK+'">'+fr(Vnow.toFixed(1))+' mL versés</text>';
         /* --- à droite : la courbe pH = f(V) --- */
