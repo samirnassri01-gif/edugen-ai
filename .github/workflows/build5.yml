@@ -344,7 +344,13 @@ jobs:
           gh release create builds out.apk \
             --title "EduGen AI - builds" \
             --notes "APK signe, construit automatiquement depuis main."
-          sha256sum out.apk
+          # une release par version, qui n'est jamais effacee : le lien d'un build ne change plus
+          cp out.apk out-${{ github.run_number }}.apk
+          gh release delete build-${{ github.run_number }} --yes --cleanup-tag 2>/dev/null || true
+          gh release create build-${{ github.run_number }} out-${{ github.run_number }}.apk \
+            --title "EduGen AI - build ${{ github.run_number }}" \
+            --notes "APK de la version ${{ github.run_number }}. Ce lien ne change plus."
+          sha256sum out.apk out-${{ github.run_number }}.apk
           stat -c%s out.apk
 
       - name: Publier version.json (numero, URL, empreinte)
@@ -352,7 +358,7 @@ jobs:
           set -e
           SHA=$(sha256sum out.apk | cut -d' ' -f1)
           SIZE=$(stat -c%s out.apk)
-          printf '{"build": %s, "url": "https://github.com/samirnassri01-gif/edugen-ai/releases/download/builds/out.apk", "sha256": "%s", "size": %s}\n' "${{ github.run_number }}" "$SHA" "$SIZE" > version.json
+          printf '{"build": %s, "url": "https://github.com/samirnassri01-gif/edugen-ai/releases/download/build-%s/out-%s.apk", "sha256": "%s", "size": %s}\n' "${{ github.run_number }}" "${{ github.run_number }}" "${{ github.run_number }}" "$SHA" "$SIZE" > version.json
           cat version.json
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
