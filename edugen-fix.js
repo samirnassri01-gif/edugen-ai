@@ -1337,22 +1337,28 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
 if(typeof figBuild!=="function"||typeof figLibFor!=="function")return;
 
 /* ---------- la figure ---------- */
-function figTests4(){
-  var S="#0F172A", W=800, H=430;
-  var uid="egt4";   /* identifiant fixe : deux appels produisent le m\u00eame svg, ce qui permet de ne pas r\u00e9p\u00e9ter la figure */
-  var TX=function(x,y,txt,size,weight){
-    return '<text x="'+x+'" y="'+y+'" font-family="system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif" font-size="'+size+'" font-weight="'+weight+'" fill="'+S+'" text-anchor="middle">'+txt+'</text>';
-  };
-  var cols=[
-    {cx:105,name:"Eau",fill:"#EAF3FF",y:204,dep:"#1D4ED8",dots:0,reag:["sulfate de cuivre","anhydre"],res:"devient bleu"},
-    {cx:300,name:'CO<tspan font-size="17" dy="6">2</tspan>',fill:"#F5F5F0",y:196,dep:null,dots:1,reag:["eau de chaux"],res:"trouble blanc"},
-    {cx:495,name:"Amidon",fill:"#242A5C",y:210,dep:null,dots:0,reag:["eau iod\u00e9e"],res:"bleu-noir"},
-    {cx:690,name:"Glucose",fill:"#DCE9F7",y:196,dep:"#A63A17",dots:0,reag:["liqueur de Fehling","(chauff\u00e9)"],res:"rouge brique"}
-  ];
+/* ---------- outils communs aux figures de collège ---------- */
+function egTX(x,y,txt,size,weight,anchor,fill){
+  return '<text x="'+x+'" y="'+y+'" font-family="system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif" font-size="'+size+'" font-weight="'+weight+'" fill="'+(fill||"#0F172A")+'" text-anchor="'+(anchor||"middle")+'">'+txt+'</text>';
+}
+function egSVG(W,H,inner){
+  return '<svg xmlns="http://www.w3.org/2000/svg" data-wide="1" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" style="width:100%;height:auto;display:block;margin:0 auto">'+inner+'</svg>';
+}
+function egLN(x1,y1,x2,y2,w,d){
+  return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="#0F172A" stroke-width="'+(w||2.2)+'" stroke-linecap="round"'+(d?' stroke-dasharray="'+d+'"':'')+'/>';
+}
+function egAR(x,y,dx,dy,w){ /* fleche de (x,y) vers (x+dx,y+dy) */
+  var L=Math.sqrt(dx*dx+dy*dy),ux=dx/L,uy=dy/L,t=9,s=4.5;
+  return egLN(x,y,x+dx,y+dy,w||2.6)+
+    '<path d="M '+(x+dx)+' '+(y+dy)+' L '+(x+dx-t*ux+s*uy)+' '+(y+dy-t*uy-s*ux)+' M '+(x+dx)+' '+(y+dy)+' L '+(x+dx-t*ux-s*uy)+' '+(y+dy-t*uy+s*ux)+'" stroke="#0F172A" stroke-width="'+(w||2.6)+'" fill="none" stroke-linecap="round"/>';
+}
+
+/* ---------- panneau de quatre tubes (portoir) ---------- */
+function figTubes(cols){
+  var S="#0F172A", W=800, H=430, uid="egt4";
   var M0=118, MY=282, RX=23, RY=14, BOT=296;
   var tube=function(cx){return 'M'+(cx-RX)+' '+M0+' L'+(cx-RX)+' '+MY+' A '+RX+' '+RY+' 0 0 0 '+(cx+RX)+' '+MY+' L'+(cx+RX)+' '+M0};
   var s='<svg xmlns="http://www.w3.org/2000/svg" data-wide="1" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" style="width:100%;height:auto;display:block;margin:0 auto">';
-  /* portoir dessiné avant les tubes : les tubes passent devant la barre */
   s+='<rect x="14" y="244" width="772" height="28" rx="7" fill="#F3EADA" stroke="'+S+'" stroke-width="2.2"/>';
   s+='<rect x="14" y="244" width="15" height="66" rx="4" fill="#F3EADA" stroke="'+S+'" stroke-width="2.2"/>';
   s+='<rect x="771" y="244" width="15" height="66" rx="4" fill="#F3EADA" stroke="'+S+'" stroke-width="2.2"/>';
@@ -1361,7 +1367,7 @@ function figTests4(){
     s+='<clipPath id="'+uid+i+'"><path d="'+tube(c.cx)+'"/></clipPath>';
     s+='<g clip-path="url(#'+uid+i+')">';
     s+='<rect x="'+(c.cx-RX)+'" y="'+c.y+'" width="'+(2*RX)+'" height="'+(BOT-c.y+2)+'" fill="'+c.fill+'"/>';
-    if(c.dep)s+='<rect x="'+(c.cx-RX)+'" y="'+(BOT-26)+'" width="'+(2*RX)+'" height="30" fill="'+c.dep+'"/>';
+    if(c.dep)s+='<rect x="'+(c.cx-RX)+'" y="'+(BOT-26)+'" width="'+(2*RX)+'" height="30" fill="'+c.dep+'"'+(c.depStroke?' stroke="'+c.depStroke+'" stroke-width="1.4"':'')+'/>';
     if(c.dots){
       var pts=[[-14,232],[6,244],[-4,258],[14,262],[-16,274],[2,282],[-8,290],[12,292],[0,246],[-10,266]];
       for(var k=0;k<pts.length;k++)s+='<circle cx="'+(c.cx+pts[k][0])+'" cy="'+pts[k][1]+'" r="2.6" fill="#9AA3AE"/>';
@@ -1369,17 +1375,154 @@ function figTests4(){
     s+='</g>';
     s+='<path d="'+tube(c.cx)+'" fill="none" stroke="'+S+'" stroke-width="2.6"/>';
     s+='<ellipse cx="'+c.cx+'" cy="'+M0+'" rx="'+RX+'" ry="6" fill="#fff" stroke="'+S+'" stroke-width="2.2"/>';
-    s+=TX(c.cx,100,c.name,30,700);
-    s+=TX(c.cx,338,c.reag[0],21,500);
-    if(c.reag[1])s+=TX(c.cx,366,c.reag[1],21,500);
-    s+=TX(c.cx,408,c.res,24,700);
+    s+=egTX(c.cx,100,c.name,30,700);
+    var rY=(c.reag.length>1)?[310,338]:[338];
+    for(var r=0;r<c.reag.length&&r<2;r++)s+=egTX(c.cx,rY[r],c.reag[r],21,500);
+    var sY=(c.res.length>1)?[378,408]:[408];
+    for(var q=0;q<c.res.length&&q<2;q++)s+=egTX(c.cx,sY[q],c.res[q],24,700);
   }
-  s+='</svg>';
-  return s;
+  return s+'</svg>';
 }
+
+/* ---------- tests de reconnaissance (3AC) ---------- */
+function figTests4(){
+  return figTubes([
+    {cx:105,name:"Eau",fill:"#EAF3FF",y:204,dep:"#1D4ED8",reag:["sulfate de cuivre","anhydre"],res:["devient bleu"]},
+    {cx:300,name:'CO<tspan font-size="17" dy="6">2</tspan>',fill:"#F5F5F0",y:196,dots:1,reag:["eau de chaux"],res:["trouble blanc"]},
+    {cx:495,name:"Amidon",fill:"#242A5C",y:210,reag:["eau iod\u00e9e"],res:["bleu-noir"]},
+    {cx:690,name:"Glucose",fill:"#DCE9F7",y:196,dep:"#A63A17",reag:["liqueur de Fehling","(chauff\u00e9)"],res:["rouge brique"]}
+  ]);
+}
+
+/* ---------- identification des ions : precipites a la soude (3AC) ---------- */
+function figIons(){
+  var sp='<tspan font-size="17" dy="-9">2+</tspan><tspan dy="9"> </tspan>';
+  var sp3='<tspan font-size="17" dy="-9">3+</tspan><tspan dy="9"> </tspan>';
+  return figTubes([
+    {cx:105,name:"Zn"+sp,fill:"#F7FAFF",y:196,dep:"#FFFFFF",depStroke:"#94A3B8",reag:["soude (NaOH)"],res:["pr\u00e9cipit\u00e9","blanc"]},
+    {cx:300,name:"Cu"+sp,fill:"#CFE3F7",y:196,dep:"#1D4ED8",reag:["soude (NaOH)"],res:["pr\u00e9cipit\u00e9","bleu"]},
+    {cx:495,name:"Fe"+sp,fill:"#E7F3E7",y:196,dep:"#2F7D32",reag:["soude (NaOH)"],res:["pr\u00e9cipit\u00e9","vert"]},
+    {cx:690,name:"Fe"+sp3,fill:"#FBF0E6",y:196,dep:"#A0522D",reag:["soude (NaOH)"],res:["pr\u00e9cipit\u00e9","rouille"]}
+  ]);
+}
+
+/* ---------- test de flamme (3AC) ---------- */
+function figFlamme(){
+  var S="#0F172A", inner="";
+  var cols=[
+    {cx:150,c:"#F2C230",name:"Sodium Na<tspan font-size=\"17\" dy=\"-9\">+</tspan><tspan dy=\"9\"> </tspan>",res:"flamme jaune"},
+    {cx:400,c:"#B39DDB",name:"Potassium K<tspan font-size=\"17\" dy=\"-9\">+</tspan><tspan dy=\"9\"> </tspan>",res:"flamme violette"},
+    {cx:650,c:"#3FBF6B",name:"Cuivre Cu<tspan font-size=\"17\" dy=\"-9\">2+</tspan><tspan dy=\"9\"> </tspan>",res:"flamme verte"}
+  ];
+  for(var i=0;i<cols.length;i++){
+    var k=cols[i], x=k.cx;
+    inner+='<path d="M '+x+' 268 C '+(x-24)+' 236, '+(x-18)+' 196, '+x+' 150 C '+(x+18)+' 196, '+(x+24)+' 236, '+x+' 268 Z" fill="'+k.c+'" stroke="'+S+'" stroke-width="2.2"/>';
+    inner+='<path d="M '+x+' 258 C '+(x-12)+' 238, '+(x-9)+' 214, '+x+' 190 C '+(x+9)+' 214, '+(x+12)+' 238, '+x+' 258 Z" fill="#FFFFFF" fill-opacity="0.45" stroke="none"/>';
+    inner+=egLN(x,268,x,300,2.4);
+    inner+='<rect x="'+(x-14)+'" y="300" width="28" height="46" rx="4" fill="#E5E7EB" stroke="'+S+'" stroke-width="2.2"/>';
+    inner+='<rect x="'+(x-40)+'" y="346" width="80" height="12" rx="4" fill="#E5E7EB" stroke="'+S+'" stroke-width="2.2"/>';
+    inner+=egTX(x,88,k.name,26,700);
+    inner+=egTX(x,400,k.res,24,700);
+  }
+  return egSVG(800,430,inner);
+}
+
+/* ---------- poids et masse : dynamometre (3AC) ---------- */
+function figDynamo(){
+  var S="#0F172A", inner="";
+  inner+='<rect x="60" y="386" width="150" height="16" rx="5" fill="#E5E7EB" stroke="'+S+'" stroke-width="2.2"/>';
+  inner+=egLN(95,386,95,80,2.6);
+  inner+=egLN(95,80,250,80,2.6);
+  inner+='<rect x="212" y="80" width="76" height="150" rx="10" fill="#FFFFFF" stroke="'+S+'" stroke-width="2.4"/>';
+  inner+='<rect x="224" y="94" width="52" height="86" rx="4" fill="#F8FAFC" stroke="'+S+'" stroke-width="1.6"/>';
+  for(var t=0;t<6;t++){var yy=104+t*13;inner+=egLN(224,yy,224+(t%2?10:18),yy,1.2);}
+  inner+='<circle cx="250" cy="196" r="7" fill="#fff" stroke="'+S+'" stroke-width="2"/>';
+  inner+=egLN(250,203,250,232,2.4);
+  inner+=egLN(250,232,250,258,2);
+  inner+='<rect x="218" y="258" width="64" height="52" rx="5" fill="#DBEAFE" stroke="'+S+'" stroke-width="2.4"/>';
+  inner+=egTX(250,292,"m",26,700);
+  inner+=egAR(250,310,0,52);
+  inner+=egTX(272,352,"P",24,700,"start");
+  inner+=egLN(288,150,330,150,1.4,"5 5");
+  inner+=egTX(392,143,"dynamom\u00e8tre",22,700);
+  inner+=egTX(392,170,"(lecture en newtons)",20,500);
+  inner+=egTX(392,300,"masse m",22,700);
+  inner+=egTX(392,328,"P = m \u00d7 g",22,500);
+  return egSVG(620,430,inner);
+}
+
+/* ---------- equilibre d'un corps soumis a deux forces (3AC) ---------- */
+function figForces2(){
+  var S="#0F172A", inner="";
+  inner+=egLN(60,320,540,320,3);
+  for(var i=0;i<9;i++)inner+=egLN(70+i*55,320,50+i*55,336,1.4);
+  inner+='<rect x="230" y="240" width="140" height="80" rx="6" fill="#DBEAFE" stroke="'+S+'" stroke-width="2.6"/>';
+  inner+=egTX(300,288,"(S)",26,700);
+  inner+=egAR(300,240,0,-96);
+  inner+=egAR(300,320,0,96);
+  inner+=egTX(322,176,"R",26,700,"start");
+  inner+=egTX(322,392,"P",26,700,"start");
+  inner+=egTX(300,72,"deux forces qui se compensent",24,700);
+  inner+=egTX(300,102,"m\u00eame droite, sens oppos\u00e9s, m\u00eame valeur",20,500);
+  inner+=egTX(150,392,"R : r\u00e9action du support",20,500);
+  inner+=egTX(450,392,"P : poids du corps",20,500);
+  return egSVG(600,430,inner);
+}
+
+/* ---------- loi d'Ohm : circuit avec amperemetre et voltmetre (3AC) ---------- */
+function figOhmCircuit(){
+  var S="#0F172A", inner="";
+  var x0=90,y0=110,x1=620,y1=330;
+  inner+=egLN(x0,y0,x0,y1)+egLN(x0,y0,x1,y0)+egLN(x0,y1,x1,y1)+egLN(x1,y0,x1,y1);
+  inner+='<circle cx="190" cy="'+y0+'" r="26" fill="#fff" stroke="'+S+'" stroke-width="2.4"/>';
+  inner+=egTX(190,y0+9,"E",24,700);
+  inner+='<circle cx="470" cy="'+(y0-8)+'" r="3.4" fill="'+S+'"/><circle cx="530" cy="'+(y0-8)+'" r="3.4" fill="'+S+'"/>';
+  inner+=egLN(470,y0-8,520,y0-30,2.4);
+  inner+='<rect x="606" y="180" width="28" height="80" rx="3" fill="#fff" stroke="'+S+'" stroke-width="2.4"/>';
+  inner+='<circle cx="350" cy="'+y1+'" r="26" fill="#fff" stroke="'+S+'" stroke-width="2.4"/>';
+  inner+=egTX(350,y1+9,"A",24,700);
+  inner+=egLN(634,180,760,180)+egLN(760,180,760,194);
+  inner+=egLN(634,260,760,260)+egLN(760,246,760,260);
+  inner+='<circle cx="634" cy="180" r="3.4" fill="'+S+'"/><circle cx="634" cy="260" r="3.4" fill="'+S+'"/>';
+  inner+='<circle cx="760" cy="220" r="26" fill="#fff" stroke="'+S+'" stroke-width="2.4"/>';
+  inner+=egTX(760,229,"V",24,700);
+  inner+=egTX(190,68,"g\u00e9n\u00e9rateur",23,500);
+  inner+=egTX(500,68,"interrupteur K",23,500);
+  inner+=egTX(700,148,"conducteur ohmique R",23,500);
+  inner+=egTX(350,y1+58,"amp\u00e8rem\u00e8tre",23,500);
+  inner+=egTX(760,300,"volt\u00e8m\u00e8tre",23,500);
+  inner+=egTX(760,326,"(en d\u00e9rivation)",22,500);
+  return egSVG(880,420,inner);
+}
+
+/* ---------- loi d'Ohm : caracteristique U = R.I (3AC) ---------- */
+function figOhmCurve(){
+  var S="#0F172A", inner="", ax=110,ay=340,w=520,h=250;
+  inner+=egLN(ax,ay-h,ax,ay)+egLN(ax,ay,ax+w,ay);
+  inner+=egAR(ax,ay-h,0,-2,2.4)+egAR(ax+w,ay,2,0,2.4);
+  inner+='<path d="M '+ax+' '+ay+' L '+(ax+w*0.75)+' '+(ay-h*0.54)+'" stroke="'+S+'" stroke-width="3.4" fill="none"/>';
+  for(var i=1;i<=4;i++){
+    inner+=egLN(ax+i*(w*0.86/5),ay,ax+i*(w*0.86/5),ay+6,1.4);
+    inner+=egLN(ax,ay-i*(h*0.78/5),ax-6,ay-i*(h*0.78/5),1.4);
+  }
+  inner+=egTX(ax-24,ay+18,"O",22,700);
+  inner+=egTX(ax+w-6,ay+34,"I (A)",22,700);
+  inner+=egTX(ax-30,ay-h+8,"U (V)",22,700);
+  inner+=egTX(ax+w*0.60,ay-h*0.92,"U = R \u00d7 I",26,700);
+  inner+=egTX(ax+w*0.60,ay-h*0.79,"droite passant par l'origine",21,500);
+  inner+=egTX(ax+w*0.60,ay-h*0.66,"R = U / I : la pente de la droite",21,500);
+  return egSVG(700,430,inner);
+}
+
 var _figBuild=figBuild;
 figBuild=function(name,pr){
   if(name==="tests4")return figTests4();
+  if(name==="ions")return figIons();
+  if(name==="ionsflamme")return figFlamme();
+  if(name==="dynamo")return figDynamo();
+  if(name==="forces2")return figForces2();
+  if(name==="ohmcircuit")return figOhmCircuit();
+  if(name==="ohmcurve")return figOhmCurve();
   return _figBuild(name,pr);
 };
 
@@ -1387,7 +1530,8 @@ figBuild=function(name,pr){
    col : collège (1AC à 3AC)   lyc : lycée   all : les deux programmes.
    Les techniques de séparation, la verrerie et le tableau périodique servent aux deux. */
 var FIGLV={
-  tests4:"col",
+  tests4:"col",ions:"col",ionsflamme:"col",dynamo:"col",forces2:"col",
+  ohmcircuit:"all",ohmcurve:"all",
   glassware:"all",filtration:"all",decantation:"all",distillation:"all",extraction:"all",
   chromato:"all",periodic:"all",prism:"all",shadow:"col",cyl3d:"all",circuit:"all",graph:"all",
   points:"lyc",freefall:"lyc",inclined:"lyc",dischole:"lyc",trapezoid:"lyc",squarecut:"lyc",
@@ -1420,7 +1564,7 @@ window.__egFigAllowed=egFigAllowed;window.__egLv=egLv;window.__egFigTests4=figTe
 var _figLibFor=figLibFor;
 var SUBS=[/sulfate\s+de\s+cuivre/,/eau\s+de\s+chaux/,/eau\s+iod[e\u00e9]e/,/liqueur\s+de\s+fehling/,/amidon/,/glucose/];
 var testsHit=function(s){
-  if(/tests?\s+(?:de\s+)?(?:reconnaissance|identification)/.test(s))return true;
+  if(/tests?\s+(?:de\s+)?reconnaissance/.test(s))return true;
   var n=0;for(var i=0;i<SUBS.length;i++)if(SUBS[i].test(s))n++;
   if(n>=2)return true;
   if(/tubes?\s+[a\u00e0]\s+essais|portoir\s+[a\u00e0]\s+tubes/.test(s))return true;
@@ -1431,22 +1575,26 @@ var GW=/courbe|graphe|graphique/, GA=/tracer|reproduire|repr[e\u00e9]senter|dess
 figLibFor=function(t){
   var s=String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
   var out=null;
-  if(testsHit(s))out=["tests4",{}];
-  else if(/courbe\s*(?:de\s*)?ph|variations?\s+du\s+ph|ph\s+en\s+fonction/.test(s))out=["phcurve",{}];
-  else if(/dosage|titrage|burette|ph-?m[e\u00e8]tre/.test(s))out=["titrage",{}];
-  else if(/cha[i\u00ee]ne\s+[e\u00e9]nerg[e\u00e9]tique|bilan\s+[e\u00e9]nerg[e\u00e9]tique|convertisseur|rendement/.test(s))out=["energychain",{}];
-  else if(ELEC.test(s))out=["circuit",{}];
-  else if(GW.test(s)&&GA.test(s))out=["graph",{}];
-  if(!out){
-    var r=null;try{r=_figLibFor(t)}catch(e){r=null}
-    /* les deux règles attrape-tout du moteur (« série » -> circuit, « courbe » -> graph)
-       ne passent plus seules : ce sont les seules qui peuvent produire ces deux figures. */
-    if(r&&(r[0]==="circuit"||r[0]==="graph"))r=null;
-    out=r;
-  }
-  if(!out&&/cylindre/.test(s))out=["cyl3d",{}];
-  if(out&&!egFigAllowed(out[0]))out=null;
-  return out;
+  /* candidats specialises, du plus precis au plus general ; le moteur vient ensuite */
+  var cand=[];
+  if(/identification\s+des\s+ions|test\s+de\s+(?:l[\u2019']?\s*)?ion|ions?\s+(?:chlorure|sulfate|fer|cuivre|zinc|ammonium)|(?:soude|hydroxyde\s+de\s+sodium)[^.]{0,60}pr[e\u00e9]cipit|pr[e\u00e9]cipit[^.]{0,60}(?:soude|hydroxyde)/.test(s))cand.push(["ions",{}]);
+  if(testsHit(s))cand.push(["tests4",{}]);
+  if(/test\s+de\s+flamme|flamme\s+(?:jaune|violette|verte)|coloration\s+de\s+la\s+flamme/.test(s))cand.push(["ionsflamme",{}]);
+  if(/dynamom|poids\s+et\s+masse|masse\s+et\s+poids|p\s*=\s*m\s*[x\u00d7*]\s*g(?:[^a-z]|$)/.test(s))cand.push(["dynamo",{}]);
+  if(/equilibre\s+d.un\s+corps\s+soumis|deux\s+forces\s+qui\s+se\s+compensent|diagramme\s+des\s+forces|corps\s+soumis\s+a\s+deux\s+forces|r[e\u00e9]action\s+du\s+support|poids[^.]{0,60}r[e\u00e9]action/.test(s))cand.push(["forces2",{}]);
+  if(/courbe\s*(?:de\s*)?ph|variations?\s+du\s+ph|ph\s+en\s+fonction/.test(s))cand.push(["phcurve",{}]);
+  if(/dosage|titrage|burette|ph-?m[e\u00e8]tre/.test(s))cand.push(["titrage",{}]);
+  if(/caract[e\u00e9]ristique[^.]{0,40}(?:tension|intensit)|u\s*=\s*r\s*[x\u00d7*]\s*i/.test(s))cand.push(["ohmcurve",{}]);
+  if(/loi\s+d[\u2019'.]?\s*ohm|r[e\u00e9]sistance\s+[e\u00e9]lectrique|conducteur\s+ohmique|amp[e\u00e8]rem[e\u00e8]tre|voltme/.test(s))cand.push(["ohmcircuit",{}]);
+  if(/cha[i\u00ee]ne\s+[e\u00e9]nerg[e\u00e9]tique|bilan\s+[e\u00e9]nerg[e\u00e9]tique|convertisseur|rendement/.test(s))cand.push(["energychain",{}]);
+  if(ELEC.test(s))cand.push(["circuit",{}]);
+  if(GW.test(s)&&GA.test(s))cand.push(["graph",{}]);
+  var r=null;try{r=_figLibFor(t)}catch(e){r=null}
+  if(r&&(r[0]==="circuit"||r[0]==="graph"))r=null;
+  if(r)cand.push(r);
+  if(/cylindre/.test(s))cand.push(["cyl3d",{}]);
+  for(var ci=0;ci<cand.length;ci++)if(egFigAllowed(cand[ci][0]))return cand[ci];
+  return null;
 };
 window.__egFigLibFor=figLibFor;
 
@@ -1454,6 +1602,12 @@ window.__egFigLibFor=figLibFor;
 try{
   if(typeof FIGCAT!=="undefined"&&FIGCAT&&FIGCAT.push&&!FIGCAT.some(function(f){return f.id==="tests_reconnaissance"})){
     FIGCAT.push({id:"tests_reconnaissance",c:"Chimie",n:"Tests de reconnaissance (4 tubes)",s:"tests4"});
+    FIGCAT.push({id:"tests_ions",c:"Chimie",n:"Identification des ions (soude)",s:"ions"});
+    FIGCAT.push({id:"test_flamme",c:"Chimie",n:"Test de flamme",s:"ionsflamme"});
+    FIGCAT.push({id:"dynamometre",c:"M\u00e9canique",n:"Poids et masse (dynamom\u00e8tre)",s:"dynamo"});
+    FIGCAT.push({id:"equilibre_2f",c:"M\u00e9canique",n:"\u00c9quilibre \u00e0 deux forces",s:"forces2"});
+    FIGCAT.push({id:"ohm_circuit",c:"\u00c9lectricit\u00e9",n:"Loi d'Ohm : circuit avec A et V",s:"ohmcircuit"});
+    FIGCAT.push({id:"ohm_courbe",c:"\u00c9lectricit\u00e9",n:"Caract\u00e9ristique U = R\u00b7I",s:"ohmcurve"});
   }
 }catch(e){}
 })();
