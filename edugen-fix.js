@@ -3551,7 +3551,30 @@ try{
     });
     draw();
   }
-  /* le titre de la tuile suit ce que la simulation montre maintenant */
-  reg.list[idx]={key:meta.key,fr:"Circuit RLC s\u00e9rie \u2014 oscillations amorties",ar:meta.ar,fam:"\u00c9lectricit\u00e9 \u00b7 2\u1d49\u1d50\u1d49 Bac",build:rlcSim};
+  /* la tuile garde les DEUX écrans : oscillations amorties (régimes, T, δ) et résonance
+     (f0, Q, Z, I, φ). Un interrupteur passe de l'un à l'autre ; rien n'est retiré de l'app. */
+  var oldBuild=meta.build;
+  function combo(root){
+    root.innerHTML="";
+    var bar=el("div",{class:"card",style:"margin:0 0 10px;padding:8px"});
+    bar.innerHTML='<div style="display:flex;gap:6px;flex-wrap:wrap">'
+      +'<button class="btn sm" id="egrlc_m_amo">Oscillations amorties</button>'
+      +'<button class="btn sec sm" id="egrlc_m_res">R\u00e9sonance</button>'
+      +'</div>';
+    var host=el("div",{});
+    root.appendChild(bar);root.appendChild(host);
+    function show(m){
+      host.innerHTML="";
+      if(m==="res"){ if(typeof oldBuild==="function")oldBuild(host); }
+      else rlcSim(host);
+      var a=bar.querySelector("#egrlc_m_amo"),b=bar.querySelector("#egrlc_m_res");
+      if(a)a.className="btn sm"+(m==="amo"?"":" sec");
+      if(b)b.className="btn sm"+(m==="res"?"":" sec");
+    }
+    bar.querySelector("#egrlc_m_amo").addEventListener("click",function(){show("amo")});
+    bar.querySelector("#egrlc_m_res").addEventListener("click",function(){show("res")});
+    show("amo");
+  }
+  reg.list[idx]={key:meta.key,fr:"Circuit RLC s\u00e9rie \u2014 oscillations amorties et r\u00e9sonance",ar:meta.ar,fam:"\u00c9lectricit\u00e9 \u00b7 2\u1d49\u1d50\u1d49 Bac",build:combo};
 }catch(e){}
 })();
