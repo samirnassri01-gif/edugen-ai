@@ -2685,7 +2685,7 @@ try{
       var theta=lam/a;               /* rad */
       var W=360,H=330;
       var o='<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="max-width:440px;display:block;margin:0 auto">';
-      /* --- vue de dessus : laser, fente, écran --- */
+      /* --- vue de dessus : laser, fente, écran (l'écran se déplace) --- */
       var yv=64;
       o+='<rect x="16" y="'+(yv-9)+'" width="42" height="18" rx="4" fill="#0B3A8A"/>';
       o+='<text x="37" y="'+(yv+4)+'" text-anchor="middle" font-family="Inter,Arial" font-size="9" fill="#FFFFFF">laser</text>';
@@ -2694,40 +2694,52 @@ try{
       o+='<rect x="150" y="'+(yv-26)+'" width="6" height="18" fill="#334155"/>';
       o+='<rect x="150" y="'+(yv+8)+'" width="6" height="18" fill="#334155"/>';
       o+='<text x="153" y="'+(yv-32)+'" text-anchor="middle" font-family="Inter,Arial" font-size="10" fill="#334155">a</text>';
-      /* rayons divergents vers l'écran */
-      var xS=300;
+      var xS=Math.round(176+(p.D-0.5)/2.5*124);
       o+='<line x1="156" y1="'+yv+'" x2="'+xS+'" y2="'+yv+'" stroke="'+lam2rgb(p.lam)+'" stroke-width="1.4" stroke-opacity="0.55"/>';
-      o+='<text x="'+(xS-40)+'" y="'+(yv-8)+'" text-anchor="middle" font-family="Inter,Arial" font-size="9" fill="#64748B">faisceau</text>';
-      o+='<text x="180" y="'+(yv+52)+'" font-family="Inter,Arial" font-size="9" fill="#94A3B8">sch\u00e9ma non \u00e0 l\u2019\u00e9chelle</text>';
+      if(xS-156>=64)o+='<text x="'+Math.round((156+xS)/2)+'" y="'+(yv+22)+'" text-anchor="middle" font-family="Inter,Arial" font-size="9" fill="#64748B">faisceau</text>';
+      o+='<text x="64" y="'+(yv+52)+'" font-family="Inter,Arial" font-size="9" fill="#94A3B8">sch\u00e9ma non \u00e0 l\u2019\u00e9chelle</text>';
+      /* \u00e9cran d\u00e9pla\u00e7able : on le glisse pour changer D */
       o+='<rect x="'+xS+'" y="8" width="5" height="132" fill="#E2E8F0" stroke="#94A3B8"/>';
       o+='<text x="'+xS+'" y="152" text-anchor="middle" font-family="Inter,Arial" font-size="10" fill="#475569">\u00e9cran \u00e0 '+num(p.D,1)+' m</text>';
-      /* --- figure sur l'écran : intensite --- */
-      var y0=176,gh=100,x0=24,gw=312;
+      o+='<text x="'+xS+'" y="166" text-anchor="middle" font-family="Inter,Arial" font-size="9" fill="#94A3B8">\u2194 glisse</text>';
+      o+='<rect data-drag="ecran" x="'+(xS-14)+'" y="4" width="32" height="170" fill="transparent" style="cursor:ew-resize"/>';
+      /* --- figure sur l'\u00e9cran : intensit\u00e9, \u00e9chelle FIXE, r\u00e8gle gradu\u00e9e --- */
+      var y0=176,gh=94,x0=24,gw=312;
+      var XMAX=0.10;                     /* demi-largeur de l'\u00e9cran : 10 cm */
       o+='<rect x="'+x0+'" y="'+y0+'" width="'+gw+'" height="'+gh+'" fill="#0B1220" stroke="#94A3B8"/>';
-      var xmax=3.5*i;                    /* m sur l'écran, de part et d'autre */
       var pts=[];
       for(var j=0;j<=240;j++){
-        var x=-xmax+2*xmax*j/240;
+        var x=-XMAX+2*XMAX*j/240;
         var th=x/D;
         var u=Math.PI*a*Math.sin(th)/lam;
         var I=u===0?1:Math.pow(Math.sin(u)/u,2);
         pts.push((x0+gw*j/240).toFixed(1)+","+(y0+gh-I*gh*0.94).toFixed(1));
       }
       o+='<polyline points="'+pts.join(" ")+'" fill="none" stroke="'+lam2rgb(p.lam)+'" stroke-width="2"/>';
-      o+='<text x="'+(x0+gw/2)+'" y="'+(y0+gh+14)+'" text-anchor="middle" font-family="Inter,Arial" font-size="10" fill="#475569">position sur l\'\u00e9cran (\u00b1 '+num(xmax*100,1)+' cm)</text>';
-      /* repere de l'interfrange */
-      if(xmax>0){
-        var xi=x0+gw*(i/xmax);
-        if(xi<x0+gw-2){
-          o+='<line x1="'+(x0+gw/2)+'" y1="'+(y0+gh-3)+'" x2="'+xi.toFixed(1)+'" y2="'+(y0+gh-3)+'" stroke="#F59E0B" stroke-width="2"/>';
-          o+='<text x="'+((x0+gw/2+xi)/2).toFixed(1)+'" y="'+(y0+gh-8)+'" text-anchor="middle" font-family="Inter,Arial" font-size="11" font-weight="700" fill="#F59E0B">i</text>';
-        }
+      /* r\u00e8gle : petits traits tous les 1 cm, graduations tous les 5 cm */
+      var yR=y0+gh+12;
+      o+='<line x1="'+x0+'" y1="'+yR+'" x2="'+(x0+gw)+'" y2="'+yR+'" stroke="#475569" stroke-width="1.2"/>';
+      for(var cm=-10;cm<=10;cm++){
+        var xr=(x0+gw*(cm+10)/20).toFixed(1);
+        var big=(cm%5===0);
+        o+='<line x1="'+xr+'" y1="'+yR+'" x2="'+xr+'" y2="'+(yR+(big?7:4))+'" stroke="#475569" stroke-width="'+(big?1.4:1)+'"/>';
+        if(big)o+='<text x="'+xr+'" y="'+(yR+18)+'" text-anchor="middle" font-family="Inter,Arial" font-size="9" fill="#475569">'+(cm>0?"+":"")+cm+'</text>';
+      }
+      o+='<text x="'+(x0+gw)+'" y="'+(yR+32)+'" text-anchor="end" font-family="Inter,Arial" font-size="9" fill="#64748B">position sur l\u2019\u00e9cran (cm)</text>';
+      /* repere de l'interfrange, lu sur la r\u00e8gle */
+      if(i<=XMAX){
+        var xc=x0+gw/2, xi=x0+gw*(i+XMAX)/(2*XMAX);
+        o+='<line x1="'+xc+'" y1="'+(yR-5)+'" x2="'+xi.toFixed(1)+'" y2="'+(yR-5)+'" stroke="#F59E0B" stroke-width="2.2"/>';
+        o+='<text x="'+(xi+5).toFixed(1)+'" y="'+(yR-1)+'" text-anchor="start" font-family="Inter,Arial" font-size="10" font-weight="700" fill="#B45309">i</text>';
+      }else{
+        o+='<text x="'+(x0+gw/2)+'" y="'+(y0+16)+'" text-anchor="middle" font-family="Inter,Arial" font-size="10" font-weight="700" fill="#F59E0B">l\u2019interfrange d\u00e9passe la r\u00e8gle</text>';
       }
       o+='</svg>';
       fig.innerHTML=o;
       var rows=[
         ["interfrange i = \u03bbD/a", num(im,2)+" mm"],
         ["largeur de la tache centrale 2i", num(2*im,2)+" mm"],
+        ["largeur de la tache centrale lue sur la règle", (im<=100?num(2*im/10,1)+" cm":"> 20 cm : règle dépassée")],
         ["demi-angle \u03b8 = \u03bb/a", num(theta*1000,2)+" mrad"],
         ["longueur d'onde", num(p.lam,0)+" nm"],
         ["largeur de la fente", num(p.a,0)+" \u00b5m"],
@@ -2738,6 +2750,27 @@ try{
           +'<span class="mu">'+r[0]+'</span><b style="text-align:right">'+r[1]+'</b></div>';
       }).join("");
     }
+    /* glisser l'écran change D : la figure se resserre quand l'écran s'éloigne */
+    var dragging=false;
+    function setFromPointer(ev){
+      var svg=fig.querySelector("svg");if(!svg)return;
+      var r=svg.getBoundingClientRect();if(!r.width)return;
+      var x=(ev.clientX-r.left)*360/r.width;
+      var D=0.5+(x-176)/124*2.5;
+      D=Math.max(0.5,Math.min(3,Math.round(D*10)/10));
+      if(D!==p.D){p.D=D;draw();}
+    }
+    fig.addEventListener("pointerdown",function(ev){
+      var t=ev.target;
+      if(t&&t.getAttribute&&t.getAttribute("data-drag")==="ecran"){
+        dragging=true;
+        try{t.setPointerCapture(ev.pointerId)}catch(e){}
+        ev.preventDefault();
+      }
+    });
+    fig.addEventListener("pointermove",function(ev){if(dragging)setFromPointer(ev)});
+    fig.addEventListener("pointerup",function(){dragging=false});
+    fig.addEventListener("pointercancel",function(){dragging=false});
     draw();
   }
   reg.list.push({key:"diffraction",fr:"Diffraction de la lumi\u00e8re",ar:"\u0627\u0646\u0639\u0631\u0627\u062c \u0627\u0644\u0636\u0648\u0621",fam:"Optique \u00b7 2\u1d49\u1d50\u1d49 Bac",build:diffSim});
