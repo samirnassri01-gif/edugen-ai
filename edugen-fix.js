@@ -2730,7 +2730,8 @@ try{
       if(i<=XMAX){
         var xc=x0+gw/2, xi=x0+gw*(i+XMAX)/(2*XMAX);
         o+='<line x1="'+xc+'" y1="'+(yR-5)+'" x2="'+xi.toFixed(1)+'" y2="'+(yR-5)+'" stroke="#F59E0B" stroke-width="2.2"/>';
-        o+='<text x="'+(xi+5).toFixed(1)+'" y="'+(yR-1)+'" text-anchor="start" font-family="Inter,Arial" font-size="10" font-weight="700" fill="#B45309">i</text>';
+        var iRight=(xi+12<=x0+gw-2);
+        o+='<text x="'+(iRight?(xi+5):(xi-5)).toFixed(1)+'" y="'+(yR-1)+'" text-anchor="'+(iRight?"start":"end")+'" font-family="Inter,Arial" font-size="10" font-weight="700" fill="#B45309">i</text>';
       }else{
         o+='<text x="'+(x0+gw/2)+'" y="'+(y0+16)+'" text-anchor="middle" font-family="Inter,Arial" font-size="10" font-weight="700" fill="#F59E0B">l\u2019interfrange d\u00e9passe la r\u00e8gle</text>';
       }
@@ -2900,7 +2901,12 @@ try{
       var xs=px(p.sel), ys=py(nOf(p.sel));
       o+='<line x1="'+xs.toFixed(1)+'" y1="'+gy+'" x2="'+xs.toFixed(1)+'" y2="'+(gy+gh)+'" stroke="#F59E0B" stroke-width="1.6" stroke-dasharray="3 3"/>';
       o+='<circle cx="'+xs.toFixed(1)+'" cy="'+ys.toFixed(1)+'" r="4.5" fill="'+lam2rgb(p.sel)+'" stroke="#111827" stroke-width="1.4"/>';
-      o+='<text x="'+(xs+7).toFixed(1)+'" y="'+(ys-7).toFixed(1)+'" font-family="Inter,Arial" font-size="10" font-weight="700" fill="#B45309">n = '+num(nOf(p.sel),4)+'</text>';
+      var nLab="n = "+num(nOf(p.sel),4);
+      var nW=6.2*nLab.length+4;                 /* largeur approximative du texte */
+      var nRight=(xs+7+nW<=gx+gw-3);
+      var nX=nRight?(xs+7):(xs-7), nAnchor=nRight?"start":"end";
+      if(!nRight&&nX-nW<gx+3){nX=gx+3;nAnchor="start";}
+      o+='<text x="'+nX.toFixed(1)+'" y="'+(ys-7).toFixed(1)+'" text-anchor="'+nAnchor+'" font-family="Inter,Arial" font-size="10" font-weight="700" fill="#B45309">'+nLab+'</text>';
       o+='</svg>';
       fig.innerHTML=o;
       var d400=dev(400),d700=dev(700);
