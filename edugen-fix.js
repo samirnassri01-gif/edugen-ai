@@ -3159,3 +3159,198 @@ try{
   }
 }catch(e){}
 })();
+
+/* ================= 207 : l'oscilloscope devient un instrument =================
+   Ce que le professeur peut faire maintenant, et que le dessin ne permettait pas :
+   - balayage en temps réel au rythme choisi, avec marche/arrêt (le spot écrit la trace) ;
+   - curseur de temps mobile : on pose le curseur sur la trace et on lit t et u(t) là où il est ;
+   - comparaison de deux condensateurs : la même charge pour C et pour C/4, les deux τ à l'écran ;
+   - une aide qu'on allume seulement quand un élève bloque : elle montre τ et le moment où la
+     courbe atteint 63 % de E, tracés sur l'écran.
+   Physique : u(t) = E (1 - e^(-t/τ)) avec τ = R·C. R en kΩ, C en µF donnent τ en ms. */
+(function(){
+"use strict";
+try{
+  var reg=window.__egSims;if(!reg||!reg.list)return;
+  var idx=-1;
+  for(var i=0;i<reg.list.length;i++){var kk=reg.list[i]&&reg.list[i].key;if(kk==="oscillo"||kk==="osc"){idx=i;break}}
+  if(idx<0)return;
+  var meta=reg.list[idx];
+  function num(v,d){return (Math.round(v*Math.pow(10,d))/Math.pow(10,d)).toFixed(d).replace(".",",")}
+  function el(tag,attrs){var e=document.createElement(tag);if(attrs)for(var k in attrs){if(k==="class")e.className=attrs[k];else e.setAttribute(k,attrs[k])}return e}
+
+  function oscSim(root){
+    var p={E:6,R:10,C:10,sw:5,sens:2};      /* V, kΩ, µF, ms/div, V/div */
+    var playing=false, t=0, cur=0, aid=false, cmp=false, raf=0, last=0, L=0;
+    root.innerHTML="";
+    var head=el("div",{class:"card",style:"margin:0 0 10px"});
+    head.innerHTML='<div class="cardh">Oscilloscope — charge d\u2019un condensateur</div>'
+      +'<p class="mu" style="margin:6px 0 0">Le spot \u00e9crit la trace au rythme du balayage. '
+      +'Place le curseur sur la trace pour lire t et u(t) \u00e0 cet endroit. '
+      +'\u03c4 = R \u00d7 C : c\u2019est le temps au bout duquel la tension atteint 63 % de E.</p>';
+    root.appendChild(head);
+
+    var figCard=el("div",{class:"card",style:"margin:0 0 10px;padding:8px"});
+    var fig=el("div",{id:"egosc_fig"});figCard.appendChild(fig);root.appendChild(figCard);
+
+    var bar=el("div",{class:"card",style:"margin:0 0 10px;padding:8px"});
+    bar.innerHTML='<div style="display:flex;gap:6px;flex-wrap:wrap">'
+      +'<button class="btn sm" id="egosc_play">\u25b6 Balayer</button>'
+      +'<button class="btn sec sm" id="egosc_cmp">Comparer C et C/4</button>'
+      +'<button class="btn sec sm" id="egosc_aid">Aide \u03c4 et 63 %</button>'
+      +'</div>';
+    root.appendChild(bar);
+
+    var ctl=el("div",{class:"card",style:"margin:0 0 10px"});
+    ctl.innerHTML='<div class="cardh">R\u00e9glages</div><div id="egosc_ctl"></div>';
+    root.appendChild(ctl);
+
+    var rd=el("div",{class:"card",style:"margin:0"});
+    rd.innerHTML='<div class="cardh">Lecture</div><div id="egosc_rd"></div>';
+    root.appendChild(rd);
+
+    var S=[{k:"E",fr:"Tension E",min:1,max:12,step:0.5,u:"V"},
+           {k:"R",fr:"R\u00e9sistance R",min:1,max:100,step:1,u:"k\u03a9"},
+           {k:"C",fr:"Capacit\u00e9 C",min:1,max:100,step:1,u:"\u00b5F"},
+           {k:"sw",fr:"Balayage",min:0.5,max:50,step:0.5,u:"ms/div"},
+           {k:"sens",fr:"Sensibilit\u00e9",min:0.5,max:5,step:0.5,u:"V/div"}];
+    var box=ctl.querySelector("#egosc_ctl");
+    S.forEach(function(s){
+      var row=el("div",{style:"margin:10px 0"});
+      row.innerHTML='<div style="display:flex;justify-content:space-between"><span>'+s.fr+'</span><b id="egosc_v_'+s.k+'"></b></div>';
+      var inp=el("input",{type:"range",min:s.min,max:s.max,step:s.step,value:p[s.k],"data-k":s.k,style:"width:100%"});
+      inp.addEventListener("input",function(){p[s.k]=parseFloat(inp.value);draw()});
+      row.appendChild(inp);box.appendChild(row);
+    });
+    var curRow=el("div",{style:"margin:10px 0"});
+    curRow.innerHTML='<div style="display:flex;justify-content:space-between"><span>Curseur de temps</span><b id="egosc_v_cur"></b></div>';
+    var curInp=el("input",{type:"range",min:0,max:1000,step:1,value:0,style:"width:100%"});
+    curInp.addEventListener("input",function(){cur=parseFloat(curInp.value)/1000;draw()});
+    curRow.appendChild(curInp);box.appendChild(curRow);
+
+    var W=360,H=250,PADL=34,PADB=26,PADT=8,PADR=8;
+    var GW=W-PADL-PADR, GH=H-PADB-PADT, DIVX=10, DIVY=8;
+    function tau(){return p.R*p.C}                       /* ms */
+    function win(){return p.sw*DIVX}                     /* ms sur l'écran */
+    function uAt(tt,tauC){return p.E*(1-Math.exp(-tt/tauC))}
+    function xOf(tt){return PADL+GW*(tt/win())}
+    function yOf(v){return PADT+GH-GH*(v/(p.sens*DIVY))}
+
+    function draw(){
+      S.forEach(function(s){var l=box.querySelector("#egosc_v_"+s.k);if(l)l.textContent=num(p[s.k],1)+" "+s.u});
+      var cl=box.querySelector("#egosc_v_cur");if(cl)cl.textContent=num(cur*win(),0)+" ms";
+      var T=tau(), W2=win();
+      var o='<svg id="egosc_svg" viewBox="0 0 '+W+' '+H+'" width="100%" style="max-width:440px;display:block;margin:0 auto;touch-action:manipulation">';
+      o+='<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="#0B1220"/>';
+      /* grille */
+      for(var i=0;i<=DIVX;i++){var x=PADL+GW*i/DIVX;
+        o+='<line x1="'+x.toFixed(1)+'" y1="'+PADT+'" x2="'+x.toFixed(1)+'" y2="'+(PADT+GH)+'" stroke="#1E3A5F" stroke-width="'+(i%5===0?1.1:0.6)+'"/>';}
+      for(var j=0;j<=DIVY;j++){var y=PADT+GH*j/DIVY;
+        o+='<line x1="'+PADL+'" y1="'+y.toFixed(1)+'" x2="'+(PADL+GW)+'" y2="'+y.toFixed(1)+'" stroke="#1E3A5F" stroke-width="'+(j%4===0?1.1:0.6)+'"/>';}
+      o+='<text x="'+(PADL-6)+'" y="'+(PADT+10)+'" text-anchor="end" font-family="Inter,Arial" font-size="9" fill="#94A3B8">'+num(p.sens*DIVY,1)+' V</text>';
+      o+='<text x="'+(PADL-6)+'" y="'+(PADT+GH)+'" text-anchor="end" font-family="Inter,Arial" font-size="9" fill="#94A3B8">0 V</text>';
+      o+='<text x="'+(PADL+GW)+'" y="'+(H-8)+'" text-anchor="end" font-family="Inter,Arial" font-size="9" fill="#94A3B8">'+num(W2,0)+' ms ('+num(p.sw,1)+' ms/div)</text>';
+      /* niveau 63 % et τ, seulement avec l'aide */
+      if(aid){
+        var y63=yOf(0.63*p.E);
+        o+='<line x1="'+PADL+'" y1="'+y63.toFixed(1)+'" x2="'+(PADL+GW)+'" y2="'+y63.toFixed(1)+'" stroke="#F59E0B" stroke-width="1" stroke-dasharray="4 3"/>';
+        o+='<text x="'+(PADL+4)+'" y="'+(y63-4).toFixed(1)+'" font-family="Inter,Arial" font-size="9" fill="#F59E0B">63 % de E = '+num(0.63*p.E,2)+' V</text>';
+        if(T<=W2){
+          o+='<line x1="'+xOf(T).toFixed(1)+'" y1="'+PADT+'" x2="'+xOf(T).toFixed(1)+'" y2="'+(PADT+GH)+'" stroke="#F59E0B" stroke-width="1" stroke-dasharray="4 3"/>';
+          o+='<text x="'+(xOf(T)+3).toFixed(1)+'" y="'+(PADT+12)+'" font-family="Inter,Arial" font-size="9" fill="#F59E0B">\u03c4 = '+num(T,1)+' ms</text>';
+        }
+      }
+      /* courbe principale */
+      o+='<path id="egosc_tr" d="'+curvePath(T,W2)+'" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linejoin="round"/>';
+      if(cmp){
+        o+='<path d="'+curvePath(T/4,W2)+'" fill="none" stroke="#F472B6" stroke-width="2" stroke-dasharray="5 3" stroke-linejoin="round"/>';
+        o+='<text x="'+(PADL+GW-4)+'" y="'+(PADT+12)+'" text-anchor="end" font-family="Inter,Arial" font-size="9" fill="#F472B6">C/4 : \u03c4 = '+num(T/4,1)+' ms</text>';
+      }
+      /* curseur */
+      var xc=xOf(cur*W2);
+      o+='<line id="egosc_cur" x1="'+xc.toFixed(1)+'" y1="'+PADT+'" x2="'+xc.toFixed(1)+'" y2="'+(PADT+GH)+'" stroke="#E2E8F0" stroke-width="1"/>';
+      var yc=yOf(Math.min(uAt(cur*W2,T),p.sens*DIVY));
+      o+='<circle id="egosc_curd" cx="'+xc.toFixed(1)+'" cy="'+yc.toFixed(1)+'" r="3.2" fill="#E2E8F0"/>';
+      /* spot */
+      o+='<circle id="egosc_dot" cx="'+xOf(0).toFixed(1)+'" cy="'+yOf(0).toFixed(1)+'" r="3.6" fill="#FDE047"/>';
+      o+='</svg>';
+      fig.innerHTML=o;
+      var tr=fig.querySelector("#egosc_tr");
+      if(tr){try{L=tr.getTotalLength()}catch(e){L=0}}
+      fig.querySelector("#egosc_svg").addEventListener("click",function(ev){
+        try{
+          var r=this.getBoundingClientRect();
+          var x=(ev.clientX-r.left)*(W/r.width);
+          var tt=(x-PADL)/GW;tt=Math.max(0,Math.min(1,tt));
+          cur=tt;curInp.value=Math.round(tt*1000);draw();
+        }catch(e){}
+      });
+      readouts();
+      paint();
+    }
+    function curvePath(T,W2){
+      var n=160,d="",first=true;
+      for(var i=0;i<=n;i++){
+        var tt=W2*i/n,v=Math.min(uAt(tt,T),p.sens*DIVY);
+        var x=xOf(tt),y=yOf(v);
+        d+=(first?"M":"L")+x.toFixed(1)+" "+y.toFixed(1);first=false;
+      }
+      return d;
+    }
+    function paint(){
+      var tr=fig.querySelector("#egosc_tr"),dot=fig.querySelector("#egosc_dot");
+      /* en pause la courbe est entière ; pendant le balayage elle s'écrit jusqu'au spot */
+      if(tr&&L){tr.style.strokeDasharray=L;tr.style.strokeDashoffset=playing?L*(1-t):0}
+      if(dot){var tt=t*win();dot.setAttribute("cx",xOf(tt).toFixed(1));dot.setAttribute("cy",yOf(Math.min(uAt(tt,tau()),p.sens*DIVY)).toFixed(1))}
+    }
+    function readouts(){
+      var T=tau(),W2=win(),tc=cur*W2,uc=uAt(tc,T);
+      var rows=[
+        ["\u03c4 = R \u00d7 C",num(T,1)+" ms"],
+        ["temps du curseur t",num(tc,1)+" ms"],
+        ["tension lue u(t)",num(uc,2)+" V"],
+        ["% de E atteint au curseur",num(100*uc/p.E,0)+" %"]
+      ];
+      if(cmp){
+        rows.push(["C/4 : \u03c4",num(T/4,1)+" ms"]);
+        rows.push(["C/4 : u au curseur",num(uAt(tc,T/4),2)+" V"]);
+      }
+      if(aid){
+        rows.push(["63 % de E",num(0.63*p.E,2)+" V"]);
+        rows.push(["atteint \u00e0 t = \u03c4",num(T,1)+" ms"]);
+      }
+      var out=rows.map(function(r){
+        return '<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #E2E8F0;gap:8px">'
+          +'<span class="mu">'+r[0]+'</span><b style="text-align:right">'+r[1]+'</b></div>';
+      }).join("");
+      if(T>W2)out+='<div class="mu" style="padding-top:6px">\u03c4 = '+num(T,1)+' ms est hors de l\u2019\u00e9cran (10 divisions = '+num(W2,0)+' ms) : augmente le balayage pour voir le palier.</div>';
+      if(uc>p.sens*DIVY-0.001)out+='<div class="mu" style="padding-top:6px">Le signal sort de l\u2019\u00e9cran : augmente la sensibilit\u00e9 (V/div).</div>';
+      rd.querySelector("#egosc_rd").innerHTML=out;
+    }
+    function loop(ts){
+      if(!playing)return;
+      if(!last)last=ts;
+      var dt=(ts-last)/1000;last=ts;
+      var pace=Math.max(1.2,Math.min(6,win()/1000));   /* le balayage est ralenti pour être lisible */
+      t+=dt/pace;
+      if(t>1){t=0}
+      paint();
+      raf=requestAnimationFrame(loop);
+    }
+    bar.querySelector("#egosc_play").addEventListener("click",function(){
+      playing=!playing;
+      this.innerHTML=playing?"\u23f8 Pause":"\u25b6 Balayer";
+      this.className="btn sm"+(playing?"":" sec");
+      if(playing){last=0;raf=requestAnimationFrame(loop)}else{cancelAnimationFrame(raf)}
+    });
+    bar.querySelector("#egosc_cmp").addEventListener("click",function(){
+      cmp=!cmp;this.className="btn sm"+(cmp?"":" sec");draw();
+    });
+    bar.querySelector("#egosc_aid").addEventListener("click",function(){
+      aid=!aid;this.className="btn sm"+(aid?"":" sec");draw();
+    });
+    draw();
+  }
+  reg.list[idx]={key:meta.key,fr:meta.fr,ar:meta.ar,fam:meta.fam,build:oscSim};
+}catch(e){}
+})();
