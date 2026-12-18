@@ -3180,14 +3180,15 @@ try{
   function el(tag,attrs){var e=document.createElement(tag);if(attrs)for(var k in attrs){if(k==="class")e.className=attrs[k];else e.setAttribute(k,attrs[k])}return e}
 
   function oscSim(root){
-    var p={E:6,R:10,C:10,sw:5,sens:2};      /* V, kΩ, µF, ms/div, V/div */
+    var p={E:6,R:10,C:10,sw:5,sens:2};
+    var mode="ch";                          /* "ch" = charge, "de" = décharge */      /* V, kΩ, µF, ms/div, V/div */
     var playing=false, t=0, cur=0, aid=false, cmp=false, raf=0, last=0, L=0;
     root.innerHTML="";
     var head=el("div",{class:"card",style:"margin:0 0 10px"});
     head.innerHTML='<div class="cardh">Oscilloscope — charge d\u2019un condensateur</div>'
       +'<p class="mu" style="margin:6px 0 0">Le spot \u00e9crit la trace au rythme du balayage. '
-      +'Place le curseur sur la trace pour lire t et u(t) \u00e0 cet endroit. '
-      +'\u03c4 = R \u00d7 C : c\u2019est le temps au bout duquel la tension atteint 63 % de E.</p>';
+      +'Place le curseur sur la trace pour lire t et u(t) \u00e0 cet endroit. Le m\u00eame \u00e9cran sert au chargement et \u00e0 la d\u00e9charge : '
+      +'en charge la tension monte vers E et atteint 63 % de E \u00e0 t = \u03c4 ; en d\u00e9charge elle part de E et tombe \u00e0 37 % de E \u00e0 t = \u03c4.</p>';
     root.appendChild(head);
 
     var figCard=el("div",{class:"card",style:"margin:0 0 10px;padding:8px"});
@@ -3197,6 +3198,7 @@ try{
     bar.innerHTML='<div style="display:flex;gap:6px;flex-wrap:wrap">'
       +'<button class="btn sm" id="egosc_play">\u25b6 Balayer</button>'
       +'<button class="btn sec sm" id="egosc_cmp">Comparer C et C/4</button>'
+      +'<button class="btn sec sm" id="egosc_mode">Passer en d\u00e9charge</button>'
       +'<button class="btn sec sm" id="egosc_aid">Aide \u03c4 et 63 %</button>'
       +'</div>';
     root.appendChild(bar);
@@ -3232,7 +3234,7 @@ try{
     var GW=W-PADL-PADR, GH=H-PADB-PADT, DIVX=10, DIVY=8;
     function tau(){return p.R*p.C}                       /* ms */
     function win(){return p.sw*DIVX}                     /* ms sur l'écran */
-    function uAt(tt,tauC){return p.E*(1-Math.exp(-tt/tauC))}
+    function uAt(tt,tauC){return (mode==="de")?p.E*Math.exp(-tt/tauC):p.E*(1-Math.exp(-tt/tauC))}
     function xOf(tt){return PADL+GW*(tt/win())}
     function yOf(v){return PADT+GH-GH*(v/(p.sens*DIVY))}
 
@@ -3252,9 +3254,9 @@ try{
       o+='<text x="'+(PADL+GW)+'" y="'+(H-8)+'" text-anchor="end" font-family="Inter,Arial" font-size="9" fill="#94A3B8">'+num(W2,0)+' ms ('+num(p.sw,1)+' ms/div)</text>';
       /* niveau 63 % et τ, seulement avec l'aide */
       if(aid){
-        var y63=yOf(0.63*p.E);
+        var lvl=(mode==="de")?0.37:0.63, y63=yOf(lvl*p.E);
         o+='<line x1="'+PADL+'" y1="'+y63.toFixed(1)+'" x2="'+(PADL+GW)+'" y2="'+y63.toFixed(1)+'" stroke="#F59E0B" stroke-width="1" stroke-dasharray="4 3"/>';
-        o+='<text x="'+(PADL+4)+'" y="'+(y63-4).toFixed(1)+'" font-family="Inter,Arial" font-size="9" fill="#F59E0B">63 % de E = '+num(0.63*p.E,2)+' V</text>';
+        o+='<text x="'+(PADL+4)+'" y="'+(y63-4).toFixed(1)+'" font-family="Inter,Arial" font-size="9" fill="#F59E0B">'+num(100*lvl,0)+' % de E = '+num(lvl*p.E,2)+' V</text>';
         if(T<=W2){
           o+='<line x1="'+xOf(T).toFixed(1)+'" y1="'+PADT+'" x2="'+xOf(T).toFixed(1)+'" y2="'+(PADT+GH)+'" stroke="#F59E0B" stroke-width="1" stroke-dasharray="4 3"/>';
           o+='<text x="'+(xOf(T)+3).toFixed(1)+'" y="'+(PADT+12)+'" font-family="Inter,Arial" font-size="9" fill="#F59E0B">\u03c4 = '+num(T,1)+' ms</text>';
@@ -3309,14 +3311,14 @@ try{
         ["\u03c4 = R \u00d7 C",num(T,1)+" ms"],
         ["temps du curseur t",num(tc,1)+" ms"],
         ["tension lue u(t)",num(uc,2)+" V"],
-        ["% de E atteint au curseur",num(100*uc/p.E,0)+" %"]
+        [mode==="de"?"% de E restant au curseur":"% de E atteint au curseur",num(100*uc/p.E,0)+" %"]
       ];
       if(cmp){
         rows.push(["C/4 : \u03c4",num(T/4,1)+" ms"]);
         rows.push(["C/4 : u au curseur",num(uAt(tc,T/4),2)+" V"]);
       }
       if(aid){
-        rows.push(["63 % de E",num(0.63*p.E,2)+" V"]);
+        rows.push([(mode==="de"?"37 % de E":"63 % de E"),num((mode==="de"?0.37:0.63)*p.E,2)+" V"]);
         rows.push(["atteint \u00e0 t = \u03c4",num(T,1)+" ms"]);
       }
       var out=rows.map(function(r){
@@ -3348,6 +3350,13 @@ try{
     });
     bar.querySelector("#egosc_aid").addEventListener("click",function(){
       aid=!aid;this.className="btn sm"+(aid?"":" sec");draw();
+    });
+    bar.querySelector("#egosc_mode").addEventListener("click",function(){
+      mode=(mode==="ch")?"de":"ch";
+      this.textContent=(mode==="ch")?"Passer en d\u00e9charge":"Passer en charge";
+      var ab=bar.querySelector("#egosc_aid");
+      if(ab)ab.textContent=(mode==="ch")?"Aide \u03c4 et 63 %":"Aide \u03c4 et 37 %";
+      draw();
     });
     draw();
   }
