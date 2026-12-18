@@ -2460,7 +2460,7 @@ try{
   function h(tag,attrs,html){var e=document.createElement(tag);if(attrs)for(var k in attrs){if(k==="class")e.className=attrs[k];else e.setAttribute(k,attrs[k])}if(html!=null)e.innerHTML=html;return e}
 
   function mesureSim(root){
-    var p={E:6,R:20,vMode:"deriv",aMode:"serie"};   /* V, ohm */
+    var p={E:6,R:20,vMode:"deriv",aMode:"serie",pol:"norm"};   /* V, ohm */
     root.innerHTML="";
     var head=h("div",{class:"card",style:"margin:0 0 10px"});
     head.innerHTML='<div class="cardh">Mesurer une tension et une intensit\u00e9</div>'
@@ -2494,6 +2494,7 @@ try{
     }
     group("Voltm\u00e8tre","vMode",[{v:"deriv",fr:"en d\u00e9rivation sur R"},{v:"serie",fr:"en s\u00e9rie"}]);
     group("Amp\u00e8rem\u00e8tre","aMode",[{v:"serie",fr:"en s\u00e9rie"},{v:"deriv",fr:"en d\u00e9rivation sur R"}]);
+    group("Polarit\u00e9s du g\u00e9n\u00e9rateur","pol",[{v:"norm",fr:"normale"},{v:"inv",fr:"invers\u00e9e"}]);
     var S=[{k:"E",fr:"Tension du g\u00e9n\u00e9rateur",min:3,max:12,step:0.5,unit:"V"},
            {k:"R",fr:"R\u00e9sistance R",min:5,max:50,step:1,unit:"\u03a9"}];
     S.forEach(function(s){
@@ -2517,7 +2518,8 @@ try{
       }else{
         I=E/R;U=E;
       }
-      return {I:I,U:U,vSer:vSer,aDer:aDer};
+      if(p.pol==="inv"){I=-I;U=-U}          /* bornes inversées : tout change de signe */
+      return {I:I,U:U,vSer:vSer,aDer:aDer,inv:(p.pol==="inv")};
     }
     function draw(){
       S.forEach(function(s){
@@ -2542,41 +2544,41 @@ try{
       o+='<rect x="'+rx+'" y="'+(ry-13)+'" width="52" height="26" fill="#FFFFFF" stroke="#0B3A8A" stroke-width="2"/>';
       o+='<text x="'+(rx+26)+'" y="'+(ry+4)+'" text-anchor="middle" font-family="Inter,Arial" font-size="12" fill="#0B3A8A">R</text>';
       /* ampèremètre : en série sur le fil du haut, ou en dérivation sur R */
-      function circle(cx,cy,lab,col){
-        return '<circle cx="'+cx+'" cy="'+cy+'" r="15" fill="#FFFFFF" stroke="'+col+'" stroke-width="2"/>'
-          +'<text x="'+cx+'" y="'+(cy+4)+'" text-anchor="middle" font-family="Inter,Arial" font-size="13" font-weight="700" fill="'+col+'">'+lab+'</text>';
+      function circle(cx,cy,lab,col,val,bad){
+        var c2=bad?"#B91C1C":col;
+        var t='<circle cx="'+cx+'" cy="'+cy+'" r="15" fill="#FFFFFF" stroke="'+c2+'" stroke-width="2"/>'
+          +'<text x="'+cx+'" y="'+(cy+4)+'" text-anchor="middle" font-family="Inter,Arial" font-size="13" font-weight="700" fill="'+c2+'">'+lab+'</text>';
+        if(val!=null)t+='<text x="'+cx+'" y="'+(cy+26)+'" text-anchor="middle" font-family="Inter,Arial" font-size="10" font-weight="700" fill="'+c2+'">'+val+'</text>';
+        return t;
       }
-      if(p.aMode==="serie"){
-        o+=circle(110,ry,"A","#0E7490");
-        o+='<line x1="'+xL+'" y1="'+ry+'" x2="95" y2="'+ry+'" stroke="#0B3A8A" stroke-width="2"/>';
-        o+='<line x1="125" y1="'+ry+'" x2="'+rx+'" y2="'+ry+'" stroke="#0B3A8A" stroke-width="2"/>';
-        o+='<line x1="'+(rx+52)+'" y1="'+ry+'" x2="'+xR+'" y2="'+ry+'" stroke="#0B3A8A" stroke-width="2"/>';
-      }else{
-        /* en dérivation : deux fils qui prennent R de part et d'autre */
-        o+=circle(194,116,"A","#B91C1C");
-        o+='<line x1="'+(rx+4)+'" y1="'+(ry-13)+'" x2="'+(rx+4)+'" y2="116" stroke="#B91C1C" stroke-width="2"/>';
-        o+='<line x1="'+(rx+4)+'" y1="116" x2="179" y2="116" stroke="#B91C1C" stroke-width="2"/>';
-        o+='<line x1="209" y1="116" x2="'+(rx+48)+'" y2="116" stroke="#B91C1C" stroke-width="2"/>';
-        o+='<line x1="'+(rx+48)+'" y1="116" x2="'+(rx+48)+'" y2="'+(ry-13)+'" stroke="#B91C1C" stroke-width="2"/>';
-        o+='<line x1="'+xL+'" y1="'+ry+'" x2="'+rx+'" y2="'+ry+'" stroke="#0B3A8A" stroke-width="2"/>';
-        o+='<line x1="'+(rx+52)+'" y1="'+ry+'" x2="'+xR+'" y2="'+ry+'" stroke="#0B3A8A" stroke-width="2"/>';
-      }
-      /* voltmètre : en dérivation sous R, ou en série */
-      if(p.vMode==="deriv"){
-        o+=circle(194,140,"V","#0E7490");
-        o+='<line x1="'+(rx+4)+'" y1="'+(ry+13)+'" x2="'+(rx+4)+'" y2="140" stroke="#0E7490" stroke-width="2"/>';
-        o+='<line x1="'+(rx+4)+'" y1="140" x2="179" y2="140" stroke="#0E7490" stroke-width="2"/>';
-        o+='<line x1="209" y1="140" x2="'+(rx+48)+'" y2="140" stroke="#0E7490" stroke-width="2"/>';
-        o+='<line x1="'+(rx+48)+'" y1="140" x2="'+(rx+48)+'" y2="'+(ry+13)+'" stroke="#0E7490" stroke-width="2"/>';
-      }else{
-        o+=circle(110,ry,"V","#B91C1C");
-        o+='<line x1="'+xL+'" y1="'+ry+'" x2="95" y2="'+ry+'" stroke="#0B3A8A" stroke-width="2"/>';
-        o+='<line x1="125" y1="'+ry+'" x2="'+rx+'" y2="'+ry+'" stroke="#0B3A8A" stroke-width="2"/>';
-        o+='<line x1="'+(rx+52)+'" y1="'+ry+'" x2="'+xR+'" y2="'+ry+'" stroke="#0B3A8A" stroke-width="2"/>';
+      var aDer=(p.aMode==="deriv"), vDer=(p.vMode==="deriv");
+      /* fil du haut : les appareils montés en série se posent dessus */
+      o+='<line x1="'+xL+'" y1="'+ry+'" x2="'+rx+'" y2="'+ry+'" stroke="#0B3A8A" stroke-width="2"/>';
+      o+='<line x1="'+(rx+52)+'" y1="'+ry+'" x2="'+xR+'" y2="'+ry+'" stroke="#0B3A8A" stroke-width="2"/>';
+      var top=[];
+      if(!aDer)top.push({lab:"A",col:"#0E7490",val:(Math.abs(c.I)>=0.001?num(c.I,3)+" A":(Math.abs(c.I)>0?"\u22480 A":"0,000 A")),bad:c.vSer});
+      if(!vDer)top.push({lab:"V",col:"#B91C1C",val:num(c.vSer?Math.max(0,p.E-c.U):c.U,2)+" V",bad:(c.vSer||c.inv)});
+      var tx=(top.length===2)?[98,136]:(top.length===1?[112]:[]);
+      top.forEach(function(m,i){o+=circle(tx[i],ry,m.lab,m.col,m.val,m.bad)});
+      /* en dérivation : les appareils se branchent entre les deux bornes de R */
+      var bot=[];
+      if(aDer)bot.push({lab:"A",col:"#B91C1C",val:num(Math.abs(c.I),1)+" A",bad:true});
+      if(vDer)bot.push({lab:"V",col:"#0E7490",val:num(c.U,2)+" V",bad:c.inv});
+      if(bot.length){
+        var yb2=142;
+        var bx=(bot.length===2)?[166,226]:[196];
+        var hx1=(bot.length===2)?154:(rx+4), hx2=(bot.length===2)?238:(rx+48);
+        o+='<line x1="'+(rx+4)+'" y1="'+(ry+13)+'" x2="'+(rx+4)+'" y2="'+yb2+'" stroke="#0B3A8A" stroke-width="2"/>';
+        o+='<line x1="'+(rx+48)+'" y1="'+(ry+13)+'" x2="'+(rx+48)+'" y2="'+yb2+'" stroke="#0B3A8A" stroke-width="2"/>';
+        o+='<line x1="'+hx1+'" y1="'+yb2+'" x2="'+hx2+'" y2="'+yb2+'" stroke="#0B3A8A" stroke-width="2"/>';
+        bot.forEach(function(m,i){o+=circle(bx[i],yb2,m.lab,m.col,m.val,m.bad)});
       }
       /* courant : sens et valeur, épaisseur du trait */
       var Ima=c.I*1000;
       var thick=Math.max(1.4,Math.min(3.2,1.0+Math.log10(Math.max(1,Ima))*0.8));
+      var lit=(Math.abs(c.I)>0.05&&!c.aDer&&!c.vSer);
+      o+='<circle cx="272" cy="'+(yb-22)+'" r="10" fill="'+(lit?"#FDE047":"#E2E8F0")+'" stroke="#0B3A8A" stroke-width="2"/>';
+      o+='<text x="272" y="'+(yb-40)+'" text-anchor="middle" font-family="Inter,Arial" font-size="10" fill="#0B3A8A">'+(lit?"allum\u00e9e":"\u00e9teinte")+'</text>';
       o+='<text x="'+W/2+'" y="'+(yb+22)+'" text-anchor="middle" font-family="Inter,Arial" font-size="11" fill="#475569">'
         +'I = '+num(c.I,3)+' A   \u00b7   U aux bornes de R = '+num(c.U,2)+' V</text>';
       o+='<line x1="'+(xL+10)+'" y1="'+(yb-8)+'" x2="'+(xL+44)+'" y2="'+(yb-8)+'" stroke="#0E7490" stroke-width="'+thick.toFixed(1)+'" marker-end="url(#egmes_ar)"/>';
@@ -2597,6 +2599,11 @@ try{
       }else{
         verdict="Branchement correct : voltm\u00e8tre en d\u00e9rivation, amp\u00e8rem\u00e8tre en s\u00e9rie.";
         valI=num(c.I,3)+" A";valU=num(Uvolt,2)+" V";
+      }
+      if(c.inv&&!c.aDer&&!c.vSer){
+        verdict="Branchement correct mais polarit\u00e9s invers\u00e9es : les appareils num\u00e9riques affichent des valeurs n\u00e9gatives ; sur un voltm\u00e8tre \u00e0 aiguille, l\u2019aiguille part \u00e0 gauche et peut \u00eatre ab\u00eem\u00e9e.";
+      }else if(c.inv){
+        verdict=verdict+" Polarit\u00e9s invers\u00e9es en plus : les signes changent.";
       }
       var rows=[
         ["lecture du voltm\u00e8tre", valU],
