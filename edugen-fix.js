@@ -1838,10 +1838,17 @@ function repairDoc(d){
   var c=Object.assign({},d);
   var md=String(d&&d.md||"");
   /* les maths : mêmes réparations que l'affichage, puis conversion Unicode */
+  /* 205 : on ne réécrit pas une formule que KaTeX rend déjà (la réécriture aveugle
+     transformait \frac{n_{\text{exp}}}{n_{\text{max}}} en {nexp}{nmax}). */
   md=md.replace(/\$\$?([^$]*?)\$\$?/g,function(m,inner){
+    var ok=false;
+    try{ok=(typeof katex!=="undefined")&&String(katex.renderToString(inner,{throwOnError:false})).replace(/<[^>]*>/g,"").indexOf("\\")<0}catch(e){ok=false}
+    if(ok)return m;
     var u=null;try{u=latexLite(inner)}catch(e){u=null}
     return (u==null||u==="")?m:u;
   });
+  /* un paquet de dollars dans du texte courant (le modèle en laisse) : on le retire */
+  md=md.replace(/\${2,}/g,"");
   /* reste-t-il une commande hors maths ? on convertit, on ne supprime pas le contenu */
   if(LATEX.test(md)){
     try{md=md.replace(/\\[a-zA-Z]+\s*\{([^{}]*)\}/g,"$1")}catch(e){}
@@ -1990,6 +1997,9 @@ function scan(html,kind){
   for(var i=0;i<texts.length;i++){
     var t=texts[i],m=t.match(LATEX);
     if(m){out.push({k:"latex",s:m[0],t:t.slice(0,70)})}
+    /* 205 : des dollars restés dans du texte courant (le modèle en laisse) */
+    var dd=t.match(/\${2,}/);
+    if(dd){out.push({k:"latex",s:dd[0],t:t.slice(0,70)})}
   }
   var g=noGlyph(texts,fontOf(kind));
   if(g.length)out.push({k:"tofu",s:g.slice(0,4).join(" "),t:("U+"+g[0].charCodeAt(0).toString(16).toUpperCase())});
@@ -2003,10 +2013,17 @@ function msgOf(p){
 }
 function repairDoc(d){
   var c=Object.assign({},d),md=String(d&&d.md||"");
+  /* 205 : on ne réécrit pas une formule que KaTeX rend déjà (la réécriture aveugle
+     transformait \frac{n_{\text{exp}}}{n_{\text{max}}} en {nexp}{nmax}). */
   md=md.replace(/\$\$?([^$]*?)\$\$?/g,function(m,inner){
+    var ok=false;
+    try{ok=(typeof katex!=="undefined")&&String(katex.renderToString(inner,{throwOnError:false})).replace(/<[^>]*>/g,"").indexOf("\\")<0}catch(e){ok=false}
+    if(ok)return m;
     var u=null;try{u=latexLite(inner)}catch(e){u=null}
     return (u==null||u==="")?m:u;
   });
+  /* un paquet de dollars dans du texte courant (le modèle en laisse) : on le retire */
+  md=md.replace(/\${2,}/g,"");
   if(LATEX.test(md)){
     try{md=md.replace(/\\[a-zA-Z]+\s*\{([^{}]*)\}/g,"$1")}catch(e){}
     try{md=md.replace(/\\[a-zA-Z]+\s*/g,"")}catch(e){}
@@ -2980,12 +2997,34 @@ try{
           Lambda:"\u039b",Xi:"\u039e",Pi:"\u03a0",Sigma:"\u03a3",Phi:"\u03a6",Psi:"\u03a8",Omega:"\u03a9"};
   function pre(s){
     var x=String(s==null?"":s);
+    /* \text{...}, \mathrm{...}, \mathit{...} : on garde le contenu */
+    for(var g2=0;g2<8;g2++){
+      var m2=/\\(?:text|mathrm|mathit|mathbf|operatorname)\s*\{([^{}]*)\}/.exec(x);
+      if(!m2)break;
+      x=x.slice(0,m2.index)+m2[1]+x.slice(m2.index+m2[0].length);
+    }
     /* fractions : (a)/(b), imbriquées comprises */
+    /* accolades équilibrées : \frac{n_{\text{exp}}}{n_{\text{max}}} -> nexp / nmax */
+    var cut=function(t,i){
+      if(t.charAt(i)!=="{")return null;
+      var d=0;
+      for(var k=i;k<t.length;k++){
+        if(t.charAt(k)==="{")d++;
+        else if(t.charAt(k)==="}"){d--;if(d===0)return {arg:t.slice(i+1,k),end:k+1}}
+      }
+      return null;
+    };
     var g=0;
-    while(/\\[dt]?frac\s*\{/.test(x)&&g++<10){
-      x=x.replace(/\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g,function(m,a,b){
-        return "("+pre(a.trim())+")/("+pre(b.trim())+")";
-      });
+    while(g++<10){
+      var m=/\\[dt]?frac\s*\{/.exec(x);
+      if(!m)break;
+      var open=m.index+m[0].length-1;
+      var a=cut(x,open);if(!a)break;
+      var j=a.end;while(j<x.length&&/\s/.test(x.charAt(j)))j++;
+      var b=cut(x,j);if(!b)break;
+      var A=pre(a.arg.trim()),B=pre(b.arg.trim());
+      var wrap=function(t){return /[+\-=<>]/.test(t)?"("+t+")":t};
+      x=x.slice(0,m.index)+wrap(A)+" / "+wrap(B)+x.slice(b.end);
     }
     /* lettres grecques que latexLite ignorait */
     x=x.replace(/\\([a-zA-Z]+)(?![a-z])/g,function(m,n){return GR[n]?GR[n]:m});
