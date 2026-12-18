@@ -3983,6 +3983,11 @@ const heads=[];cl.querySelectorAll("h1,h2,h3,h4,.dhead").forEach(e=>heads.push(e
 const r1=[];cl.querySelectorAll("tr").forEach(e=>{if(e.rowIndex==1)r1.push(e.getBoundingClientRect().top-top0)});
 const noCut=[];cl.querySelectorAll("figure,img,.fbox").forEach(e=>{const r=e.getBoundingClientRect();noCut.push([r.top-top0,r.bottom-top0])});
 const cand=tops.filter(t=>t>8&&!heads.some(b=>t-b>-2&&t-b<60)&&!r1.some(x=>Math.abs(x-t)<2)&&!noCut.some(r=>t>r[0]+1&&t<r[1]-1)).sort((a,b)=>a-b);
+/* 205 : un grand tableau qui ne tient pas dans ce qui reste ne pousse plus la page entière :
+   on le coupe entre deux lignes, plutôt que de laisser 60 % de la page blanche. */
+const rowTops=[];cl.querySelectorAll("tr").forEach(e=>rowTops.push(e.getBoundingClientRect().top-top0));
+const tables=[];cl.querySelectorAll("table").forEach(function(t){var r=t.getBoundingClientRect();tables.push([r.top-top0,r.bottom-top0])});
+const headTops=[];cl.querySelectorAll("h1,h2,h3,h4,.dhead").forEach(function(e){headTops.push(e.getBoundingClientRect().top-top0)});
 
 const lines=[];{const wk=document.createTreeWalker(cl,NodeFilter.SHOW_TEXT);let n;while(n=wk.nextNode()){if(!n.nodeValue.trim())continue;const rg=document.createRange();rg.selectNodeContents(n);for(const r of rg.getClientRects()){if(r.height>1){const q=r.height*0.3;lines.push([r.top-top0+q,r.bottom-top0-q,r.top-top0])}}}}
 cl.querySelectorAll("tr,svg,img,.mthd,.mth,.katex").forEach(e=>{const r=e.getBoundingClientRect();lines.push([r.top-top0,r.bottom-top0])});
@@ -4000,6 +4005,10 @@ else{/* aucun point de coupe dans le dernier 55% : on recule jusqu'au dernier po
 const back=cand.filter(t=>t<=lim&&t>pos+40);if(back.length)end=back[back.length-1];
 else{let bt=null;for(const L3 of lines){if(L3[0]<=lim&&L3[0]>pos+40)bt=L3[0]}
 if(bt!==null&&bt>pos+20)end=bt}}}
+if(end<H-1&&end-pos<pageCss*0.55){const rt=rowTops.filter(t=>t>pos+40&&t<=lim);if(rt.length&&rt[rt.length-1]>end)end=rt[rt.length-1]}
+/* 206 : un tableau qui tiendrait entier sur une page ne se coupe pas en deux, et son titre ne reste pas seul */
+const tb=tables.find(function(r){return end>r[0]+1&&end<r[1]-1});
+if(tb&&tb[1]-tb[0]<pageCss*0.92){let cut=tb[0]-2;const ht=headTops.filter(function(t){return t<=cut+1&&cut-t<80});if(ht.length)cut=ht[ht.length-1]-2;if(cut>pos+pageCss*0.15)end=cut}
 if(end<H-1){const e2=fixEnd(end,pos);if(e2>pos+pageCss*0.3)end=e2}
 const nc=noCut.find(r=>end>r[0]+1&&end<r[1]-1);if(nc&&nc[0]-pos>pageCss*0.2)end=nc[0]-1;
 const lg=listG.find(r=>end>r[0]+1&&end<r[1]-1);if(lg&&lg[0]-pos>pageCss*0.1)end=lg[0]-1;
@@ -4697,5 +4706,5 @@ if(!scenes){scenes=vidScenesDet(d);VID.src="det"}
 if(!VID)return;
 VID.scenes=scenes;VID.i=0;vidScene()}
 </script>
-</body>
+<script src="pptxgen.bundle.js"></script><script src="eg-logo.js"></script><script src="edugen-mod.js"></script><script src="edugen-fix.js"></script></body>
 </html>
