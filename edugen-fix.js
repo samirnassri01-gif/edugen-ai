@@ -1779,11 +1779,15 @@ safe(function(){
   if(typeof DOCS==="undefined"||!DOCS.resume||typeof DOCS.resume.p!=="string")return;
   var p=DOCS.resume.p;
   var oldLois="## Lois et formules : TABLEAU à 4 colonnes (Loi ou relation | Grandeurs | Unités SI | Conditions d'application).";
-  var newLois="## Lois et formules : TABLEAU à 4 colonnes (Loi ou relation | Grandeurs | Unités SI | Conditions d'application). EXCEPTION : si les seules relations de la leçon sont des équations chimiques (précipitation, combustion, neutralisation…), la section devient « ## Équations de réaction : » avec un TABLEAU à 2 colonnes (Transformation | Équation bilan), SANS colonne Grandeurs ni Unités — une équation chimique ne s'accompagne d'aucune unité.";
+  var newLois="## Lois et formules : TABLEAU à 4 colonnes (Loi ou relation | Grandeurs | Unités SI | Conditions d'application) ; si les seules relations de la leçon sont des équations chimiques (précipitation, combustion, neutralisation…), la même section s'intitule « ## Équations de réaction : » et son tableau n'a que 2 colonnes (Transformation | Équation bilan), sans colonne Grandeurs ni Unités — une équation chimique ne s'accompagne d'aucune unité.";
   if(p.indexOf(oldLois)>=0)p=p.replace(oldLois,newLois);
   var oldFmt="- Mets en **gras** chaque grandeur, nom de loi, valeur numérique clé et mot important, partout dans le document.";
-  var newFmt=oldFmt+"\n- Exactitude : un précipité est un solide insoluble (ne l'écris pas « microscopique ») ; un réactif est l'espèce ajoutée qui provoque la réaction.";
+  var newFmt=oldFmt+"\n- Exactitude : un réactif est l'espèce ajoutée qui provoque la réaction.";
   if(p.indexOf(oldFmt)>=0)p=p.replace(oldFmt,newFmt);
+  /* la règle du précipité appartient à la section Définitions, pas à la mise en forme */
+  var oldDef="## Définitions essentielles : TABLEAU à 2 colonnes (Terme | Définition courte), le terme en **gras**.";
+  var newDef=oldDef+" Un précipité est un solide insoluble : écris-le ainsi, jamais « microscopique ».";
+  if(p.indexOf(oldDef)>=0)p=p.replace(oldDef,newDef);
   DOCS.resume.p=p;
 });
 })();
@@ -2989,5 +2993,130 @@ try{
   }
   window.__egFrac=function(s){try{return pre(s)}catch(e){return String(s||"")}};
   latexLite=function(s){return _ll(pre(s))};
+}catch(e){}
+})();
+
+/* ================= 205 : les titres restent des titres =================
+   Constat sur un vrai résumé de chimie : le modèle recopiait la consigne entière
+   comme titre de section (« ## L'essentiel en 5 lignes : exactement 5 puces… »),
+   laissait des sous-titres vides, et écrivait \ce{…} que KaTeX ne sait pas rendre.
+   On sépare donc chaque titre de sa consigne : titre court sur la ligne ##, consigne
+   sur la ligne suivante. Plus deux règles de fond dans la mise en forme. */
+(function(){
+"use strict";
+try{
+  if(typeof DOCS==="undefined"||!DOCS)return;
+  var split=function(p){
+    var out=[],lines=String(p).split("\n");
+    for(var i=0;i<lines.length;i++){
+      var l=lines[i],m=l.match(/^(#{2,3})\s+(.+?)\s+:\s+(.{30,})$/);
+      if(m){out.push(m[1]+" "+m[2]);out.push("Consigne : "+m[3])}
+      else out.push(l);
+    }
+    return out.join("\n");
+  };
+  var keys=Object.keys(DOCS),changed=[];
+  for(var k=0;k<keys.length;k++){
+    var e=DOCS[keys[k]];
+    if(!e||typeof e.p!=="string")continue;
+    var q=split(e.p);
+    if(q!==e.p){e.p=q;changed.push(keys[k])}
+  }
+  window.__egHdr205=changed;
+  /* deux règles de fond, ajoutées à la mise en forme du résumé */
+  var R1="- Aucun titre vide : chaque titre ## ou ### est suivi immédiatement de son contenu ; ne laisse jamais un sous-titre sans texte.";
+  var R2="- Équations chimiques : écris-les avec \\ce{…}, que l'app sait rendre, par exemple \\ce{2H2 + O2 -> 2H2O} ou \\ce{H3O+}.";
+  var add=function(key){
+    var e=DOCS[key];if(!e||typeof e.p!=="string")return;
+    var p=e.p;
+    if(p.indexOf("Aucun titre vide")<0){
+      if(p.indexOf("Mise en forme OBLIGATOIRE :")>=0)p=p.replace("Mise en forme OBLIGATOIRE :","Mise en forme OBLIGATOIRE :\n"+R1);
+      else p=p+"\n"+R1;
+    }
+    if(p.indexOf("mhchem")<0){
+      if(p.indexOf("Mise en forme OBLIGATOIRE :")>=0)p=p.replace("Mise en forme OBLIGATOIRE :","Mise en forme OBLIGATOIRE :\n"+R2);
+      else p=p+"\n"+R2;
+    }
+    e.p=p;
+  };
+  add("resume");add("resfig");add("fiche");add("exos");add("serie");add("eval");add("tp");add("compare");add("organi");
+}catch(e){}
+})();
+
+/* ================= 205b : mhchem déjà présent dans l'app, et une panne se dit =================
+   1) katex/contrib/mhchem.min.js est déjà livré dans l'APK (copié avec node_modules/katex/dist) :
+      il n'a jamais été chargé, donc \ce{…} s'imprimait en rouge. On le charge au démarrage,
+      sans ajouter un octet au paquet.
+   2) Quand Google répond 503 (saturé), l'app disait « Terminé » et ne produisait rien.
+      On garde l'erreur, et le mot « Terminé » devient une phrase qui dit la cause. */
+(function(){
+"use strict";
+try{
+  /* 1. mhchem, après KaTeX */
+  var loadMh=function(){
+    try{
+      if(!window.katex)return false;
+      if(document.getElementById("eg-mhchem"))return true;
+      var s=document.createElement("script");
+      s.id="eg-mhchem";s.async=true;s.src="katex/contrib/mhchem.min.js";
+      s.onload=function(){window.__egMhchem=true};
+      (document.head||document.documentElement).appendChild(s);
+      return true;
+    }catch(e){return false}
+  };
+  if(!loadMh()){
+    if(document.readyState==="complete")loadMh();
+    else window.addEventListener("load",loadMh);
+  }
+  /* 2. une panne ne s'habille pas en « Terminé » */
+  var _callAI=(typeof callAI==="function")?callAI:null;
+  if(_callAI){
+    callAI=async function(){
+      try{var r=await _callAI.apply(this,arguments);return r}
+      catch(e){window.__egLastErr=e;throw e}
+    };
+  }
+  var _gen=(typeof ui_gen==="function")?ui_gen:null;
+  if(_gen){
+    ui_gen=async function(){
+      var n0=(typeof DB!=="undefined"&&DB)?DB.length:0;
+      window.__egLastErr=null;
+      var r=await _gen.apply(this,arguments);
+      var n1=(typeof DB!=="undefined"&&DB)?DB.length:0;
+      window.__egGenEmpty=(n1<=n0);
+      return r;
+    };
+  }
+  var _toast=(typeof toast==="function")?toast:null;
+  if(_toast){
+    toast=function(m){
+      var s=String(m==null?"":m);
+      if(window.__egGenEmpty&&/Termin/i.test(s)){
+        window.__egGenEmpty=false;
+        var e=window.__egLastErr,txt=String((e&&(e.message||e))||"");
+        var sat=/503|UNAVAILABLE|satur|overload|high demand|quota|429/i.test(txt);
+        var msg=sat?"Google est saturé en ce moment : aucun document n'a été créé. Réessayez dans une minute."
+                    :"Aucun document n'a été créé. Vérifiez la clé API et la connexion, puis réessayez.";
+        return _toast.call(this,msg);
+      }
+      return _toast.apply(this,arguments);
+    };
+  }
+}catch(e){}
+})();
+
+/* 205c : la branche chimie passe en tête de la consigne « Lois et formules »
+   (avec le titre séparé, le modèle suivait le titre et gardait les 4 colonnes). */
+(function(){
+"use strict";
+try{
+  if(typeof DOCS==="undefined"||!DOCS)return;
+  var keys=Object.keys(DOCS);
+  for(var i=0;i<keys.length;i++){
+    var e=DOCS[keys[i]];
+    if(!e||typeof e.p!=="string")continue;
+    e.p=e.p.replace(/^Consigne : TABLEAU à 4 colonnes \(Loi ou relation \| Grandeurs \| Unités SI \| Conditions d'application\) ; si les seules relations de la leçon sont des équations chimiques \(précipitation, combustion, neutralisation…\), la même section s'intitule « ## Équations de réaction : » et son tableau n'a que 2 colonnes \(Transformation \| Équation bilan\), sans colonne Grandeurs ni Unités — une équation chimique ne s'accompagne d'aucune unité\.$/m,
+      "Consigne : si les seules relations de la leçon sont des équations chimiques (précipitation, combustion, neutralisation, estérification, hydrolyse…), ce titre devient « ## Équations de réaction » et le tableau n'a que 2 colonnes (Transformation | Équation bilan), sans colonne Grandeurs ni Unités — une équation chimique ne s'accompagne d'aucune unité ; sinon TABLEAU à 4 colonnes (Loi ou relation | Grandeurs | Unités SI | Conditions d'application).");
+  }
 }catch(e){}
 })();
