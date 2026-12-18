@@ -3363,3 +3363,195 @@ try{
   reg.list[idx]={key:meta.key,fr:meta.fr,ar:meta.ar,fam:meta.fam,build:oscSim};
 }catch(e){}
 })();
+
+/* ================= 209 : RLC série, oscillations amorties =================
+   Le condensateur chargé se décharge dans L et R. Selon R, le régime change :
+   pseudo-périodique (R < Rc), critique (R = Rc), apériodique (R > Rc), avec Rc = 2·√(L/C).
+   Tout est calculé à chaque image à partir de L, C, R, E :
+     α = R/(2L) ; ω0 = 1/√(LC) ; si α < ω0 : ω = √(ω0²-α²), u(t) = E·e^(-αt)·cos(ωt)
+     pseudo-période T = 2π/ω ; décrément logarithmique δ = α·T ; rapport de deux sommets = e^(-δ)
+   Ce que l'élève lit sur l'écran et ne peut pas lire dans un livre : T, δ, et le passage d'un
+   régime à l'autre quand il tourne R. */
+(function(){
+"use strict";
+try{
+  var reg=window.__egSims;if(!reg||!reg.list)return;
+  var idx=-1;
+  for(var i=0;i<reg.list.length;i++){var kk=reg.list[i]&&reg.list[i].key;if(kk==="rlc"){idx=i;break}}
+  if(idx<0)return;
+  var meta=reg.list[idx];
+  function num(v,d){return (Math.round(v*Math.pow(10,d))/Math.pow(10,d)).toFixed(d).replace(".",",")}
+  function el(tag,attrs){var e=document.createElement(tag);if(attrs)for(var k in attrs){if(k==="class")e.className=attrs[k];else e.setAttribute(k,attrs[k])}return e}
+
+  function rlcSim(root){
+    var p={L:100,C:10,R:20,E:6,sw:20};     /* mH, µF, Ω, V, ms affichés */
+    var playing=false,t=0,cur=0.3,aid=false,raf=0,last=0,Ln=0;
+    root.innerHTML="";
+    var head=el("div",{class:"card",style:"margin:0 0 10px"});
+    head.innerHTML='<div class="cardh">Circuit RLC série — oscillations amorties</div>'
+      +'<p class="mu" style="margin:6px 0 0">Le condensateur est chargé puis on ferme l\u2019interrupteur : '
+      +'la tension oscille et s\u2019amortit. Plus R est grand, plus l\u2019amortissement est fort ; '
+      +'au-delà de R<sub>c</sub> = 2\u00b7\u221a(L/C) il n\u2019y a plus d\u2019oscillation du tout.</p>';
+    root.appendChild(head);
+    var figCard=el("div",{class:"card",style:"margin:0 0 10px;padding:8px"});
+    var fig=el("div",{id:"egrlc_fig"});figCard.appendChild(fig);root.appendChild(figCard);
+    var bar=el("div",{class:"card",style:"margin:0 0 10px;padding:8px"});
+    bar.innerHTML='<div style="display:flex;gap:6px;flex-wrap:wrap">'
+      +'<button class="btn sm" id="egrlc_play">\u25b6 Balayer</button>'
+      +'<button class="btn sec sm" id="egrlc_aid">Aide T et \u03b4</button>'
+      +'</div>';
+    root.appendChild(bar);
+    var ctl=el("div",{class:"card",style:"margin:0 0 10px"});
+    ctl.innerHTML='<div class="cardh">R\u00e9glages</div><div id="egrlc_ctl"></div>';
+    root.appendChild(ctl);
+    var rd=el("div",{class:"card",style:"margin:0"});
+    rd.innerHTML='<div class="cardh">Lecture</div><div id="egrlc_rd"></div>';
+    root.appendChild(rd);
+
+    var S=[{k:"L",fr:"Inductance L",min:10,max:500,step:10,u:"mH"},
+           {k:"C",fr:"Capacit\u00e9 C",min:1,max:100,step:1,u:"\u00b5F"},
+           {k:"R",fr:"R\u00e9sistance R",min:0,max:400,step:5,u:"\u03a9"},
+           {k:"E",fr:"Tension initiale E",min:2,max:12,step:0.5,u:"V"},
+           {k:"sw",fr:"Dur\u00e9e affich\u00e9e",min:2,max:60,step:1,u:"ms"}];
+    var box=ctl.querySelector("#egrlc_ctl");
+    S.forEach(function(s){
+      var row=el("div",{style:"margin:10px 0"});
+      row.innerHTML='<div style="display:flex;justify-content:space-between"><span>'+s.fr+'</span><b id="egrlc_v_'+s.k+'"></b></div>';
+      var inp=el("input",{type:"range",min:s.min,max:s.max,step:s.step,value:p[s.k],"data-k":s.k,style:"width:100%"});
+      inp.addEventListener("input",function(){p[s.k]=parseFloat(inp.value);draw()});
+      row.appendChild(inp);box.appendChild(row);
+    });
+    var curRow=el("div",{style:"margin:10px 0"});
+    curRow.innerHTML='<div style="display:flex;justify-content:space-between"><span>Curseur de temps</span><b id="egrlc_v_cur"></b></div>';
+    var curInp=el("input",{type:"range",min:0,max:1000,step:1,value:300,style:"width:100%"});
+    curInp.addEventListener("input",function(){cur=parseFloat(curInp.value)/1000;draw()});
+    curRow.appendChild(curInp);box.appendChild(curRow);
+
+    var W=360,H=250,PADL=36,PADB=26,PADT=8,PADR=8;
+    var GW=W-PADL-PADR,GH=H-PADB-PADT,DIVX=10,DIVY=8;
+    function phys(){
+      var L=p.L/1000,C=p.C/1e6,R=p.R;
+      var a=R/(2*L), w0=1/Math.sqrt(L*C), rc=2*Math.sqrt(L/C);
+      var out={a:a,w0:w0,rc:rc,mode:"pseudo"};
+      if(a<w0*0.999){out.w=Math.sqrt(w0*w0-a*a);out.T=2*Math.PI/out.w;out.d=a*out.T}
+      else if(a>w0*1.001){out.b=Math.sqrt(a*a-w0*w0);out.mode="aperio"}
+      else{out.mode="critique"}
+      return out;
+    }
+    function uAt(tt,ph){
+      var E=p.E,s=tt/1000;                  /* le temps est en ms, les formules en s */
+      if(ph.mode==="pseudo")return E*Math.exp(-ph.a*s)*Math.cos(ph.w*s);
+      if(ph.mode==="critique")return E*Math.exp(-ph.a*s)*(1+ph.a*s);
+      return E*Math.exp(-ph.a*s)*(Math.cosh(ph.b*s)+(ph.a/ph.b)*Math.sinh(ph.b*s));
+    }
+    function win(){return p.sw}
+    function xOf(tt){return PADL+GW*(tt/win())}
+    function yOf(v){return PADT+GH/2-GH/2*(v/p.E)}
+    function draw(){
+      S.forEach(function(s){var l=box.querySelector("#egrlc_v_"+s.k);if(l)l.textContent=num(p[s.k],s.step<1?1:0)+" "+s.u});
+      var cl=box.querySelector("#egrlc_v_cur");if(cl)cl.textContent=num(cur*win(),1)+" ms";
+      var ph=phys(),Wm=win();
+      var o='<svg id="egrlc_svg" viewBox="0 0 '+W+' '+H+'" width="100%" style="max-width:440px;display:block;margin:0 auto;touch-action:manipulation">';
+      o+='<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="#0B1220"/>';
+      for(var i=0;i<=DIVX;i++){var x=PADL+GW*i/DIVX;
+        o+='<line x1="'+x.toFixed(1)+'" y1="'+PADT+'" x2="'+x.toFixed(1)+'" y2="'+(PADT+GH)+'" stroke="#1E3A5F" stroke-width="'+(i%5===0?1.1:0.6)+'"/>';}
+      for(var j=0;j<=DIVY;j++){var y=PADT+GH*j/DIVY;
+        o+='<line x1="'+PADL+'" y1="'+y.toFixed(1)+'" x2="'+(PADL+GW)+'" y2="'+y.toFixed(1)+'" stroke="#1E3A5F" stroke-width="'+(j%4===0?1.1:0.6)+'"/>';}
+      o+='<text x="'+(PADL-6)+'" y="'+(PADT+10)+'" text-anchor="end" font-family="Inter,Arial" font-size="9" fill="#94A3B8">'+num(p.E,1)+' V</text>';
+      o+='<text x="'+(PADL-6)+'" y="'+(PADT+GH/2+3)+'" text-anchor="end" font-family="Inter,Arial" font-size="9" fill="#94A3B8">0</text>';
+      o+='<text x="'+(PADL-6)+'" y="'+(PADT+GH)+'" text-anchor="end" font-family="Inter,Arial" font-size="9" fill="#94A3B8">-'+num(p.E,1)+' V</text>';
+      o+='<text x="'+(PADL+GW)+'" y="'+(H-8)+'" text-anchor="end" font-family="Inter,Arial" font-size="9" fill="#94A3B8">'+num(Wm,0)+' ms</text>';
+      /* enveloppe et repères T / δ seulement avec l'aide */
+      if(aid&&ph.mode==="pseudo"){
+        for(var sgn=-1;sgn<=1;sgn+=2){
+          o+='<path d="'+envPath(ph,Wm,sgn)+'" fill="none" stroke="#F59E0B" stroke-width="1" stroke-dasharray="3 3" stroke-opacity="0.9"/>';
+        }
+        if(ph.T<Wm){
+          var x1=xOf(0),x2=xOf(ph.T);
+          o+='<line x1="'+x1.toFixed(1)+'" y1="'+(PADT+GH/2)+'" x2="'+x2.toFixed(1)+'" y2="'+(PADT+GH/2)+'" stroke="#38BDF8" stroke-width="1.2"/>';
+          o+='<text x="'+(x2+5).toFixed(1)+'" y="'+(PADT+GH/2-5)+'" text-anchor="start" font-family="Inter,Arial" font-size="9" fill="#38BDF8">T = '+num(ph.T*1000,2)+' ms</text>';
+        }
+      }
+      o+='<path id="egrlc_tr" d="'+curvePath(ph,Wm)+'" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linejoin="round"/>';
+      var xc=xOf(cur*Wm),yc=yOf(Math.max(-p.E,Math.min(p.E,uAt(cur*Wm,ph))));
+      o+='<line x1="'+xc.toFixed(1)+'" y1="'+PADT+'" x2="'+xc.toFixed(1)+'" y2="'+(PADT+GH)+'" stroke="#E2E8F0" stroke-width="1"/>';
+      o+='<circle id="egrlc_curd" cx="'+xc.toFixed(1)+'" cy="'+yc.toFixed(1)+'" r="3.2" fill="#E2E8F0"/>';
+      o+='<circle id="egrlc_dot" cx="'+xOf(0).toFixed(1)+'" cy="'+yOf(uAt(0,ph)).toFixed(1)+'" r="3.6" fill="#FDE047"/>';
+      o+='</svg>';
+      fig.innerHTML=o;
+      var tr=fig.querySelector("#egrlc_tr");
+      if(tr){try{Ln=tr.getTotalLength()}catch(e){Ln=0}}
+      fig.querySelector("#egrlc_svg").addEventListener("click",function(ev){
+        try{var r=this.getBoundingClientRect();var x=(ev.clientX-r.left)*(W/r.width);
+          var tt=(x-PADL)/GW;tt=Math.max(0,Math.min(1,tt));cur=tt;curInp.value=Math.round(tt*1000);draw()}catch(e){}
+      });
+      readouts(ph);
+      paint(ph);
+    }
+    function curvePath(ph,Wm){
+      var n=240,d="",first=true;
+      for(var i=0;i<=n;i++){
+        var tt=Wm*i/n,v=Math.max(-p.E,Math.min(p.E,uAt(tt,ph)));
+        d+=(first?"M":"L")+xOf(tt).toFixed(1)+" "+yOf(v).toFixed(1);first=false;
+      }
+      return d;
+    }
+    function envPath(ph,Wm,sgn){
+      var n=120,d="",first=true;
+      for(var i=0;i<=n;i++){
+        var tt=Wm*i/n,v=sgn*p.E*Math.exp(-ph.a*tt/1000);
+        d+=(first?"M":"L")+xOf(tt).toFixed(1)+" "+yOf(v).toFixed(1);first=false;
+      }
+      return d;
+    }
+    function paint(ph){
+      var tr=fig.querySelector("#egrlc_tr"),dot=fig.querySelector("#egrlc_dot");
+      if(tr&&Ln){tr.style.strokeDasharray=Ln;tr.style.strokeDashoffset=playing?Ln*(1-t):0}
+      if(dot){var tt=t*win();dot.setAttribute("cx",xOf(tt).toFixed(1));dot.setAttribute("cy",yOf(Math.max(-p.E,Math.min(p.E,uAt(tt,ph)))).toFixed(1))}
+    }
+    function readouts(ph){
+      var Wm=win(),tc=cur*Wm,uc=uAt(tc,ph);
+      var rows=[
+        ["r\u00e9gime",ph.mode==="pseudo"?"pseudo-p\u00e9riodique":(ph.mode==="critique"?"critique":"ap\u00e9riodique")],
+        ["\u03c9\u2080 = 1/\u221a(LC)",num(ph.w0,0)+" rad/s"],
+        ["\u03b1 = R/(2L)",num(ph.a,0)+" s\u207b\u00b9"],
+        ["R\u1d04 = 2\u00b7\u221a(L/C)",num(ph.rc,0)+" \u03a9"],
+        ["tension au curseur u(t)",num(uc,2)+" V"]
+      ];
+      if(ph.mode==="pseudo"){
+        rows.splice(3,0,["pseudo-p\u00e9riode T",num(ph.T*1000,2)+" ms"]);
+        rows.splice(4,0,["d\u00e9cr\u00e9ment \u03b4 = \u03b1T",num(ph.d,3)]);
+        rows.push(["rapport de deux sommets e^(-\u03b4)",num(Math.exp(-ph.d),3)]);
+      }
+      var out=rows.map(function(r){
+        return '<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #E2E8F0;gap:8px">'
+          +'<span class="mu">'+r[0]+'</span><b style="text-align:right">'+r[1]+'</b></div>';
+      }).join("");
+      if(ph.mode!=="pseudo")out+='<div class="mu" style="padding-top:6px">Plus d\u2019oscillation : la tension revient \u00e0 z\u00e9ro sans d\u00e9passer. Baisse R pour retrouver les oscillations.</div>';
+      rd.querySelector("#egrlc_rd").innerHTML=out;
+    }
+    function loop(ts){
+      if(!playing)return;
+      if(!last)last=ts;
+      var dt=(ts-last)/1000;last=ts;
+      var pace=Math.max(1.5,Math.min(6,win()/8));
+      t+=dt/pace;
+      if(t>1)t=0;
+      paint(phys());
+      raf=requestAnimationFrame(loop);
+    }
+    bar.querySelector("#egrlc_play").addEventListener("click",function(){
+      playing=!playing;
+      this.innerHTML=playing?"\u23f8 Pause":"\u25b6 Balayer";
+      this.className="btn sm"+(playing?"":" sec");
+      if(playing){last=0;raf=requestAnimationFrame(loop)}else{cancelAnimationFrame(raf);draw()}
+    });
+    bar.querySelector("#egrlc_aid").addEventListener("click",function(){
+      aid=!aid;this.className="btn sm"+(aid?"":" sec");draw();
+    });
+    draw();
+  }
+  /* le titre de la tuile suit ce que la simulation montre maintenant */
+  reg.list[idx]={key:meta.key,fr:"Circuit RLC s\u00e9rie \u2014 oscillations amorties",ar:meta.ar,fam:"\u00c9lectricit\u00e9 \u00b7 2\u1d49\u1d50\u1d49 Bac",build:rlcSim};
+}catch(e){}
+})();
