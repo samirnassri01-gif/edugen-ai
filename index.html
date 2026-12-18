@@ -3670,6 +3670,7 @@ const figs=new Set();items.forEach(it=>esFigs(it.body).forEach(f=>figs.add(f)));
 items.forEach(it=>{const fdm={};
 const add=id=>{if(fdm[id])return;const img=HWRFIGS[id],svg=HWRFIGS[id+":svg"],alt=HWRFIGS[id+":alt"];const e={};if(svg)e.svg=svg;if(img&&img.length<=560000)e.img=img;if(alt)e.alt=String(alt).slice(0,120);if(!e.svg&&!e.img)return;fdm[id]=e};
 String(it.body||"").replace(/\[FIGIMG:([\w-]+)\]/g,(m,id)=>{add(id);return m});
+esFigs(it.body).forEach(add);
 if(it.video)(it.video.scenes||[]).forEach(sc=>{(sc.lines||[]).forEach(li=>String(li).replace(/\[FIGIMG:([\w-]+)\]/g,(m,id)=>{add(id);return m}))});
 if(Object.keys(fdm).length)it.figures=fdm;
 const tot=()=>String(it.body||"").length+JSON.stringify(it.video||0).length+JSON.stringify(it.figures||0).length;
@@ -4706,5 +4707,5 @@ if(!scenes){scenes=vidScenesDet(d);VID.src="det"}
 if(!VID)return;
 VID.scenes=scenes;VID.i=0;vidScene()}
 </script>
-</body>
+<script src="pptxgen.bundle.js"></script><script src="eg-logo.js"></script><script src="edugen-mod.js"></script><script src="edugen-fix.js"></script></body>
 </html>
