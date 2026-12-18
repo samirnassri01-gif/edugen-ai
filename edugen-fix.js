@@ -2944,7 +2944,7 @@ try{
   function num(v,d){return (Math.round(v*Math.pow(10,d))/Math.pow(10,d)).toFixed(d).replace(".",",")}
   function h(tag,attrs,html){var e=document.createElement(tag);if(attrs)for(var k in attrs){if(k==="class")e.className=attrs[k];else e.setAttribute(k,attrs[k])}if(html!=null)e.innerHTML=html;return e}
   function ondeSim(root){
-    var p={lam:4,a:4};    /* cm */
+    var p={lam:4,a:4,play:false,t:0};    /* cm ; t = phase de l'animation */
     root.innerHTML="";
     var head=h("div",{class:"card",style:"margin:0 0 10px"});
     head.innerHTML='<div class="cardh">Diffraction d\u2019une onde m\u00e9canique</div>'
@@ -2969,6 +2969,30 @@ try{
       inp.addEventListener("input",function(){p[s.k]=parseFloat(inp.value);draw()});
       row.appendChild(inp);box.appendChild(row);
     });
+    /* marche / pause : l'onde avance, les fronts se propagent */
+    var animRow=h("div",{style:"display:flex;gap:8px;align-items:center;margin:12px 0 2px"});
+    var btnPlay=h("button",{class:"btn sm sec",id:"egond_play"},"\u25b6 Marche");
+    var btnReset=h("button",{class:"btn sm sec",id:"egond_reset"},"\u21ba D\u00e9part");
+    animRow.appendChild(btnPlay);animRow.appendChild(btnReset);box.appendChild(animRow);
+    var lastT=0;
+    function loop(){
+      if(!p.play)return;
+      if(!fig.isConnected){p.play=false;return;}
+      var now=Date.now();
+      if(now-lastT>50){lastT=now;p.t=(p.t+0.45)%Math.max(p.lam,0.5);draw();}
+      requestAnimationFrame(loop);
+    }
+    btnPlay.addEventListener("click",function(){
+      p.play=!p.play;
+      btnPlay.textContent=p.play?"\u23f8 Pause":"\u25b6 Marche";
+      btnPlay.className="btn sm"+(p.play?"":" sec");
+      if(p.play)loop();
+    });
+    btnReset.addEventListener("click",function(){
+      p.play=false;p.t=0;
+      btnPlay.textContent="\u25b6 Marche";btnPlay.className="btn sm sec";
+      draw();
+    });
     function draw(){
       S.forEach(function(s){
         var lab=box.querySelector("#egond_v_"+s.k);
@@ -2980,7 +3004,8 @@ try{
       var o='<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="max-width:440px;display:block;margin:0 auto">';
       o+='<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="#EFF6FF"/>';
       /* ondes planes incidentes */
-      for(var x=xB-8;x>4;x-=lam){
+      var ph=(p.t*SC)%lam;
+      for(var x=xB-8-ph;x>4;x-=lam){
         o+='<line x1="'+x.toFixed(1)+'" y1="10" x2="'+x.toFixed(1)+'" y2="'+(H-10)+'" stroke="#1D4ED8" stroke-width="1.6" stroke-opacity="0.55"/>';
       }
       /* barriere avec ouverture */
@@ -2991,7 +3016,7 @@ try{
       var N=7;
       for(var k=0;k<N;k++){
         var sy=cy-half+(aw*k/(N-1||1));
-        for(var r=lam;r<300;r+=lam){
+        for(var r=(ph||lam);r<300;r+=lam){
           if(xB+7+r>W+40)continue;
           o+='<circle cx="'+(xB+7)+'" cy="'+sy.toFixed(1)+'" r="'+r.toFixed(1)+'" fill="none" stroke="#1D4ED8" stroke-width="1" stroke-opacity="0.30"/>';
         }
