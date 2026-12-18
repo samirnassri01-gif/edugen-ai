@@ -2800,7 +2800,7 @@ try{
   }
   var GLASS={crown:{fr:"crown (verre \u00e0 lunettes)",A:1.5046,B:4200},flint:{fr:"flint (verre lourd)",A:1.6126,B:5900}};
   function dispSim(root){
-    var p={glass:"crown",ang:60};
+    var p={glass:"crown",ang:60,sel:550};
     root.innerHTML="";
     var head=h("div",{class:"card",style:"margin:0 0 10px"});
     head.innerHTML='<div class="cardh">Dispersion de la lumi\u00e8re par un prisme</div>'
@@ -2829,7 +2829,8 @@ try{
       row.appendChild(btn);
     });
     wrap.appendChild(row);box.appendChild(wrap);
-    var S=[{k:"ang",fr:"Angle du prisme A",min:30,max:70,step:1,unit:"\u00b0"}];
+    var S=[{k:"ang",fr:"Angle du prisme A",min:30,max:70,step:1,unit:"\u00b0"},
+           {k:"sel",fr:"Longueur d'onde choisie \u03bb",min:400,max:700,step:5,unit:"nm"}];
     S.forEach(function(s){
       var r2=h("div",{style:"margin:10px 0"});
       r2.innerHTML='<div style="display:flex;justify-content:space-between"><span>'+s.fr+'</span><b id="egdis_v_'+s.k+'"></b></div>';
@@ -2849,7 +2850,7 @@ try{
         var lab=box.querySelector("#egdis_v_"+s.k);
         if(lab)lab.textContent=num(p[s.k],0)+" "+s.unit;
       });
-      var W=360,H=300;
+      var W=360,H=468;
       var o='<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="max-width:440px;display:block;margin:0 auto">';
       /* prisme : triangle équilatéral adapté à l'angle */
       var cx=150,cy=140,side=96;
@@ -2876,7 +2877,30 @@ try{
         o+='<line x1="'+sx.toFixed(1)+'" y1="'+sy.toFixed(1)+'" x2="'+ex.toFixed(1)+'" y2="'+ey.toFixed(1)+'" stroke="'+lam2rgb(lam)+'" stroke-width="2.4" stroke-opacity="0.95"/>';
       }
       o+='<text x="'+(sx+18)+'" y="'+(sy+len*0.62)+'" font-family="Inter,Arial" font-size="9" fill="#64748B">écart exagéré ×8</text>';
-      o+='<text x="'+(W-10)+'" y="'+(H-12)+'" text-anchor="end" font-family="Inter,Arial" font-size="9" fill="#94A3B8">sch\u00e9ma non \u00e0 l\u2019\u00e9chelle</text>';
+      o+='<text x="'+(W-10)+'" y="308" text-anchor="end" font-family="Inter,Arial" font-size="9" fill="#94A3B8">sch\u00e9ma non \u00e0 l\u2019\u00e9chelle</text>';
+      /* --- courbe n(lambda) : l'indice depend de la couleur --- */
+      var gx=44,gy=340,gw=286,gh=88;
+      var nA=nOf(400),nB=nOf(700);
+      var nmin=Math.min(nA,nB)-0.004, nmax=Math.max(nA,nB)+0.004;
+      function px(l){return gx+gw*(l-400)/300}
+      function py(n){return gy+gh-gh*(n-nmin)/(nmax-nmin)}
+      o+='<text x="'+gx+'" y="'+(gy-10)+'" font-family="Inter,Arial" font-size="10" font-weight="700" fill="#0B3A8A">indice n du verre selon la longueur d\'onde</text>';
+      o+='<rect x="'+gx+'" y="'+gy+'" width="'+gw+'" height="'+gh+'" fill="#FFFFFF" stroke="#CBD5E1"/>';
+      var cpts=[];
+      for(var l=400;l<=700;l+=5)cpts.push(px(l).toFixed(1)+","+py(nOf(l)).toFixed(1));
+      o+='<polyline points="'+cpts.join(" ")+'" fill="none" stroke="#0E7490" stroke-width="2.2"/>';
+      [400,550,700].forEach(function(l){
+        o+='<text x="'+px(l).toFixed(1)+'" y="'+(gy+gh+13)+'" text-anchor="middle" font-family="Inter,Arial" font-size="9" fill="#475569">'+l+'</text>';
+        o+='<line x1="'+px(l).toFixed(1)+'" y1="'+(gy+gh)+'" x2="'+px(l).toFixed(1)+'" y2="'+(gy+gh+3)+'" stroke="#475569"/>';
+      });
+      o+='<text x="'+(gx+gw)+'" y="'+(gy+gh+27)+'" text-anchor="end" font-family="Inter,Arial" font-size="9" fill="#64748B">\u03bb (nm)</text>';
+      o+='<text x="'+(gx-6)+'" y="'+(gy+9)+'" text-anchor="end" font-family="Inter,Arial" font-size="9" fill="#475569">'+num(nmax,3)+'</text>';
+      o+='<text x="'+(gx-6)+'" y="'+(gy+gh)+'" text-anchor="end" font-family="Inter,Arial" font-size="9" fill="#475569">'+num(nmin,3)+'</text>';
+
+      var xs=px(p.sel), ys=py(nOf(p.sel));
+      o+='<line x1="'+xs.toFixed(1)+'" y1="'+gy+'" x2="'+xs.toFixed(1)+'" y2="'+(gy+gh)+'" stroke="#F59E0B" stroke-width="1.6" stroke-dasharray="3 3"/>';
+      o+='<circle cx="'+xs.toFixed(1)+'" cy="'+ys.toFixed(1)+'" r="4.5" fill="'+lam2rgb(p.sel)+'" stroke="#111827" stroke-width="1.4"/>';
+      o+='<text x="'+(xs+7).toFixed(1)+'" y="'+(ys-7).toFixed(1)+'" font-family="Inter,Arial" font-size="10" font-weight="700" fill="#B45309">n = '+num(nOf(p.sel),4)+'</text>';
       o+='</svg>';
       fig.innerHTML=o;
       var d400=dev(400),d700=dev(700);
@@ -2887,6 +2911,9 @@ try{
         ["d\u00e9viation du violet D(400)", d400==null?"r\u00e9flexion totale":num(d400,2)+" \u00b0"],
         ["d\u00e9viation du rouge D(700)", d700==null?"r\u00e9flexion totale":num(d700,2)+" \u00b0"],
         ["\u00e9talement angulaire \u0394D", (d400==null||d700==null)?"\u2014":num(d400-d700,2)+" \u00b0"],
+        ["longueur d'onde choisie \u03bb", num(p.sel,0)+" nm"],
+        ["indice n \u00e0 cette longueur d'onde", num(nOf(p.sel),4)],
+        ["d\u00e9viation D \u00e0 cette longueur d'onde", dev(p.sel)==null?"r\u00e9flexion totale":num(dev(p.sel),2)+" \u00b0"],
         ["angle du prisme A", num(p.ang,0)+" \u00b0"]
       ];
       rd.querySelector("#egdis_rd").innerHTML=rows.map(function(r){
