@@ -791,6 +791,78 @@ VERSION ADAPTÉE : après l'examen normal, écris sur une ligne seule ===ADAPTE=
 Une seule proposition est exacte ; les deux autres sont des erreurs typiques (confusion cation/anion, signe, formule fausse).`}};
 const DN=(k,dl)=>dl=="ar"?DOCS[k].na:DOCS[k].n;
 /* ===== EduSmart export contract (EduSmart app data.js — exact chapter names) ===== */
+const CHAPTERS_3AC = [
+ ["01","Chimie","Quelques matériaux au quotidien"],
+ ["02","Chimie","Les atomes et les ions"],
+ ["03","Chimie","Oxydation des métaux dans l’air"],
+ ["04","Chimie","Combustion des matériaux organiques dans l’air"],
+ ["05","Chimie","Les solutions acides et basiques"],
+ ["06","Chimie","Tests de reconnaissance de quelques ions"],
+ ["07","Chimie","Réactions de quelques métaux avec les solutions acides et basiques"],
+ ["08","Chimie","Danger de quelques matériaux utilisés dans la vie quotidienne sur la santé et l’environnement"],
+ ["09","Physique","Le mouvement et le repos"],
+ ["10","Physique","La vitesse moyenne"],
+ ["11","Physique","Les actions mécaniques"],
+ ["12","Physique","Les forces"],
+ ["13","Physique","Équilibre d’un solide soumis à deux forces"],
+ ["14","Physique","Le poids et la masse"],
+ ["15","Physique","La loi d’Ohm"],
+ ["16","Physique","La puissance électrique"],
+ ["17","Physique","L’énergie électrique"]
+];
+
+const CHAPTERS_TCS = [
+ ["01","Physique","La gravitation universelle"],
+ ["02","Physique","Exemples d’actions mécaniques"],
+ ["03","Physique","Le mouvement"],
+ ["04","Physique","Le principe d’inertie"],
+ ["05","Physique","L’équilibre d’un corps soumis à deux forces"],
+ ["06","Physique","L’équilibre d’un corps soumis à trois forces"],
+ ["07","Physique","L’équilibre d’un solide en rotation autour d’un axe fixe"],
+ ["08","Chimie","Les espèces chimiques"],
+ ["09","Chimie","Extraction, séparation et identification des espèces chimiques"],
+ ["10","Chimie","La synthèse des espèces chimiques"],
+ ["11","Chimie","Le modèle de l’atome"],
+ ["12","Chimie","La géométrie de quelques molécules"],
+ ["13","Chimie","La classification périodique des éléments chimiques"],
+ ["14","Physique","Le courant électrique continu"],
+ ["15","Physique","La tension électrique"],
+ ["16","Physique","L’association des conducteurs ohmiques"],
+ ["17","Physique","Les caractéristiques de quelques dipôles passifs"],
+ ["18","Physique","La caractéristique d’un dipôle actif"],
+ ["19","Physique","Le transistor bipolaire"],
+ ["20","Physique","L’amplificateur opérationnel"],
+ ["21","Chimie","La mole, unité de quantité de matière"],
+ ["22","Chimie","La concentration molaire"],
+ ["23","Chimie","Modélisation des transformations chimiques et bilan de matière"]
+];
+
+const CHAPTERS_1BAC = [
+ ["01","Physique","La rotation d’un solide indéformable autour d’un axe fixe"],
+ ["02","Physique","Le travail et la puissance d’une force"],
+ ["03","Physique","Le travail et l’énergie cinétique"],
+ ["04","Physique","Le travail et l’énergie potentielle de pesanteur — Énergie mécanique"],
+ ["05","Chimie","L’importance de la mesure en chimie"],
+ ["06","Chimie","Les grandeurs physiques liées à la quantité de matière"],
+ ["07","Chimie","Les solutions électrolytiques et les concentrations"],
+ ["08","Chimie","Le suivi d’une transformation chimique"],
+ ["09","Chimie","La mesure des quantités de matière en solution par conductimétrie"],
+ ["10","Chimie","Les réactions acido-basiques"],
+ ["11","Chimie","Les réactions d’oxydo-réduction"],
+ ["12","Chimie","Les dosages (ou titrages) directs"],
+ ["13","Physique","Le transfert d’énergie dans un circuit électrique"],
+ ["14","Physique","Le comportement global d’un circuit électrique"],
+ ["15","Physique","Le champ magnétique"],
+ ["16","Physique","Le champ magnétique créé par un courant électrique"],
+ ["17","Physique","Les forces électromagnétiques — La loi de Laplace"],
+ ["18","Physique","Les images formées par un miroir plan"],
+ ["19","Physique","Les images formées par une lentille mince convergente"],
+ ["20","Physique","Quelques instruments optiques"],
+ ["21","Chimie","Les molécules organiques et les squelettes carbonés"],
+ ["22","Chimie","La modification du squelette carboné"],
+ ["23","Chimie","Les groupes caractéristiques en chimie organique"],
+ ["24","Chimie","La réactivité des alcools"]
+];
 const CHAPTERS_2BAC_PC=[["01","Physique","Ondes mécaniques progressives"],["02","Physique","Ondes mécaniques périodiques"],["03","Physique","Propagation de la lumière"],["04","Physique","Décroissance radioactive"],["05","Physique","Noyaux, masse et énergie"],["06","Physique","Dipôle RC"],["07","Physique","Dipôle RL"],["08","Physique","Oscillations libres — RLC"],["09","Physique","RLC en régime sinusoïdal forcé"],["10","Physique","Modulation d’amplitude"],["11","Physique","Lois de Newton"],["12","Physique","Chute libre et mouvement avec frottement"],["13","Physique","Mouvements plans"],["14","Physique","Satellites et planètes"],["15","Physique","Rotation d’un solide"],["16","Physique","Oscillateurs mécaniques"],["17","Physique","Aspects énergétiques des oscillations"],["18","Physique","Atome et mécanique de Newton"],["19","Chimie","Transformations rapides et lentes"],["20","Chimie","Suivi temporel et vitesse de réaction"],["21","Chimie","Transformations dans les deux sens"],["22","Chimie","État d’équilibre d’un système chimique"],["23","Chimie","Réactions acido-basiques et pH"],["24","Chimie","Dosages acido-basiques"],["25","Chimie","Évolution spontanée d’un système chimique"],["26","Chimie","Piles et transformation de l’énergie"],["27","Chimie","Transformations forcées — électrolyse"],["28","Chimie","Estérification et hydrolyse"],["29","Chimie","Contrôle de l’évolution d’un système chimique"]];
 /* --- tri des examens nationaux 2BAC PC (PDF fourni par l'enseignant) --- */
 function exFil(h){if(/sciences\s+physiques/i.test(h)||/\u0627\u0644\u0639\u0644\u0648\u0645\s+\u0627\u0644\u0641\u064a\u0632\u064a\u0627\u0626\u064a\u0629/.test(h))return "PC";
@@ -3650,7 +3722,7 @@ ${EDIT?`<div class="card noprint"><div class="cardh">${ic("pencil",18)} ${t("edi
 <div class="toolbar"><button class="btn sm" ${BUSY?"disabled":""} onclick="ui_save_md('${d.id}')">${ic("save",16)} ${t("save")}</button>
 ${isG?"":`<input id="e_ins" style="flex:1;min-width:180px" placeholder="${t("improve_ph")}"><button class="btn sec sm" ${BUSY?"disabled":""} onclick="ui_improve('${d.id}')">${ic("sparkles",16)} ${t("improve")}</button>`}</div>
 <div class="mu">${t("md_hint")}</div></div>`:""}`}
-function chList(lev){return lev=="2ème Bac"?CHAPTERS_2BAC_PC:[]}
+function chList(lev){const m={"3AC (Collège)":CHAPTERS_3AC,"Tronc Commun (Lycée)":CHAPTERS_TCS,"1ère Bac":CHAPTERS_1BAC,"2ème Bac":CHAPTERS_2BAC_PC};return m[lev]||[]}
 function esGuess(d){if(!chList(d.level).length)return"";const s=normL(d.title||"");if(!s)return"";for(const c of CHAPTERS_2BAC_PC){const n=normL(c[2]);if(n&&(s.includes(n)||n.includes(s)))return c[2]}return""}
 function esFigs(body){const s=new Set();const re=/```fig[ \t]+([A-Za-z0-9_-]+)/g;let m;while((m=re.exec(body||""))!==null)s.add(m[1]);
 const j=parseJson(body);if(j&&j.branches)j.branches.forEach(b=>{if(b&&b.fig)s.add(String(b.fig))});
@@ -3664,7 +3736,7 @@ if(!scenes){const p={id:d.id,kind:d.kind,title:d.title,level:d.level,stream:d.st
 scenes=vidScenesDet(p)}
 return{version:1,source:src,scenes:(scenes||[]).map(esSceneOut)}}
 function esJson(d){const ch=el("es_ch").value,ct=el("es_ct").value,ttl=el("es_title").value.trim()||d.title,desc=el("es_desc").value.trim();
-const sub=CHAPTERS_2BAC_PC.find(c=>c[2]==ch),subject=sub?sub[1]:"Physique";
+const sub=chList(d.level).find(c=>c[2]==ch),subject=sub?sub[1]:"Physique";
 const parts=d.kind=="serie"?serieParts(d):{ex:d.md,co:""};
 const items=[{level:esLevel(d.level),subject,chapter:ch,contentType:ct,title:ttl,description:desc,body:parts.ex.trim(),link:""}];
 const cor=el("es_cor");if(cor&&cor.checked&&parts.co.trim())items.push({level:esLevel(d.level),subject,chapter:ch,contentType:"correction",title:ttl+" — "+ES_CT.correction,description:desc,body:parts.co.trim(),link:""});
