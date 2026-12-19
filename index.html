@@ -4109,7 +4109,163 @@ async function figsToImgs(root){for(const f of root.querySelectorAll("figure.fig
 function hlWords(root){root.querySelectorAll("mark.hl").forEach(mk=>{const tw=document.createTreeWalker(mk,NodeFilter.SHOW_TEXT),L=[];let n;while((n=tw.nextNode())){if(!n.parentElement.closest(".mth,.mthd,.katex"))L.push(n)}
 L.forEach(t=>{const fr=document.createDocumentFragment(),x=t.nodeValue,lead=x.match(/^\s+/);if(lead)fr.appendChild(document.createTextNode(lead[0]));(x.match(/\S+\s*/g)||[]).forEach(w=>{const sp=document.createElement("span");sp.style.cssText="background:#FDE68A;font-weight:800;color:#7C2D12;padding:2px 0";sp.textContent=w;fr.appendChild(sp)});t.replaceWith(fr)});
 mk.style.background="transparent";mk.style.padding="0";mk.querySelectorAll(".mth,.mthd").forEach(m=>{m.style.background="#FDE68A"})})}
-async function docPdfBlob(d,frame,imgs){await ensureKatex();await document.fonts.ready;await needJs("jspdf.umd.min.js","jspdf");await needJs("html2canvas.min.js","html2canvas");
+/* 222 : export PDF en texte reel (selectionnable, cherchable, imprimable net), au lieu de
+   quatre images JPEG. La mise en page est calculee en millimetres sur A4, avec les memes
+   titres, couleurs et encadres que l'ecran ; les formules et les figures restent des images
+   (300 dpi), le texte est du texte. Les documents arabes gardent l'ancien chemin tant qu'une
+   police arabe embarquee n'est pas ajoutee. */
+async function docPdfTextBlob(d,imgs){
+  await ensureKatex(); await document.fonts.ready; await needJs("jspdf.umd.min.js","jspdf");
+  const host=document.createElement("div"); host.style.cssText="position:absolute;left:-10000px;top:0;width:680px;background:#fff";
+  const cl=document.createElement("div"); cl.className="paper pk-"+d.kind;
+  cl.innerHTML=docHtml(d);
+  cl.style.cssText="width:680px;padding:0;border:0;box-shadow:none;margin:0;background:#fff;color:#111";
+  host.appendChild(cl); document.body.appendChild(host);
+  try{
+    await figsToImgs(cl);
+    cl.querySelectorAll(".figtog").forEach(e=>e.remove());
+    if(imgs)cl.querySelectorAll("p").forEach(pp=>{const m=pp.textContent.trim().match(/^\[XIMG (\d+)\]$/);if(m&&imgs[+m[1]]){const im=document.createElement("img");im.src=imgs[+m[1]];pp.replaceWith(im)}});
+    await kxToImgs(cl);
+    const P=new (window.jspdf.jsPDF)("p","mm","a4");
+    const MX=16,MY=15,CW=210-2*MX,BOT=297-16;
+    let y=MY, first=true;
+    P.setLineHeightFactor(1.28);
+    const newPage=()=>{P.addPage();y=MY;first=false};
+    const need=h=>{if(y+h>BOT)newPage()};
+    const setF=(style,size)=>P.setFont("helvetica",style).setFontSize(size);
+    const wrap=(txt,size,style,width)=>{setF(style,size);return P.splitTextToSize(String(txt).replace(/\s+/g," ").trim(),width).filter(s=>s!=="")};
+    const para=(txt,size,style,width,indent,color)=>{
+      const lines=wrap(txt,size,style,width-indent);
+      for(const ln of lines){const h=size*0.3528*1.28;need(h);P.setTextColor.apply(P,color||[17,17,17]);setF(style,size);P.text(ln,MX+indent,y+h*0.78);y+=h}
+    };
+    const imgBox=async(imgEl)=>{
+      let src=imgEl.getAttribute("src")||"";
+      if(!src)return;
+      let w=(imgEl.naturalWidth||imgEl.width||600), h=(imgEl.naturalHeight||imgEl.height||400);
+      if(!h)h=400;
+      const maxW=CW, maxH=BOT-MY;
+      let mmW=maxW, mmH=mmW*h/w;
+      if(mmH>maxH){mmH=maxH;mmW=mmH*w/h}
+      need(Math.min(mmH,40));
+      if(y+mmH>BOT)newPage();
+      try{P.addImage(src,src.startsWith("data:image/svg")?"PNG":"JPEG",MX+(CW-mmW)/2,y,mmW,mmH)}catch(e){try{P.addImage(src,"PNG",MX,y,mmW,mmH)}catch(e2){}}
+      y+=mmH+3;
+    };
+    const runsOf=(el)=>{
+      const out=[];const walk=n=>{
+        for(const c of n.childNodes){
+          if(c.nodeType===3){const t=c.nodeValue.replace(/\s+/g," ");if(t.trim())out.push({t:t})}
+          else if(c.nodeType===1){
+            if(c.tagName==="IMG")out.push({img:c});
+            else if(c.classList&&c.classList.contains("katex")){const im=c.querySelector("img");if(im)out.push({img:im});else out.push({t:c.textContent})}
+            else if(c.tagName==="BR")out.push({t:"\n"});
+            else walk(c);
+          }
+        }};
+      walk(el);return out;
+    };
+    const richPara=(el,size,style,indent,bullet)=>{
+      const runs=runsOf(el); const avail=CW-indent-(bullet?6:0);
+      let x=MX+indent+(bullet?6:0);
+      if(bullet){need(size*0.45);setF(style,size);P.setTextColor(17,17,17);P.text(bullet,MX+indent,y+size*0.3528*0.9)}
+      const lineH=size*0.3528*1.28;
+      need(lineH);
+      for(const r of runs){
+        if(r.img){
+          const im=r.img;let w=im.naturalWidth||im.width||120,h=im.naturalHeight||im.height||40;
+          if(!h)h=40;
+          let mmW=Math.min(avail*0.9,Math.max(6,(w/ (window.devicePixelRatio||1))*0.2646));
+          let mmH=mmW*h/w; if(mmH>lineH*2.4){mmH=lineH*2.4;mmW=mmH*w/h}
+          if(x+mmW>MX+indent+avail){y+=lineH;x=MX+indent+(bullet?6:0);need(lineH)}
+          try{P.addImage(im.src,"PNG",x,y+0.4,mmW,mmH)}catch(e){}
+          x+=mmW+1.2;
+        } else {
+          const parts=String(r.t).split(/(\s+)/);
+          for(const w0 of parts){
+            if(!w0)continue;
+            if(w0==="\n"){y+=lineH;x=MX+indent+(bullet?6:0);need(lineH);continue}
+            if(/^\s+$/.test(w0)){setF(style,size);const sw=P.getTextWidth(" ");if(x+sw<=MX+indent+avail)x+=sw;continue}
+            setF(style,size);const ww=P.getTextWidth(w0);
+            if(x+ww>MX+indent+avail){y+=lineH;x=MX+indent+(bullet?6:0);need(lineH)}
+            P.setTextColor(17,17,17);P.text(w0,x,y+size*0.3528*0.9);
+            x+=ww;
+          }
+        }
+      }
+      y+=lineH*1.05;
+    };
+    const tableEl=(tbl)=>{
+      const SUP={"0":"\u2070","1":"\u00b9","2":"\u00b2","3":"\u00b3","4":"\u2074","5":"\u2075","6":"\u2076","7":"\u2077","8":"\u2078","9":"\u2079","+":"\u207a","-":"\u207b","\u2212":"\u207b","n":"\u207f","i":"\u2071"};
+      const cellText=td=>{let s="";const walk=n=>{for(const c of n.childNodes){
+        if(c.nodeType===3)s+=c.nodeValue;
+        else if(c.nodeType===1){
+          if(c.tagName==="SUP"){s+=Array.from(c.textContent).map(ch=>SUP[ch]||ch).join("")}
+          else if(c.tagName==="SUB"){s+=c.textContent}
+          else if(c.tagName==="BR")s+=" ";
+          else if(c.tagName==="IMG")s+=" ";
+          else walk(c);
+        }}};walk(td);return s.replace(/\s+/g," ").trim()};
+      const rows=Array.from(tbl.querySelectorAll("tr")).map(tr=>Array.from(tr.children).map(cellText));
+      if(!rows.length)return;
+      const n=Math.max.apply(null,rows.map(r=>r.length));
+      let fs=9.2;
+      const headWords=rows[0].map(c=>String(c||"").split(" "));
+      const weights=new Array(n).fill(0);
+      rows.forEach(r=>r.forEach((c,i)=>{weights[i]=Math.max(weights[i]||0,Math.min(60,(c||"").length))}));
+      const sum=weights.reduce((a,b)=>a+b,0)||1;
+      let widths=weights.map(w=>Math.max(14,CW*w/sum));
+      let k=CW/widths.reduce((a,b)=>a+b,0); let W=widths.map(w=>w*k);
+      /* un en-tete ne doit jamais etre coupe : on lui donne au moins la largeur de son mot le plus long */
+      for(let pass=0;pass<3;pass++){
+        setF("bold",fs);
+        let extra=0;
+        W=W.map((w,i)=>{const need=Math.max.apply(null,(headWords[i]||[]).map(x=>P.getTextWidth(x)))+4.2;const nw=Math.max(w,need);extra+=nw-w;return nw});
+        const tot=W.reduce((a,b)=>a+b,0);
+        if(tot>CW){const sc=CW/tot;W=W.map(w=>w*sc)}
+        if(extra<0.2)break;
+      }
+      const lineH=fs*0.3528*1.2;
+      const cellLines=(txt,i)=>{setF("normal",fs);return P.splitTextToSize(String(txt||"").replace(/\s+/g," "),W[i]-3).filter(s=>s!=="")};
+      rows.forEach((r,ri)=>{
+        const cells=r.map((c,i)=>cellLines(c,i));
+        const h=Math.max.apply(null,cells.map(cl=>Math.max(1,cl.length)))*lineH+2.4;
+        if(y+h>BOT)newPage();
+        let x=MX;
+        for(let i=0;i<n;i++){
+          if(ri===0){P.setFillColor(238,242,247);P.rect(x,y,W[i],h,"F")}
+          P.setDrawColor(180,190,200);P.setLineWidth(0.2);P.rect(x,y,W[i],h);
+          setF(ri===0?"bold":"normal",fs);P.setTextColor(17,17,17);
+          let ty=y+1.2+lineH*0.8;
+          (cells[i]||[]).forEach(ln=>{P.text(ln,x+1.5,ty);ty+=lineH});
+          x+=W[i];
+        }
+        y+=h;
+      });
+      y+=3;
+    };
+    const blocks=Array.from(cl.children);
+    const walk=(el)=>{
+      const tag=el.tagName;
+      if(/^H[1-4]$/.test(tag)){const lvl=+tag[1];const size=lvl===1?16:lvl===2?12.5:11;y+=lvl===1?0:2.2;need(size*0.5);setF("bold",size);P.setTextColor(17,17,17);
+        const lines=wrap(el.textContent,size,"bold",CW);for(const ln of lines){const h=size*0.3528*1.25;need(h);setF("bold",size);P.text(ln,MX,y+h*0.8);y+=h}
+        y+=1.6;return}
+      if(tag==="P"){if(el.querySelector("img")){richPara(el,10.5,"normal",0);}else{para(el.textContent,10.5,"normal",CW,0)};y+=0.6;return}
+      if(tag==="UL"||tag==="OL"){let i=1;for(const li of Array.from(el.children)){if(li.tagName!=="LI")continue;const b=tag==="OL"?(i++)+".":"\u2022";richPara(li,10.5,"normal",2,b)}y+=0.6;return}
+      if(tag==="TABLE"){tableEl(el);return}
+      if(tag==="FIGURE"||tag==="IMG"){const im=tag==="IMG"?el:el.querySelector("img");if(im)imgBox(im);return}
+      if(tag==="HR"){need(4);P.setDrawColor(200,205,212);P.line(MX,y,MX+CW,y);y+=4;return}
+      if(el.classList&&(el.classList.contains("fbox")||el.classList.contains("mthd")||el.classList.contains("mth"))){const im=el.querySelector("img");if(im){imgBox(im);return}}
+      for(const c of Array.from(el.children))walk(c);
+    };
+    blocks.forEach(walk);
+    const total=P.getNumberOfPages();
+    for(let i=1;i<=total;i++){P.setPage(i);setF("normal",8);P.setTextColor(120,130,140);P.text(i+" / "+total,210-MX,297-8,{align:"right"})}
+    return P.output("blob");
+  } finally { host.remove(); }
+}
+
+async function docPdfBlob(d,frame,imgs){if(d&&d.dl!="ar"&&d.kind!="mindmap"&&d.kind!="schema"){try{return await docPdfTextBlob(d,imgs)}catch(e){try{console.warn("pdf texte :",e&&e.message)}catch(_){}}}
+await ensureKatex();await document.fonts.ready;await needJs("jspdf.umd.min.js","jspdf");await needJs("html2canvas.min.js","html2canvas");
 const FR=(frame===false)?false:(!!frame||d.kind=="serie"||d.kind=="bacserie");
 const host=document.createElement("div");host.style.cssText="position:absolute;left:-10000px;top:0;width:680px;background:#fff";
 try{
