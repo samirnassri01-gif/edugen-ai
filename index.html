@@ -4149,7 +4149,18 @@ async function docPdfTextBlob(d,imgs){
     const wrap=(txt,size,style,width)=>{setF(style,size);return P.splitTextToSize(String(txt).replace(/\s+/g," ").trim(),width).filter(s=>s!=="")};
     const para=(txt,size,style,width,indent,color)=>{
       const lines=wrap(txt,size,style,width-indent);
-      for(const ln of lines){const h=size*0.3528*1.28;need(h);P.setTextColor.apply(P,color||[17,17,17]);setF(style,size);P.text(ln,MX+indent,y+h*0.78);y+=h}
+      const lh=size*0.3528*1.28;
+      /* 224 : pas de ligne orpheline. Un paragraphe court ne se coupe pas ; un paragraphe long
+         laisse au moins deux lignes de chaque cote de la coupure. */
+      if(lines.length&&y+lines.length*lh>BOT){
+        const room=Math.floor((BOT-y)/lh);
+        if(lines.length<=6||room<2){newPage()}
+      }
+      for(const ln of lines){
+        const h=lh;
+        if(y+h>BOT){newPage()}
+        P.setTextColor.apply(P,color||[17,17,17]);setF(style,size);P.text(ln,MX+indent,y+h*0.78);y+=h
+      }
     };
     const imgBox=async(imgEl)=>{
       let src=imgEl.getAttribute("src")||"";
@@ -4261,7 +4272,7 @@ async function docPdfTextBlob(d,imgs){
     const blocks=Array.from(cl.children);
     const walk=(el)=>{
       const tag=el.tagName;
-      if(/^H[1-4]$/.test(tag)){const lvl=+tag[1];const size=lvl===1?16:lvl===2?12.5:11;y+=lvl===1?0:2.2;need(size*0.5);setF("bold",size);P.setTextColor(17,17,17);
+      if(/^H[1-4]$/.test(tag)){const lvl=+tag[1];const size=lvl===1?16:lvl===2?12.5:11;y+=lvl===1?0:2.2;if(y+size*0.3528*1.25*2.6>BOT)newPage();setF("bold",size);P.setTextColor(17,17,17);
         const lines=wrap(el.textContent,size,"bold",CW);for(const ln of lines){const h=size*0.3528*1.25;need(h);setF("bold",size);P.text(ln,MX,y+h*0.8);y+=h}
         y+=1.6;return}
       if(tag==="P"){if(el.querySelector("img")){richPara(el,10.5,"normal",0);}else{para(el.textContent,10.5,"normal",CW,0)};y+=0.6;return}
