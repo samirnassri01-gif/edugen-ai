@@ -1035,7 +1035,7 @@ function renderList(nodes,ord,start,html){const tag=ord?"ol":"ul";
 const open="<"+tag+((ord&&start&&start>1)?' start="'+start+'"':"")+">";
 return open+nodes.map(function(n){
 return "<li>"+html(n.x)+(n.children&&n.children.length?renderList(n.children,ord,1,html):"")+"</li>"}).join("")+"</"+tag+">"}
-function mdHtml(md){md=protectIndent(md);const F=figExtract(figMapPlaceholders(ensureFigs(renumEx(reorderDonnees(repairTables(fixMdOut(txtFix(md))))))));let fbn=0,pf=false;return parseMd(normMd(fixFrDec(mdBlk(F.md)))).map(b=>{
+function mdHtml(md){md=langFixMd(protectIndent(md));const F=figExtract(figMapPlaceholders(ensureFigs(renumEx(reorderDonnees(repairTables(fixMdOut(txtFix(md))))))));let fbn=0,pf=false;return parseMd(normMd(fixFrDec(mdBlk(F.md)))).map(b=>{
 if(b.t=="q"){pf=false;return `<div class="defbox">${inl(b.x)}</div>`}
 if(b.t=="p"){const t0=b.x.trim();
 if(/^\[FIGMISS:/.test(t0)){const d=t0.replace(/^\[FIGMISS:\s*/,"").replace(/\]\s*$/,"");return `<p class="figmiss"><i>${t("fig_missing")||"Figure non reproduite"} : ${esc(figPlain(d))}</i></p>`}
@@ -2832,6 +2832,22 @@ let cfgDirty=0;for(const p of cfg.order)if(cfg.provs[p]&&!String(cfg.provs[p].mo
 if(cfgDirty)store.set("cfg",cfg)
 let DB=store.get("docs",[]);
 let PROF=store.get("prof","BACHKAR Samir");let HD=store.get("hd",{aca:"",dir:"",etab:"",an:"",prof:"",tel:"",mail:"",adr:""});
+/* 221 : un champ d'identification vide ne sort plus en case vide : il sort avec un pointille
+   fait pour etre rempli a la main sur papier, jamais avec un faux nom invente. */
+const HDFILL="\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026";
+function hdf(v){const x=String(v==null?"":v).trim();return x?hdc(x):HDFILL}
+/* 221 : titres anglais rendus dans la langue du document (le modele en produit parfois). */
+const HDMAP_FR={"specific objectives":"Objectifs spécifiques","objectives":"Objectifs","learning objectives":"Objectifs d'apprentissage","general objectives":"Objectifs généraux","assessment":"Évaluation","evaluation":"Évaluation","remediation":"Remédiation","procedure":"Déroulement","materials":"Matériel","teaching framework":"Cadre pédagogique","pedagogical framework":"Cadre pédagogique","problem situation":"Mise en situation","lesson plan":"Fiche pédagogique","summary":"Résumé","homework":"Devoirs","correction":"Correction","identification":"Identification","duration":"Durée","conclusion":"Conclusion","introduction":"Introduction"};
+const HDMAP_AR={"specific objectives":"الأهداف الخاصة","objectives":"الأهداف","learning objectives":"أهداف التعلم","general objectives":"الأهداف العامة","assessment":"التقويم","evaluation":"التقويم","remediation":"المعالجة","procedure":"سير الدرس","materials":"الوسائل","teaching framework":"الإطار البيداغوجي","pedagogical framework":"الإطار البيداغوجي","problem situation":"وضعية الانطلاق","summary":"ملخص","homework":"الواجبات","correction":"التصحيح","identification":"التعريف","duration":"المدة","conclusion":"الخلاصة","introduction":"مقدمة"};
+function langFixMd(md){const ar=(typeof L8!=="undefined"&&L8=="ar"),map=ar?HDMAP_AR:HDMAP_FR;
+  return String(md||"").split("\n").map(function(line){
+    const m=line.match(/^(#{1,6})\s*(?:[0-9]+[.)]\s*)?(.+?)\s*$/);
+    if(!m)return line;
+    const raw=m[2].replace(/[*_`]/g,"").trim();
+    const key=raw.toLowerCase().replace(/\s*[:：]\s*$/,"");
+    const hit=map[key];
+    return hit?m[1]+" "+hit:line;
+  }).join("\n")}
 if(HD.etab==="Abdelah Elaychi"||HD.dir==="Sidi Bernoussi"||HD.aca==="Casablanca"){if(HD.etab==="Abdelah Elaychi")HD.etab="";if(HD.dir==="Sidi Bernoussi")HD.dir="";if(HD.aca==="Casablanca"&&!HD.adr)HD.aca="";try{store.set("hd",HD)}catch(e){}}["prof","tel","mail","adr"].forEach(k=>{if(HD[k]===undefined)HD[k]=""});const hdc=v=>String(v||"").replace(/[|\n]/g," ").trim()||"\u00a0";
 let fm={level:"",stream:"",lesson:"",free:"",dl:"fr",notes:"",types:{fiche:1},serieN:3,evalN:3,evalDur:2,evalDiff:"std",examTheme:"",examSrc:""};
 fm.styleTxt="";fm.styleImgs=[];
@@ -3633,7 +3649,7 @@ const mat=ar?"الفيزياء والكيمياء":"Physique et Chimie";
 ins="\n| **"+T3[0]+" :** "+(p||" ")+" | **"+hdc(ttl)+"**"+(String(d.title||"").trim()&&normL(d.title)!==normL(ttl)?" : "+hdc(d.title):"")+" | **"+T3[1]+" :** "+hdc(mat)+" |\n|---|---|---|\n"
 +"| **"+T3[2]+" :** "+hdc(HD.etab)+" | **"+T3[3]+" :** "+hdc(d.level||"")+" — **"+T3[4]+" :** "+hdc(d.stream||"")+" | **"+T3[5]+" :** "+(String(HD.an||"").trim()?hdc(HD.an):"\u2026\u2026\u2026\u2026")+" |\n"
 +"| **"+T3[6]+" :** ............... | **"+T3[7]+" :** ............... | **"+T3[8]+" :** ....... / 20 |"}
-else if(d.kind=="fiche")ins="\n| "+T[0]+" | "+T[1]+" | "+T[2]+" |\n|---|---|---|\n| "+hdc(HD.aca)+" | "+hdc(HD.dir)+" | "+hdc(HD.etab)+" |\n\n| "+T[3]+" | "+T[4]+" | "+T[5]+" |\n|---|---|---|\n| "+(p||"\u00a0")+" | "+hdc(HD.an)+" | \u00a0 |\n";
+else if(d.kind=="fiche")ins="\n| "+T[0]+" | "+T[1]+" | "+T[2]+" |\n|---|---|---|\n| "+hdf(HD.aca)+" | "+hdf(HD.dir)+" | "+hdf(HD.etab)+" |\n\n| "+T[3]+" | "+T[4]+" | "+T[5]+" |\n|---|---|---|\n| "+hdf(HD.prof||PROF)+" | "+hdf(HD.an)+" | "+hdf(HD.seance)+" |\n";
 else ins=p?"\n**"+T[3]+" :** "+p+"\n":"";
 if(!ins)return d.md;
 const L=d.md.split("\n").filter(l=>!(d.kind=="exloc"&&/^\*\*(Session|Dur)/i.test(l.trim()))),i=L.findIndex(l=>/^#\s/.test(l));
