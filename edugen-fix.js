@@ -3790,13 +3790,10 @@ try{
     s=s.replace(/\\([a-zA-Z]+)/g,function(m,n){
       if(GREEK[n])return GREEK[n];
       if(OPS[n]!==undefined)return OPS[n];
-      return n;                                /* commande inconnue : on garde le mot, jamais on ne perd le sens */
+      return n;
     });
-    s=s.replace(/_\{([^{}]*)\}/g,function(m,x){return GO+x+GC});
-    s=s.replace(/\^\{([^{}]*)\}/g,function(m,x){return GO+"^"+x+GC});
-    s=s.replace(/_([A-Za-z0-9\u0370-\u03FF])/g,function(m,x){return GO+x+GC});
-    s=s.replace(/\^([A-Za-z0-9\u0370-\u03FF+\u2212-])/g,function(m,x){return GO+"^"+x+GC});
-    s=s.replace(/[{}]/g,"");
+    /* les indices et exposants restent sous leur forme LaTeX : le module les
+       transforme deja en vrais runs (c'est lui qui sait le faire proprement). */
     return s;
   }
 
@@ -3811,17 +3808,7 @@ try{
   };
 
   /* 2. juste avant la découpe en runs : les marqueurs deviennent des indices */
-  var _split=(typeof egTexSplit==="function")?egTexSplit:null;
-  if(_split){
-    egTexSplit=function(t){
-      var s=String(t==null?"":t);
-      if(s.indexOf(GO)<0&&s.indexOf(GC)<0)return _split(s);
-      s=s.replace(new RegExp(GO+"(\\^?)([^"+GC+"]*)"+GC,"g"),function(m,hat,x){
-        return (hat?SUPO+x+SUPC:SUBO+x+SUBC);
-      });
-      return _split(s);
-    };
-  }
+  /* plus de marqueurs maison : le module fait les indices et exposants lui-meme */
 })();
 
 /* ===== 227 : preparation du diaporama au niveau le plus externe =============
