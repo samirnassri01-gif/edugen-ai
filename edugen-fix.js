@@ -1722,13 +1722,17 @@ function egFixNiveau(md,d){
 /* ---------- 2b. diaporama : le sous-titre ne répète plus le collège ---------- */
 var _pptBuild=(typeof pptBuild==="function")?pptBuild:null;
 if(_pptBuild){
-  pptBuild=function(d){
+  pptBuild=async function(d){
     try{
       if(d&&/coll[eè]ge/i.test(String(d.level||""))&&String(d.stream||"").trim()){
         d=Object.assign({},d);d.stream="";
       }
     }catch(e){}
-    return _pptBuild(d);
+    try{if(window.__egPptMathText&&d&&d.md)d=Object.assign({},d,{md:window.__egPptMathText(d.md)})}catch(e){}
+    var b=await _pptBuild(d);
+    /* 227 : la police embarquee de l'application voyage dans le .pptx */
+    try{if(window.__egPptEmbedFonts)b=await window.__egPptEmbedFonts(b)}catch(e){}
+    return b;
   };
 }
 
@@ -3693,4 +3697,145 @@ try{
   }
   reg.list[idx]={key:meta.key,fr:"Circuit RLC s\u00e9rie \u2014 oscillations amorties et r\u00e9sonance",ar:meta.ar,fam:"\u00c9lectricit\u00e9 \u00b7 2\u1d49\u1d50\u1d49 Bac",build:combo};
 }catch(e){}
+})();
+
+
+/* ===== 227 : police embarquée dans le .pptx ================================= */
+(function(){
+  "use strict";
+  if(window.__egPptFont)return; window.__egPptFont=1;
+  var FACE="DejaVu Sans";
+  window.__egPptFace=FACE;
+
+  function b64ToBytes(b64){
+    var bin=atob(b64),n=bin.length,u=new Uint8Array(n);
+    for(var i=0;i<n;i++)u[i]=bin.charCodeAt(i);
+    return u;
+  }
+  function relId(rels,prefix){
+    var re=new RegExp('Id="'+prefix+'(\\d+)"',"g"),m,max=0;
+    while((m=re.exec(rels))){var v=+m[1];if(v>max)max=v}
+    return max+1;
+  }
+
+  window.__egPptEmbedFonts=async function(blob){
+    try{
+      if(typeof JSZip==="undefined"||!blob)return blob;
+      var reg=(typeof PDF_FONT_R==="string")?PDF_FONT_R:"";
+      var bold=(typeof PDF_FONT_B==="string")?PDF_FONT_B:"";
+      if(!reg)return blob;
+      var zip=await JSZip.loadAsync(blob);
+      zip.file("ppt/fonts/font1.fntdata",b64ToBytes(reg));
+      if(bold)zip.file("ppt/fonts/font2.fntdata",b64ToBytes(bold));
+
+      var ct=await zip.file("[Content_Types].xml").async("string");
+      if(ct.indexOf('Extension="fntdata"')<0){
+        ct=ct.replace("</Types>",'<Default Extension="fntdata" ContentType="application/x-fontdata"/></Types>');
+        zip.file("[Content_Types].xml",ct);
+      }
+      var relsPath="ppt/_rels/presentation.xml.rels";
+      var rels=await zip.file(relsPath).async("string");
+      var r1=relId(rels,"rId"), r2=r1+1;
+      var add='<Relationship Id="rId'+r1+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/font" Target="fonts/font1.fntdata"/>';
+      if(bold)add+='<Relationship Id="rId'+r2+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/font" Target="fonts/font2.fntdata"/>';
+      if(rels.indexOf("fonts/font1.fntdata")<0){
+        rels=rels.replace("</Relationships>",add+"</Relationships>");
+        zip.file(relsPath,rels);
+      }
+      var pPath="ppt/presentation.xml";
+      var px=await zip.file(pPath).async("string");
+      if(px.indexOf("embeddedFontLst")<0){
+        /* l'ordre des enfants de p:presentation est imposé : la liste des polices
+           se place juste après p:notesSz, jamais à la fin du fichier. */
+        var lst='<p:embeddedFontLst><p:embeddedFont><p:font typeface="'+FACE+'" pitchFamily="34" charset="0"/>'+
+                '<p:regular r:id="rId'+r1+'"/>'+(bold?'<p:bold r:id="rId'+r2+'"/>':'')+
+                '</p:embeddedFont></p:embeddedFontLst>';
+        var m=px.match(/<p:notesSz[^>]*\/>/);
+        if(m){px=px.replace(m[0],m[0]+lst)}
+        else{px=px.replace("</p:presentation>",lst+"</p:presentation>")}
+        zip.file(pPath,px);
+      }
+      /* la police déclarée par les runs et par le thème */
+      var names=[];
+      zip.forEach(function(p){if(/^ppt\/(slides\/slide\d+\.xml|slideLayouts\/[^/]+\.xml|slideMasters\/[^/]+\.xml|theme\/theme\d+\.xml|notesSlides\/[^/]+\.xml)$/.test(p))names.push(p)});
+      for(var i=0;i<names.length;i++){
+        var t=await zip.file(names[i]).async("string");
+        if(t.indexOf('"Arial"')>=0||t.indexOf("'Arial'")>=0){
+          t=t.split('typeface="Arial"').join('typeface="'+FACE+'"');
+          zip.file(names[i],t);
+        }
+      }
+      return await zip.generateAsync({type:"blob",mimeType:"application/vnd.openxmlformats-officedocument.presentationml.presentation",compression:"DEFLATE"});
+    }catch(e){return blob}
+  };
+})();
+
+
+/* ===== 227b : formules simples en vrais indices/exposants dans les diapos =====
+   Le pipeline du diaporama aplatit « u_C » en « uC » : on pose un indice balisé
+   avant la conversion, que egTexSplit transforme en vrai run d'indice.        */
+(function(){
+  "use strict";
+  if(window.__egPptSub)return; window.__egPptSub=1;
+  var SUBO="\uE000",SUBC="\uE001",SUPO="\uE002",SUPC="\uE003";
+  var GO="\u2039",GC="\u203A";                 /* marqueurs temporaires, survivent au nettoyage */
+  var GREEK={tau:"\u03C4",alpha:"\u03B1",beta:"\u03B2",mu:"\u03BC",Omega:"\u03A9",omega:"\u03C9",Delta:"\u0394",lambda:"\u03BB",theta:"\u03B8",pi:"\u03C0",varphi:"\u03C6",rho:"\u03C1",sigma:"\u03C3",gamma:"\u03B3",varepsilon:"\u03B5",ell:"\u2113"};
+  var OPS={cdot:"\u00B7",times:"\u00D7",approx:"\u2248",leq:"\u2264",geq:"\u2265",rightarrow:"\u2192",to:"\u2192",pm:"\u00B1",infty:"\u221E",circ:"\u00B0",ldots:"\u2026",cdots:"\u22EF",quad:" ",qquad:"  ",text:"",mathrm:"",operatorname:""};
+
+  function simple(l){
+    var s=String(l==null?"":l);
+    if(/\\frac|\\dfrac|\\tfrac|\\sqrt|\\int|\\sum|\\left|\\right|\\begin|\\vec|\\overrightarrow|\\overline|\\binom|\\underbrace/.test(s))return null;
+    s=s.replace(/\\text\{([^{}]*)\}/g,"$1").replace(/\\mathrm\{([^{}]*)\}/g,"$1").replace(/\\operatorname\{([^{}]*)\}/g,"$1");
+    s=s.replace(/\\[,;:! ]/g," ");
+    s=s.replace(/\\([a-zA-Z]+)/g,function(m,n){
+      if(GREEK[n])return GREEK[n];
+      if(OPS[n]!==undefined)return OPS[n];
+      return n;                                /* commande inconnue : on garde le mot, jamais on ne perd le sens */
+    });
+    s=s.replace(/_\{([^{}]*)\}/g,function(m,x){return GO+x+GC});
+    s=s.replace(/\^\{([^{}]*)\}/g,function(m,x){return GO+"^"+x+GC});
+    s=s.replace(/_([A-Za-z0-9\u0370-\u03FF])/g,function(m,x){return GO+x+GC});
+    s=s.replace(/\^([A-Za-z0-9\u0370-\u03FF+\u2212-])/g,function(m,x){return GO+"^"+x+GC});
+    s=s.replace(/[{}]/g,"");
+    return s;
+  }
+
+  /* 1. dans le markdown, avant tout le reste */
+  window.__egPptMathText=function(md){
+    var s=String(md==null?"":md);
+    if(s.indexOf("$")<0)return s;
+    return s.replace(/\$\$?([^$]+)\$\$?/g,function(all,l){
+      var c=simple(l);
+      return (c==null)?all:c;
+    });
+  };
+
+  /* 2. juste avant la découpe en runs : les marqueurs deviennent des indices */
+  var _split=(typeof egTexSplit==="function")?egTexSplit:null;
+  if(_split){
+    egTexSplit=function(t){
+      var s=String(t==null?"":t);
+      if(s.indexOf(GO)<0&&s.indexOf(GC)<0)return _split(s);
+      s=s.replace(new RegExp(GO+"(\\^?)([^"+GC+"]*)"+GC,"g"),function(m,hat,x){
+        return (hat?SUPO+x+SUPC:SUBO+x+SUBC);
+      });
+      return _split(s);
+    };
+  }
+})();
+
+/* ===== 227 : preparation du diaporama au niveau le plus externe =============
+   plusieurs greffons enveloppent deja pptBuild ; on prepare donc le markdown
+   avant eux, sinon les maths sont converties en texte avant notre passage.  */
+(function(){
+  "use strict";
+  if(window.__egPptOuter2)return; window.__egPptOuter2=1;
+  var _pb=(typeof pptBuild==="function")?pptBuild:null;
+  if(!_pb)return;
+  pptBuild=async function(d){
+    try{
+      if(d&&d.md&&window.__egPptMathText)d=Object.assign({},d,{md:window.__egPptMathText(d.md)});
+    }catch(e){}
+    return _pb(d);
+  };
 })();
