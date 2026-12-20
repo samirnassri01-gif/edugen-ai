@@ -5122,7 +5122,7 @@ window.CLES_CSS = `
 .egbadge{width:56px;height:56px;border:2px solid #D6A43E;border-radius:12px;display:grid;place-items:center;color:#F0CA74;font-weight:800;font-size:30px}
 .egwho b{display:block;font-size:30px;font-weight:800;color:#fff;line-height:1.15}
 .egwho i{display:block;font-style:normal;font-size:20px;color:#949EB2}
-.egseries{position:absolute;top:150px;left:0;right:0;text-align:center;font-size:27px;font-weight:700;color:#D7DEEA;letter-spacing:.01em}
+.egseries{max-width:900px;margin-left:auto;margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:absolute;top:150px;left:0;right:0;text-align:center;font-size:27px;font-weight:700;color:#D7DEEA;letter-spacing:.01em}
 .egrule{position:absolute;top:198px;left:50%;margin-left:-190px;width:380px;height:1px;background:#39414F}
 .egpill{position:absolute;top:232px;left:50%;transform:translateX(-50%);border:2px solid #D6A43E;border-radius:999px;padding:9px 34px;color:#F0CA74;font-size:28px;font-weight:700;white-space:nowrap}
 .egtitle{position:absolute;top:330px;left:0;right:0;text-align:center;font-size:46px;font-weight:800;color:#F0CA74}
@@ -5355,6 +5355,20 @@ window.clesFigSvg = function(kind){
     }
     return '<svg viewBox="0 0 600 620" width="600" height="620">'+ax+extra+curve+'</svg>';
   }
+
+  if(kind==="sinusoide"){
+    return '<svg viewBox="0 0 600 620" width="600" height="620">'+
+      '<line x1="70" y1="310" x2="560" y2="310" stroke="'+M+'" stroke-width="5"/>'+
+      '<line x1="70" y1="520" x2="70" y2="90" stroke="'+M+'" stroke-width="5"/>'+
+      '<path d="M70 310 C 130 120, 190 120, 250 310 C 310 500, 370 500, 430 310 C 470 180, 500 150, 545 190" fill="none" stroke="'+G+'" stroke-width="7"/>'+
+      '<line x1="70" y1="180" x2="520" y2="180" stroke="'+M+'" stroke-width="2" stroke-dasharray="7 7"/>'+
+      '<line x1="250" y1="310" x2="250" y2="470" stroke="'+M+'" stroke-width="2" stroke-dasharray="6 6"/>'+
+      '<line x1="70" y1="470" x2="250" y2="470" stroke="'+M+'" stroke-width="2" stroke-dasharray="6 6"/>'+
+      lab(546,320,"t",40,W)+lab(96,300,"O",32,M)+
+      lab(120,168,"A",36,G)+lab(236,500,"T",36,G)+
+      lab(300,570,"T = 2\u03c0 / \u03c9",34,G)+
+    '</svg>';
+  }
   return "";
 };
 
@@ -5367,21 +5381,72 @@ window.clesFigSvg = function(kind){
   window.ui_quick = function(k){ if(k==="cles"){ clesOpen(); return; } return _q.apply(this, arguments); };
   window.ui_pick  = function(k){ if(k==="cles"){ clesOpen(); return; } return _p.apply(this, arguments); };
 
-  var PAGES = [{t:"hook"}].concat(D.cards.map(function(c,i){ return {t:"card", i:i}; })).concat([{t:"close"}]);
+  var CUR = D, PAGES = [], LI = 0, LESSONS = [];
+  function pages(d){ return [{t:"hook"}].concat(d.cards.map(function(c,i){ return {t:"card", i:i}; })).concat([{t:"close"}]); }
+  PAGES = pages(CUR);
+  function listLessons(){
+    var out = [D.lesson];
+    try{
+      var p = (typeof progOf === "function") ? progOf(fm.level, fm.stream) : null;
+      if(p && p.length) out = p.slice();
+    }catch(e){}
+    if(out.indexOf(D.lesson) < 0) out.unshift(D.lesson);
+    return out;
+  }
+  function cacheKey(l){ return "cles:v1:" + l; }
+  function cached(l){ try{ var t = localStorage.getItem(cacheKey(l)); return t ? JSON.parse(t) : null; }catch(e){ return null; } }
+  function saveCache(l, d){ try{ localStorage.setItem(cacheKey(l), JSON.stringify(d)); }catch(e){} }
+  var FIGOK = ["condensateur","courant","circuit","equation","charge","decharge","energie","sinusoide","aucun"];
+  function norm(d, l){
+    if(!d || !d.cards || !d.cards.length) return null;
+    var cards = [];
+    for(var i=0;i<d.cards.length && cards.length<8;i++){
+      var c = d.cards[i] || {};
+      if(!c.tex) continue;
+      cards.push({
+        t: String(c.t||"").slice(0,46) || ("Relation "+(cards.length+1)),
+        tex: String(c.tex),
+        units: String(c.units||""),
+        valid: String(c.valid||""),
+        fig: FIGOK.indexOf(c.fig) >= 0 ? c.fig : "aucun"
+      });
+    }
+    if(cards.length < 4) return null;
+    return {lesson: d.lesson || l, series: "Les clés du Bac · " + String(l).replace(/^Le /,""), claim: String(d.claim||("L'essentiel de "+l+" en "+cards.length+" relations pour le Bac.")), level: D.level, close: Array.isArray(d.close)&&d.close.length?d.close.slice(0,5):D.close, cards: cards};
+  }
+  async function genLesson(l){
+    if(typeof callAI !== "function") throw new Error("Génération indisponible");
+    var sys = "Tu prépares une fiche de révision « Les clés du Bac » en physique-chimie, programme marocain 2 Bac. "
+      + "Réponds UNIQUEMENT par un objet JSON valide, sans texte autour, sans balises Markdown. "
+      + "Aucune donnée numérique inventée, aucune source inventée, aucune mention du Ministère.";
+    var usr = "Leçon : " + l + ".\n"
+      + "Donne 6 à 8 relations essentielles du cours, celles qui servent à l'examen.\n"
+      + "Format exact : {\"lesson\":\"<leçon>\",\"claim\":\"<une phrase courte>\","
+      + "\"cards\":[{\"t\":\"<titre court>\",\"tex\":\"<formule LaTeX>\",\"units\":\"<unités en HTML avec <b> et <sub>>\","
+      + "\"valid\":\"<conditions de validité, court>\",\"fig\":\"<une valeur parmi : condensateur, courant, circuit, equation, charge, decharge, energie, sinusoide, aucun>\"}],"
+      + "\"close\":[\"<3 à 5 réflexes d'examen, une phrase chacun>\"]}.\n"
+      + "Le champ tex doit être du LaTeX pur (pas de \\text, pas de $). Les unités vont dans units, pas dans tex.\n"
+      + "Choisis fig = aucun quand aucun schéma ne correspond vraiment.";
+    var txt = await callAI(cfg, sys, usr, null);
+    var d = norm(parseJson(txt), l);
+    if(!d) throw new Error("Réponse IA illisible");
+    saveCache(l, d);
+    return d;
+  }
 
   function buildPage(pg){
     var w = document.createElement("div");
-    w.innerHTML = pg.t==="hook" ? window.clesHookHtml(D)
-                : pg.t==="close" ? window.clesCloseHtml(D)
-                : window.clesCardHtml(D, pg.i, D.cards.length);
+    w.innerHTML = pg.t==="hook" ? window.clesHookHtml(CUR)
+                : pg.t==="close" ? window.clesCloseHtml(CUR)
+                : window.clesCardHtml(CUR, pg.i, CUR.cards.length);
     var card = w.firstChild;
     card.style.width = "1080px"; card.style.height = "1920px";
     card.style.maxWidth = "none"; card.style.flex = "0 0 auto";
     if(pg.t==="card"){
       var m = card.querySelector(".egmath");
-      try{ katex.render(D.cards[pg.i].tex, m, {displayMode:true, throwOnError:false, output:"html", strict:false}); }catch(e){}
+      try{ katex.render(CUR.cards[pg.i].tex, m, {displayMode:true, throwOnError:false, output:"html", strict:false}); }catch(e){}
       var f = card.querySelector(".egfig");
-      try{ if(f) f.innerHTML = window.clesFigSvg(D.cards[pg.i].fig); }catch(e){}
+      try{ if(f) f.innerHTML = window.clesFigSvg(CUR.cards[pg.i].fig); }catch(e){}
     }
     return card;
   }
@@ -5429,9 +5494,60 @@ window.clesFigSvg = function(kind){
     wrap.appendChild(top); wrap.appendChild(body); wrap.appendChild(nav); wrap.appendChild(lesson); wrap.appendChild(foot);
     document.body.appendChild(wrap);
     document.getElementById("clesBack").onclick = function(){ wrap.remove(); };
-    document.getElementById("clesLesson").textContent = "Leçon : " + D.lesson;
+    LESSONS = listLessons();
+    LI = Math.max(0, LESSONS.indexOf(CUR.lesson));
     var lp = document.getElementById("clesLesPrev"), ln = document.getElementById("clesLesNext");
-    lp.disabled = true; ln.disabled = true; lp.style.opacity = ".35"; ln.style.opacity = ".35";
+    function lessonLabel(){
+      var el = document.getElementById("clesLesson");
+      el.textContent = "Leçon " + (LI + 1) + " / " + LESSONS.length + " · " + LESSONS[LI];
+      var multi = LESSONS.length > 1;
+      lp.disabled = !multi; ln.disabled = !multi;
+      lp.style.opacity = multi ? "1" : ".35"; ln.style.opacity = multi ? "1" : ".35";
+    }
+    lessonLabel();
+    function applyData(d){
+      CUR = d; PAGES = pages(CUR); idx = 0;
+      document.getElementById("clesPng").textContent = "PNG (" + PAGES.length + " images)";
+      document.getElementById("clesPdf").textContent = "PDF (" + PAGES.length + " pages)";
+      draw();
+    }
+    function askGen(l){
+      box.innerHTML = "";
+      var p = document.createElement("div");
+      p.style.cssText = "color:#949EB2;font-size:13px;text-align:center;padding:24px 18px;line-height:1.5";
+      p.innerHTML = "<b style='color:#EAF1FA;display:block;margin-bottom:8px'>" + l + "</b>"
+        + "Pas encore de cartes pour cette leçon.<br>Les cartes se génèrent avec l'IA à partir du programme.<br><br>";
+      var b = document.createElement("button");
+      b.textContent = "Générer avec l'IA";
+      b.style.cssText = "padding:12px 18px;border-radius:12px;border:0;background:#D6A43E;color:#0A1020;font-weight:800;font-size:14px";
+      b.onclick = async function(){
+        b.disabled = true; b.textContent = "Génération…";
+        try{
+          var d = await genLesson(l);
+          applyData(d); lessonLabel(); toast("Cartes générées");
+        }catch(e){
+          b.disabled = false; b.textContent = "Réessayer";
+          var m = document.createElement("div");
+          m.style.cssText = "color:#F4796B;font-size:12px;margin-top:12px";
+          m.textContent = (e && e.message) ? e.message : "Génération impossible";
+          p.appendChild(m);
+        }
+      };
+      p.appendChild(b);
+      box.style.width = "auto"; box.style.height = "auto";
+      box.appendChild(p);
+      document.getElementById("clesCount").textContent = "— / —";
+    }
+    function switchLesson(dir){
+      var n = LI + dir;
+      if(n < 0 || n >= LESSONS.length) return;
+      LI = n; lessonLabel();
+      var l = LESSONS[LI];
+      var d = (l === D.lesson) ? D : cached(l);
+      if(d) applyData(d); else askGen(l);
+    }
+    lp.onclick = function(){ switchLesson(-1); };
+    ln.onclick = function(){ switchLesson(1); };
 
     var box = document.createElement("div");
     box.style.cssText = "position:relative;overflow:hidden;border-radius:14px";
@@ -5451,7 +5567,7 @@ window.clesFigSvg = function(kind){
       prev.style.opacity = idx === 0 ? ".35" : "1";
       next.style.opacity = idx === PAGES.length - 1 ? ".35" : "1";
       document.getElementById("clesCount").textContent = (idx + 1) + " / " + PAGES.length;
-      document.getElementById("clesSub").textContent = D.lesson + " · " + D.cards.length + " relations";
+      document.getElementById("clesSub").textContent = CUR.lesson + " · " + CUR.cards.length + " relations";
       (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(function(){ fitMath(card); });
     }
     function go(d){
@@ -5512,7 +5628,7 @@ window.clesFigSvg = function(kind){
         for(var i=0;i<pngs.length;i++){
           progress("Enregistrement "+(i+1)+" / "+pngs.length+"…");
           var b = await (await fetch(pngs[i])).blob();
-          await dl(b, "ClesBac-"+slug(D.lesson)+"-"+String(i+1).padStart(2,"0")+".png");
+          await dl(b, "ClesBac-"+slug(CUR.lesson)+"-"+String(i+1).padStart(2,"0")+".png");
         }
         toast(pngs.length+" images exportées");
       }catch(e){ toast("Export impossible"); }
@@ -5523,12 +5639,13 @@ window.clesFigSvg = function(kind){
       try{
         var pngs = await renderAll();
         progress("Assemblage du PDF…");
-        var pdf = new window.jspdf.jsPDF({unit:"px", format:[1080,1920], orientation:"portrait", compress:true, hotfixes:["px_scaling"]});
+        var pdf = new window.jspdf.jsPDF({unit:"mm", format:"a4", orientation:"portrait", compress:true});
+        var PH = 281, PW = PH * 1080 / 1920, PX = (210 - PW) / 2, PY = (297 - PH) / 2;
         for(var i=0;i<pngs.length;i++){
-          if(i) pdf.addPage([1080,1920],"portrait");
-          pdf.addImage(pngs[i], "PNG", 0, 0, 1080, 1920, undefined, "FAST");
+          if(i) pdf.addPage("a4","portrait");
+          pdf.addImage(pngs[i], "PNG", PX, PY, PW, PH, undefined, "FAST");
         }
-        await dl(pdf.output("blob"), "ClesBac-"+slug(D.lesson)+".pdf");
+        await dl(pdf.output("blob"), "ClesBac-"+slug(CUR.lesson)+".pdf");
         toast("PDF exporté");
       }catch(e){ toast("Export impossible"); }
       progress(""); this.disabled = false;
