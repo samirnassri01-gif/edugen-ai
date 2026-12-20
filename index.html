@@ -2950,7 +2950,7 @@ function pgDash(){const wk=DB.filter(d=>Date.now()-d.ts<6048e5).length,ty=new Se
 return `<div class="hero"><h1>${t("hero_t")}</h1><p>${t("hero_p")}</p><button class="btn light" onclick="ui_go('new')">${ic("sparkles")} ${t("cta")}</button></div>`
 +(cfg.order.some(p=>cfg.provs[p].on&&cfg.provs[p].key)?"":`<div class="note w noprint">${ic("alert")}<span>${t("setup_hint")} <a href="#" onclick="ui_go('set');return false" style="color:inherit;font-weight:700">${t("key_go")}</a></span></div>`)
 +`<div class="stats">${stat("file","c-fiche",DB.length,t("st_docs"))}${stat("refresh","c-resume",wk,t("st_week"))}${stat("shapes","c-schema",ty,t("st_types"))}</div>`
-+`<h3>${t("quick")}</h3><div class="dtypes" style="margin-bottom:20px">${Object.keys(DOCS).map(k=>`<button class="dt" onclick="ui_quick('${k}')"><div class="ti c-${k}">${ic(DOCS[k].ic)}</div><b>${DN(k,L8)}</b></button>`).join("")}</div>`
++`<h3>${t("quick")}</h3><div class="dtypes" style="margin-bottom:20px">${Object.keys(DOCS).filter(k=>k!="cles").map(k=>`<button class="dt" onclick="ui_quick('${k}')"><div class="ti c-${k}">${ic(DOCS[k].ic)}</div><b>${DN(k,L8)}</b></button>`).join("")}</div>`
 +(DB.length?`<div class="card"><div class="cardh">${ic("list",18)} ${t("recent")}</div>${DB.slice(0,5).map(itemH).join("")}</div>`:`<div class="note">${ic("file")}<span>${t("empty_lib")}</span></div>`)}
 function ui_quick(k){fm.types={};fm.types[k]=1;ui_go("new")}
 /* --- new --- */
@@ -2976,7 +2976,7 @@ ${(list&&fm.lesson=="__free")||!list?`<label>${t("free_t")}</label><input id="s_
 ${lvWarn()}
 <label>${t("notes_lb")}</label><input id="s_nt" value="${esc(fm.notes)}" oninput="fm.notes=this.value" placeholder="…">
 ${src?`<div class="note w">${ic("alert")}<span>${esc(src)}</span></div>`:""}</div>
-<div class="card"><div class="cardh"><span class="num">2</span> ${t("step2")}</div><div class="dtypes">${Object.keys(DOCS).filter(k=>!((k=="bacserie"||k=="bacexam")&&!/^2ème Bac/.test(fm.level))&&!(k=="exloc"&&!/^3AC/.test(fm.level))).map(k=>`<button class="dt ${fm.types[k]?"on":""}" onclick="ui_pick('${k}')"><div class="ti c-${k}">${ic(DOCS[k].ic)}</div><b>${DN(k,L8)}</b><span class="ck">${fm.types[k]?ic("check",12):""}</span></button>`).join("")}</div>
+<div class="card"><div class="cardh"><span class="num">2</span> ${t("step2")}</div><div class="dtypes">${Object.keys(DOCS).filter(k=>!((k=="bacserie"||k=="bacexam")&&!/^2ème Bac/.test(fm.level))&&!(k=="exloc"&&!/^3AC/.test(fm.level))&&!(k=="cles"&&!/^(1ère|2ème) Bac/.test(fm.level))).map(k=>`<button class="dt ${fm.types[k]?"on":""}" onclick="ui_pick('${k}')"><div class="ti c-${k}">${ic(DOCS[k].ic)}</div><b>${DN(k,L8)}</b><span class="ck">${fm.types[k]?ic("check",12):""}</span></button>`).join("")}</div>
 ${examThemeUI()}
 ${fm.types.serie?`<label>${t("ser_n")}</label><div class="seg"><button class="${fm.serieN==3?"on":""}" onclick="fm.serieN=3;render()">3</button><button class="${fm.serieN==4?"on":""}" onclick="fm.serieN=4;render()">4</button></div>`:""}
 ${fm.types.eval?`<div style="margin-top:14px;border-top:1px dashed var(--bd,#d6dfeb);padding-top:10px"><label>${t("ev_dur")}</label><div class="seg"><button class="${fm.evalDur==1?"on":""}" onclick="fm.evalDur=1;render()">1 h</button><button class="${fm.evalDur==1.5?"on":""}" onclick="fm.evalDur=1.5;render()">1 h 30</button><button class="${fm.evalDur==2?"on":""}" onclick="fm.evalDur=2;render()">2 h</button><button class="${fm.evalDur==3?"on":""}" onclick="fm.evalDur=3;render()">3 h</button></div><label>${t("ev_n")}</label><div class="seg"><button class="${fm.evalN==2?"on":""}" onclick="fm.evalN=2;render()">2</button><button class="${fm.evalN==3?"on":""}" onclick="fm.evalN=3;render()">3</button><button class="${fm.evalN==4?"on":""}" onclick="fm.evalN=4;render()">4</button><button class="${fm.evalN==5?"on":""}" onclick="fm.evalN=5;render()">5</button></div><label>${t("ev_diff")}</label><div class="seg"><button class="${fm.evalDiff=="std"?"on":""}" onclick="fm.evalDiff='std';render()">${t("ev_std")}</button><button class="${fm.evalDiff=="easy"?"on":""}" onclick="fm.evalDiff='easy';render()">${t("ev_easy")}</button><button class="${fm.evalDiff=="med"?"on":""}" onclick="fm.evalDiff='med';render()">${t("ev_med")}</button><button class="${fm.evalDiff=="hard"?"on":""}" onclick="fm.evalDiff='hard';render()">${t("ev_hard")}</button></div><label>${t("ev_chap")}</label><input value="${esc(fm.examTheme||"")}" placeholder="${t("ev_chap_ph")}" oninput="ui_theme(this.value)"><p class="mu" style="font-size:12px;margin:2px 0 0">${t("ev_hint")}</p></div>`:""}
@@ -5395,40 +5395,86 @@ window.clesFigSvg = function(kind){
 
   window.clesOpen = function(){
     var old = document.getElementById("clesWrap"); if(old) old.remove();
+    var idx = 0;
+
     var wrap = document.createElement("div"); wrap.id = "clesWrap";
     wrap.style.cssText = "position:fixed;left:0;top:0;right:0;bottom:0;z-index:9000;background:#070C18;display:flex;flex-direction:column";
+
     var top = document.createElement("div");
     top.style.cssText = "display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid rgba(147,161,181,.25);flex:0 0 auto";
-    top.innerHTML = '<button id="clesBack" style="background:none;border:0;color:#F0CA74;font-size:26px;line-height:1;padding:2px 10px">&#8249;</button>'
+    top.innerHTML = '<button id="clesBack" aria-label="Retour" style="background:none;border:0;color:#F0CA74;font-size:26px;line-height:1;padding:2px 10px">&#8249;</button>'
       + '<div style="flex:1;min-width:0"><b style="color:#F0CA74;font-size:15px;display:block">Les clés du Bac</b>'
-      + '<span style="color:#949EB2;font-size:12px">'+D.lesson+' · '+D.cards.length+' relations</span></div>';
+      + '<span id="clesSub" style="color:#949EB2;font-size:12px"></span></div>';
+
     var body = document.createElement("div");
-    body.style.cssText = "flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 0 6px";
+    body.style.cssText = "flex:1 1 auto;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:8px 0;touch-action:pan-y";
+
+    var nav = document.createElement("div");
+    nav.style.cssText = "flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:8px 12px 4px";
+    nav.innerHTML = '<button id="clesPrev" aria-label="Carte précédente" style="flex:0 0 auto;width:52px;height:44px;border-radius:12px;border:1px solid #D6A43E;background:transparent;color:#F0CA74;font-size:22px;line-height:1">&#8249;</button>'
+      + '<div id="clesCount" style="flex:1;text-align:center;color:#EAF1FA;font-size:13px;font-weight:700"></div>'
+      + '<button id="clesNext" aria-label="Carte suivante" style="flex:0 0 auto;width:52px;height:44px;border-radius:12px;border:0;background:#D6A43E;color:#0A1020;font-size:22px;line-height:1;font-weight:800">&#8250;</button>';
+
+    var lesson = document.createElement("div");
+    lesson.style.cssText = "flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:2px 12px 6px";
+    lesson.innerHTML = '<button id="clesLesPrev" aria-label="Leçon précédente" style="flex:0 0 auto;width:44px;height:36px;border-radius:10px;border:1px solid rgba(147,161,181,.4);background:transparent;color:#949EB2;font-size:18px;line-height:1">&#8249;</button>'
+      + '<div id="clesLesson" style="flex:1;text-align:center;color:#949EB2;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>'
+      + '<button id="clesLesNext" aria-label="Leçon suivante" style="flex:0 0 auto;width:44px;height:36px;border-radius:10px;border:1px solid rgba(147,161,181,.4);background:transparent;color:#949EB2;font-size:18px;line-height:1">&#8250;</button>';
+
     var foot = document.createElement("div");
-    foot.style.cssText = "flex:0 0 auto;display:flex;gap:10px;padding:10px 12px;border-top:1px solid rgba(147,161,181,.25);background:#0A1020";
-    foot.innerHTML = '<button id="clesPng" style="flex:1;padding:12px;border-radius:12px;border:1px solid #D6A43E;background:transparent;color:#F0CA74;font-weight:700;font-size:14px">PNG (9 images)</button>'
-      + '<button id="clesPdf" style="flex:1;padding:12px;border-radius:12px;border:0;background:#D6A43E;color:#0A1020;font-weight:800;font-size:14px">PDF (9 pages)</button>';
-    wrap.appendChild(top); wrap.appendChild(body); wrap.appendChild(foot);
+    foot.style.cssText = "flex:0 0 auto;display:flex;gap:10px;padding:6px 12px 10px;border-top:1px solid rgba(147,161,181,.25);background:#0A1020";
+    foot.innerHTML = '<button id="clesPng" style="flex:1;padding:11px;border-radius:12px;border:1px solid #D6A43E;background:transparent;color:#F0CA74;font-weight:700;font-size:13px">PNG (9 images)</button>'
+      + '<button id="clesPdf" style="flex:1;padding:11px;border-radius:12px;border:0;background:#D6A43E;color:#0A1020;font-weight:800;font-size:13px">PDF (9 pages)</button>';
+
+    wrap.appendChild(top); wrap.appendChild(body); wrap.appendChild(nav); wrap.appendChild(lesson); wrap.appendChild(foot);
     document.body.appendChild(wrap);
     document.getElementById("clesBack").onclick = function(){ wrap.remove(); };
+    document.getElementById("clesLesson").textContent = "Leçon : " + D.lesson;
+    var lp = document.getElementById("clesLesPrev"), ln = document.getElementById("clesLesNext");
+    lp.disabled = true; ln.disabled = true; lp.style.opacity = ".35"; ln.style.opacity = ".35";
 
-    var vw = Math.min(window.innerWidth || 360, 560);
-    var shown = [];
-    PAGES.forEach(function(pg){
-      var outer = document.createElement("div");
-      outer.style.cssText = "padding:0 12px 14px";
-      var s = (vw - 24) / 1080;
-      var box = document.createElement("div");
-      box.style.cssText = "position:relative;width:"+(vw-24)+"px;height:"+(1920*s)+"px;overflow:hidden;border-radius:14px";
-      var card = buildPage(pg);
+    var box = document.createElement("div");
+    box.style.cssText = "position:relative;overflow:hidden;border-radius:14px";
+    body.appendChild(box);
+
+    function draw(){
+      var vw = Math.min(window.innerWidth || 360, 560);
+      var s = Math.min((vw - 24) / 1080, (body.clientHeight - 8) / 1920);
+      box.style.width = (1080 * s) + "px";
+      box.style.height = (1920 * s) + "px";
+      box.innerHTML = "";
+      var card = buildPage(PAGES[idx]);
       card.style.position = "absolute"; card.style.left = "0"; card.style.top = "0";
-      card.style.transformOrigin = "top left"; card.style.transform = "scale("+s+")";
-      box.appendChild(card); outer.appendChild(box); body.appendChild(outer);
-      shown.push(card);
+      card.style.transformOrigin = "top left"; card.style.transform = "scale(" + s + ")";
+      box.appendChild(card);
+      var prev = document.getElementById("clesPrev"), next = document.getElementById("clesNext");
+      prev.style.opacity = idx === 0 ? ".35" : "1";
+      next.style.opacity = idx === PAGES.length - 1 ? ".35" : "1";
+      document.getElementById("clesCount").textContent = (idx + 1) + " / " + PAGES.length;
+      document.getElementById("clesSub").textContent = D.lesson + " · " + D.cards.length + " relations";
+      (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(function(){ fitMath(card); });
+    }
+    function go(d){
+      var n = Math.max(0, Math.min(PAGES.length - 1, idx + d));
+      if(n === idx) return;
+      idx = n; draw();
+    }
+    document.getElementById("clesPrev").onclick = function(){ go(-1); };
+    document.getElementById("clesNext").onclick = function(){ go(1); };
+    var x0 = null, y0 = null;
+    body.addEventListener("touchstart", function(e){ x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, {passive:true});
+    body.addEventListener("touchend", function(e){
+      if(x0 === null) return;
+      var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+      if(Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1);
+      x0 = null; y0 = null;
+    }, {passive:true});
+    window.addEventListener("keydown", function(e){
+      if(!document.getElementById("clesWrap")) return;
+      if(e.key === "ArrowRight") go(1);
+      if(e.key === "ArrowLeft") go(-1);
     });
-    (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(function(){
-      shown.forEach(fitMath);
-    });
+    draw();
 
     function progress(txt){
       var p = document.getElementById("clesProg");
