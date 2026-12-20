@@ -150,6 +150,22 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
       }
     }catch(e){}
   }
+  /* 226 : le bouton flottant ne doit rien recouvrir et les libelles d'onglets
+     doivent rester au-dessus du bord bas. On mesure la barre et le bouton a
+     l'ecran reel (la safe-area Android vaut 0 dans la WebView) et on pose
+     le rembourrage bas du contenu en consequence. */
+  function fitLayout(){
+    try{
+      var t=document.getElementById("tabs"),f=document.getElementById("egx-fab"),m=document.getElementById("main");
+      var th=0,fh=0;
+      if(t&&getComputedStyle(t).display!=="none"){th=Math.round(t.getBoundingClientRect().height)||0}
+      if(f&&f.style.display!=="none"){fh=Math.round(f.getBoundingClientRect().height)||0;
+        if(th>0)f.style.bottom=(th+10)+"px"}
+      if(m)m.style.paddingBottom=(th+fh+34)+"px";
+    }catch(e){}
+  }
+  window.__egxFit=fitLayout;
+
   function boot(){
     hookUpd();
     if(document.getElementById("egx-css"))return;
@@ -177,13 +193,15 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
         window.__egxRenderWrapped=1;var _r=window.render;
         window.render=function(){var v=_r.apply(this,arguments);try{var f=document.getElementById("egx-fab");
           if(f)f.style.display=(typeof PG!=="undefined"&&PG==="doc")?"none":"flex"}catch(e){}
-          try{paintXimgs()}catch(e){}return v};
+          try{paintXimgs()}catch(e){}
+          try{fitLayout()}catch(e){}return v};
       }
     }catch(e){}
 
     /* état : filière, année, session */
     S.stream=S.stream||"fr";
     render();
+    try{fitLayout();window.addEventListener("resize",fitLayout);window.addEventListener("orientationchange",fitLayout)}catch(e){}
   }
 
   var S={stream:"fr",year:null,session:"normale"};
