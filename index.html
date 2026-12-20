@@ -5492,7 +5492,7 @@ window.clesFigSvg = function(kind){
       + '<button id="clesLesNext" aria-label="Leçon suivante" style="flex:0 0 auto;width:44px;height:34px;border-radius:10px;border:1px solid rgba(147,161,181,.4);background:transparent;color:#949EB2;font-size:18px;line-height:1">&#8250;</button>';
 
     var foot = document.createElement("div");
-    foot.style.cssText = "flex:0 0 auto;display:flex;gap:10px;padding:6px 12px 10px;border-top:1px solid rgba(147,161,181,.25);background:#0A1020";
+    foot.style.cssText = "flex:0 0 auto;display:flex;gap:10px;padding:6px 12px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(147,161,181,.25);background:#0A1020";
     foot.innerHTML = '<button id="clesPng" style="flex:1;padding:11px;border-radius:12px;border:1px solid #D6A43E;background:transparent;color:#F0CA74;font-weight:700;font-size:13px">PNG (9 images)</button>'
       + '<button id="clesPdf" style="flex:1;padding:11px;border-radius:12px;border:0;background:#D6A43E;color:#0A1020;font-weight:800;font-size:13px">PDF (9 pages)</button>';
 
@@ -5644,7 +5644,7 @@ window.clesFigSvg = function(kind){
           fitMath(card);
           await new Promise(function(r){ setTimeout(r, 60); });
           var cv = await html2canvas(card, {backgroundColor:"#070C18", scale:1, logging:false, width:1080, height:1920, scrollX:0, scrollY:0});
-          out.push(cv.toDataURL("image/png"));
+          out.push(cv.toDataURL("image/jpeg", 0.86));
         }
       } finally { host.remove(); }
       return out;
@@ -5659,11 +5659,11 @@ window.clesFigSvg = function(kind){
           await dl(b, "ClesBac-"+slug(CUR.lesson)+"-"+String(i+1).padStart(2,"0")+".png");
         }
         toast(pngs.length+" images exportées");
-      }catch(e){ toast("Export impossible"); }
+      }catch(e){ toast("Export impossible : " + ((e && e.message) ? e.message : e)); }
       progress(""); this.disabled = false;
     };
     document.getElementById("clesPdf").onclick = async function(){
-      this.disabled = true;
+      this.disabled = true; progress("Préparation du PDF…");
       try{
         var pngs = await renderAll();
         progress("Assemblage du PDF…");
@@ -5671,11 +5671,13 @@ window.clesFigSvg = function(kind){
         var PH = 281, PW = PH * 1080 / 1920, PX = (210 - PW) / 2, PY = (297 - PH) / 2;
         for(var i=0;i<pngs.length;i++){
           if(i) pdf.addPage("a4","portrait");
-          pdf.addImage(pngs[i], "PNG", PX, PY, PW, PH, undefined, "FAST");
+          pdf.addImage(pngs[i], "JPEG", PX, PY, PW, PH, undefined, "FAST");
         }
-        await dl(pdf.output("blob"), "ClesBac-"+slug(CUR.lesson)+".pdf");
-        toast("PDF exporté");
-      }catch(e){ toast("Export impossible"); }
+        var blob = pdf.output("blob");
+        progress("Enregistrement du PDF (" + Math.round(blob.size/1024) + " Ko)…");
+        await dl(blob, "ClesBac-"+slug(CUR.lesson)+".pdf");
+        toast("PDF exporté (" + Math.round(blob.size/1024) + " Ko)");
+      }catch(e){ toast("Export impossible : " + ((e && e.message) ? e.message : e)); }
       progress(""); this.disabled = false;
     };
   };
