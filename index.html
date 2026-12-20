@@ -5624,9 +5624,12 @@ window.clesFigSvg = function(kind){
       var p = document.getElementById("clesProg");
       if(!txt){ if(p) p.remove(); return; }
       if(!p){ p = document.createElement("div"); p.id="clesProg";
-        p.style.cssText="position:fixed;left:0;right:0;bottom:80px;z-index:9500;text-align:center;color:#F0CA74;font-size:13px;font-weight:700;background:rgba(7,12,24,.92);padding:10px";
+        p.style.cssText="position:fixed;left:0;top:0;right:0;bottom:0;z-index:100000;background:#070C18;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#F0CA74;font-size:15px;font-weight:700;text-align:center;padding:24px";
+        p.innerHTML='<div style="width:44px;height:44px;border-radius:50%;border:3px solid rgba(214,164,62,.25);border-top-color:#D6A43E;animation:clspin .9s linear infinite"></div><div id="clesProgTxt"></div>';
+        var st=document.createElement("style"); st.textContent="@keyframes clspin{to{transform:rotate(360deg)}}";
+        p.appendChild(st);
         document.body.appendChild(p); }
-      p.textContent = txt;
+      var t=document.getElementById("clesProgTxt"); if(t) t.textContent = txt; else p.textContent = txt;
     }
     async function renderAll(){
       var host = document.createElement("div");
