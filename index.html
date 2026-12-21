@@ -6290,5 +6290,754 @@ window.clesFigSvg = function(kind){
 })();
 
 </script>
+<style id="clesCSS">
+window.CLES_CSS = `
+.egcard{width:1080px;height:1920px;background:#070C18;position:relative;overflow:hidden;font-family:Nunito,system-ui,-apple-system,sans-serif;color:#fff}
+.egcard:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 70% 45% at 50% 66%,rgba(214,164,62,.22),rgba(7,12,24,0) 70%)}
+.eglogo{position:absolute;left:60px;top:56px;display:flex;gap:16px;align-items:center}
+.egbadge{width:56px;height:56px;border:2px solid #D6A43E;border-radius:12px;display:grid;place-items:center;color:#F0CA74;font-weight:800;font-size:30px}
+.egwho b{display:block;font-size:30px;font-weight:800;color:#fff;line-height:1.15}
+.egwho i{display:block;font-style:normal;font-size:20px;color:#949EB2}
+.egseries{max-width:900px;margin-left:auto;margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:absolute;top:150px;left:0;right:0;text-align:center;font-size:27px;font-weight:700;color:#D7DEEA;letter-spacing:.01em}
+.egrule{position:absolute;top:198px;left:50%;margin-left:-190px;width:380px;height:1px;background:#39414F}
+.egpill{position:absolute;top:232px;left:50%;transform:translateX(-50%);border:2px solid #D6A43E;border-radius:999px;padding:9px 34px;color:#F0CA74;font-size:28px;font-weight:700;white-space:nowrap}
+.egtitle{position:absolute;top:330px;left:0;right:0;text-align:center;font-size:46px;font-weight:800;color:#F0CA74}
+.egmath{position:absolute;top:440px;left:0;right:0;text-align:center;color:#fff;height:190px;display:flex;align-items:center;justify-content:center}
+.egmath .katex{font-size:116px;color:#fff}
+.egunits{position:absolute;top:668px;left:0;right:0;text-align:center;font-size:26px;color:#949EB2}
+.egunits b{font-weight:700;color:#B9C3D4;font-style:italic;font-family:Georgia,serif}
+.egunits sub{font-size:16px}
+.egvr{position:absolute;top:726px;left:50%;margin-left:-280px;width:560px;height:1px;background:#39414F}
+.egvalid{position:absolute;top:752px;left:0;right:0;text-align:center;font-size:25px;color:#ECBA60}
+.egarch{position:absolute;top:806px;left:212px;width:656px;height:880px}
+.egarch svg{width:656px;height:880px}
+.egfig{position:absolute;top:960px;left:240px;width:600px;height:640px;display:flex;align-items:center;justify-content:center}
+.egfig svg{max-width:100%;max-height:100%}
+.egcount{position:absolute;top:1752px;left:0;right:0;text-align:center;font-size:28px;font-weight:800;color:#F0CA74;letter-spacing:.08em}
+.egbar{position:absolute;top:1822px;left:160px;width:760px;height:10px;border-radius:6px;background:#1B2434}
+.egbar i{display:block;height:100%;border-radius:6px;background:#F0CA74}
+.eghk1{position:absolute;top:238px;left:0;right:0;text-align:center;font-size:30px;font-weight:700;color:#D6A43E;letter-spacing:.02em}
+.eghk2{position:absolute;top:288px;left:0;right:0;text-align:center;font-size:70px;font-weight:800;color:#fff}
+.eghk3{position:absolute;top:392px;left:150px;right:150px;text-align:center;font-size:28px;color:#949EB2;line-height:1.35}
+.eghook .egarch{display:none}
+.eglist{position:absolute;top:640px;left:130px;right:130px}
+.egli{font-size:35px;color:#EAF1FA;padding:20px 0;border-bottom:1px solid rgba(147,161,181,.18);display:flex;gap:20px}
+.egli span{color:#D6A43E;font-weight:800}
+.eghk1{position:absolute;top:238px;left:0;right:0;text-align:center;font-size:30px;font-weight:700;color:#D6A43E;letter-spacing:.02em}
+.eghk2{position:absolute;top:288px;left:0;right:0;text-align:center;font-size:70px;font-weight:800;color:#fff}
+.eghk3{position:absolute;top:392px;left:150px;right:150px;text-align:center;font-size:28px;color:#949EB2;line-height:1.35}
+.eghook .egarch{display:none}
+.eglist{position:absolute;top:640px;left:130px;right:130px}
+.egli{font-size:35px;color:#EAF1FA;padding:20px 0;border-bottom:1px solid rgba(147,161,181,.18);display:flex;gap:20px}
+.egli span{color:#D6A43E;font-weight:800}
+`;
+
+.egclose .egpill{top:250px}
+.egclose .egtitle{top:330px;font-size:64px}
+.egcls{position:absolute;top:470px;left:110px;right:110px}
+.egcl{display:flex;gap:18px;font-size:34px;line-height:1.5;color:#EAF1FA;padding:34px 0;border-bottom:1px solid rgba(147,161,181,.18)}
+.egcl span{color:#D6A43E;font-weight:800;font-size:30px;min-width:34px;flex:0 0 auto}
+.egclt{flex:1 1 auto;min-width:0}
+.egfoot{position:absolute;left:0;right:0;bottom:150px;text-align:center;color:#949EB2;font-size:26px;letter-spacing:.06em}
+
+</style>
+<script>
+/* ===== Les clés du Bac — rendu des cartes (prototype) ===== */
+window.CLES_DATA = {
+  lesson: "Le dipôle RC",
+  series: "Les clés du Bac · Dipôle RC",
+  claim: "L'essentiel du dipôle RC en 7 relations pour le Bac.",
+  level: "Physique-Chimie · 2 Bac",
+  close: [
+    "\u00c0 t = 0 : le condensateur se comporte comme un fil, u<sub>C</sub> = 0 (charge) ou u<sub>C</sub> = E (d\u00e9charge).",
+    "Place \u03c4 = RC sur l'axe : \u00e0 t = \u03c4, u<sub>C</sub> = 0,63 E en charge, 0,37 E en d\u00e9charge.",
+    "Au bout de 5\u03c4 le r\u00e9gime permanent est atteint : u<sub>C</sub> = E (charge) ou 0 (d\u00e9charge).",
+    "La tangente \u00e0 l'origine coupe l'asymptote \u00e0 la date t = \u03c4."
+  ],
+  cards: [
+    {t:"Charge du condensateur", tex:"q = C \\cdot u_C",
+     units:'<b>q</b> en coulomb (C) &nbsp;·&nbsp; <b>C</b> en farad (F) &nbsp;·&nbsp; <b>u<sub>C</sub></b> en volt (V)',
+     valid:"Condensateur idéal : C constante", fig:"condensateur"},
+    {t:"Intensité du courant", tex:"i = C \\cdot \\dfrac{du_C}{dt}",
+     units:'<b>i</b> en ampère (A) &nbsp;·&nbsp; <b>t</b> en seconde (s) &nbsp;·&nbsp; <b>C</b> en farad (F) &nbsp;·&nbsp; <b>u<sub>C</sub></b> en volt (V)',
+     valid:"Convention récepteur ; i entre par l'armature qui porte +q", fig:"courant"},
+    {t:"Constante de temps", tex:"\\tau = R \\cdot C",
+     units:'<b>τ</b> en seconde (s) &nbsp;·&nbsp; <b>R</b> en ohm (Ω) &nbsp;·&nbsp; <b>C</b> en farad (F)',
+     valid:"Circuit RC série, R et C constants", fig:"circuit"},
+    {t:"Tension pendant la charge", tex:"u_C(t) = E\\,(1 - e^{-t/\\tau})",
+     units:'<b>u<sub>C</sub></b> et <b>E</b> en volt (V) &nbsp;·&nbsp; <b>t</b> et <b>τ</b> en seconde (s)',
+     valid:"À t = 0, u<sub>C</sub> = 0 ; générateur de tension constante", fig:"charge"},
+    {t:"Tension pendant la décharge", tex:"u_C(t) = E\\,e^{-t/\\tau}",
+     units:'<b>u<sub>C</sub></b> et <b>E</b> en volt (V) &nbsp;·&nbsp; <b>t</b> et <b>τ</b> en seconde (s)',
+     valid:"À t = 0, u<sub>C</sub> = E ; décharge dans R seul", fig:"decharge"},
+    {t:"Équation différentielle", tex:"RC\\,\\dfrac{du_C}{dt} + u_C = E",
+     units:'<b>RC</b> en seconde (s) &nbsp;·&nbsp; <b>u<sub>C</sub></b> et <b>E</b> en volt (V)',
+     valid:"Loi des mailles + loi d'Ohm, en convention récepteur", fig:"equation"},
+    {t:"Énergie stockée", tex:"E_C = \\tfrac{1}{2}\\,C\\,u_C^{\\,2}",
+     units:'<b>E<sub>C</sub></b> en joule (J) &nbsp;·&nbsp; <b>C</b> en farad (F) &nbsp;·&nbsp; <b>u<sub>C</sub></b> en volt (V)',
+     valid:"Condensateur idéal ; énergie restituée à la décharge", fig:"energie"}
+  ]
+};
+
+
+window.clesCloseHtml = function(data){
+  var items = (data.close||[]).map(function(t,i){
+    return '<div class="egcl"><span>'+String(i+1)+'</span><div class="egclt">'+t+'</div></div>';
+  }).join("");
+  return '<div class="egcard egclose">'+
+    '<div class="eglogo"><span class="egbadge">E</span><span class="egwho"><b>EduGen AI</b><i>'+data.level+'</i></span></div>'+
+    '<div class="egseries">'+data.series+'</div><div class="egrule"></div>'+
+    '<div class="egpill">\u00c0 retenir</div>'+
+    '<div class="egtitle">Le r\u00e9flexe du Bac</div>'+
+    '<div class="egcls">'+items+'</div>'+
+    '<div class="egfoot">EduGen AI \u00b7 Les cl\u00e9s du Bac \u00b7 '+data.lesson+'</div>'+
+  '</div>';
+};
+window.clesHookHtml = function(data){
+  var items = data.cards.map(function(c,i){return '<div class="egli"><span>'+String(i+1).padStart(2,"0")+'</span>'+c.t+'</div>'}).join("");
+  return '<div class="egcard eghook">'+
+    '<div class="eglogo"><span class="egbadge">E</span><span class="egwho"><b>EduGen AI</b><i>'+data.level+'</i></span></div>'+
+    '<div class="egseries">'+data.series+'</div>'+
+    '<div class="eghk1">Les clés du Bac</div>'+
+    '<div class="eghk2">'+data.lesson+'</div>'+
+    '<div class="eghk3">'+data.claim+'</div>'+
+    '<div class="egarch"><svg viewBox="0 0 656 880" preserveAspectRatio="none">'+
+      '<path d="M10 870 L10 410 A318 318 0 0 1 646 410 L646 870" fill="none" stroke="#D6A43E" stroke-width="3"/>'+
+      '<path d="M328 24 l14 14 -14 14 -14 -14 z" fill="none" stroke="#D6A43E" stroke-width="3"/>'+
+    '</svg></div>'+
+    '<div class="eglist">'+items+'</div>'+
+    '<div class="egbar"><i style="width:0%"></i></div>'+
+  '</div>';
+};
+
+window.clesCardHtml = function(data, i, total){
+  var c = data.cards[i];
+  return '<div class="egcard">'+
+    '<div class="eglogo"><span class="egbadge">E</span><span class="egwho"><b>EduGen AI</b><i>'+data.level+'</i></span></div>'+
+    '<div class="egseries">'+data.series+'</div><div class="egrule"></div>'+
+    '<div class="egpill">Fiche de révision</div>'+
+    '<div class="egtitle">'+c.t+'</div>'+
+    '<div class="egmath" data-tex="'+c.tex.replace(/"/g,"&quot;")+'"></div>'+
+    '<div class="egunits">'+c.units+'</div>'+
+    '<div class="egvr"></div>'+
+    '<div class="egvalid">Validité : '+c.valid+'</div>'+
+    '<div class="egarch"><svg viewBox="0 0 780 900" preserveAspectRatio="none">'+
+      '<path d="M10 890 L10 420 A380 380 0 0 1 770 420 L770 890" fill="none" stroke="#D6A43E" stroke-width="3"/>'+
+      '<path d="M390 24 l14 14 -14 14 -14 -14 z" fill="none" stroke="#D6A43E" stroke-width="3"/>'+
+    '</svg></div>'+
+    '<div class="egfig" data-fig="'+c.fig+'"></div>'+
+    '<div class="egcount">'+String(i+1).padStart(2,"0")+' / '+String(total).padStart(2,"0")+'</div>'+
+    '<div class="egbar"><i style="width:'+((i+1)/total*100)+'%"></i></div>'+
+  '</div>';
+};
+
+/* Schémas dessinés pour la carte (600 x 620), symboles nommés comme dans la relation. */
+window.clesFigSvg = function(kind){
+  var G="#F0CA74", GD="#D6A43E", W="#EAF1FA", M="#93A1B5", RED="#F4796B", BLU="#6FA8FF", GRN="#4ADE80";
+  var F='font-family="Nunito,system-ui,sans-serif"';
+  function lab(x,y,t,size,col,extra){return '<text x="'+x+'" y="'+y+'" fill="'+(col||G)+'" '+F+' font-size="'+(size||38)+'" font-weight="700" '+(extra||"")+'>'+t+'</text>'}
+  function sub(x,y,a,b,size){return lab(x,y,a,size||38,G)+'<text x="'+(x+ (String(a).length*19)) +'" y="'+(y+8)+'" fill="'+G+'" '+F+' font-size="'+((size||38)*0.66)+'" font-weight="700">'+b+'</text>'}
+
+  var plate='<line x1="270" y1="140" x2="270" y2="360" stroke="'+W+'" stroke-width="10" stroke-linecap="round"/>'+
+            '<line x1="330" y1="140" x2="330" y2="360" stroke="'+W+'" stroke-width="10" stroke-linecap="round"/>';
+  var wiresC='<line x1="60" y1="250" x2="270" y2="250" stroke="'+M+'" stroke-width="5"/>'+
+             '<line x1="330" y1="250" x2="540" y2="250" stroke="'+M+'" stroke-width="5"/>';
+
+  if(kind==="condensateur"){
+    return '<svg viewBox="0 0 600 620" width="600" height="620">'+
+      lab(150,70,"+q",44,RED)+lab(400,70,"\u2212q",44,BLU)+
+      wiresC+plate+
+      lab(288,440,"C",46)+
+      '<line x1="210" y1="500" x2="390" y2="500" stroke="'+GD+'" stroke-width="3"/>'+
+      '<line x1="210" y1="500" x2="210" y2="486" stroke="'+GD+'" stroke-width="3"/>'+
+      '<line x1="390" y1="500" x2="390" y2="486" stroke="'+GD+'" stroke-width="3"/>'+
+      lab(278,570,"u",40,W)+'<text x="306" y="578" fill="'+W+'" '+F+' font-size="26" font-weight="700">C</text>'+
+    '</svg>';
+  }
+
+  if(kind==="courant"){
+    /* le courant entre par l'armature qui porte +q */
+    return '<svg viewBox="0 0 600 620" width="600" height="620">'+
+      lab(150,70,"+q",44,RED)+lab(400,70,"\u2212q",44,BLU)+
+      wiresC+plate+
+      '<line x1="90" y1="250" x2="215" y2="250" stroke="'+GRN+'" stroke-width="6"/>'+
+      '<path d="M215 250 l-22 -12 l0 24 z" fill="'+GRN+'"/>'+
+      lab(120,225,"i",42,GRN)+
+      lab(288,440,"C",46)+
+      lab(214,560,"u",40,W)+'<text x="242" y="568" fill="'+W+'" '+F+' font-size="26" font-weight="700">C</text>'+
+      '<line x1="206" y1="500" x2="360" y2="500" stroke="'+GD+'" stroke-width="3"/>'+
+      '<line x1="206" y1="500" x2="206" y2="486" stroke="'+GD+'" stroke-width="3"/>'+
+      '<line x1="360" y1="500" x2="360" y2="486" stroke="'+GD+'" stroke-width="3"/>'+
+    '</svg>';
+  }
+
+  if(kind==="circuit"||kind==="equation"){
+    var mesh = (kind==="equation") ?
+      '<line x1="150" y1="150" x2="470" y2="150" stroke="'+GRN+'" stroke-width="5" opacity=".9"/>'+
+      '<path d="M470 150 l-18 -10 l0 20 z" fill="'+GRN+'"/>'+
+      '<line x1="470" y1="470" x2="150" y2="470" stroke="'+GRN+'" stroke-width="5" opacity=".9"/>'+
+      '<path d="M150 470 l18 -10 l0 20 z" fill="'+GRN+'"/>' : '';
+    var mid = (kind==="equation") ?
+      lab(120,580,"u",40,W)+'<text x="148" y="588" fill="'+W+'" '+F+' font-size="26" font-weight="700">R</text>'+
+      lab(196,580,"+",36,W)+
+      lab(240,580,"u",40,W)+'<text x="268" y="588" fill="'+W+'" '+F+' font-size="26" font-weight="700">C</text>'+
+      lab(324,580,"=",36,W)+lab(364,580,"E",40,W) : "";
+    return '<svg viewBox="0 0 600 620" width="600" height="620">'+
+      /* boucle */
+      '<path d="M120 130 H480 V500 H120 Z" fill="none" stroke="'+M+'" stroke-width="5"/>'+
+      /* résistance en haut */
+      '<rect x="240" y="106" width="120" height="48" rx="6" fill="none" stroke="'+W+'" stroke-width="7"/>'+
+      lab(276,86,"R",44)+
+      /* générateur à gauche */
+      '<line x1="96" y1="250" x2="96" y2="380" stroke="'+W+'" stroke-width="8"/>'+
+      '<line x1="120" y1="290" x2="120" y2="340" stroke="'+W+'" stroke-width="8"/>'+
+      '<line x1="144" y1="250" x2="144" y2="380" stroke="'+W+'" stroke-width="8"/>'+
+      lab(6,320,"E",44)+
+      /* condensateur à droite */
+      '<line x1="456" y1="250" x2="456" y2="380" stroke="'+W+'" stroke-width="9"/>'+
+      '<line x1="504" y1="250" x2="504" y2="380" stroke="'+W+'" stroke-width="9"/>'+
+      lab(536,320,"C",44)+
+      mesh+mid+
+      (kind==="circuit"?lab(196,560,"\u03c4 = R \u00b7 C",36,G):"")+
+    '</svg>';
+  }
+
+  if(kind==="charge"||kind==="decharge"||kind==="energie"){
+    var ax='<line x1="90" y1="520" x2="540" y2="520" stroke="'+M+'" stroke-width="5"/>'+
+           '<line x1="90" y1="520" x2="90" y2="90" stroke="'+M+'" stroke-width="5"/>'+
+           '<path d="M540 520 l-16 -9 l0 18 z" fill="'+M+'"/><path d="M90 90 l-9 16 l18 0 z" fill="'+M+'"/>'+
+           lab(556,528,"t",40,W)+lab(70,70,"u",40,W)+'<text x="98" y="78" fill="'+W+'" '+F+' font-size="26" font-weight="700">C</text>';
+    var curve, extra="";
+    if(kind==="charge"){
+      curve='<path d="M90 520 C 170 200, 300 140, 520 140" fill="none" stroke="'+G+'" stroke-width="7"/>';
+      extra='<line x1="90" y1="140" x2="520" y2="140" stroke="'+M+'" stroke-width="3" stroke-dasharray="8 8"/>'+
+            lab(496,124,"E",38,M)+
+            '<line x1="205" y1="520" x2="205" y2="228" stroke="'+M+'" stroke-width="2" stroke-dasharray="6 6"/>'+
+            '<line x1="90" y1="228" x2="205" y2="228" stroke="'+M+'" stroke-width="2" stroke-dasharray="6 6"/>'+
+            '<circle cx="205" cy="228" r="6" fill="'+G+'"/>'+
+            lab(150,568,"\u03c4",38)+lab(232,250,"0,63 E",30,M);
+    } else if(kind==="decharge"){
+      curve='<path d="M90 140 C 200 140, 300 480, 520 516" fill="none" stroke="'+G+'" stroke-width="7"/>';
+      extra='<line x1="90" y1="140" x2="300" y2="140" stroke="'+M+'" stroke-width="3" stroke-dasharray="8 8"/>'+
+            lab(112,126,"E",38,M)+
+            '<line x1="205" y1="520" x2="205" y2="292" stroke="'+M+'" stroke-width="2" stroke-dasharray="6 6"/>'+
+            '<circle cx="205" cy="292" r="6" fill="'+G+'"/>'+
+            lab(150,568,"\u03c4",38)+lab(232,318,"0,37 E",30,M);
+    } else {
+      curve='<path d="M90 520 C 170 200, 300 140, 520 140" fill="none" stroke="'+G+'" stroke-width="7"/>'+
+            '<path d="M90 520 C 170 200, 300 140, 520 140 L520 520 Z" fill="rgba(214,164,62,.18)" stroke="none"/>';
+      extra=lab(250,470,"E",44,W)+'<text x="278" y="482" fill="'+W+'" '+F+' font-size="28" font-weight="700">C</text>'+
+            lab(300,560,"\u00bd \u00b7 C \u00b7 u\u00b2",34,G);
+    }
+    return '<svg viewBox="0 0 600 620" width="600" height="620">'+ax+extra+curve+'</svg>';
+  }
+
+  if(kind==="sinusoide"){
+    return '<svg viewBox="0 0 600 620" width="600" height="620">'+
+      '<line x1="70" y1="310" x2="560" y2="310" stroke="'+M+'" stroke-width="5"/>'+
+      '<line x1="70" y1="520" x2="70" y2="90" stroke="'+M+'" stroke-width="5"/>'+
+      '<path d="M70 310 C 130 120, 190 120, 250 310 C 310 500, 370 500, 430 310 C 470 180, 500 150, 545 190" fill="none" stroke="'+G+'" stroke-width="7"/>'+
+      '<line x1="70" y1="180" x2="520" y2="180" stroke="'+M+'" stroke-width="2" stroke-dasharray="7 7"/>'+
+      '<line x1="250" y1="310" x2="250" y2="470" stroke="'+M+'" stroke-width="2" stroke-dasharray="6 6"/>'+
+      '<line x1="70" y1="470" x2="250" y2="470" stroke="'+M+'" stroke-width="2" stroke-dasharray="6 6"/>'+
+      lab(546,320,"t",40,W)+lab(96,300,"O",32,M)+
+      lab(120,168,"A",36,G)+lab(236,500,"T",36,G)+
+      lab(300,570,"T = 2\u03c0 / \u03c9",34,G)+
+    '</svg>';
+  }
+  return "";
+};
+
+/* ===== Les clés du Bac : écran cartes + exports (dans l'app) ===== */
+(function(){
+  var D = window.CLES_DATA;
+  if(typeof DOCS === "undefined" || !D) return;
+  DOCS.cles = {n:"Les clés du Bac", na:"مفاتيح الباك", ic:"file", p:""};
+  var _q = window.ui_quick, _p = window.ui_pick;
+  window.ui_quick = function(k){ if(k==="cles"){ clesOpen(); return; } return _q.apply(this, arguments); };
+  window.ui_pick  = function(k){ if(k==="cles"){ clesOpen(); return; } return _p.apply(this, arguments); };
+
+  var CUR = D, PAGES = [], LI = 0, LESSONS = [];
+  function pages(d){ return [{t:"hook"}].concat(d.cards.map(function(c,i){ return {t:"card", i:i}; })).concat([{t:"close"}]); }
+  PAGES = pages(CUR);
+  function listLessons(){
+    var out = [D.lesson];
+    try{
+      var p = (typeof progOf === "function") ? progOf(fm.level, fm.stream) : null;
+      if(p && p.length) out = p.slice();
+    }catch(e){}
+    if(out.indexOf(D.lesson) < 0) out.unshift(D.lesson);
+    return out;
+  }
+  function cacheKey(l){ return "cles:v1:" + l; }
+  function cached(l){ try{ var t = localStorage.getItem(cacheKey(l)); return t ? JSON.parse(t) : null; }catch(e){ return null; } }
+  function saveCache(l, d){ try{ localStorage.setItem(cacheKey(l), JSON.stringify(d)); }catch(e){} }
+  var FIGOK = ["condensateur","courant","circuit","equation","charge","decharge","energie","sinusoide","aucun"];
+  function norm(d, l){
+    if(!d || !d.cards || !d.cards.length) return null;
+    var cards = [];
+    for(var i=0;i<d.cards.length && cards.length<8;i++){
+      var c = d.cards[i] || {};
+      if(!c.tex) continue;
+      cards.push({
+        t: String(c.t||"").slice(0,46) || ("Relation "+(cards.length+1)),
+        tex: String(c.tex),
+        units: String(c.units||""),
+        valid: String(c.valid||""),
+        fig: FIGOK.indexOf(c.fig) >= 0 ? c.fig : "aucun"
+      });
+    }
+    if(cards.length < 4) return null;
+    return {lesson: d.lesson || l,
+      series: "Les clés du Bac · " + String(l).replace(/^Le /,""),
+      claim: String(d.claim||("L'essentiel de "+l+" en "+cards.length+" relations pour le Bac.")),
+      level: D.level,
+      close: (Array.isArray(d.close)&&d.close.length) ? d.close.slice(0,5) : D.close,
+      cards: cards};
+  }
+  async function genLesson(l){
+    if(typeof callAI !== "function") throw new Error("Génération indisponible");
+    var sys = "Tu prépares une fiche de révision « Les clés du Bac » en physique-chimie, programme marocain 2 Bac. "
+      + "Réponds UNIQUEMENT par un objet JSON valide, sans texte autour, sans balises Markdown. "
+      + "Aucune donnée numérique inventée, aucune source inventée, aucune mention du Ministère.";
+    var usr = "Leçon : " + l + ".\n"
+      + "Donne 6 à 8 relations essentielles du cours, celles qui servent à l'examen.\n"
+      + "Format exact : {\"lesson\":\"<leçon>\",\"claim\":\"<une phrase courte>\","
+      + "\"cards\":[{\"t\":\"<titre court>\",\"tex\":\"<formule LaTeX>\",\"units\":\"<unités en HTML avec <b> et <sub>>\","
+      + "\"valid\":\"<conditions de validité, court>\",\"fig\":\"<une valeur parmi : condensateur, courant, circuit, equation, charge, decharge, energie, sinusoide, aucun>\"}],"
+      + "\"close\":[\"<3 à 5 réflexes d'examen, une phrase chacun>\"]}.\n"
+      + "Le champ tex doit être du LaTeX pur (pas de \\text, pas de $). Les unités vont dans units, pas dans tex.\n"
+      + "Choisis fig = aucun quand aucun schéma ne correspond vraiment.";
+    var txt = await callAI(cfg, sys, usr, null);
+    var d = norm(parseJson(txt), l);
+    if(!d) throw new Error("Réponse IA illisible");
+    saveCache(l, d);
+    return d;
+  }
+  function buildPage(pg){
+    var w = document.createElement("div");
+    w.innerHTML = pg.t==="hook" ? window.clesHookHtml(CUR)
+                : pg.t==="close" ? window.clesCloseHtml(CUR)
+                : window.clesCardHtml(CUR, pg.i, CUR.cards.length);
+    var card = w.firstChild;
+    card.style.width = "1080px"; card.style.height = "1920px";
+    card.style.maxWidth = "none"; card.style.flex = "0 0 auto";
+    if(pg.t==="card"){
+      var m = card.querySelector(".egmath");
+      try{ katex.render(CUR.cards[pg.i].tex, m, {displayMode:true, throwOnError:false, output:"html", strict:false}); }catch(e){}
+      var f = card.querySelector(".egfig");
+      try{ if(f) f.innerHTML = window.clesFigSvg(CUR.cards[pg.i].fig); }catch(e){}
+    }
+    return card;
+  }
+  function fitMath(card){
+    var kk = card.querySelector(".egmath .katex"); if(!kk) return;
+    var cw = card.getBoundingClientRect().width || 1080;
+    var rr = kk.getBoundingClientRect().width / cw;
+    if(rr > 0.84) kk.style.fontSize = (116 * 0.84 / rr) + "px";
+  }
+  function slug(s){ return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9]+/g,"-").replace(/^-|-$/g,""); }
+
+  window.clesOpen = function(){
+    var old = document.getElementById("clesWrap"); if(old) old.remove();
+    var idx = 0, slots = [], cards = [];
+
+    var wrap = document.createElement("div"); wrap.id = "clesWrap";
+    wrap.style.cssText = "position:fixed;left:0;top:0;right:0;bottom:0;z-index:9000;background:#070C18;display:flex;flex-direction:column";
+
+    var top = document.createElement("div");
+    top.style.cssText = "display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid rgba(147,161,181,.25);flex:0 0 auto";
+    top.innerHTML = '<button id="clesBack" aria-label="Retour" style="background:none;border:0;color:#F0CA74;font-size:26px;line-height:1;padding:2px 10px">&#8249;</button>'
+      + '<div style="flex:1;min-width:0"><b style="color:#F0CA74;font-size:15px;display:block">Les clés du Bac</b>'
+      + '<span id="clesSub" style="color:#949EB2;font-size:12px"></span></div>'
+      + '<span id="clesCount" style="color:#EAF1FA;font-size:12px;font-weight:700;padding-right:4px"></span>';
+
+    var body = document.createElement("div");
+    body.style.cssText = "flex:1 1 auto;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;scroll-snap-type:y mandatory;scroll-behavior:smooth";
+
+    var nav = document.createElement("div");
+    nav.style.cssText = "flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:6px 12px 2px";
+    nav.innerHTML = '<button id="clesPrev" aria-label="Carte précédente" style="flex:0 0 auto;width:52px;height:42px;border-radius:12px;border:1px solid #D6A43E;background:transparent;color:#F0CA74;font-size:22px;line-height:1">&#8249;</button>'
+      + '<div id="clesHint" style="flex:1;text-align:center;color:#949EB2;font-size:11px">Défiler les cartes</div>'
+      + '<button id="clesNext" aria-label="Carte suivante" style="flex:0 0 auto;width:52px;height:42px;border-radius:12px;border:0;background:#D6A43E;color:#0A1020;font-size:22px;line-height:1;font-weight:800">&#8250;</button>';
+
+    var lesson = document.createElement("div");
+    lesson.style.cssText = "flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:2px 12px 4px";
+    lesson.innerHTML = '<button id="clesLesPrev" aria-label="Leçon précédente" style="flex:0 0 auto;width:44px;height:34px;border-radius:10px;border:1px solid rgba(147,161,181,.4);background:transparent;color:#949EB2;font-size:18px;line-height:1">&#8249;</button>'
+      + '<div id="clesLesson" style="flex:1;text-align:center;color:#949EB2;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>'
+      + '<button id="clesLesNext" aria-label="Leçon suivante" style="flex:0 0 auto;width:44px;height:34px;border-radius:10px;border:1px solid rgba(147,161,181,.4);background:transparent;color:#949EB2;font-size:18px;line-height:1">&#8250;</button>';
+
+    var foot = document.createElement("div");
+    foot.style.cssText = "flex:0 0 auto;display:flex;gap:10px;padding:6px 12px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(147,161,181,.25);background:#0A1020";
+    foot.innerHTML = '<button id="clesPng" style="flex:1;padding:11px;border-radius:12px;border:1px solid #D6A43E;background:transparent;color:#F0CA74;font-weight:700;font-size:13px">PNG (9 images)</button>'
+      + '<button id="clesPdf" style="flex:1;padding:11px;border-radius:12px;border:0;background:#D6A43E;color:#0A1020;font-weight:800;font-size:13px">PDF (9 pages)</button>';
+
+    wrap.appendChild(top); wrap.appendChild(body); wrap.appendChild(nav); wrap.appendChild(lesson); wrap.appendChild(foot);
+    document.body.appendChild(wrap);
+    document.getElementById("clesBack").onclick = function(){ wrap.remove(); };
+
+    LESSONS = listLessons();
+    LI = Math.max(0, LESSONS.indexOf(CUR.lesson));
+    var lp = document.getElementById("clesLesPrev"), ln = document.getElementById("clesLesNext");
+    function lessonLabel(){
+      document.getElementById("clesLesson").textContent = "Leçon " + (LI + 1) + " / " + LESSONS.length + " · " + LESSONS[LI];
+      var multi = LESSONS.length > 1;
+      lp.disabled = !multi; ln.disabled = !multi;
+      lp.style.opacity = multi ? "1" : ".35"; ln.style.opacity = multi ? "1" : ".35";
+    }
+    lessonLabel();
+
+    function cardScale(){
+      var vw = Math.min(window.innerWidth || 360, 560);
+      var bh = body.clientHeight || 400;
+      return Math.min((vw - 20) / 1080, (bh - 12) / 1920);
+    }
+    function layout(){
+      var vw = Math.min(window.innerWidth || 360, 560);
+      var bh = body.clientHeight || 400;
+      slots.forEach(function(sl){
+        sl.style.height = bh + "px";
+        var s = Math.min((vw - 20) / 1080, (bh - 12) / 1920);
+        var box = sl.firstChild;
+        box.style.width = Math.round(1080 * s) + "px";
+        box.style.height = Math.round(1920 * s) + "px";
+        var card = box.firstChild;
+        card.style.transform = "scale(" + s + ")";
+      });
+    }
+    function setCount(){
+      document.getElementById("clesCount").textContent = (idx + 1) + " / " + PAGES.length;
+      var prev = document.getElementById("clesPrev"), next = document.getElementById("clesNext");
+      prev.style.opacity = idx === 0 ? ".35" : "1";
+      next.style.opacity = idx === PAGES.length - 1 ? ".35" : "1";
+    }
+    function build(){
+      body.innerHTML = ""; slots = []; cards = [];
+      PAGES.forEach(function(pg){
+        var sl = document.createElement("div");
+        sl.style.cssText = "scroll-snap-align:center;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center;padding:6px 0";
+        var box = document.createElement("div");
+        box.style.cssText = "position:relative;overflow:hidden;border-radius:14px;background:#070C18";
+        var card = buildPage(pg);
+        card.style.position = "absolute"; card.style.left = "0"; card.style.top = "0";
+        card.style.transformOrigin = "top left";
+        box.appendChild(card); sl.appendChild(box); body.appendChild(sl);
+        slots.push(sl); cards.push(card);
+      });
+      layout(); setCount();
+      requestAnimationFrame(function(){ layout(); });
+      setTimeout(function(){ layout(); }, 250);
+      document.getElementById("clesPng").textContent = "PNG (" + PAGES.length + " images)";
+      document.getElementById("clesPdf").textContent = "PDF (" + PAGES.length + " pages)";
+      document.getElementById("clesSub").textContent = CUR.lesson + " · " + CUR.cards.length + " relations";
+      (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(function(){
+        cards.forEach(fitMath);
+      });
+    }
+    body.addEventListener("scroll", function(){
+      var h = body.clientHeight || 1;
+      var n = Math.round(body.scrollTop / h);
+      if(n !== idx){ idx = Math.max(0, Math.min(PAGES.length - 1, n)); setCount(); }
+    }, {passive:true});
+    function goTo(n){
+      n = Math.max(0, Math.min(PAGES.length - 1, n));
+      body.scrollTo({top: n * (body.clientHeight || 1), behavior: "smooth"});
+      idx = n; setCount();
+    }
+    document.getElementById("clesPrev").onclick = function(){ goTo(idx - 1); };
+    document.getElementById("clesNext").onclick = function(){ goTo(idx + 1); };
+    window.addEventListener("keydown", function(e){
+      if(!document.getElementById("clesWrap")) return;
+      if(e.key === "ArrowRight" || e.key === "ArrowDown") goTo(idx + 1);
+      if(e.key === "ArrowLeft" || e.key === "ArrowUp") goTo(idx - 1);
+    });
+    window.addEventListener("resize", function(){ if(document.getElementById("clesWrap")) layout(); });
+
+    function applyData(d){
+      CUR = d; PAGES = pages(CUR); idx = 0; build();
+      body.scrollTop = 0;
+    }
+    function askGen(l){
+      body.innerHTML = ""; slots = []; cards = [];
+      var p = document.createElement("div");
+      p.style.cssText = "color:#949EB2;font-size:13px;text-align:center;padding:30px 20px;line-height:1.6;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px";
+      p.innerHTML = "<div><b style='color:#EAF1FA;display:block;margin-bottom:8px;font-size:15px'>" + l + "</b>"
+        + "Pas encore de cartes pour cette leçon.<br>Les cartes se génèrent avec l'IA à partir du programme.</div>";
+      var b = document.createElement("button");
+      b.textContent = "Générer avec l'IA";
+      b.style.cssText = "padding:12px 18px;border-radius:12px;border:0;background:#D6A43E;color:#0A1020;font-weight:800;font-size:14px";
+      b.onclick = async function(){
+        b.disabled = true; b.textContent = "Génération…";
+        try{
+          var d = await genLesson(l);
+          applyData(d); toast("Cartes générées");
+        }catch(e){
+          b.disabled = false; b.textContent = "Réessayer";
+          var m = document.createElement("div");
+          m.style.cssText = "color:#F4796B;font-size:12px";
+          m.textContent = (e && e.message) ? e.message : "Génération impossible";
+          p.appendChild(m);
+        }
+      };
+      p.appendChild(b);
+      body.appendChild(p);
+      document.getElementById("clesCount").textContent = "— / —";
+    }
+    function switchLesson(dir){
+      var n = LI + dir;
+      if(n < 0 || n >= LESSONS.length) return;
+      LI = n; lessonLabel();
+      var l = LESSONS[LI];
+      var d = (l === D.lesson) ? D : cached(l);
+      if(d) applyData(d); else askGen(l);
+    }
+    lp.onclick = function(){ switchLesson(-1); };
+    ln.onclick = function(){ switchLesson(1); };
+
+    build();
+
+    function progress(txt){
+      var p = document.getElementById("clesProg");
+      if(!txt){ if(p) p.remove(); return; }
+      if(!p){ p = document.createElement("div"); p.id="clesProg";
+        p.style.cssText="position:fixed;left:0;top:0;right:0;bottom:0;z-index:100000;background:#070C18;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#F0CA74;font-size:15px;font-weight:700;text-align:center;padding:24px";
+        p.innerHTML='<div style="width:44px;height:44px;border-radius:50%;border:3px solid rgba(214,164,62,.25);border-top-color:#D6A43E;animation:clspin .9s linear infinite"></div><div id="clesProgTxt"></div>';
+        var st=document.createElement("style"); st.textContent="@keyframes clspin{to{transform:rotate(360deg)}}";
+        p.appendChild(st);
+        document.body.appendChild(p); }
+      var t=document.getElementById("clesProgTxt"); if(t) t.textContent = txt; else p.textContent = txt;
+    }
+    async function renderAll(){
+      var host = document.createElement("div");
+      host.style.cssText = "position:fixed;left:0;top:0;z-index:99999;background:#070C18";
+      document.body.appendChild(host);
+      var out = [];
+      try{
+        for(var i=0;i<PAGES.length;i++){
+          progress("Préparation "+(i+1)+" / "+PAGES.length+"…");
+          host.innerHTML = "";
+          var card = buildPage(PAGES[i]);
+          host.appendChild(card);
+          await new Promise(function(r){ setTimeout(r, 80); });
+          try{ await kxToImgs(card); }catch(e){}
+          fitMath(card);
+          await new Promise(function(r){ setTimeout(r, 60); });
+          var cv = await html2canvas(card, {backgroundColor:"#070C18", scale:1, logging:false, width:1080, height:1920, scrollX:0, scrollY:0});
+          out.push(cv.toDataURL("image/jpeg", 0.86));
+        }
+      } finally { host.remove(); }
+      return out;
+    }
+    document.getElementById("clesPng").onclick = async function(){
+      this.disabled = true;
+      try{
+        var pngs = await renderAll();
+        for(var i=0;i<pngs.length;i++){
+          progress("Enregistrement "+(i+1)+" / "+pngs.length+"…");
+          var b = await (await fetch(pngs[i])).blob();
+          await dl(b, "ClesBac-"+slug(CUR.lesson)+"-"+String(i+1).padStart(2,"0")+".png");
+        }
+        toast(pngs.length+" images exportées");
+      }catch(e){ toast("Export impossible : " + ((e && e.message) ? e.message : e)); }
+      progress(""); this.disabled = false;
+    };
+    document.getElementById("clesPdf").onclick = async function(){
+      this.disabled = true; progress("Préparation du PDF…");
+      try{
+        var pngs = await renderAll();
+        progress("Assemblage du PDF…");
+        var pdf = new window.jspdf.jsPDF({unit:"mm", format:"a4", orientation:"portrait", compress:true});
+        var PH = 281, PW = PH * 1080 / 1920, PX = (210 - PW) / 2, PY = (297 - PH) / 2;
+        for(var i=0;i<pngs.length;i++){
+          if(i) pdf.addPage("a4","portrait");
+          pdf.addImage(pngs[i], "JPEG", PX, PY, PW, PH, undefined, "FAST");
+        }
+        var blob = pdf.output("blob");
+        progress("Enregistrement du PDF (" + Math.round(blob.size/1024) + " Ko)…");
+        await dl(blob, "ClesBac-"+slug(CUR.lesson)+".pdf");
+        toast("PDF exporté (" + Math.round(blob.size/1024) + " Ko)");
+      }catch(e){ toast("Export impossible : " + ((e && e.message) ? e.message : e)); }
+      progress(""); this.disabled = false;
+    };
+  };
+})();
+
+/* ===== diaporama PPT : attente visible pendant l'export =====
+   Le type « Diaporama (PPT) », le moteur pptBuild et l'expérience animée vivent déjà
+   dans le module épinglé : on ne les recrée pas et on ne touche pas au module.
+   Ce qui manquait, c'est ce que le PDF a montré sur son téléphone : pendant la
+   fabrication du fichier, l'écran ne disait rien. On met donc un écran d'attente
+   plein écran pendant l'export PPT, et on rend la main dès qu'il est fini. */
+(function(){
+  function spin(txt){
+    var p=document.createElement("div");p.id="pptProg";
+    p.style.cssText="position:fixed;left:0;top:0;right:0;bottom:0;z-index:100000;background:#070C18;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#F0CA74;font-size:15px;font-weight:700;text-align:center;padding:24px";
+    p.innerHTML='<div style="width:44px;height:44px;border-radius:50%;border:3px solid rgba(214,164,62,.25);border-top-color:#D6A43E;animation:clspin .9s linear infinite"></div><div>'+txt+'</div>';
+    var st=document.createElement("style");st.textContent="@keyframes clspin{to{transform:rotate(360deg)}}";p.appendChild(st);
+    document.body.appendChild(p);
+    return p;
+  }
+  /* le bouton PPT du module appelle ui_ppt : on l'enveloppe une fois le module chargé */
+  window.addEventListener("load",function(){
+    var orig=window.ui_ppt;
+    if(typeof orig!=="function")return;
+    window.ui_ppt=async function(id){
+      var p=spin("Préparation du diaporama…");
+      try{
+        try{if(document.fonts&&document.fonts.ready)await document.fonts.ready}catch(e){}
+        await orig(id);
+      }catch(e){toast("PPT : "+((e&&e.message)||e))}
+      finally{p.remove()}
+    };
+  });
+})();
+
+/* ===== Simulation : combustion du butane =====
+   Même style que les autres écrans de simulation (curseurs, lecture directe, pas de score).
+   On ne touche pas au module : on ajoute un écran et une entrée dans l'onglet Simulation. */
+(function(){
+  var BT={air:"closed",o2:5};
+  var NEED=13;              /* 2 C4H10 + 13 O2 -> 8 CO2 + 10 H2O */
+  var OPEN=false;
+
+  function eff(){return BT.air==="closed"?Math.min(BT.o2,5):BT.o2}
+  function complete(){return eff()>=NEED}
+  function soot(){var e=eff();return e>=NEED?0:Math.max(0.18,1-e/NEED)}
+
+  function esc(x){return String(x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+
+  /* --- le dessin : bec Bunsen, flamme, tuile blanche, suie --- */
+  function svg(){
+    var c=complete(), s=soot();
+    var flame=c?"#3B82F6":"#F59E0B";
+    var inner=c?"#93C5FD":"#FDE68A";
+    var o="";
+    /* tuile blanche au-dessus de la flamme */
+    o+='<rect x="196" y="24" width="86" height="10" rx="3" fill="#F8FAFC" stroke="#CBD5E1"/>';
+    /* suie sur la tuile */
+    if(!c){
+      var n=Math.round(4+10*s);
+      for(var i=0;i<n;i++){
+        var px=200+((i*37)%80), py=26+((i*13)%6);
+        o+='<circle cx="'+px+'" cy="'+py+'" r="'+(1.1+1.6*s)+'" fill="#111827" opacity="'+(0.55+0.4*s)+'"/>';
+      }
+    }
+    /* particules de suie dans la flamme */
+    if(!c){
+      for(var j=0;j<7;j++){
+        var yy=70-((j*11)%40), xx=138+((j*9)%14)-7;
+        o+='<circle cx="'+xx+'" cy="'+yy+'" r="1.6" fill="#1F2937" opacity="0.75"/>';
+      }
+    }
+    /* flamme */
+    if(c){
+      o+='<path d="M140 96 C132 78 138 62 140 52 C143 62 150 78 140 96 Z" fill="'+flame+'"/>';
+      o+='<path d="M140 92 C136 80 139 70 140 64 C142 70 145 80 140 92 Z" fill="'+inner+'"/>';
+    }else{
+      o+='<path d="M140 98 C126 84 128 64 140 50 C152 64 154 84 140 98 Z" fill="'+flame+'" opacity="0.95"/>';
+      o+='<path d="M140 94 C132 82 133 68 140 58 C147 68 148 82 140 94 Z" fill="'+inner+'" opacity="0.9"/>';
+      /* langue jaune qui fume */
+      o+='<path d="M140 60 C146 48 138 40 142 32" stroke="#92400E" stroke-width="1.6" fill="none" opacity="0.7"/>';
+    }
+    /* bec Bunsen */
+    o+='<rect x="132" y="98" width="16" height="52" rx="2" fill="#94A3B8" stroke="#64748B"/>';
+    o+='<rect x="118" y="150" width="44" height="8" rx="3" fill="#64748B"/>';
+    o+='<rect x="112" y="158" width="56" height="10" rx="4" fill="#475569"/>';
+    /* bague d'air */
+    var hole=BT.air==="closed";
+    o+='<rect x="126" y="118" width="28" height="12" rx="3" fill="'+(hole?"#475569":"#E2E8F0")+'" stroke="#334155"/>';
+    if(hole){
+      o+='<circle cx="140" cy="124" r="4" fill="#1E293B"/>';
+    }else{
+      o+='<circle cx="140" cy="124" r="4" fill="#0B1220"/>';
+      /* l'air entre */
+      o+='<path d="M108 124 h12" stroke="#0EA5E9" stroke-width="1.6"/><path d="M120 121 l-4 3 4 3" fill="none" stroke="#0EA5E9" stroke-width="1.6"/>';
+      o+='<path d="M172 124 h-12" stroke="#0EA5E9" stroke-width="1.6"/><path d="M160 121 l4 3 -4 3" fill="none" stroke="#0EA5E9" stroke-width="1.6"/>';
+    }
+    /* étiquettes */
+    o+='<text x="6" y="128" font-size="9" fill="#64748B">air</text>';
+    o+='<text x="212" y="20" font-size="9" fill="#64748B">tuile</text>';
+    return '<svg viewBox="0 0 300 176" width="300" height="176" style="max-width:100%;height:auto">'+o+'</svg>';
+  }
+
+  function rows(){
+    var c=complete(), e=eff();
+    var R=[
+      ["Arrivée d'air",BT.air==="closed"?"Fermée":"Ouverte"],
+      ["Dioxygène apporté",String(BT.o2).replace(".",",")+" mol pour 2 mol de butane"],
+      ["Dioxygène réellement disponible",String(e).replace(".",",")+" mol"],
+      ["Combustion",c?"Complète":"Incomplète"],
+      ["Produits",c?"CO₂ + H₂O":"C (suie) + H₂O"],
+      ["Flamme",c?"Bleue":"Jaune fuligineuse"],
+      ["Dépôt de suie",c?"Aucun":"Oui, dépôt noir sur la tuile"]
+    ];
+    return R.map(function(x){return '<div class="sec" style="display:flex;justify-content:space-between;gap:10px"><span class="mu">'+esc(x[0])+'</span><b style="text-align:right">'+esc(x[1])+'</b></div>'}).join("");
+  }
+
+  function eq(){
+    return complete()
+      ? "2 C₄H₁₀ + 13 O₂ → 8 CO₂ + 10 H₂O"
+      : "2 C₄H₁₀ + 5 O₂ → 8 C + 10 H₂O";
+  }
+
+  function screen(){
+    var o='<div class="card" id="btcard"><div class="cardh">'+"\u25B6"+' Combustion complète du butane</div>'
+      +'<p class="mu" style="margin-top:0">Le bec Bunsen, l\'arrivée d\'air et la quantité de dioxygène. Rien n\'est enregistré, aucun score.</p>'
+      +'<div id="btsvg" style="display:flex;justify-content:center;margin:6px 0">'+svg()+'</div>'
+      +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">'
+      +'<button class="btn sm '+(BT.air==="closed"?"":"sec")+'" id="btair_c" onclick="btAir(\'closed\')">Arrivée d\'air fermée</button>'
+      +'<button class="btn sm '+(BT.air==="open"?"":"sec")+'" id="btair_o" onclick="btAir(\'open\')">Arrivée d\'air ouverte</button>'
+      +'</div>'
+      +'<div style="margin:10px 0"><div style="display:flex;justify-content:space-between"><span>Quantité de dioxygène (mol pour 2 mol de butane)</span><b id="bt_o2v">'+String(BT.o2).replace(".",",")+'</b></div>'
+      +'<input type="range" id="bt_o2" min="0" max="16" step="0.5" value="'+BT.o2+'" oninput="btSet(this.value)" style="width:100%">'
+      +'<div class="mu" style="font-size:12px;display:flex;justify-content:space-between"><span>0</span><span>13 = quantité nécessaire</span><span>16</span></div></div>'
+      +'<div id="bteq" class="sec" style="font-weight:700">'+eq()+'</div>'
+      +'<div id="btread" class="card" style="margin-top:10px">'+rows()+'</div>'
+      +'<div class="toolbar" style="margin-top:10px"><button class="btn sec sm" onclick="btBack()">Autres simulations</button></div></div>';
+    return o;
+  }
+
+  function refresh(){
+    var s=document.getElementById("btsvg"); if(s)s.innerHTML=svg();
+    var r=document.getElementById("btread"); if(r)r.innerHTML=rows();
+    var e=document.getElementById("bteq"); if(e)e.textContent=eq();
+    var v=document.getElementById("bt_o2v"); if(v)v.textContent=String(BT.o2).replace(".",",");
+    var c=document.getElementById("btair_c"),o=document.getElementById("btair_o");
+    if(c&&o){
+      c.className="btn sm "+(BT.air==="closed"?"":"sec");
+      o.className="btn sm "+(BT.air==="open"?"":"sec");
+    }
+  }
+
+  window.BT=BT;
+  window.btSet=function(v){BT.o2=Number(v);refresh()};
+  window.btAir=function(a){BT.air=a;refresh()};
+  window.btOpen=function(){OPEN=true;try{render()}catch(e){}};
+  window.btBack=function(){OPEN=false;try{render()}catch(e){}};
+
+  /* entrée dans l'onglet Simulation + écran */
+  function hook(){
+    if(typeof window.pgSim!=="function"||window.__btHook)return;
+    window.__btHook=true;
+    var _pg=window.pgSim;
+    window.pgSim=function(){
+      if(OPEN)return screen();
+      var h=_pg();
+      try{
+        var add='<div class="item" style="cursor:pointer;align-items:flex-start" onclick="btOpen()"><div class="tx"><b>Combustion complète du butane</b><span class="mu">2ème Bac · Sciences Physiques · bec Bunsen</span></div><span class="badge">Ouvrir</span></div>';
+        var i=h.indexOf('</div>');
+        var j=h.indexOf('<div class="item"');
+        if(j>=0)h=h.slice(0,j)+add+h.slice(j);
+        else if(i>=0)h=h.slice(0,i)+add+h.slice(i);
+        else h=h+add;
+      }catch(e){}
+      return h;
+    };
+  }
+  window.addEventListener("load",function(){setTimeout(hook,0)});
+  setTimeout(hook,1500);
+})();
+
+</script>
 </body>
 </html>
