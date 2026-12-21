@@ -6894,104 +6894,119 @@ window.clesFigSvg = function(kind){
 
 /* ===== Simulation : combustion du butane =====
    Même style que les autres écrans de simulation (curseurs, lecture directe, pas de score).
-   On ne touche pas au module : on ajoute un écran et une entrée dans l'onglet Simulation. */
-(function(){
-  var BT={air:"closed",o2:5};
-  var NEED=13;              /* 2 C4H10 + 13 O2 -> 8 CO2 + 10 H2O */
-  var OPEN=false;
+   On ne touche pas au module : on ajoute un écran et une entrée dans l'onglet Simulation.
 
-  function eff(){return BT.air==="closed"?Math.min(BT.o2,5):BT.o2}
-  function complete(){return eff()>=NEED}
-  function soot(){var e=eff();return e>=NEED?0:Math.max(0.18,1-e/NEED)}
+   Cohérence chiffres / équation : l'équation est écrite AVEC le dioxygène réellement présent,
+   et elle est équilibrée pour cette valeur. Entre les deux cas de cours (13 O2 : CO2 + eau,
+   5 O2 : carbone + eau) il existe des mélanges CO + CO2 et C + CO : ils sont écrits, jamais
+   approximés. L'arrivée d'air fermée limite le dioxygène à 5 mol et le curseur suit. */
+(function(){
+  var BT={air:"open",o2:13};
+  var OPEN=false;
+  var MIN=5, MAX=16, NEED=13;   /* 2 C4H10 + 13 O2 -> 8 CO2 + 10 H2O */
+
+  /* équilibre pour 2 mol de butane avec n mol de dioxygène (n entier, 5..16) */
+  function balance(n){
+    var C=8, H2O=10;            /* 8 atomes de carbone, 10 molécules d'eau */
+    if(n>=NEED){
+      return {eq:"2 C₄H₁₀ + 13 O₂ → 8 CO₂ + 10 H₂O",regime:"complete",soot:0,excess:n-NEED,
+              products:["CO₂","H₂O"]};
+    }
+    if(n>=9){                   /* assez d'oxygène pour tout le carbone en CO/CO₂, pas assez pour CO₂ seul */
+      var co2=2*n-18, co=26-2*n;
+      return {eq:eqLine(n,[["CO",co],["CO₂",co2],["H₂O",H2O]]),regime:"co",soot:0,excess:0,
+              products:["CO","CO₂","H₂O"]};
+    }
+    /* moins de 9 : une partie du carbone reste à l'état de suie */
+    var co2b=2*n-10, c=18-2*n;
+    return {eq:eqLine(n,[["C",c],["CO",co2b],["H₂O",H2O]]),regime:"suie",soot:Math.max(0.25,1-(n-5)/4),excess:0,
+            products:["C (suie)","CO","H₂O"]};
+  }
+  function term(n,name){return n<=0?"":(n===1?name:n+" "+name)}
+  function eqLine(n,list){
+    var left="2 C₄H₁₀ + "+n+" O₂";
+    var right=list.filter(function(x){return x[1]>0}).map(function(x){return term(x[1],x[0])}).join(" + ");
+    return left+" → "+right;
+  }
 
   function esc(x){return String(x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+  function num(x){return String(x).replace(".",",")}
 
-  /* --- le dessin : bec Bunsen, flamme, tuile blanche, suie --- */
   function svg(){
-    var c=complete(), s=soot();
+    var B=balance(BT.o2);
+    var c=B.regime==="complete", s=B.soot;
     var flame=c?"#3B82F6":"#F59E0B";
     var inner=c?"#93C5FD":"#FDE68A";
     var o="";
-    /* tuile blanche au-dessus de la flamme */
     o+='<rect x="196" y="24" width="86" height="10" rx="3" fill="#F8FAFC" stroke="#CBD5E1"/>';
-    /* suie sur la tuile */
-    if(!c){
+    if(s>0){
       var n=Math.round(4+10*s);
       for(var i=0;i<n;i++){
         var px=200+((i*37)%80), py=26+((i*13)%6);
         o+='<circle cx="'+px+'" cy="'+py+'" r="'+(1.1+1.6*s)+'" fill="#111827" opacity="'+(0.55+0.4*s)+'"/>';
       }
     }
-    /* particules de suie dans la flamme */
-    if(!c){
+    if(s>0){
       for(var j=0;j<7;j++){
         var yy=70-((j*11)%40), xx=138+((j*9)%14)-7;
         o+='<circle cx="'+xx+'" cy="'+yy+'" r="1.6" fill="#1F2937" opacity="0.75"/>';
       }
     }
-    /* flamme */
     if(c){
       o+='<path d="M140 96 C132 78 138 62 140 52 C143 62 150 78 140 96 Z" fill="'+flame+'"/>';
       o+='<path d="M140 92 C136 80 139 70 140 64 C142 70 145 80 140 92 Z" fill="'+inner+'"/>';
     }else{
       o+='<path d="M140 98 C126 84 128 64 140 50 C152 64 154 84 140 98 Z" fill="'+flame+'" opacity="0.95"/>';
       o+='<path d="M140 94 C132 82 133 68 140 58 C147 68 148 82 140 94 Z" fill="'+inner+'" opacity="0.9"/>';
-      /* langue jaune qui fume */
       o+='<path d="M140 60 C146 48 138 40 142 32" stroke="#92400E" stroke-width="1.6" fill="none" opacity="0.7"/>';
     }
-    /* bec Bunsen */
     o+='<rect x="132" y="98" width="16" height="52" rx="2" fill="#94A3B8" stroke="#64748B"/>';
     o+='<rect x="118" y="150" width="44" height="8" rx="3" fill="#64748B"/>';
     o+='<rect x="112" y="158" width="56" height="10" rx="4" fill="#475569"/>';
-    /* bague d'air */
-    var hole=BT.air==="closed";
-    o+='<rect x="126" y="118" width="28" height="12" rx="3" fill="'+(hole?"#475569":"#E2E8F0")+'" stroke="#334155"/>';
-    if(hole){
+    var shut=BT.air==="closed";
+    o+='<rect x="126" y="118" width="28" height="12" rx="3" fill="'+(shut?"#475569":"#E2E8F0")+'" stroke="#334155"/>';
+    if(shut){
       o+='<circle cx="140" cy="124" r="4" fill="#1E293B"/>';
     }else{
       o+='<circle cx="140" cy="124" r="4" fill="#0B1220"/>';
-      /* l'air entre */
       o+='<path d="M108 124 h12" stroke="#0EA5E9" stroke-width="1.6"/><path d="M120 121 l-4 3 4 3" fill="none" stroke="#0EA5E9" stroke-width="1.6"/>';
       o+='<path d="M172 124 h-12" stroke="#0EA5E9" stroke-width="1.6"/><path d="M160 121 l4 3 -4 3" fill="none" stroke="#0EA5E9" stroke-width="1.6"/>';
     }
-    /* étiquettes */
     o+='<text x="6" y="128" font-size="9" fill="#64748B">air</text>';
     o+='<text x="212" y="20" font-size="9" fill="#64748B">tuile</text>';
     return '<svg viewBox="0 0 300 176" width="300" height="176" style="max-width:100%;height:auto">'+o+'</svg>';
   }
 
   function rows(){
-    var c=complete(), e=eff();
+    var B=balance(BT.o2), c=B.regime==="complete";
     var R=[
       ["Arrivée d'air",BT.air==="closed"?"Fermée":"Ouverte"],
-      ["Dioxygène apporté",String(BT.o2).replace(".",",")+" mol pour 2 mol de butane"],
-      ["Dioxygène réellement disponible",String(e).replace(".",",")+" mol"],
-      ["Combustion",c?"Complète":"Incomplète"],
-      ["Produits",c?"CO₂ + H₂O":"C (suie) + H₂O"],
-      ["Flamme",c?"Bleue":"Jaune fuligineuse"],
-      ["Dépôt de suie",c?"Aucun":"Oui, dépôt noir sur la tuile"]
+      ["Dioxygène apporté",num(BT.o2)+" mol pour 2 mol de butane"],
+      ["Dioxygène consommé",c?"13 mol (le reste est en excès)":num(BT.o2)+" mol (tout est consommé)"]
     ];
+    if(c&&B.excess>0)R.push(["Dioxygène en excès",num(B.excess)+" mol, non consommé"]);
+    R.push(["Combustion",c?"Complète":(B.regime==="co"?"Incomplète (CO)":"Incomplète (carbone)")]);
+    R.push(["Produits",B.products.join(" + ")]);
+    R.push(["Flamme",c?"Bleue":(B.regime==="co"?"Jaune, éclairante":"Jaune fuligineuse")]);
+    R.push(["Dépôt de suie",B.soot>0?"Oui, dépôt noir sur la tuile":"Aucun"]);
     return R.map(function(x){return '<div class="sec" style="display:flex;justify-content:space-between;gap:10px"><span class="mu">'+esc(x[0])+'</span><b style="text-align:right">'+esc(x[1])+'</b></div>'}).join("");
   }
 
-  function eq(){
-    return complete()
-      ? "2 C₄H₁₀ + 13 O₂ → 8 CO₂ + 10 H₂O"
-      : "2 C₄H₁₀ + 5 O₂ → 8 C + 10 H₂O";
-  }
-
   function screen(){
+    var shut=BT.air==="closed";
     var o='<div class="card" id="btcard"><div class="cardh">'+"\u25B6"+' Combustion du butane</div>'
       +'<p class="mu" style="margin-top:0">Le bec Bunsen, l\'arrivée d\'air et la quantité de dioxygène. Rien n\'est enregistré, aucun score.</p>'
       +'<div id="btsvg" style="display:flex;justify-content:center;margin:6px 0">'+svg()+'</div>'
       +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">'
-      +'<button class="btn sm '+(BT.air==="closed"?"":"sec")+'" id="btair_c" onclick="btAir(\'closed\')">Arrivée d\'air fermée</button>'
-      +'<button class="btn sm '+(BT.air==="open"?"":"sec")+'" id="btair_o" onclick="btAir(\'open\')">Arrivée d\'air ouverte</button>'
+      +'<button class="btn sm '+(shut?"":"sec")+'" id="btair_c" onclick="btAir(\'closed\')">Arrivée d\'air fermée</button>'
+      +'<button class="btn sm '+(shut?"sec":"")+'" id="btair_o" onclick="btAir(\'open\')">Arrivée d\'air ouverte</button>'
       +'</div>'
-      +'<div style="margin:10px 0"><div style="display:flex;justify-content:space-between"><span>Quantité de dioxygène (mol pour 2 mol de butane)</span><b id="bt_o2v">'+String(BT.o2).replace(".",",")+'</b></div>'
-      +'<input type="range" id="bt_o2" min="0" max="16" step="0.5" value="'+BT.o2+'" oninput="btSet(this.value)" style="width:100%">'
-      +'<div class="mu" style="font-size:12px;display:flex;justify-content:space-between"><span>0</span><span>13 = quantité nécessaire</span><span>16</span></div></div>'
-      +'<div id="bteq" class="sec" style="font-weight:700">'+eq()+'</div>'
+      +'<div style="margin:10px 0"><div style="display:flex;justify-content:space-between;gap:8px"><span>Quantité de dioxygène (mol pour 2 mol de butane)</span><b id="bt_o2v">'+num(BT.o2)+'</b></div>'
+      +'<input type="range" id="bt_o2" min="'+MIN+'" max="'+MAX+'" step="1" value="'+BT.o2+'" oninput="btSet(this.value)" style="width:100%"'+(shut?' disabled':'')+'>'
+      +'<div class="mu" style="font-size:12px;display:flex;justify-content:space-between"><span>'+MIN+'</span><span>13 = quantité nécessaire</span><span>'+MAX+'</span></div>'
+      +(shut?'<div class="mu" style="font-size:12px;margin-top:4px">Arrivée d\'air fermée : le bec ne reçoit que 5 mol de dioxygène, le curseur est bloqué à cette valeur.</div>':'')
+      +'</div>'
+      +'<div id="bteq" class="sec" style="font-weight:700">'+balance(BT.o2).eq+'</div>'
       +'<div id="btread" class="card" style="margin-top:10px">'+rows()+'</div>'
       +'<div class="toolbar" style="margin-top:10px"><button class="btn sec sm" onclick="btBack()">Autres simulations</button></div></div>';
     return o;
@@ -7000,22 +7015,29 @@ window.clesFigSvg = function(kind){
   function refresh(){
     var s=document.getElementById("btsvg"); if(s)s.innerHTML=svg();
     var r=document.getElementById("btread"); if(r)r.innerHTML=rows();
-    var e=document.getElementById("bteq"); if(e)e.textContent=eq();
-    var v=document.getElementById("bt_o2v"); if(v)v.textContent=String(BT.o2).replace(".",",");
+    var e=document.getElementById("bteq"); if(e)e.textContent=balance(BT.o2).eq;
+    var v=document.getElementById("bt_o2v"); if(v)v.textContent=num(BT.o2);
+    var sl=document.getElementById("bt_o2");
+    if(sl){sl.value=String(BT.o2);sl.disabled=(BT.air==="closed")}
     var c=document.getElementById("btair_c"),o=document.getElementById("btair_o");
     if(c&&o){
       c.className="btn sm "+(BT.air==="closed"?"":"sec");
-      o.className="btn sm "+(BT.air==="open"?"":"sec");
+      o.className="btn sm "+(BT.air==="closed"?"sec":"");
     }
   }
 
   window.BT=BT;
-  window.btSet=function(v){BT.o2=Number(v);refresh()};
-  window.btAir=function(a){BT.air=a;refresh()};
+  window.btBal=balance;
+  window.btSet=function(v){BT.o2=Math.max(MIN,Math.min(MAX,Math.round(Number(v))));refresh()};
+  window.btAir=function(a){
+    BT.air=a;
+    if(a==="closed")BT.o2=MIN;            /* bec fermé : 5 mol, et le curseur suit */
+    else if(BT.o2<MIN)BT.o2=NEED;
+    try{render()}catch(e){}
+  };
   window.btOpen=function(){OPEN=true;try{render()}catch(e){}};
   window.btBack=function(){OPEN=false;try{render()}catch(e){}};
 
-  /* entrée dans l'onglet Simulation + écran */
   function hook(){
     if(typeof window.pgSim!=="function"||window.__btHook)return;
     window.__btHook=true;
@@ -7025,11 +7047,9 @@ window.clesFigSvg = function(kind){
       var h=_pg();
       try{
         var add='<div class="item" style="cursor:pointer;align-items:flex-start" onclick="btOpen()"><div class="tx"><b>Combustion du butane</b><span class="mu">2ème Bac · Sciences Physiques · bec Bunsen</span></div><span class="badge">Ouvrir</span></div>';
-        var i=h.indexOf('</div>');
         var j=h.indexOf('<div class="item"');
         if(j>=0)h=h.slice(0,j)+add+h.slice(j);
-        else if(i>=0)h=h.slice(0,i)+add+h.slice(i);
-        else h=h+add;
+        else{var i=h.indexOf('</div>');h=i>=0?h.slice(0,i)+add+h.slice(i):h+add}
       }catch(e){}
       return h;
     };
