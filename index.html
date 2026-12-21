@@ -6981,7 +6981,7 @@ window.clesFigSvg = function(kind){
   }
 
   function screen(){
-    var o='<div class="card" id="btcard"><div class="cardh">'+"\u25B6"+' Combustion complète du butane</div>'
+    var o='<div class="card" id="btcard"><div class="cardh">'+"\u25B6"+' Combustion du butane</div>'
       +'<p class="mu" style="margin-top:0">Le bec Bunsen, l\'arrivée d\'air et la quantité de dioxygène. Rien n\'est enregistré, aucun score.</p>'
       +'<div id="btsvg" style="display:flex;justify-content:center;margin:6px 0">'+svg()+'</div>'
       +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">'
@@ -7024,7 +7024,7 @@ window.clesFigSvg = function(kind){
       if(OPEN)return screen();
       var h=_pg();
       try{
-        var add='<div class="item" style="cursor:pointer;align-items:flex-start" onclick="btOpen()"><div class="tx"><b>Combustion complète du butane</b><span class="mu">2ème Bac · Sciences Physiques · bec Bunsen</span></div><span class="badge">Ouvrir</span></div>';
+        var add='<div class="item" style="cursor:pointer;align-items:flex-start" onclick="btOpen()"><div class="tx"><b>Combustion du butane</b><span class="mu">2ème Bac · Sciences Physiques · bec Bunsen</span></div><span class="badge">Ouvrir</span></div>';
         var i=h.indexOf('</div>');
         var j=h.indexOf('<div class="item"');
         if(j>=0)h=h.slice(0,j)+add+h.slice(j);
