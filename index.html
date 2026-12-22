@@ -6978,8 +6978,13 @@ window.clesFigSvg = function(kind){
     document.body.appendChild(host);
     try{if(document.fonts&&document.fonts.ready)await document.fonts.ready}catch(e){}
     try{await kxToImgs(host)}catch(e){}
+    /* KaTeX grossit son propre conteneur (1,33x) : sans cette correction une formule
+       en ligne sort 33 % plus grosse que le texte de la puce. On rend la taille reelle
+       demandee, pour que la formule ait la meme hauteur de capitales que les mots. */
+    var kr=1, kel=host.querySelector(".katex");
+    try{ if(kel){ var kf=parseFloat(getComputedStyle(kel).fontSize); if(kf>0&&px>0)kr=kf/px; } }catch(e){}
     var cv=await html2canvas(host,{backgroundColor:"#ffffff",scale:3});
-    var out={url:cv.toDataURL("image/png"),w:cv.width/3,h:cv.height/3};
+    var out={url:cv.toDataURL("image/png"),w:cv.width/3/kr,h:cv.height/3/kr};
     host.remove();
     return out;
   }
