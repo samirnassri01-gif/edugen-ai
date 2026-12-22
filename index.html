@@ -6862,34 +6862,315 @@ window.clesFigSvg = function(kind){
   };
 })();
 
-/* ===== diaporama PPT : attente visible pendant l'export =====
-   Le type « Diaporama (PPT) », le moteur pptBuild et l'expérience animée vivent déjà
-   dans le module épinglé : on ne les recrée pas et on ne touche pas au module.
-   Ce qui manquait, c'est ce que le PDF a montré sur son téléphone : pendant la
-   fabrication du fichier, l'écran ne disait rien. On met donc un écran d'attente
-   plein écran pendant l'export PPT, et on rend la main dès qu'il est fini. */
+/* ===== Diaporama : composition de vraies diapositives =====
+   Le module épinglé fournit le type « Diaporama (PPT) » et un moteur qui écrit des diapos
+   vides. Ici on compose des diapositives pleines : bandeau de titre, figure ou formule à
+   côté du texte, vraie couverture (emblème, titre, niveau, professeur, date, figure en
+   bandeau). Les formules sont rendues par KaTeX en image pour que les fractions s'empilent,
+   au lieu d'écrire « dq / dt ». Le module n'est pas modifié. */
 (function(){
+  var W=13.333,H=7.5;
+  var C={ink:"#0F172A",muted:"#64748B",accent:"#0B3A8A",gold:"#B98A2E",panel:"#F4F7FC",line:"#DCE4F0",white:"#FFFFFF"};
+  var FONT="Calibri";
+
+  function esc(x){return String(x==null?"":x)}
+
+  /* --- markdown -> diapositives (les blocs ```svg sont extraits ici, pas laissés au texte) --- */
+  function parse(md){
+    var raw=String(md||"").replace(/\r/g,"");
+    var figs=[],figOfSlide=[];
+    /* 1. sortir les figures du texte, en gardant à quelle diapositive elles appartiennent */
+    raw=raw.replace(/```(?:svg|fig)[^\n]*\n([\s\S]*?)```/g,function(m,content){
+      figs.push(content.trim());
+      return "\n[[FIG"+(figs.length-1)+"]]\n";
+    });
+    var lines=raw.split("\n");
+    var cover="",slides=[],cur=null;
+    for(var i=0;i<lines.length;i++){
+      var L=lines[i];
+      var h1=L.match(/^#\s+(.+)$/), h2=L.match(/^##\s+(.+)$/), h3=L.match(/^###\s+(.+)$/);
+      if(h1&&!cover){cover=h1[1].trim();continue}
+      if(h2||h3){
+        if(cur)slides.push(cur);
+        cur={title:(h2||h3)[1].trim().replace(/^[:\s]+/,""),bullets:[],math:[],figs:[],table:[]};
+        continue;
+      }
+      if(!cur)continue;
+      var f=L.match(/^\[\[FIG(\d+)\]\]$/);
+      if(f){cur.figs.push(+f[1]);continue}
+      var d=L.match(/^\$\$(.+)\$\$\s*$/);
+      if(d){cur.math.push(d[1].trim());continue}
+      var b=L.match(/^\s*[-*]\s+(.+)$/);
+      if(b){cur.bullets.push(b[1].trim());continue}
+      if(/^\s*\|/.test(L)){cur.table.push(L);continue}
+      var t=L.trim();
+      if(t&&!/^```/.test(t)&&!/^---+$/.test(t)&&!/<\/?(svg|g|path|text|rect)/.test(t)){cur.bullets.push(t)}
+    }
+    if(cur)slides.push(cur);
+    return {cover:cover||"Diaporama",slides:slides,figs:figs};
+  }
+
+  /* --- maths simples en texte (indices/exposants réels), grec en Unicode --- */
+  var GR={alpha:"α",beta:"β",gamma:"γ",delta:"δ",Delta:"Δ",theta:"θ",lambda:"λ",mu:"μ",pi:"π",rho:"ρ",sigma:"σ",tau:"τ",phi:"φ",omega:"ω",Omega:"Ω",epsilon:"ε",cdot:"·",times:"×",approx:"≈",le:"≤",ge:"≥",to:"→",infty:"∞",pm:"±",circ:"°"};
+  function uni(s){
+    return String(s||"")
+      .replace(/\\text\{([^}]*)\}/g,"$1")
+      .replace(/\\mathrm\{([^}]*)\}/g,"$1")
+      .replace(/\\mathbf\{([^}]*)\}/g,"$1")
+      .replace(/\\operatorname\{([^}]*)\}/g,"$1")
+      .replace(/\\left|\\right/g,"")
+      .replace(/\\,/g," ").replace(/\\;/g," ").replace(/\\quad/g,"  ")
+      .replace(/\\([A-Za-z]+)/g,function(m,k){return GR[k]!==undefined?GR[k]:k})
+      .replace(/[{}]/g,"");
+  }
+  function hasHard(t){return /\\frac|\\sqrt|\\int|\\sum|\\begin\{/.test(String(t||""))}
+
+  /* texte + maths en ligne -> runs pptx (indices et exposants réels) */
+  function runs(txt,size,color,bold){
+    var out=[],s=String(txt||"");
+    var re=/(\*\*[^*]+\*\*|\$[^$]+\$)/g,m,last=0;
+    function push(text,opt){if(!text)return;out.push(Object.assign({text:text,options:Object.assign({fontSize:size,color:color,fontFace:FONT,bold:!!bold},opt||{})}))}
+    while((m=re.exec(s))!==null){
+      push(s.slice(last,m.index));
+      var tok=m[0];
+      if(tok.slice(0,2)==="**"){push(tok.slice(2,-2),{bold:true})}
+      else{
+        var math=uni(tok.slice(1,-1));
+        var parts=math.split(/([_^])(\{[^}]*\}|.)/);
+        var i2=0;
+        while(i2<parts.length){
+          var chunk=parts[i2];
+          if(chunk==="_"||chunk==="^"){
+            var val=(parts[i2+1]||"").replace(/[{}]/g,"");
+            push(val,chunk==="_"?{subscript:true}:{superscript:true});
+            i2+=2;continue;
+          }
+          push(chunk);i2++;
+        }
+      }
+      last=m.index+tok.length;
+    }
+    push(s.slice(last));
+    return out.length?out:[{text:"",options:{fontSize:size,color:color,fontFace:FONT}}];
+  }
+
+  function bulletHasFrac(b){return /\$[^$]*\\(frac|sqrt|dfrac)[^$]*\$/.test(String(b||""))}
+  function texEsc(x){return String(x).replace(/([&%#_$])/g,"\\$1")}
+  function bulletTeX(b){
+    var out="",re=/\$([^$]+)\$/g,m,last=0,s=String(b||"");
+    while((m=re.exec(s))!==null){
+      out+="\\text{"+texEsc(s.slice(last,m.index))+"}"+m[1];
+      last=m.index+m[0].length;
+    }
+    out+="\\text{"+texEsc(s.slice(last))+"}";
+    return out;
+  }
+
+  async function texPng(tex,px){
+    var host=document.createElement("div");
+    host.style.cssText="position:fixed;left:-12000px;top:0;background:#fff;padding:10px 14px;font-size:"+(px||30)+"px;line-height:1.25";
+    host.innerHTML=texHtml(tex,true);
+    document.body.appendChild(host);
+    try{if(document.fonts&&document.fonts.ready)await document.fonts.ready}catch(e){}
+    try{await kxToImgs(host)}catch(e){}
+    var cv=await html2canvas(host,{backgroundColor:"#ffffff",scale:3});
+    var out={url:cv.toDataURL("image/png"),w:cv.width/3,h:cv.height/3};
+    host.remove();
+    return out;
+  }
+
+  async function svgPng(str){
+    var doc=new DOMParser().parseFromString(str,"image/svg+xml");
+    var el=document.importNode(doc.documentElement,true);
+    var vb=(el.getAttribute("viewBox")||"0 0 400 260").split(/\s+/).map(Number);
+    var img=await svgToImg(el,3);
+    return {url:img.src,w:vb[2]||400,h:vb[3]||260};
+  }
+
+  function fit(w,h,maxW,maxH){
+    var k=Math.min(maxW/w,maxH/h);
+    return {w:w*k,h:h*k};
+  }
+
+  /* --- la construction --- */
+  window.deckBuild=async function(d){
+    if(typeof PptxGenJS==="undefined")throw new Error("pptxgenjs absent");
+    var pptx=new PptxGenJS();
+    pptx.defineLayout({name:"EG16x9",width:W,height:H});
+    pptx.layout="EG16x9";
+    pptx.author="EduGen AI";pptx.company="EduGen AI";pptx.title=String(d.title||"");
+    var prof=(typeof PROF!=="undefined")?String(PROF||""):"";
+    var dateFR=(typeof egDateFR==="function")?egDateFR():"";
+    var level=[d.level,d.stream].filter(Boolean).join(" · ");
+    var kindName="";
+    try{kindName=(typeof DN==="function")?String(DN(d.kind,"fr")||""):""}catch(e){}
+    var kick=("DIAPORAMA · "+level).toUpperCase();
+
+    var src=parse(d.md);
+    /* figures du document, dans l'ordre des diapositives */
+    var figs=[];
+    for(var q=0;q<src.figs.length;q++){try{figs.push(await svgPng(src.figs[q]))}catch(e){figs.push(null)}}
+
+    function footer(s,n){
+      s.addShape(pptx.ShapeType.line,{x:0.55,y:6.95,w:W-1.1,h:0,line:{color:C.line,width:1}});
+      s.addText(prof,{x:0.55,y:7.0,w:7,h:0.32,fontSize:10,color:C.muted,fontFace:FONT});
+      s.addText(String(n),{x:W-1.15,y:7.0,w:0.6,h:0.32,fontSize:10,color:C.muted,fontFace:FONT,align:"right"});
+    }
+
+    /* ---- couverture ---- */
+    var s0=pptx.addSlide();
+    s0.background={color:C.white};
+    s0.addShape(pptx.ShapeType.rect,{x:0,y:0,w:W,h:0.16,fill:{color:C.accent},line:{color:C.accent,width:0}});
+    try{
+      if(typeof EG_LOGO==="string"&&EG_LOGO.indexOf("data:image")===0)
+        s0.addImage({data:EG_LOGO,x:0.55,y:0.55,w:1.35,h:1.35});
+    }catch(e){}
+    s0.addText(kick,{x:2.1,y:0.62,w:10.6,h:0.3,fontSize:12,bold:true,color:C.gold,fontFace:FONT,charSpacing:1});
+    s0.addText(esc(src.cover),{x:2.1,y:1.0,w:10.7,h:1.45,fontSize:40,bold:true,color:C.ink,fontFace:FONT,valign:"top"});
+    s0.addShape(pptx.ShapeType.rect,{x:2.1,y:2.55,w:2.1,h:0.07,fill:{color:C.gold},line:{color:C.gold,width:0}});
+    s0.addText(kindName+(level?" — "+level:""),{x:2.1,y:2.75,w:10.6,h:0.35,fontSize:16,color:C.muted,fontFace:FONT});
+    if(prof)s0.addText(prof,{x:2.1,y:3.15,w:7,h:0.34,fontSize:15,bold:true,color:C.ink,fontFace:FONT});
+    if(dateFR)s0.addText(dateFR,{x:9.2,y:3.15,w:3.5,h:0.34,fontSize:14,color:C.muted,fontFace:FONT,align:"right"});
+    /* bandeau figure de la leçon */
+    s0.addShape(pptx.ShapeType.roundRect,{x:0.55,y:3.85,w:W-1.1,h:2.9,fill:{color:C.panel},line:{color:C.line,width:1},rectRadius:0.08});
+    if(figs.length){
+      var f0=fit(figs[0].w,figs[0].h,W-2.2,2.5);
+      s0.addImage({data:figs[0].url,x:0.55+(W-1.1-f0.w)/2,y:3.85+(2.9-f0.h)/2,w:f0.w,h:f0.h});
+    }else{
+      s0.addText(" ",{x:0.75,y:3.95,w:W-1.5,h:0.3,fontSize:10,color:C.muted,fontFace:FONT});
+    }
+    footer(s0,1);
+
+    /* ---- diapositives de contenu ---- */
+    var n=1,usedFig={};
+    for(var k=0;k<src.slides.length;k++){
+      var sl=src.slides[k];
+      n++;
+      var s=pptx.addSlide();
+      s.background={color:C.white};
+      /* bandeau de titre */
+      s.addShape(pptx.ShapeType.rect,{x:0,y:0,w:W,h:1.15,fill:{color:C.accent},line:{color:C.accent,width:0}});
+      s.addText(esc(sl.title),{x:0.55,y:0.14,w:10.9,h:0.88,fontSize:28,bold:true,color:C.white,fontFace:FONT,valign:"middle"});
+      s.addText(level,{x:10.2,y:0.14,w:2.6,h:0.88,fontSize:10,color:"#C7D6F0",fontFace:FONT,align:"right",valign:"middle"});
+
+      /* figure de la diapo */
+      var figIdx=-1;
+      for(var z=0;z<sl.figs.length;z++){if(figs[sl.figs[z]]){figIdx=sl.figs[z];break}}
+      if(figIdx<0&&!usedFig[k]&&figs.length>1&&k===1){figIdx=1}
+      var fig=figIdx>=0?figs[figIdx]:null;
+      if(figIdx>=0)usedFig[figIdx]=1;
+
+      /* formule mise en avant */
+      var mimg=null;
+      if(sl.math.length){
+        try{mimg=await texPng(sl.math[0],34)}catch(e){}
+      }
+
+      var bullets=sl.bullets.filter(function(x){return x&&!/^\[FIG/.test(x)});
+      var hard=bullets.some(hasHard);
+
+      if(fig){
+        /* figure à gauche, texte à droite */
+        s.addShape(pptx.ShapeType.roundRect,{x:0.55,y:1.4,w:7.0,h:5.25,fill:{color:C.panel},line:{color:C.line,width:1},rectRadius:0.08});
+        var f1=fit(fig.w,fig.h,6.5,4.6);
+        s.addImage({data:fig.url,x:0.55+(7.0-f1.w)/2,y:1.4+(5.25-f1.h)/2,w:f1.w,h:f1.h});
+        if(mimg){
+          var fm=fit(mimg.w,mimg.h,4.6,1.3);
+          s.addShape(pptx.ShapeType.roundRect,{x:7.85,y:5.3,w:4.9,h:1.35,fill:{color:"#FFFFFF"},line:{color:"#E8D9B5",width:1},rectRadius:0.06});
+          s.addImage({data:mimg.url,x:7.85+(4.9-fm.w)/2,y:5.3+(1.35-fm.h)/2,w:fm.w,h:fm.h});
+        }
+        /* texte : un paragraphe par puce ; une puce à fraction est rendue en image */
+        var nb1=Math.min(bullets.length,6);
+        var st1=nb1?Math.min(1.9,(5.0/Math.max(nb1,2))):1;
+        var yy=1.5;
+        for(var b1=0;b1<nb1;b1++){
+          var txt1="• "+bullets[b1];
+          if(bulletHasFrac(txt1)){
+            try{
+              var p1=await texPng(bulletTeX(txt1),26);
+              var s1=fit(p1.w/96,p1.h/96,4.9,st1-0.08);
+              s.addImage({data:p1.url,x:7.85,y:yy+(st1-s1.h)/2,w:s1.w,h:s1.h});
+            }catch(e){}
+          }else{
+            s.addText(runs(txt1,18,C.ink),{x:7.85,y:yy,w:4.95,h:st1-0.05,fontSize:18,color:C.ink,fontFace:FONT,valign:"top",lineSpacingMultiple:1.05});
+          }
+          yy+=st1;
+        }
+      }else if(mimg){
+        /* pas de figure : texte à gauche, formule encadrée à droite */
+        var nb2=Math.min(bullets.length,7);
+        var st2=nb2?Math.min(2.0,(5.0/Math.max(nb2,2))):1;
+        var yy2=1.55;
+        for(var b2=0;b2<nb2;b2++){
+          var txt2="• "+bullets[b2];
+          if(bulletHasFrac(txt2)){
+            try{
+              var p2=await texPng(bulletTeX(txt2),24);
+              var s2=fit(p2.w/96,p2.h/96,7.0,st2-0.08);
+              s.addImage({data:p2.url,x:0.7,y:yy2+(st2-s2.h)/2,w:s2.w,h:s2.h});
+            }catch(e){}
+          }else{
+            s.addText(runs(txt2,19,C.ink),{x:0.7,y:yy2,w:7.1,h:st2-0.05,fontSize:19,color:C.ink,fontFace:FONT,valign:"top"});
+          }
+          yy2+=st2;
+        }
+        var f2=fit(mimg.w,mimg.h,4.9,2.6);
+        s.addShape(pptx.ShapeType.roundRect,{x:8.05,y:2.5,w:4.7,h:3.1,fill:{color:"#FFFFFF"},line:{color:"#E8D9B5",width:1},rectRadius:0.06});
+        s.addImage({data:mimg.url,x:8.05+(4.7-f2.w)/2,y:2.5+(3.1-f2.h)/2,w:f2.w,h:f2.h});
+      }else{
+        /* ni figure ni formule : une colonne large, corps plus grand, répartie sur la page */
+        /* numéro de section en filigrane à droite : la page est composée, pas à moitié vide */
+        s.addText(("0"+n).slice(-2),{x:10.9,y:4.05,w:2.0,h:1.9,fontSize:96,bold:true,color:"#EDF1F8",fontFace:FONT,align:"right",valign:"bottom"});
+        var nb=Math.min(bullets.length,7);
+        var step=nb?Math.min(1.55,(4.95/Math.max(nb,3))):1;
+        var yy3=1.7;
+        for(var b3=0;b3<nb;b3++){
+          s.addText(runs("• "+bullets[b3],21,C.ink),{x:0.75,y:yy3,w:9.9,h:step,fontSize:21,color:C.ink,fontFace:FONT,valign:"top",lineSpacingMultiple:1.1});
+          yy3+=step;
+        }
+        if(sl.table.length){
+          var rows=sl.table.filter(function(r){return !/^\s*\|[\s:|-]+\|\s*$/.test(r)}).map(function(r){
+            return r.split("|").slice(1,-1).map(function(x){return x.trim()});
+          });
+          var tbl=rows.map(function(r){return r.map(function(x){return {text:uni(x),options:{fontSize:12,color:C.ink,fontFace:FONT}}})});
+          if(tbl.length)s.addTable(tbl,{x:0.7,y:1.5,w:11.9,fontSize:12,color:C.ink,fontFace:FONT,border:{type:"solid",color:C.line,pt:1}});
+        }
+      }
+      footer(s,n);
+    }
+    return await pptx.write({outputType:"blob"});
+  };
+
+  /* le bouton PPT du module passe par ici : écran d'attente, puis fichier */
   function spin(txt){
     var p=document.createElement("div");p.id="pptProg";
     p.style.cssText="position:fixed;left:0;top:0;right:0;bottom:0;z-index:100000;background:#070C18;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#F0CA74;font-size:15px;font-weight:700;text-align:center;padding:24px";
-    p.innerHTML='<div style="width:44px;height:44px;border-radius:50%;border:3px solid rgba(214,164,62,.25);border-top-color:#D6A43E;animation:clspin .9s linear infinite"></div><div>'+txt+'</div>';
+    p.innerHTML='<div style="width:44px;height:44px;border-radius:50%;border:3px solid rgba(214,164,62,.25);border-top-color:#D6A43E;animation:clspin .9s linear infinite"></div><div id="pptProgTxt">'+txt+'</div>';
     var st=document.createElement("style");st.textContent="@keyframes clspin{to{transform:rotate(360deg)}}";p.appendChild(st);
     document.body.appendChild(p);
     return p;
   }
-  /* le bouton PPT du module appelle ui_ppt : on l'enveloppe une fois le module chargé */
-  window.addEventListener("load",function(){
-    var orig=window.ui_ppt;
-    if(typeof orig!=="function")return;
-    window.ui_ppt=async function(id){
-      var p=spin("Préparation du diaporama…");
-      try{
-        try{if(document.fonts&&document.fonts.ready)await document.fonts.ready}catch(e){}
-        await orig(id);
-      }catch(e){toast("PPT : "+((e&&e.message)||e))}
-      finally{p.remove()}
-    };
-  });
+  function say(m){var t=document.getElementById("pptProgTxt");if(t)t.textContent=m}
+
+  async function deckExport(id){
+    var d=(typeof DB!=="undefined")?DB.find(function(x){return x.id==id}):null;
+    if(!d)return;
+    if(!String(d.md||"").trim())return toast("Document vide : rien à mettre en diapos");
+    var p=spin("Composition du diaporama…");
+    try{
+      try{if(document.fonts&&document.fonts.ready)await document.fonts.ready}catch(e){}
+      say("Mise en pages des diapositives…");
+      var blob=await window.deckBuild(d);
+      var nm=(String(d.title||"Diaporama").replace(/[\\/:*?"<>|]/g,"-").slice(0,80)||"Diaporama")+".pptx";
+      p.remove();
+      await dl(blob,nm);
+    }catch(e){p.remove();toast("PPT : "+((e&&e.message)||e))}
+  }
+  /* le module épinglé réaffecte window.ui_ppt en fin de chargement : on reprend la main après */
+  window.deckExport=deckExport;
+  function hook(){ if(typeof window.deckExport==="function")window.ui_ppt=window.deckExport; }
+  window.addEventListener("load",function(){setTimeout(hook,0)});
+  setTimeout(hook,1200);
 })();
 
 /* ===== Simulation : combustion du butane =====
