@@ -1021,7 +1021,9 @@ break}
 B.push({t:"l",o:ord,it,n:_n0,dep});continue}
 const p=[];while(i<L.length&&L[i].trim()&&!/^(#{1,6}[ \t]|[\s\u0003]*\||[\s\u0003]*([-*•]|\d+[.)])\s+)/.test(L[i])){p.push(L[i]);i++}B.push({t:"p",x:p.join(" ")})}
 return B}
-function fixFrDec(t){const P=String(t).split(/(\$\$[\s\S]*?\$\$|\$[^$\n]*\$)/);for(let i=0;i<P.length;i++){if(i%2){P[i]=P[i].replace(/(\d),(?:\s|&nbsp;|\u00a0)*([0-9])/g,"$1{,}$2")}else{P[i]=P[i].replace(/(\d),(?:\s|&nbsp;|\u00a0)+(\d)/g,"$1,$2")}}return P.join("")}
+function fixFrDec(t){/* 244 : un « $ » orphelin inversait la parite texte/maths ; tout le texte courant
+     passait alors en mode maths et « 109,5 » ressortait « 109{,}5 » dans le PDF. */
+let s0=String(t);if(((s0.match(/\$/g)||[]).length)%2)s0=s0.replace(/\$/g,"");const P=s0.split(/(\$\$[\s\S]*?\$\$|\$[^$\n]*\$)/);for(let i=0;i<P.length;i++){if(i%2){P[i]=P[i].replace(/(\d),(?:\s|&nbsp;|\u00a0)*([0-9])/g,"$1{,}$2")}else{P[i]=P[i].replace(/(\d),(?:\s|&nbsp;|\u00a0)+(\d)/g,"$1,$2").replace(/\{,\}/g,",").replace(/[{}]/g,"")}}return P.join("")}
 function figPipe(md){try{return figMapPlaceholders(ensureFigs(md))}catch(e){return md}}
 function protectIndent(md){return String(md==null?"":md).replace(/^([ \t]+)([-*•]|\d+[.)])(\s+)/gm,function(m,s,b,sp){const n=Math.floor(s.replace(/\t/g,"  ").length/2);return b+(n>0?(" "+"\u2039".repeat(n)):"")+sp})}
 function stripIndentMarks(s){return String(s==null?"":s).replace(/\u0003/g,"")}
@@ -1279,6 +1281,8 @@ const mX=v=>PX+(v-xa)/(xb-xa)*(PX1-PX);
 const mY=v=>PY-(v-ya)/(yb-ya)*(PY-PY1);
 const cs=[];
 String(g("curves",g("curve",""))).split(";").forEach(p=>{const q=p.split("|");const e2=(q[0]||"").trim();if(!e2)return;let f2=null;try{f2=exprFn(e2)}catch(err){f2=null}if(f2)cs.push({f:f2,lab:(q[1]||"").trim()})});
+/* 244 : aucune courbe a tracer -> aucune figure (plus d'axes vides « O -> t »). */
+if(!cs.length)return "";
 const axX=(xa<0&&xb>0)?mX(0):PX,axY=(ya<0&&yb>0)?mY(0):PY;
 inner=L(axX,PY,axX,36)+AH(axX,36,-Math.PI/2)+L(PX,axY,400,axY)+AH(400,axY,0)
 +T(axX-12,axY+16,"O","middle",14)+T(axX-6,30,figEsc(g("ylabel","")),"start",15)+T(396,axY+22,figEsc(g("xlabel","t")),"end",15);
@@ -2006,6 +2010,10 @@ const asks=/sch[eé]ma|repr[eé]senter\s+(?:les\s+)?forces|figure\s*(?:ci-dessou
 const GEOM={tests4:1,ions:1,ionsflamme:1,dynamo:1,forces2:1,ohmcircuit:1,ohmcurve:1,inclined:1,dischole:1,trapezoid:1,squarecut:1,rect4:1,spheres2:1,points:1,ropet:1,wavetypes:1,wavelength:1,sourcedelay:1,oscillo:1,prism:1,diffraction:1,diffscreen:1,segre:1,energychain:1,filtration:1,decantation:1,distillation:1,extraction:1,chromato:1,phcurve:1,condcurve:1,shadow:1,glassware:1,freefall:1,pendulum:1,projectile:1,daniel:1};
 const POS=/positions?\s*successives|chronophotograph|enregistre(?:ment)?\s+(?:des\s+)?positions|vitesses?\s+instantan/i;
 if(!has){let lib=figLibFor(b);if(POS.test(b))lib=["points",{}];
+/* 244 : « graphique » dans un cours de geometrie faisait choisir la lib graph,
+   qui ne trace que des courbes : sans donnees elle produisait des axes vides. */
+const _DAT=/curves?\s*:|f\s*\(\s*x\s*\)|y\s*=\s*[-+0-9.x]/i.test(b);
+if(lib&&lib[0]==="graph"&&!_DAT)lib=null;
 if(lib&&(asks.test(b)||GEOM[lib[0]]||lib[0]=="points")){
 const pr=Object.assign({},lib[1],figCtx(b,Math.min(b.length,600)));
 if(lib[0]=="points"){const ms=[...b.matchAll(/M\s*_?\{?\s*(\d+)\s*\}?/g)].map(function(x){return +x[1]});
@@ -2515,6 +2523,9 @@ if(/adrarphysic|chtoukaphysique|prof\.jenkalrachid/i.test(l))return false;
 if(/^[ \t]*(?:lyc[eé]e|prof|mati[eè]re|d[eé]l[eé]gation|acad[eé]mie|direction|[eé]tablissement|site|gmail|e-?mail|t[eé]l[eé]phone|t[eé]l|ann[eé]e[ \t]*scolaire)[ \t]*:?[ \t]*$/i.test(l))return false;
 return !/^[ \t]*(?:prof\s*:|mati[eè]re\s*:|lyc[eé]e\s*:|d[eé]l[eé]gation\s*:|ann[eé]e\s*scolaire|site\s*:|gmail\s*:|e-?mail\s*:|t[eé]l\s*:)/i.test(l)}).join("\n");
 t=t.replace(/(\d),(\d)/g,"$1,\u2060$2");
+/* 244 : fleche abimee par un passage UTF-8 -> cp1252 (« !’ », « â†’ », « †’ »)
+   juste avant « Reflexe correct » : on la remet sous la forme « -> » du reste du document. */
+t=t.replace(/\s*(?:!\u2019|!\u2018|\u00e2\u2020\u2019|\u2020\u2019)\s*(?=[A-Z\u00c0-\u00dd])/g," -> ");
 t=t.replace(/([^\n])\s+(?:_\{[A-Za-z0-9]{1,2}\}){1,3}[ \t]*$/gm,"$1");
 t=t.replace(/&nbsp;/gi," ").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&#8217;|&rsquo;/g,"\u2019").replace(/&#(\d+);/g,function(m,n){return String.fromCharCode(+n)}).replace(/&amp;/g,"&");
 t=t.replace(/\bforces?\s+sans\s+fortement\b/gi,"forces sans frottement").replace(/\bfortement\b/gi,function(m){return "frottement"});
@@ -4140,8 +4151,18 @@ async function kxToImgsPdf(root){
     }catch(e){}
   }
 }
+/* 244 : la couche texte du PDF ne doit recevoir que des caracteres que la police
+   embarquee sait dessiner. Les espaces insecables invisibles (U+2060) sortaient en « ` »
+   et un trait d'union transforme en exposant moins (U+207B) sortait en « { ».
+   pdfSafe() retire ces caracteres avant tout P.text(). */
+function pdfSafe(s){
+  return String(s==null?"":s)
+    .replace(/[\u2060\u200B\u200C\u200D\uFEFF\u00AD]/g,"")
+    .replace(/[\u207B]/g,"-").replace(/[\u207A]/g,"+")
+    .replace(/[\u2070\u00B9\u00B2\u00B3\u2074\u2075\u2076\u2077\u2078\u2079]/g,function(c){return String("\u2070\u00B9\u00B2\u00B3\u2074\u2075\u2076\u2077\u2078\u2079".indexOf(c))});
+}
 function pdfSup(s){const M={"0":"\u2070","1":"\u00b9","2":"\u00b2","3":"\u00b3","4":"\u2074","5":"\u2075","6":"\u2076","7":"\u2077","8":"\u2078","9":"\u2079","+":"\u207a","-":"\u207b","\u2212":"\u207b"};
-  return String(s||"").replace(/([A-Za-z\)\]])(\d{0,2})([+\-\u2212])(?![0-9])/g,function(m,b,d,sg){return b+Array.from(d).map(c=>M[c]||c).join("")+(M[sg]||"")})}
+  return String(s||"").replace(/([A-Za-z\)\]])(\d{1,2})([+\-\u2212])(?![0-9])/g,function(m,b,d,sg){return b+Array.from(d).map(c=>M[c]||c).join("")+(M[sg]||"")})}
 async function docPdfTextBlob(d,imgs){
   await ensureKatex(); await document.fonts.ready; await needJs("jspdf.umd.min.js","jspdf");
   const host=document.createElement("div"); host.style.cssText="position:absolute;left:-10000px;top:0;width:680px;background:#fff";
@@ -4181,7 +4202,7 @@ async function docPdfTextBlob(d,imgs){
       for(const ln of lines){
         const h=lh;
         if(y+h>BOT){newPage()}
-        P.setTextColor.apply(P,color||[17,17,17]);setF(style,size);P.text(ln,MX+indent,y+h*0.78);y+=h
+        P.setTextColor.apply(P,color||[17,17,17]);setF(style,size);P.text(pdfSafe(ln),MX+indent,y+h*0.78);y+=h
       }
     };
     const imgBox=async(imgEl)=>{
@@ -4214,7 +4235,11 @@ async function docPdfTextBlob(d,imgs){
     const richPara=(el,size,style,indent,bullet)=>{
       const runs=runsOf(el); const avail=CW-indent-(bullet?6:0);
       let x=MX+indent+(bullet?6:0);
-      if(bullet){need(size*0.45);setF(style,size);P.setTextColor(17,17,17);P.text(bullet,MX+indent,y+size*0.3528*0.9)}
+      if(bullet){need(size*0.45);setF(style,size);P.setTextColor(17,17,17);
+        /* 244 : la puce « • » n'est pas dessinee par la police embarquee : le PDF sortait
+           sans aucune puce. On la trace en vectoriel, elle est toujours visible. */
+        if(bullet==="\u2022"){P.setFillColor(17,17,17);P.circle(MX+indent+1.3,y+size*0.3528*0.60,0.52,"F")}
+        else P.text(pdfSafe(bullet),MX+indent,y+size*0.3528*0.9)}
       const lineH=size*0.3528*1.28;
       need(lineH);
       for(const r of runs){
@@ -4241,8 +4266,8 @@ async function docPdfTextBlob(d,imgs){
             setF(style,size);const ww=P.getTextWidth(w0);
             if(x+ww>MX+indent+avail&&x>MX+indent+(bullet?6:0)){y+=lineH;x=MX+indent+(bullet?6:0);need(lineH)}
             /* un mot trop long : on le coupe aux traits d'union, jamais en plein milieu */
-            if(ww>avail&&w0.indexOf("-")>0){const seg=w0.split(/(?<=-)/);for(const sg of seg){setF(style,size);const sw2=P.getTextWidth(sg);if(x+sw2>MX+indent+avail&&x>MX+indent){y+=lineH;x=MX+indent+(bullet?6:0);need(lineH)}P.setTextColor(17,17,17);P.text(pdfSup(sg),x,y+size*0.3528*0.9);x+=sw2}continue}
-            P.setTextColor(17,17,17);P.text(pdfSup(w0),x,y+size*0.3528*0.9);
+            if(ww>avail&&w0.indexOf("-")>0){const seg=w0.split(/(?<=-)/);for(const sg of seg){setF(style,size);const sw2=P.getTextWidth(sg);if(x+sw2>MX+indent+avail&&x>MX+indent){y+=lineH;x=MX+indent+(bullet?6:0);need(lineH)}P.setTextColor(17,17,17);P.text(pdfSafe(pdfSup(sg)),x,y+size*0.3528*0.9);x+=sw2}continue}
+            P.setTextColor(17,17,17);P.text(pdfSafe(pdfSup(w0)),x,y+size*0.3528*0.9);
             x+=ww;
           }
         }
@@ -4339,7 +4364,7 @@ async function docPdfTextBlob(d,imgs){
             let cx=x+1.5;const right=x+W[i]-1.5;
             for(const tk of ln){
               if(tk.img){try{P.addImage(tk.img.src,"JPEG",cx,ty-tk.hh,tk.w,tk.hh)}catch(e){}}
-              else if(!tk.sp){if(cx+tk.w<=right+0.01)P.text(pdfSup(tk.t),cx,ty,{align:"left",baseline:"alphabetic"})}
+              else if(!tk.sp){if(cx+tk.w<=right+0.01)P.text(pdfSafe(pdfSup(tk.t)),cx,ty,{align:"left",baseline:"alphabetic"})}
               cx+=tk.w;
             }
             top+=lh;
@@ -4354,7 +4379,7 @@ async function docPdfTextBlob(d,imgs){
     const walk=(el)=>{
       const tag=el.tagName;
       if(/^H[1-4]$/.test(tag)){const lvl=+tag[1];const size=lvl===1?16:lvl===2?12.5:11;y+=lvl===1?0:2.2;if(y+size*0.3528*1.25*2.6>BOT)newPage();setF("bold",size);P.setTextColor(17,17,17);
-        const lines=wrap(el.textContent,size,"bold",CW);for(const ln of lines){const h=size*0.3528*1.25;need(h);setF("bold",size);P.text(ln,MX,y+h*0.8);y+=h}
+        const lines=wrap(el.textContent,size,"bold",CW);for(const ln of lines){const h=size*0.3528*1.25;need(h);setF("bold",size);P.text(pdfSafe(ln),MX,y+h*0.8);y+=h}
         y+=1.6;return}
       if(tag==="P"){if(el.querySelector("img")){richPara(el,10.5,"normal",0);}else{para(el.textContent,10.5,"normal",CW,0)};y+=0.6;return}
       if(tag==="UL"||tag==="OL"){let i=1;for(const li of Array.from(el.children)){if(li.tagName!=="LI")continue;const b=tag==="OL"?(i++)+".":"\u2022";richPara(li,10.5,"normal",2,b)}y+=0.6;return}
@@ -4368,7 +4393,7 @@ async function docPdfTextBlob(d,imgs){
     };
     blocks.forEach(walk);
     const total=P.getNumberOfPages();
-    for(let i=1;i<=total;i++){P.setPage(i);setF("normal",8);P.setTextColor(120,130,140);P.text(i+" / "+total,210-MX,297-8,{align:"right"})}
+    for(let i=1;i<=total;i++){P.setPage(i);setF("normal",8);P.setTextColor(120,130,140);P.text(pdfSafe(i+" / "+total),210-MX,297-8,{align:"right"})}
     return P.output("blob");
   } finally { host.remove(); }
 }
