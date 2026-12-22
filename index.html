@@ -6956,13 +6956,18 @@ window.clesFigSvg = function(kind){
 
   function bulletHasFrac(b){return /\$[^$]*\\(frac|sqrt|dfrac)[^$]*\$/.test(String(b||""))}
   function texEsc(x){return String(x).replace(/([&%#_$])/g,"\\$1")}
+  function texTxt(str){
+    var ps=String(str||"").split("**"),o="";
+    for(var i=0;i<ps.length;i++){ o+= (i%2===1) ? "\\textbf{"+texEsc(ps[i])+"}" : texEsc(ps[i]); }
+    return o;
+  }
   function bulletTeX(b){
     var out="",re=/\$([^$]+)\$/g,m,last=0,s=String(b||"");
     while((m=re.exec(s))!==null){
-      out+="\\text{"+texEsc(s.slice(last,m.index))+"}"+m[1];
+      out+="\\text{"+texTxt(s.slice(last,m.index))+"}"+m[1];
       last=m.index+m[0].length;
     }
-    out+="\\text{"+texEsc(s.slice(last))+"}";
+    out+="\\text{"+texTxt(s.slice(last))+"}";
     return out;
   }
 
@@ -6985,6 +6990,20 @@ window.clesFigSvg = function(kind){
     var vb=(el.getAttribute("viewBox")||"0 0 400 260").split(/\s+/).map(Number);
     var img=await svgToImg(el,3);
     return {url:img.src,w:vb[2]||400,h:vb[3]||260};
+  }
+
+  /* une puce : texte réel, sauf si elle porte une fraction -> image KaTeX (fraction empilée) */
+  async function putBullet(s,txt,x,y,w,h,fontPx){
+    var t="• "+txt;
+    if(bulletHasFrac(t)||/\\frac|\\sqrt|\\mathrm/.test(t)){
+      try{
+        var p=await texPng(bulletTeX(t),fontPx+5);
+        var f=fit(p.w/96,p.h/96,w,h-0.05);
+        s.addImage({data:p.url,x:x,y:y+(h-f.h)/2,w:f.w,h:f.h});
+        return;
+      }catch(e){}
+    }
+    s.addText(runs(t,fontPx,C.ink),{x:x,y:y,w:w,h:h,fontSize:fontPx,color:C.ink,fontFace:FONT,valign:"top",lineSpacingMultiple:1.05});
   }
 
   function fit(w,h,maxW,maxH){
@@ -7051,7 +7070,7 @@ window.clesFigSvg = function(kind){
       /* bandeau de titre */
       s.addShape(pptx.ShapeType.rect,{x:0,y:0,w:W,h:1.15,fill:{color:C.accent},line:{color:C.accent,width:0}});
       s.addText(esc(sl.title),{x:0.55,y:0.14,w:10.9,h:0.88,fontSize:28,bold:true,color:C.white,fontFace:FONT,valign:"middle"});
-      s.addText(level,{x:10.2,y:0.14,w:2.6,h:0.88,fontSize:10,color:"#C7D6F0",fontFace:FONT,align:"right",valign:"middle"});
+      s.addText(("0"+n).slice(-2)+" · "+level,{x:9.6,y:0.14,w:3.2,h:0.88,fontSize:10,color:"#C7D6F0",fontFace:FONT,align:"right",valign:"middle"});
 
       /* figure de la diapo */
       var figIdx=-1;
@@ -7083,51 +7102,22 @@ window.clesFigSvg = function(kind){
         var nb1=Math.min(bullets.length,6);
         var st1=nb1?Math.min(1.9,(5.0/Math.max(nb1,2))):1;
         var yy=1.5;
-        for(var b1=0;b1<nb1;b1++){
-          var txt1="• "+bullets[b1];
-          if(bulletHasFrac(txt1)){
-            try{
-              var p1=await texPng(bulletTeX(txt1),26);
-              var s1=fit(p1.w/96,p1.h/96,4.9,st1-0.08);
-              s.addImage({data:p1.url,x:7.85,y:yy+(st1-s1.h)/2,w:s1.w,h:s1.h});
-            }catch(e){}
-          }else{
-            s.addText(runs(txt1,18,C.ink),{x:7.85,y:yy,w:4.95,h:st1-0.05,fontSize:18,color:C.ink,fontFace:FONT,valign:"top",lineSpacingMultiple:1.05});
-          }
-          yy+=st1;
-        }
+        for(var b1=0;b1<nb1;b1++){ await putBullet(s,bullets[b1],7.85,yy,4.95,st1,18); yy+=st1; }
       }else if(mimg){
         /* pas de figure : texte à gauche, formule encadrée à droite */
         var nb2=Math.min(bullets.length,7);
         var st2=nb2?Math.min(2.0,(5.0/Math.max(nb2,2))):1;
         var yy2=1.55;
-        for(var b2=0;b2<nb2;b2++){
-          var txt2="• "+bullets[b2];
-          if(bulletHasFrac(txt2)){
-            try{
-              var p2=await texPng(bulletTeX(txt2),24);
-              var s2=fit(p2.w/96,p2.h/96,7.0,st2-0.08);
-              s.addImage({data:p2.url,x:0.7,y:yy2+(st2-s2.h)/2,w:s2.w,h:s2.h});
-            }catch(e){}
-          }else{
-            s.addText(runs(txt2,19,C.ink),{x:0.7,y:yy2,w:7.1,h:st2-0.05,fontSize:19,color:C.ink,fontFace:FONT,valign:"top"});
-          }
-          yy2+=st2;
-        }
+        for(var b2=0;b2<nb2;b2++){ await putBullet(s,bullets[b2],0.7,yy2,7.1,st2,19); yy2+=st2; }
         var f2=fit(mimg.w,mimg.h,4.9,2.6);
         s.addShape(pptx.ShapeType.roundRect,{x:8.05,y:2.5,w:4.7,h:3.1,fill:{color:"#FFFFFF"},line:{color:"#E8D9B5",width:1},rectRadius:0.06});
         s.addImage({data:mimg.url,x:8.05+(4.7-f2.w)/2,y:2.5+(3.1-f2.h)/2,w:f2.w,h:f2.h});
       }else{
         /* ni figure ni formule : une colonne large, corps plus grand, répartie sur la page */
-        /* numéro de section en filigrane à droite : la page est composée, pas à moitié vide */
-        s.addText(("0"+n).slice(-2),{x:10.9,y:4.05,w:2.0,h:1.9,fontSize:96,bold:true,color:"#EDF1F8",fontFace:FONT,align:"right",valign:"bottom"});
         var nb=Math.min(bullets.length,7);
         var step=nb?Math.min(1.55,(4.95/Math.max(nb,3))):1;
         var yy3=1.7;
-        for(var b3=0;b3<nb;b3++){
-          s.addText(runs("• "+bullets[b3],21,C.ink),{x:0.75,y:yy3,w:9.9,h:step,fontSize:21,color:C.ink,fontFace:FONT,valign:"top",lineSpacingMultiple:1.1});
-          yy3+=step;
-        }
+        for(var b3=0;b3<nb;b3++){ await putBullet(s,bullets[b3],0.75,yy3,11.8,step,21); yy3+=step; }
         if(sl.table.length){
           var rows=sl.table.filter(function(r){return !/^\s*\|[\s:|-]+\|\s*$/.test(r)}).map(function(r){
             return r.split("|").slice(1,-1).map(function(x){return x.trim()});
