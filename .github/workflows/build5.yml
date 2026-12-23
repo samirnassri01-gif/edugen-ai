@@ -87,6 +87,10 @@ jobs:
           cp edugen-mod.js www/
           cp eg-logo.js www/
           cp edugen-fix.js www/
+          # film de l'experience HCl : livre DANS l'application, lu hors ligne
+          if [ ! -f hcl-film.mp4 ]; then echo "::error::Film manquant a la racine du depot : hcl-film.mp4"; exit 1; fi
+          cp hcl-film.mp4 www/
+          ls -l hcl-film.mp4; sha256sum hcl-film.mp4
           # moteur de lecture des scans, livré dans l'application (aucun téléchargement)
           for f in tesseract.min.js worker.min.js tesseract-core-simd-lstm.wasm.js tesseract-core-lstm.wasm.js; do
             if [ ! -f "$f" ]; then echo "::error::Moteur OCR manquant : $f"; exit 1; fi
