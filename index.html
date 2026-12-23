@@ -7572,11 +7572,30 @@ window.clesFigSvg = function(kind){
       +'<button class="btn sm" id="hxpour" style="flex:1 1 auto" onclick="hxPour()"'+(HX.poured||HX.pouring?' disabled':'')+'>Verser l\'acide</button>'
       +'<button class="btn sec sm" style="flex:0 0 auto" onclick="hxReset()">Recommencer</button>'
       +'</div>'
+      +'<button class="btn sec sm" style="width:100%;margin:0 0 6px" onclick="hxFilm()">'+'\u25B6'+' Voir le film de l\'expérience (36 s)</button>'
       +'<div id="hxcards">'+cards()+'</div>'
       +'<div id="hxbilan">'+bilan()+'</div>'
       +'<div style="height:6px"></div></div>';
     return o;
   }
+
+  /* lecteur du film embarqué : aucun réseau, le fichier est livré dans l'app */
+  window.hxFilm=function(){
+    if(document.getElementById("hxfilm"))return;
+    var w=document.createElement("div");
+    w.innerHTML='<div id="hxfilm" style="position:fixed;inset:0;z-index:10000;background:#080F1E;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:16px">'
+      +'<video id="hxvid" src="hcl-film.mp4" controls playsinline preload="metadata" onerror="var m=document.getElementById(\'hxfilmmsg\');if(m)m.textContent=\'Film non disponible dans cette version de l\'application.\'" style="width:100%;max-width:420px;max-height:76vh;border-radius:12px;background:#000"></video>'
+      +'<div style="display:flex;gap:10px;margin-top:14px"><button class="btn sm sec" onclick="hxFilmClose()">Fermer</button></div>'
+      +'<div id="hxfilmmsg" class="mu" style="color:#CBD5E1;font-size:12px;margin-top:10px;text-align:center">Film de l\'expérience · 36 s</div>'
+      +'</div>';
+    document.body.appendChild(w.firstChild);
+    var v=document.getElementById("hxvid");
+    if(v){try{v.play()}catch(e){}}
+  };
+  window.hxFilmClose=function(){
+    var v=document.getElementById("hxvid"); if(v){try{v.pause()}catch(e){}}
+    var f=document.getElementById("hxfilm"); if(f&&f.parentNode)f.parentNode.removeChild(f);
+  };
 
   function refresh(){
     var s=document.getElementById("hxsvg"); if(s)s.innerHTML=svg();
