@@ -1,7 +1,7 @@
 {
  "nom": "Banque de constantes et de données — Physique-Chimie, programme marocain",
- "version": "1.2",
- "date": "2026-12-24",
+ "version": "1.3",
+ "date": "2026-12-28",
  "regle": "Aucune valeur n'est inventée. Chaque entrée porte sa source. Une constante absente de cette banque est ajoutée à la main après vérification, jamais devinée par le modèle.",
  "sources": [
   "NIST CODATA — physics.nist.gov/cuu/Constants/Table/allascii.txt",
@@ -1010,6 +1010,66 @@
    "unite": "points",
    "source": "Contrôle N°2 — 3AC, 1er semestre (PDF 3 pages, 529 260 o), en-tête (exercice 1 : 8 pts, exercice 2 : 8 pts, exercice 3 : 4 pts)",
    "niveau": "3AC"
+  },
+  {
+   "id": "constantes_universelles-20",
+   "categorie": "constantes_universelles",
+   "symbole": "g",
+   "nom": "champ de pesanteur terrestre",
+   "valeur": 9.80665,
+   "unite": "m/s2",
+   "source": "CGPM 1901, valeur conventionnelle exacte de l'accélération normale de la pesanteur",
+   "niveau": "tous",
+   "valeur_arrondie": 9.81,
+   "arrondi_regle": "valeur usuelle 9,81 N/kg dans les énoncés",
+   "note": "9,80665 m/s2 = 9,80665 N/kg"
+  },
+  {
+   "id": "constantes_universelles-21",
+   "categorie": "constantes_universelles",
+   "symbole": "p_atm",
+   "nom": "pression atmosphérique normale",
+   "valeur": 101325,
+   "unite": "Pa",
+   "source": "atmosphère normale, définition exacte (1 atm = 101 325 Pa)",
+   "niveau": "tous",
+   "valeur_arrondie": 101300.0,
+   "arrondi_regle": "1,013·10^5 Pa usuel dans les énoncés"
+  },
+  {
+   "id": "masses_molaires-23",
+   "categorie": "masses_molaires",
+   "symbole": "H2O",
+   "nom": "masse molaire de l'eau",
+   "valeur": 18.015,
+   "unite": "g/mol",
+   "source": "CIAAW : H 1,008 + O 15,999",
+   "niveau": "tous",
+   "valeur_arrondie": 18.0,
+   "arrondi_regle": "18 g/mol usuel"
+  },
+  {
+   "id": "valeurs_usuelles-01",
+   "categorie": "valeurs_usuelles",
+   "symbole": "rho_eau",
+   "nom": "masse volumique de l'eau",
+   "valeur": 999.97,
+   "unite": "kg/m3",
+   "source": "valeur de référence de la masse volumique de l'eau à 4 °C",
+   "niveau": "tous",
+   "valeur_arrondie": 1000.0,
+   "arrondi_regle": "1 000 kg/m3 = 1,00 kg/L usuel"
+  },
+  {
+   "id": "valeurs_usuelles-02",
+   "categorie": "valeurs_usuelles",
+   "symbole": "c_son",
+   "nom": "célérité du son dans l'air",
+   "valeur": 343,
+   "unite": "m/s",
+   "source": "valeur usuelle d'enseignement, air à 20 °C (340 m/s à 15 °C)",
+   "niveau": "tous",
+   "note": "valeur usuelle, dépend de la température"
   }
  ],
  "regles": [
