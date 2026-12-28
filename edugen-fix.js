@@ -821,7 +821,13 @@ window.__EG_EXAMS_CAT=[{"year":2026,"session":"normale","stream":"ar","source":n
             return pg.render({canvasContext:cv.getContext("2d"),viewport:vp}).promise.then(function(){
               var img=cv.toDataURL("image/jpeg",0.85);
               return w.recognize(img).then(function(r){
-                pages.push({n:p,text:(r&&r.data&&r.data.text)||"",conf:(r&&r.data&&r.data.confidence)||0,img:img});
+                var txt=(r&&r.data&&r.data.text)||"";
+                if(p===1){
+                  var ln=txt.split("\n"),cut=-1;
+                  for(var li=0;li<ln.length&&li<30;li++){if(/التمرين|تمرين|exercice/i.test(ln[li])){cut=li;break}}
+                  if(cut>0){pages.headerOcr=ln.slice(0,cut).join("\n");txt=ln.slice(cut).join("\n")}
+                }
+                pages.push({n:p,text:txt,conf:(r&&r.data&&r.data.confidence)||0,img:img});
               });
             });
           });
