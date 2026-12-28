@@ -1742,3 +1742,63 @@ function message(res){
 }
 g.EG_CONST={bank:BANK,check:check,message:message,scan:scanNumbers,install:install,installed:INSTALLED,installGen:installGen,installedGen:INSTALLED_GEN,version:"1.2"};
 })(typeof window!=="undefined"?window:globalThis);
+/* ===== ecran « Comment ca marche » : francais + darija, depuis l'accueil ===== */
+(function(){
+try{I18N.fr.nav_help="Comment ça marche";I18N.ar.nav_help="كيفاش كيخدم التطبيق";}catch(e){}
+var STEPS_FR=[
+"Choisir le niveau, la filière et la leçon.",
+"Choisir ce qu'on veut produire : fiche, résumé, série d'exercices corrigés, évaluation, TP, schéma, carte mentale.",
+"Appuyer sur « Générer la sélection ».",
+"La clé API se saisit une seule fois, dans Paramètres. Elle reste sur le téléphone.",
+"Ce qui est produit est un brouillon : à relire avant de le distribuer.",
+"Les simulations : onglet Simulation, chaque tuile ouvre son écran avec ses curseurs.",
+"Exporter : PDF ou PPT depuis le document ouvert.",
+"« Mettre en page mon texte » garde votre texte et lui donne la forme, sans changer le contenu."
+];
+var STEPS_AR=[
+"ختار المستوى، الشعبة والدرس.",
+"ختار شنو بغيتي: فيش، ملخص، سلسلة تمارين مصححة، فرض، ⁦TP⁩، رسم، خريطة ذهنية.",
+"ضغط على « ⁦Générer la sélection⁩ ».",
+"مفتاح ⁦API⁩ كيتكتب مرة وحدة فـ ⁦Paramètres⁩، وكيبقى فالتليفون.",
+"اللي كيتولّد هو مسودة: قريه قبل ما توزّعو.",
+"المحاكاة: من التاب ⁦Simulation⁩، كل مربع كيفتح الشاشة ديالو بالمنزلقات.",
+"التصدير: ⁦PDF⁩ ولا ⁦PPT⁩ من الوثيقة المفتوحة.",
+"« ⁦Mettre en page mon texte⁩ » كيخلي النص ديالك ويعطيه الشكل بلا ما يبدل المحتوى."
+];
+function steps(list,dir){
+return '<div dir="'+dir+'" style="display:flex;flex-direction:column;gap:12px">'+list.map(function(s,i){
+return '<div style="display:flex;gap:10px;align-items:flex-start"><span style="flex:0 0 24px;height:24px;border-radius:50%;background:var(--btn);color:var(--btnt);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">'+(i+1)+'</span><span style="flex:1;line-height:1.5">'+s+'</span></div>'}).join('')+'</div>';
+}
+function pgHelp(){
+var arFirst=(typeof L8!=="undefined"&&L8==="ar");
+var blocFR='<div class="card"><div class="cardh">'+ic("list")+' Français</div>'+steps(STEPS_FR,"ltr")+'</div>';
+var blocAR='<div class="card"><div class="cardh">'+ic("globe")+' الدارجة</div>'+steps(STEPS_AR,"rtl")+'</div>';
+var note='<div class="note">'+ic("alert")+'<span dir="ltr">L\'application n\'invente ni source ni mesure, ne s\'attribue pas au Ministère et ne remplace pas le programme officiel : ce qu\'elle produit se relit avant d\'être distribué.</span></div>';
+var noteAr='<div class="note">'+ic("alert")+'<span dir="rtl">التطبيق ما كيخترعش مصادر ولا قياسات، ما كينتسبش للوزارة، وما كيعوّضش المقرر الرسمي: اللي كيتولّد كيتقرا قبل ما يتوزّع.</span></div>';
+return '<div class="hero"><h1>'+(arFirst?"كيفاش كيخدم التطبيق":"Comment ça marche")+'</h1><p>'+(arFirst?"الخطوات بالدارجة، ومن بعد بالفرنسية.":"Les étapes en français, puis en darija.")+'</p></div>'
++(arFirst?blocAR+blocFR:blocFR+blocAR)+(arFirst?noteAr+note:note+noteAr)
++'<div style="display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 20px"><button class="btn light" onclick="ui_go(\'dash\')">'+ic("aleft")+' '+(arFirst?"رجع":"Retour")+'</button><button class="btn" onclick="ui_go(\'new\')">'+ic("sparkles")+' '+(arFirst?"أنشئ وثيقة":"Créer un document")+'</button></div>';
+}
+function dashCard(){
+var ar=(typeof L8!=="undefined"&&L8==="ar");
+return '<div class="card" data-eghelp="1"><div class="cardh">'+ic("eye")+' '+(ar?"كيفاش كيخدم التطبيق":"Comment ça marche")+'</div><div class="mu" style="line-height:1.45;margin-bottom:14px">'+(ar?"الخطوات كاملة، بالدارجة وبالفرنسية.":"Les étapes complètes, en français et en darija.")+'</div><button class="btn light" onclick="ui_go(\'help\')">'+ic("aright")+' '+(ar?"افتح":"Ouvrir")+'</button></div>';
+}
+var R=render;
+render=function(){
+R.apply(this,arguments);
+try{
+  if(PG==="help"){
+    var m=el("main");if(!m)return;
+    m.innerHTML=pgHelp();
+    var h=el("bar")&&el("bar").querySelector("h2");if(h)h.textContent=t("nav_help");
+    window.scrollTo(0,0);
+  }else if(PG==="dash"){
+    var m2=el("main");
+    if(m2&&!m2.querySelector("[data-eghelp]")){
+      var hero=m2.querySelector(".hero");
+      if(hero)hero.insertAdjacentHTML("afterend",dashCard());else m2.insertAdjacentHTML("afterbegin",dashCard());
+    }
+  }
+}catch(e){}
+};
+})();
