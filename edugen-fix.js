@@ -1626,12 +1626,22 @@ UNITS.sort(function(a,b){return b.length-a.length});
 var URE=new RegExp("^\\s*("+UNITS.map(function(u){return u.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}).join("|")+")(?![a-zA-Zµ°])");
 var NUM=/(\d{1,3}(?: \d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)(?:\s*(?:[x×*·]\s*)?10\s*\^\s*([-+]?\d+))?/g;
 function normTxt(s){
-  return String(s==null?"":s).replace(/[\u00a0\u202f]/g," ")
-    .replace(/10([⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g,function(m,sign,sup){
-      var map={"⁰":"0","¹":"1","²":"2","³":"3","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9"};
-      var d=sup.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g,function(c){return map[c]});
-      return "10^"+(sign==="⁻"?"-":"")+d;})
-    .replace(/[⁻⁺⁰¹²³⁴⁵⁶⁷⁸⁹]/g,"");
+  return String(s==null?"":s)
+    .replace(/\$\$?/g," ")
+    .replace(/\\(?:text|mathrm|mathbf|mathit|textbf|operatorname|bm)\s*\{([^{}]*)\}/g,"$1")
+    .replace(/\{,\}/g,",")
+    .replace(/\\times|\\cdot|\\ast/g,"\u00d7")
+    .replace(/\\(?:,|;|:|!|quad|qquad| )/g," ")
+    .replace(/\\left|\\right/g,"")
+    .replace(/\^\{([-\u2212]?\d+)\}/g,"^$1")
+    .replace(/\^\{([^{}]*)\}/g,"^$1")
+    .replace(/[{}]/g,"")
+    .replace(/[\u00a0\u202f]/g," ")
+    .replace(/10([\u207b\u207a]?[\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079]+)/g,function(m,sign,sup){
+      var map={"\u2070":"0","\u00b9":"1","\u00b2":"2","\u00b3":"3","\u2074":"4","\u2075":"5","\u2076":"6","\u2077":"7","\u2078":"8","\u2079":"9"};
+      var d=sup.replace(/[\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079]/g,function(c){return map[c]});
+      return "10^"+(sign==="\u207b"?"-":"")+d;})
+    .replace(/[\u207b\u207a\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079]/g,"");
 }
 function numOf(s){return parseFloat(String(s).replace(/ /g,"").replace(",","."))}
 function sigOf(s){var t=String(s).replace(/[ ]/g,"").replace(",",".").replace(/^0+/,"");var d=t.replace(".","").replace(/0+$/,"");return d.length||1}
@@ -1674,11 +1684,14 @@ function check(text,source){
     for(var k=0;k<2;k++){
       var start=idx+nm.length; if(k===1){ idx=tl.indexOf(nm,idx+1); if(idx<0)break; start=idx+nm.length; }
       var win=t.slice(start,start+130);
-      var mm=/(?:=|≈|≃|:|est|vaut|valant)\s*([^.;]{0,40})/i.exec(win);
-      var seg=mm?mm[1]:win;
+      /* on n'accepte un nombre que s'il est introduit par un signe ou un verbe : sinon on ne devine pas */
+      var mm=/^\s*(?:[A-Za-z_()\[\]²³\u2070-\u2079]{1,12}\s*)?(?:=|≈|≃|:|\bvaut\b|\best\b|\bnot[ée]e?s?\b)\s*([^.;]{0,40})/i.exec(win);
+      if(!mm)continue;
+      var seg=mm[1];
       var n2=scanNumbers(seg);
       if(!n2.length)continue;
       var cand=n2[0];
+      if(!cand.unit)continue; /* une constante s'ecrit avec son unite : un nombre nu n'est pas controle ici */
       var ok=entries.some(function(e){return close(cand.val,cand.dec,cand.exp,e[2])||close(cand.val,cand.dec,cand.exp,e[3])});
       if(!ok&&entries[0][2]!=null){
         var att=entries.filter(function(e){return e[2]!=null}).map(function(e){return e[2]+" "+(e[4]||"")});
