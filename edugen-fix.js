@@ -1928,7 +1928,7 @@ if(_pptBuild){
     return _pptBuild(d);
   };
 }
-function deckProbs(d){
+function deckProbsDESACTIVE(d){
   var slides=[];
   try{slides=pptSlides(d)||[]}catch(e){return []}
   var texts=[];
