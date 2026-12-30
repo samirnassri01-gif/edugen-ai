@@ -15,6 +15,32 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: "Garde-fou : aucune fonction perdue dans edugen-fix.js"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          count() { grep -oE 'function [A-Za-z_$][A-Za-z0-9_$]*\(' "$1" | sort -u | wc -l; }
+          NEW=$(count edugen-fix.js)
+          echo "fonctions dans edugen-fix.js de ce commit : $NEW"
+          TAG=$(gh release list --limit 100 --json tagName --jq '[.[] | select(.tagName | startswith("build-"))] | .[0].tagName' 2>/dev/null || true)
+          if [ -z "$TAG" ] || [ "$TAG" = "null" ]; then
+            echo "Aucune release precedente : rien a comparer."
+            exit 0
+          fi
+          echo "release precedente : $TAG"
+          gh release download "$TAG" -p '*.apk' -D /tmp/prev --clobber
+          APK=$(ls /tmp/prev/*.apk | head -1)
+          unzip -p "$APK" assets/public/edugen-fix.js > /tmp/prev-fix.js
+          test -s /tmp/prev-fix.js
+          PREV=$(count /tmp/prev-fix.js)
+          echo "fonctions dans edugen-fix.js de $TAG : $PREV"
+          if [ "$NEW" -lt "$PREV" ]; then
+            echo "::error::edugen-fix.js a perdu $((PREV-NEW)) fonction(s) par rapport a $TAG ($PREV -> $NEW). Build refuse."
+            exit 1
+          fi
+          echo "OK : $NEW fonctions, aucune perdue (precedent $PREV)."
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
