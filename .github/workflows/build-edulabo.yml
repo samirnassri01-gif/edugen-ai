@@ -1,0 +1,146 @@
+name: Build EduLabo APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install ImageMagick and unzip
+        run: sudo apt-get update && sudo apt-get install -y imagemagick unzip
+
+      - name: Create project config
+        run: |
+          cat > package.json <<'JSON'
+          {"name":"edulabo","version":"1.0.0","private":true,
+           "dependencies":{"@capacitor/core":"6.2.0","@capacitor/cli":"6.2.0","@capacitor/android":"6.2.0"}}
+          JSON
+          cat > capacitor.config.json <<'JSON'
+          {"appId":"com.bachsam.edulabo","appName":"EduLabo","webDir":"www","server":{"androidScheme":"https"}}
+          JSON
+
+      - name: Unpack web app into www
+        run: |
+          set -e
+          rm -rf www && mkdir www
+          unzip -q edulabo/edulabo-site.zip -d www
+          test -f www/index.html
+          test -f www/experiences.html
+          test -f www/three.module.min.js
+          echo "fichiers : $(find www -type f | wc -l)"
+          du -sh www
+          echo "importmap dans index : $(grep -c importmap www/index.html || true)"
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Add Android platform
+        run: npx cap add android
+
+      - name: Generate app icons
+        run: |
+          set -e
+          convert -size 512x512 gradient:"#1550b8"-"#070b14" \
+            \( -size 512x512 xc:none -fill white -draw "roundrectangle 0,0 511,511 110,110" \) \
+            -alpha off -compose CopyOpacity -composite \
+            -fill "#f4b942" -font DejaVu-Sans-Bold -pointsize 210 -gravity center -annotate +0+0 "EL" \
+            logo.png
+          convert logo.png -resize 512x512 logo-round.png
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            dir="${d%%:*}"; px="${d##*:}"
+            convert logo.png -resize "${px}x${px}" "android/app/src/main/res/mipmap-$dir/ic_launcher.png"
+            convert logo-round.png -resize "${px}x${px}" "android/app/src/main/res/mipmap-$dir/ic_launcher_round.png"
+          done
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      - name: Prepare release signing
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          set -e
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "Pas de cle de release : signature debug."
+            exit 0
+          fi
+          printf '%s' "$KEYSTORE_B64" | base64 -d > android/app/release.jks
+          test -s android/app/release.jks
+          cat >> android/app/build.gradle <<'GRADLE'
+
+          android {
+              signingConfigs {
+                  release {
+                      storeFile file("release.jks")
+                      storePassword System.getenv("KS_PASS")
+                      keyAlias "edugen"
+                      keyPassword System.getenv("KEY_PASS")
+                  }
+              }
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.release
+                  }
+              }
+          }
+          GRADLE
+          echo "Cle de release en place."
+
+      - name: Build APK
+        env:
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.KEY_ALIAS_PASSWORD }}
+        run: |
+          set -e
+          cd android
+          chmod +x gradlew
+          if [ -n "$KS_PASS" ] && [ -f app/release.jks ]; then
+            ./gradlew assembleRelease
+            cp app/build/outputs/apk/release/app-release.apk ../out.apk
+            echo "APK signe avec la cle de release."
+          else
+            ./gradlew assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk ../out.apk
+            echo "APK signe en debug."
+          fi
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: EduLabo-apk
+          path: out.apk
+
+      - name: Publish APK to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete edulabo-builds --yes --cleanup-tag 2>/dev/null || true
+          gh release create edulabo-builds out.apk \
+            --title "EduLabo - builds" \
+            --notes "APK signe, construit automatiquement depuis main."
+          cp out.apk edulabo-${{ github.run_number }}.apk
+          gh release delete edulabo-${{ github.run_number }} --yes --cleanup-tag 2>/dev/null || true
+          gh release create edulabo-${{ github.run_number }} edulabo-${{ github.run_number }}.apk \
+            --title "EduLabo - build ${{ github.run_number }}" \
+            --notes "APK de la version ${{ github.run_number }}."
+          sha256sum out.apk edulabo-${{ github.run_number }}.apk
+          stat -c%s out.apk
