@@ -45,6 +45,9 @@ jobs:
           test -f www/index.html
           test -f www/experiences.html
           test -f www/three.module.min.js
+          test -f www/app.css
+          grep -q "\.menu \.card" www/app.css
+          echo "regle .menu .card presente dans app.css"
           echo "fichiers : $(find www -type f | wc -l)"
           du -sh www
           echo "importmap dans index : $(grep -c importmap www/index.html || true)"
@@ -54,6 +57,17 @@ jobs:
 
       - name: Add Android platform
         run: npx cap add android
+
+      - name: Version de l'application
+        run: |
+          set -e
+          f=android/app/build.gradle
+          echo "avant :"; grep -nE 'versionCode|versionName' "$f"
+          sed -i -E 's/^([[:space:]]*)versionCode[[:space:]]+[0-9]+/\1versionCode 2/' "$f"
+          sed -i -E 's/^([[:space:]]*)versionName[[:space:]]+"[^"]*"/\1versionName "1.1"/' "$f"
+          echo "apres :"; grep -nE 'versionCode|versionName' "$f"
+          grep -qE 'versionCode[[:space:]]+2' "$f"
+          grep -q 'versionName "1.1"' "$f"
 
       - name: Generate app icons
         run: |
@@ -122,6 +136,15 @@ jobs:
             cp app/build/outputs/apk/debug/app-debug.apk ../out.apk
             echo "APK signe en debug."
           fi
+
+      - name: Controle du CSS embarque
+        run: |
+          set -e
+          unzip -p out.apk assets/public/app.css > /tmp/embarque.css
+          echo "octets app.css embarque : $(wc -c < /tmp/embarque.css)"
+          echo "occurrences .menu .card : $(grep -c '\.menu \.card' /tmp/embarque.css)"
+          grep -q '\.menu \.card' /tmp/embarque.css
+          echo "app.css embarque contient bien .menu .card"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
