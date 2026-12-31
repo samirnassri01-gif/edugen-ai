@@ -48,6 +48,9 @@ jobs:
           test -f www/app.css
           grep -q "\.menu \.card" www/app.css
           echo "regle .menu .card presente dans app.css"
+          grep -q "overflow-y:auto" www/app.css
+          grep -q "touch-action:pan-y" www/app.css
+          echo "defilement et touch-action presents dans app.css"
           echo "fichiers : $(find www -type f | wc -l)"
           du -sh www
           echo "importmap dans index : $(grep -c importmap www/index.html || true)"
@@ -63,11 +66,11 @@ jobs:
           set -e
           f=android/app/build.gradle
           echo "avant :"; grep -nE 'versionCode|versionName' "$f"
-          sed -i -E 's/^([[:space:]]*)versionCode[[:space:]]+[0-9]+/\1versionCode 2/' "$f"
-          sed -i -E 's/^([[:space:]]*)versionName[[:space:]]+"[^"]*"/\1versionName "1.1"/' "$f"
+          sed -i -E 's/^([[:space:]]*)versionCode[[:space:]]+[0-9]+/\1versionCode 3/' "$f"
+          sed -i -E 's/^([[:space:]]*)versionName[[:space:]]+"[^"]*"/\1versionName "1.2"/' "$f"
           echo "apres :"; grep -nE 'versionCode|versionName' "$f"
-          grep -qE 'versionCode[[:space:]]+2' "$f"
-          grep -q 'versionName "1.1"' "$f"
+          grep -qE 'versionCode[[:space:]]+3' "$f"
+          grep -q 'versionName "1.2"' "$f"
 
       - name: Generate app icons
         run: |
@@ -145,6 +148,11 @@ jobs:
           echo "occurrences .menu .card : $(grep -c '\.menu \.card' /tmp/embarque.css)"
           grep -q '\.menu \.card' /tmp/embarque.css
           echo "app.css embarque contient bien .menu .card"
+          echo "occurrences overflow-y:auto : $(grep -c 'overflow-y:auto' /tmp/embarque.css)"
+          echo "occurrences touch-action:pan-y : $(grep -c 'touch-action:pan-y' /tmp/embarque.css)"
+          grep -q 'overflow-y:auto' /tmp/embarque.css
+          grep -q 'touch-action:pan-y' /tmp/embarque.css
+          echo "app.css embarque contient le defilement et touch-action:pan-y"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
